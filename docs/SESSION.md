@@ -3,6 +3,17 @@
 Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`. Keep this file short: when it
 passes ~10 entries, move the older ones to a new archive file.
 
+## 2026-11-29 — Claude Code (Mac) — ADR 0108 LIVE
+
+- The user's go. `origin/main` unchanged (`ebc642e`). Prod read-only first: 112 migrations (last 0111), no `export_code`, 6 agencies,
+  0 export_job rows, Postgres 17.11.
+- Backup `prod-20261128T220012Z.dump.enc` (146 tables; decrypted: 6 agencies). `drizzle-kit migrate` with the prod `DIRECT_URL` +
+  `CONFIRM_PRODUCTION` in that command's env only: 0112 alone. Read-only after: 113, table + index + 2 FKs, RLS on, 0 rows, no grant.
+- Merge `8755f4f` by `commit-tree`, pushed. Vercel: admin, agent, agencyy, users Ready (22:14 UTC); the other five fail, as before.
+  Live export pages and routes ask for sign-in when signed out.
+- zsh traps hit: `$C:refs` is the `:r` modifier (quote it); an unquoted URL with `?` is a glob (quote it).
+- NOT done: a real code email + backup on production by a signed-in owner; privacy policy line about export.
+
 ## 2026-11-28 (night) — Claude Code (Mac) — ADR 0108: email code, complete backup, offline viewer
 
 - The user: complete CSV export (Drive-ready), an email code before export, a "start to now" backup with an offline

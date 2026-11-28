@@ -1,4 +1,4 @@
-# Status — 2026-11-28 (Claude Code, Mac)
+# Status — 2026-11-29 (Claude Code, Mac)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
@@ -8,9 +8,12 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
 V1 production-readiness: about 12% (PLATFORM-PLAN 14). Steps 0–2 nearly done; step 3 (backups) next.
 Branches waiting for a PR and merge: `chore/dev-db-and-prod-guard` (production guard + 0001 extensions fix), `docs/platform-plan` (this).
 
-## Email code, complete backup, offline viewer (ADR 0108) — BUILT on `feat/export-backup-viewer`, NOT merged, NOT on production
-Worktree `../realestate_ai-backup`. Migration **0112 `export_code`** applied on DEV only. Waiting for the user's go: production
-backup, 0112 on production, merge, push.
+## Email code, complete backup, offline viewer (ADR 0108) — LIVE: merge `8755f4f` on `main`, 2026-11-29
+On the user's go: backup `prod-20261128T220012Z.dump.enc` (146 tables; decrypted: 6 agencies), migration **0112 `export_code` on
+production** (113 applied; read-only check: 8 columns, `export_code_user_idx`, 2 FKs, RLS on, 0 rows, no anon/authenticated grant,
+6 agencies). Merge by `commit-tree` (parents `ebc642e` + the branch), pushed. Vercel: admin, agent, agencyy, users Ready (22:14 UTC);
+the other five fail on every commit, as before. Live: login 200; `/settings/data`, `/my-data`, `/api/exports/viewer`,
+`/api/exports/contacts` signed out → sign-in.
 - An emailed 6-digit code (hash only, 10 min, 5 tries, 3 per 15 min, 10 a day) opens 15 minutes of exports, quick CSV and full
   backup alike, for every member. A quick CSV link without one lands on the data page and resumes after the code.
 - The backup: 25 CSVs (11 new: buyer needs, customer properties, price history, deal conditions/history, attendees, campaigns and
@@ -99,9 +102,9 @@ the column checked read-only), merge `--no-ff`, pushed; Vercel built all 4 proje
   with ENOTFOUND. 109 migrations (0000–0108), census loaded, buckets `media` (public), `documents`, `inspection-photos`, platform admin
   `admin@test.com`. **No agency yet**, so `pnpm db:seed` waits for a sign-up at `localhost:3001/get-started`.
 - **Production:** ref `xjklpoyxcvnlhjlxasmv`. Its values live only in Vercel (Production) and the password manager. 112 migrations
-  (0111 applied 2026-11-28, after a backup and a dev run). **PITR is off** (PLATFORM-PLAN decision 7).
+  (0112 applied 2026-11-29, after a backup and a dev run). **PITR is off** (PLATFORM-PLAN decision 7).
 - **Backups:** encrypted `pg_dump` with `/Users/saadiii/Job/secure_backups/backup.sh` (key kept apart, full decrypt check). Last:
-  `prod-20261128T113334Z.dump.enc`. The script reads `.env.local` (now DEV): export production's `DIRECT_URL` first. Run it before every production migration until the scheduled dump (0.4) exists.
+  `prod-20261128T220012Z.dump.enc` (before 0112). The script reads `.env.local` (now DEV): export production's `DIRECT_URL` first. Run it before every production migration until the scheduled dump (0.4) exists.
 - **The other laptop's `.env.local` still points at production.** Switch it to the dev values.
 - Smoke on dev, 2026-11-17: Database & migrations, Database health, Credentials, Tenant isolation (`SMOKE_CHECK_TIMEOUT_S=900`),
   Platform admin, all green.
