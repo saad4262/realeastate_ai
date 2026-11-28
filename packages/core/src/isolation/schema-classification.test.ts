@@ -21,6 +21,8 @@ const OWN_AGENCY = [
   'audit_log',
   // ADR 0104 phase 3: a member's full data export — the agency's row, read only by the member who asked.
   'export_job',
+  // ADR 0108: the email code before an export — the member's own, never read by anyone else.
+  'export_code',
   'office',
   'team',
   'membership',

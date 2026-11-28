@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PgDialect } from 'drizzle-orm/pg-core';
-import type { SQL } from 'drizzle-orm';
+import { PgDialect, type PgTable } from 'drizzle-orm/pg-core';
+import { getTableName, type SQL } from 'drizzle-orm';
 import type { Db } from '@repo/db';
 import type { Actor } from '../permissions';
 import { parseCsv } from '../imports/csv';
@@ -13,20 +13,27 @@ const B = '22222222-2222-2222-2222-222222222222';
 const owner: Actor = { userId: 'u-owner', agencyId: A, membershipRole: 'owner' };
 const agent: Actor = { userId: 'u-agent', agencyId: A, membershipRole: 'agent' };
 
-/** Records every WHERE, the audit insert and its update; each awaited select takes the next queued result. */
-function fakeDb(results: unknown[][]) {
+/**
+ * Records every WHERE, the audit insert and its update; each awaited select takes the next queued result. The email
+ * code's window (ADR 0108) is answered apart, open unless `window: false`, so the queue stays the dataset's own.
+ */
+function fakeDb(results: unknown[][], opts: { window?: boolean } = {}) {
   const dialect = new PgDialect();
   const wheres: { sql: string; params: unknown[] }[] = [];
+  const windowChecks: { sql: string; params: unknown[] }[] = [];
   const audits: Record<string, unknown>[] = [];
   const updates: { sql: string; params: unknown[] }[] = [];
   const select = () => {
+    let code = false;
     const chain: Record<string, unknown> = {};
-    for (const m of ['from', 'innerJoin', 'leftJoin', 'orderBy', 'limit', 'offset']) chain[m] = () => chain;
+    for (const m of ['innerJoin', 'leftJoin', 'orderBy', 'limit', 'offset']) chain[m] = () => chain;
+    chain.from = (t: PgTable) => ((code = getTableName(t) === 'export_code'), chain);
     chain.where = (c: SQL) => {
-      wheres.push(dialect.sqlToQuery(c));
+      (code ? windowChecks : wheres).push(dialect.sqlToQuery(c));
       return chain;
     };
-    chain.then = (res: (v: unknown) => unknown, rej: (e: unknown) => unknown) => Promise.resolve(results.shift() ?? []).then(res, rej);
+    chain.then = (res: (v: unknown) => unknown, rej: (e: unknown) => unknown) =>
+      Promise.resolve(code ? (opts.window === false ? [] : [{ verifiedAt: new Date() }]) : (results.shift() ?? [])).then(res, rej);
     return chain;
   };
   const executes: { sql: string; params: unknown[] }[] = [];
@@ -36,7 +43,7 @@ function fakeDb(results: unknown[][]) {
     insert: () => ({ values: (v: Record<string, unknown>) => (audits.push(v), { returning: async () => [{ id: 'audit-1' }] }) }),
     update: () => ({ set: (v: { detail: SQL }) => ({ where: async () => void updates.push(dialect.sqlToQuery(v.detail)) }) }),
   };
-  return { db: db as unknown as Db, wheres, audits, updates, executes };
+  return { db: db as unknown as Db, wheres, windowChecks, audits, updates, executes };
 }
 
 async function drain(gen: AsyncGenerator<string>): Promise<string> {
@@ -115,6 +122,22 @@ describe('quick export (ADR 0104)', () => {
       expect(f.wheres).toHaveLength(0);
       expect(f.audits).toHaveLength(0);
     }
+  });
+
+  it('ADR 0108: without a verified email code it reads and logs nothing, and says a code is needed', async () => {
+    for (const d of QUICK_DATASETS) {
+      const f = fakeDb([TZ, [contactRow()]], { window: false });
+      const err = await startQuickExport(f.db, agent, d).catch((e: unknown) => e);
+      expect(err, d).toBeInstanceOf(ExportError);
+      expect((err as ExportError).code).toBe('needs_code');
+      expect(f.wheres).toHaveLength(0);
+      expect(f.audits).toHaveLength(0);
+      // The window asked about is this member's, in this agency.
+      expect(f.windowChecks[0]!.params).toEqual(expect.arrayContaining(['u-agent', A]));
+    }
+    const ok = fakeDb([TZ, []]);
+    await drain((await startQuickExport(ok.db, agent, 'contacts')).chunks);
+    expect(ok.audits[0]!.detail).toMatchObject({ verified: 'email' });
   });
 
   it("narrows an agent's customers to their own and not an owner's", async () => {
@@ -265,5 +288,19 @@ describe('quick export (ADR 0104)', () => {
     const o = await sqlOf(owner, 'notes');
     expect(o.sql).not.toContain('c.assigned_to = ');
     expect(o.sql).not.toContain('"is_private"');
+  });
+});
+
+describe('resuming a quick CSV after the email code (ADR 0108)', () => {
+  it('keeps only our own export links, never another path or host', async () => {
+    const { safeExportNext, exportPageFor } = await import('./quick');
+    expect(safeExportNext('/api/exports/contacts?role=buyer&archived=all')).toBe('/api/exports/contacts?role=buyer&archived=all');
+    expect(safeExportNext('/api/exports/deals')).toBe('/api/exports/deals');
+    for (const bad of ['https://evil.test/api/exports/contacts', '//evil.test/api/exports/contacts', '/api/exports/payments', '/api/exports/full/x/data.zip', '/settings', '/api/exports/contacts#x', '/api/exports/contacts?\\evil', '', null, undefined]) {
+      expect(safeExportNext(bad), String(bad)).toBeNull();
+    }
+    expect(exportPageFor(owner)).toBe('/settings/data');
+    expect(exportPageFor({ ...owner, membershipRole: 'admin' })).toBe('/settings/data');
+    expect(exportPageFor(agent)).toBe('/my-data');
   });
 });

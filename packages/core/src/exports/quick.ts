@@ -2,7 +2,7 @@ import { and, asc, eq, gt, isNull, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { appointment, auditLog, contact, lead, leadKindEnum, listing, note, property, user, type Db } from '@repo/db';
-import { can, type Action, type Actor } from '../permissions';
+import { can, isAgencyAdminRole, type Action, type Actor } from '../permissions';
 import type { AuditAction } from '../audit';
 import { contactQueryFilters, roleArray } from '../contacts/list-contacts';
 import { contactListQuerySchema } from '../contacts/contact-schema';
@@ -22,6 +22,7 @@ import { readLinkKey, linkUrl } from '../media/links';
 import { stateTimeZone } from '../inspections/plan';
 import { instantToLocalInput } from '../time/local-input';
 import { agencyTimeZone } from '../widgets/registry';
+import { requireExportWindow } from './verify';
 
 /**
  * Quick export (ADR 0104): the rows a list page selects, as CSV. Each dataset is scoped by its screen's own helper,
@@ -33,7 +34,11 @@ export type QuickDataset = (typeof QUICK_DATASETS)[number];
 export type QuickQuery = Record<string, unknown>;
 
 export class ExportError extends Error {
-  constructor(message: string) {
+  /** `needs_code`: refused only for want of the email code (ADR 0108); the caller sends the member to enter one. */
+  constructor(
+    message: string,
+    readonly code?: 'needs_code',
+  ) {
     super(message);
     this.name = 'ExportError';
   }
@@ -143,6 +148,19 @@ export function datasetPages(db: Db, actor: Actor, dataset: QuickDataset, query:
 export type QuickExport = { filename: string; chunks: AsyncGenerator<string> };
 
 /**
+ * A quick CSV link to resume after the email code (ADR 0108): only `/api/exports/<dataset>` with its query, so the
+ * page's "continue" link can never point anywhere else.
+ */
+export function safeExportNext(next: string | null | undefined): string | null {
+  if (!next || next.length > 1000) return null;
+  const m = /^\/api\/exports\/([a-z]+)(\?[^#\\]*)?$/.exec(next);
+  return m && (QUICK_DATASETS as readonly string[]).includes(m[1]!) ? next : null;
+}
+
+/** Where a member enters the email code: the agency's settings for owners and admins, their own page for agents. */
+export const exportPageFor = (actor: Actor): '/settings/data' | '/my-data' => (isAgencyAdminRole(actor.membershipRole) ? '/settings/data' : '/my-data');
+
+/**
  * Checks permission and writes the audit row BEFORE anything is read, so a refused export reads nothing and an
  * allowed one is on record even if the download is cut. The returned generator adds the row count when it ends.
  */
@@ -152,6 +170,7 @@ export async function startQuickExport(db: Db, actor: Actor, dataset: QuickDatas
   if (!spec || !agencyId || !can(actor, 'data:export', { type: 'agency', agencyId }) || !can(actor, spec.read[0], { type: spec.read[1], agencyId })) {
     throw new ExportError('You do not have permission to download this');
   }
+  await requireExportWindow(db, actor);
   const all = can(actor, spec.readAll, { type: spec.read[1], agencyId });
   const tz = await agencyTimeZone(db, agencyId);
   const prepared = spec.prepare(db, actor, query, tz);
@@ -159,7 +178,7 @@ export async function startQuickExport(db: Db, actor: Actor, dataset: QuickDatas
   // Inserted here rather than through recordAudit: the generator needs the row's id to add the count.
   const [logged] = await db
     .insert(auditLog)
-    .values({ agencyId, actorUserId: actor.userId, action, detail: { dataset, scope: all ? 'agency' : 'own', filters: prepared.filters, rows: null } })
+    .values({ agencyId, actorUserId: actor.userId, action, detail: { dataset, scope: all ? 'agency' : 'own', filters: prepared.filters, rows: null, verified: 'email' } })
     .returning({ id: auditLog.id });
   return { filename: `${spec.file}-${day(new Date(), tz)}.csv`, chunks: stream(db, spec.headers, prepared.page, logged!.id) };
 }

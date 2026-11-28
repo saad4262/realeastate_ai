@@ -2,7 +2,7 @@ import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, sql, type 
 import { alias } from 'drizzle-orm/pg-core';
 import { strToU8, zipSync, type Zippable } from 'fflate';
 import { activity, auditLog, contact, document, exportJob, lead, listing, mailMessage, mailThread, media, membership, notification, user, type Db, type DbOrTx } from '@repo/db';
-import { can, isAgencyAdminRole, type Actor } from '../permissions';
+import { can, type Actor } from '../permissions';
 import { recordAudit } from '../audit';
 import { enqueueJob, type JobHandler, type JobRow } from '../jobs';
 import { memberContext } from '../platform/member-actor';
@@ -17,7 +17,8 @@ import { mediaUrl } from '../media/media-url';
 import { agencyTimeZone } from '../widgets/registry';
 import { buildDataExportReadyEmail } from '../email/team-notices';
 import type { ReminderDeps } from '../appointments/reminders';
-import { BOM, datasetPages, ExportError, EXPORT_PAGE, iso, line, type Page, type QuickDataset } from './quick';
+import { requireExportWindow } from './verify';
+import { BOM, datasetPages, exportPageFor, ExportError, EXPORT_PAGE, iso, line, type Page, type QuickDataset } from './quick';
 
 /**
  * Full export (ADR 0104 phase 3): everything a member may see, as CSVs in `data.zip` plus the real photos and
@@ -385,7 +386,7 @@ async function runStep(db: Db, row: ExportRow, actor: Actor, deps: ExportDeps): 
     .update(auditLog)
     .set({ detail: sql`${auditLog.detail} || ${JSON.stringify({ rows, complete: true })}::jsonb` })
     .where(and(eq(auditLog.refId, row.id), eq(auditLog.action, 'data_exported')));
-  const href = isAgencyAdminRole(actor.membershipRole) ? '/settings/data' : '/my-data';
+  const href = exportPageFor(actor);
   const [told] = await db
     .insert(notification)
     .values({ userId: row.userId, agencyId: row.agencyId, kind: 'data_export_ready', title: 'Your data export is ready', body: `Download it within ${EXPORT_KEEP_HOURS} hours.`, href, dedupeKey: `data_export:${row.id}` })
@@ -457,6 +458,7 @@ const toView = (r: ExportRow): ExportView => ({
 export async function requestFullExport(db: Db, actor: Actor, now = new Date()): Promise<ExportView> {
   const agencyId = actor.agencyId;
   if (!agencyId || !can(actor, 'data:export', { type: 'agency', agencyId })) throw new ExportError('You do not have permission to download this');
+  await requireExportWindow(db, actor, now);
   return db.transaction(async (tx) => {
     // One request at a time per member: a second click while the first is being written waits for it.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`export:${actor.userId}`}))`);
@@ -470,7 +472,7 @@ export async function requestFullExport(db: Db, actor: Actor, now = new Date()):
     if (recent.length >= EXPORTS_PER_DAY) throw new ExportError(`You can prepare ${EXPORTS_PER_DAY} exports a day. Try again tomorrow.`);
     const [row] = await tx.insert(exportJob).values({ agencyId, userId: actor.userId }).returning();
     const all = can(actor, 'contact:read_all', { type: 'contact', agencyId });
-    await recordAudit(tx, { agencyId, actorUserId: actor.userId, action: 'data_exported', refId: row!.id, detail: { dataset: 'all', scope: all ? 'agency' : 'own', filters: [], rows: null } });
+    await recordAudit(tx, { agencyId, actorUserId: actor.userId, action: 'data_exported', refId: row!.id, detail: { dataset: 'all', scope: all ? 'agency' : 'own', filters: [], rows: null, verified: 'email' } });
     await enqueueJob(tx, { kind: EXPORT_JOB_KIND, lane: 'bulk', agencyId, payload: { exportId: row!.id }, dedupeKey: `${row!.id}:0:`, maxAttempts: 3 });
     return toView(row!);
   });

@@ -65,6 +65,14 @@ describe('full export (ADR 0104 phase 3)', () => {
     }
   });
 
+  it('ADR 0108: without a verified email code nothing is asked for: no row, no audit, no job', async () => {
+    const f = fakeDb([[]]);
+    const err = await requestFullExport(f.db, owner, NOW).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ExportError);
+    expect((err as ExportError).code).toBe('needs_code');
+    expect(f.wheres[0]).toContain('"export_code"."verified_at" >');
+  });
+
   it('signs a 60-second link for the member who asked, only while the export is ready and kept', async () => {
     const ok = fakeDb([[exportRow()]]);
     expect(await signExportPart(ok.db, agent, EXP, 'data.zip', NOW)).toBe(`https://signed.test/exports/${A}/${EXP}/data.zip?download=data.zip&s=60`);

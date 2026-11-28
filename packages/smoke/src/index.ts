@@ -10257,8 +10257,13 @@ async function main() {
     return { g, A, B, bIds };
   }
 
+  /** ADR 0108: the member entered their emailed code just now, so their exports run (the code itself is verify.ts's test). */
+  const openExportWindow = (t: Db, actor: Actor) =>
+    t.execute(sql`insert into export_code (agency_id, user_id, code_hash, expires_at, verified_at) values (${actor.agencyId}, ${actor.userId}, 'smoke', now() + interval '10 minutes', now())`);
+
   /** ADR 0104: the ids in a quick-export file, read back with the import's own CSV reader. */
   const exportedIds = async (t: Db, actor: Actor, dataset: QuickDataset) => {
+    await openExportWindow(t, actor);
     const { chunks } = await startQuickExport(t, actor, dataset, { archived: 'all' });
     let csv = '';
     for await (const c of chunks) csv += c;
@@ -10587,6 +10592,7 @@ async function main() {
       const handler = exportJobHandler(deps);
       const build = async (who: 'owner' | 'a1' | 'a2') => {
         const actor = f.actor(who);
+        await openExportWindow(t, actor);
         const asked = await requestFullExport(t, actor);
         let steps = 0;
         for (; steps < 40; steps += 1) {
