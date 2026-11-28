@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, gt, isNull, lt, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { appointment, auditLog, contact, lead, leadKindEnum, listing, note, property, user, type Db } from '@repo/db';
@@ -56,7 +56,9 @@ export const CONTACT_EXPORT_HEADERS = [
 export const LISTING_EXPORT_HEADERS = [...IMPORT_FIELDS, 'id', 'created_at'] as const;
 export const LEAD_EXPORT_HEADERS = ['kind', 'status', 'name', 'email', 'phone', 'message', 'offer_amount', 'address', 'suburb', 'state', 'postcode', 'listing_id', 'assigned_email', 'ai_intent', 'ai_urgency', 'id', 'contact_id', 'created_at'] as const;
 export const APPOINTMENT_EXPORT_HEADERS = ['title', 'kind', 'type', 'status', 'starts_at', 'ends_at', 'timezone', 'contact_name', 'contact_email', 'address', 'agent_email', 'location', 'meeting_url', 'notes', 'outcome', 'id', 'contact_id', 'created_at'] as const;
-export const DEAL_EXPORT_HEADERS = ['address', 'suburb', 'state', 'postcode', 'stage', 'status', 'agent_email', 'vendor_name', 'vendor_email', 'buyer_name', 'buyer_email', 'sale_price', 'contract_date', 'deposit_amount', 'deposit_paid_on', 'settlement_date', 'buyer_solicitor', 'settled_on', 'commission_basis', 'commission_rate', 'commission_fixed', 'agent_split', 'commission_paid_on', 'id', 'listing_id', 'created_at'] as const;
+export const DEAL_EXPORT_HEADERS = ['address', 'suburb', 'state', 'postcode', 'stage', 'status', 'agent_email', 'vendor_name', 'vendor_email', 'buyer_name', 'buyer_email', 'sale_price', 'contract_date', 'deposit_amount', 'deposit_paid_on', 'settlement_date', 'buyer_solicitor', 'settled_on', 'commission_basis', 'commission_rate', 'commission_fixed', 'agent_split', 'commission_paid_on', 'id', 'listing_id', 'created_at',
+  // ADR 0108: last, so the offline viewer can put a deal on its vendor's and buyer's history.
+  'vendor_contact_id', 'buyer_contact_id'] as const;
 export const NOTE_EXPORT_HEADERS = ['contact_name', 'contact_email', 'body', 'private', 'author_email', 'created_at', 'updated_at', 'id', 'contact_id'] as const;
 
 export const BOM = '\uFEFF';
@@ -77,7 +79,8 @@ type Spec = {
   read: [Action, string];
   readAll: Action;
   headers: readonly string[];
-  prepare: (db: Db, actor: Actor, query: QuickQuery, tz: string) => Prepared;
+  /** `before`: the full backup's cut-off (ADR 0108, exclusive: see `backupCutoff`), so every file stops at one instant; null for a quick CSV. */
+  prepare: (db: Db, actor: Actor, query: QuickQuery, tz: string, before: Date | null) => Prepared;
 };
 
 const SPECS: Record<QuickDataset, Spec> = {
@@ -86,10 +89,10 @@ const SPECS: Record<QuickDataset, Spec> = {
     read: ['contact:read', 'contact'],
     readAll: 'contact:read_all',
     headers: CONTACT_EXPORT_HEADERS,
-    prepare: (db, actor, query, tz) => {
+    prepare: (db, actor, query, tz, before) => {
       // The directory's own schema: what it drops, the export drops.
       const q = contactListQuerySchema.parse(Object.fromEntries(Object.entries(query).map(([k, v]) => [k, first(v) || undefined])));
-      return { filters: (['q', 'role', 'tag', 'source', 'assigned', 'archived'] as const).filter((k) => q[k] !== undefined), page: (after) => contactPage(db, actor, q, tz, after) };
+      return { filters: (['q', 'role', 'tag', 'source', 'assigned', 'archived'] as const).filter((k) => q[k] !== undefined), page: (after) => contactPage(db, actor, q, tz, after, before) };
     },
   },
   listings: {
@@ -97,18 +100,18 @@ const SPECS: Record<QuickDataset, Spec> = {
     read: ['listing:read', 'listing'],
     readAll: 'listing:read_all',
     headers: LISTING_EXPORT_HEADERS,
-    prepare: (db, actor) => ({ filters: [], page: (after) => listingPage(db, actor, after) }),
+    prepare: (db, actor, _q, _tz, before) => ({ filters: [], page: (after) => listingPage(db, actor, after, before) }),
   },
   leads: {
     file: 'leads',
     read: ['lead:read', 'lead'],
     readAll: 'lead:read_all',
     headers: LEAD_EXPORT_HEADERS,
-    prepare: (db, actor, query) => {
+    prepare: (db, actor, query, _tz, before) => {
       // The inbox's tabs (`kind`) and the AI filters (`ai`), read as the Leads page reads them.
       const kind = z.enum(leadKindEnum.enumValues).optional().catch(undefined).parse(first(query.kind));
       const ai = z.enum(['buyer', 'seller', 'urgent']).optional().catch(undefined).parse(first(query.ai));
-      return { filters: [...(kind ? ['kind'] : []), ...(ai ? ['ai'] : [])], page: (after) => leadPage(db, actor, { kind, ai }, after) };
+      return { filters: [...(kind ? ['kind'] : []), ...(ai ? ['ai'] : [])], page: (after) => leadPage(db, actor, { kind, ai }, after, before) };
     },
   },
   appointments: {
@@ -117,7 +120,7 @@ const SPECS: Record<QuickDataset, Spec> = {
     readAll: 'appointment:read_all',
     headers: APPOINTMENT_EXPORT_HEADERS,
     // Upcoming and past together: the calendar's two tabs are one history.
-    prepare: (db, actor) => ({ filters: [], page: (after) => appointmentPage(db, actor, after) }),
+    prepare: (db, actor, _q, _tz, before) => ({ filters: [], page: (after) => appointmentPage(db, actor, after, before) }),
   },
   deals: {
     file: 'deals',
@@ -125,9 +128,9 @@ const SPECS: Record<QuickDataset, Spec> = {
     readAll: 'listing:read_all',
     headers: DEAL_EXPORT_HEADERS,
     // Every deal, settled and withdrawn too (the board shows the open ones); `?mine=1` as the board's "Only mine".
-    prepare: (db, actor, query, tz) => {
+    prepare: (db, actor, query, tz, before) => {
       const mine = first(query.mine) === '1';
-      return { filters: mine ? ['mine'] : [], page: (after) => dealPage(db, actor, mine, tz, after) };
+      return { filters: mine ? ['mine'] : [], page: (after) => dealPage(db, actor, mine, tz, after, before) };
     },
   },
   notes: {
@@ -135,14 +138,14 @@ const SPECS: Record<QuickDataset, Spec> = {
     read: ['contact:read', 'contact'],
     readAll: 'contact:read_all',
     headers: NOTE_EXPORT_HEADERS,
-    prepare: (db, actor) => ({ filters: [], page: (after) => notePage(db, actor, after) }),
+    prepare: (db, actor, _q, _tz, before) => ({ filters: [], page: (after) => notePage(db, actor, after, before) }),
   },
 };
 
 /** For the full export (phase 3): a dataset's headers and pages exactly as the quick export reads them, minus its audit row. */
-export function datasetPages(db: Db, actor: Actor, dataset: QuickDataset, query: QuickQuery, tz: string): { headers: readonly string[]; page: (after: string | null) => Promise<Page> } {
+export function datasetPages(db: Db, actor: Actor, dataset: QuickDataset, query: QuickQuery, tz: string, before: Date | null = null): { headers: readonly string[]; page: (after: string | null) => Promise<Page> } {
   const spec = SPECS[dataset];
-  return { headers: spec.headers, page: spec.prepare(db, actor, query, tz).page };
+  return { headers: spec.headers, page: spec.prepare(db, actor, query, tz, before).page };
 }
 
 export type QuickExport = { filename: string; chunks: AsyncGenerator<string> };
@@ -173,7 +176,7 @@ export async function startQuickExport(db: Db, actor: Actor, dataset: QuickDatas
   await requireExportWindow(db, actor);
   const all = can(actor, spec.readAll, { type: spec.read[1], agencyId });
   const tz = await agencyTimeZone(db, agencyId);
-  const prepared = spec.prepare(db, actor, query, tz);
+  const prepared = spec.prepare(db, actor, query, tz, null);
   const action: AuditAction = 'data_exported';
   // Inserted here rather than through recordAudit: the generator needs the row's id to add the count.
   const [logged] = await db
@@ -210,10 +213,11 @@ async function* stream(db: Db, headers: readonly string[], page: Prepared['page'
 const assignee = alias(user, 'export_assignee');
 
 /** One page of customers, ordered by id (a stable total order; keyset, so no page repeats or skips a row). */
-async function contactPage(db: Db, actor: Actor, query: z.infer<typeof contactListQuerySchema>, tz: string, after: string | null): Promise<Page> {
+async function contactPage(db: Db, actor: Actor, query: z.infer<typeof contactListQuerySchema>, tz: string, after: string | null, before: Date | null): Promise<Page> {
   const seesAll = can(actor, 'contact:read_all', { type: 'contact', agencyId: actor.agencyId as string });
   const where: SQL[] = contactQueryFilters(actor, query, seesAll);
   if (after) where.push(gt(contact.id, after));
+  if (before) where.push(lt(contact.createdAt, before));
   const rows = await db
     .select({
       id: contact.id,
@@ -254,9 +258,10 @@ const mediaKeys = (kind: string) =>
   sql<string[] | null>`(select array_agg(m.storage_key order by m.is_main desc, m.sort_order, m.created_at) from media m where m.listing_id = ${listing.id} and m.kind = ${kind})`;
 
 /** One page of listings in the actor's scope, every import column filled from its own table. */
-async function listingPage(db: Db, actor: Actor, after: string | null): Promise<Page> {
+async function listingPage(db: Db, actor: Actor, after: string | null, before: Date | null): Promise<Page> {
   const where: SQL[] = listingScopeFilters(actor);
   if (after) where.push(gt(listing.id, after));
+  if (before) where.push(lt(listing.createdAt, before));
   const rows = await db
     .select({
       id: listing.id,
@@ -317,12 +322,13 @@ async function listingPage(db: Db, actor: Actor, after: string | null): Promise<
 }
 
 /** One page of the inbox as this actor sees it (offers only for whoever may read them). */
-async function leadPage(db: Db, actor: Actor, f: { kind?: (typeof leadKindEnum.enumValues)[number]; ai?: 'buyer' | 'seller' | 'urgent' }, after: string | null): Promise<Page> {
+async function leadPage(db: Db, actor: Actor, f: { kind?: (typeof leadKindEnum.enumValues)[number]; ai?: 'buyer' | 'seller' | 'urgent' }, after: string | null, before: Date | null): Promise<Page> {
   const where: SQL[] = leadScopeFilters(db, actor);
   if (f.kind) where.push(eq(lead.kind, f.kind));
   if (f.ai === 'urgent') where.push(eq(lead.aiUrgency, 'high'));
   else if (f.ai) where.push(eq(lead.aiIntent, f.ai));
   if (after) where.push(gt(lead.id, after));
+  if (before) where.push(lt(lead.createdAt, before));
   const rows = await db
     .select({
       id: lead.id, kind: lead.kind, status: lead.status, name: lead.name, email: lead.email, phone: lead.phone, message: lead.message,
@@ -346,9 +352,10 @@ async function leadPage(db: Db, actor: Actor, f: { kind?: (typeof leadKindEnum.e
 }
 
 /** One page of the calendar this actor sees: client appointments and team meetings, past and upcoming. */
-async function appointmentPage(db: Db, actor: Actor, after: string | null): Promise<Page> {
+async function appointmentPage(db: Db, actor: Actor, after: string | null, before: Date | null): Promise<Page> {
   const where: SQL[] = appointmentScopeFilters(actor);
   if (after) where.push(gt(appointment.id, after));
+  if (before) where.push(lt(appointment.createdAt, before));
   const rows = await db
     .select({
       id: appointment.id, title: appointment.title, kind: appointment.kind, type: appointment.type, status: appointment.status,
@@ -376,14 +383,14 @@ async function appointmentPage(db: Db, actor: Actor, after: string | null): Prom
 }
 
 /** One page of deals this actor sees (`visibleDealsSql`, the board's rule), every stage and status. */
-async function dealPage(db: Db, actor: Actor, mine: boolean, tz: string, after: string | null): Promise<Page> {
+async function dealPage(db: Db, actor: Actor, mine: boolean, tz: string, after: string | null, before: Date | null): Promise<Page> {
   const rows = await db.execute<Record<string, string | null>>(sql`
     select d.id, d.listing_id, d.stage::text, d.status, p.unit, p.street_number, p.street, p.suburb, p.state, p.postcode,
       u.email as agent_email, v.name as vendor_name, v.email as vendor_email, b.name as buyer_name, b.email as buyer_email,
       d.sale_price::text, d.contract_date::text, d.deposit_amount::text, d.deposit_paid_on::text, d.settlement_date::text,
       d.buyer_solicitor, (d.settled_at at time zone ${tz})::date::text as settled_on, d.commission_basis, d.commission_rate::text, d.commission_fixed::text,
       d.agent_split::text, d.commission_paid_on::text,
-      to_char(d.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as created_at
+      to_char(d.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as created_at, d.vendor_contact_id, d.buyer_contact_id
     from deal d
     join property p on p.id = d.property_id
     left join "user" u on u.id = d.agent_id
@@ -392,6 +399,7 @@ async function dealPage(db: Db, actor: Actor, mine: boolean, tz: string, after: 
     where ${visibleDealsSql(actor)}
       ${mine ? sql`and (d.agent_id = ${actor.userId} or exists (select 1 from listing_agent la where la.listing_id = d.listing_id and la.user_id = ${actor.userId}))` : sql``}
       ${after ? sql`and d.id > ${after}` : sql``}
+      ${before ? sql`and d.created_at < ${before.toISOString()}::timestamptz` : sql``}
     order by d.id
     limit ${EXPORT_PAGE}`);
   return rows.map((r) => ({
@@ -401,13 +409,13 @@ async function dealPage(db: Db, actor: Actor, mine: boolean, tz: string, after: 
       r.suburb, r.state, r.postcode, r.stage, r.status, r.agent_email, r.vendor_name, r.vendor_email, r.buyer_name, r.buyer_email,
       num(r.sale_price), r.contract_date, num(r.deposit_amount), r.deposit_paid_on, r.settlement_date, r.buyer_solicitor, r.settled_on,
       r.commission_basis, num(r.commission_rate), num(r.commission_fixed), num(r.agent_split), r.commission_paid_on,
-      r.id, r.listing_id, r.created_at,
+      r.id, r.listing_id, r.created_at, r.vendor_contact_id, r.buyer_contact_id,
     ]),
   }));
 }
 
 /** One page of notes on the customers this actor sees; private ones only for their author or an admin. */
-async function notePage(db: Db, actor: Actor, after: string | null): Promise<Page> {
+async function notePage(db: Db, actor: Actor, after: string | null, before: Date | null): Promise<Page> {
   const author = alias(user, 'export_note_author');
   const where: SQL[] = [
     eq(note.agencyId, actor.agencyId as string),
@@ -416,6 +424,7 @@ async function notePage(db: Db, actor: Actor, after: string | null): Promise<Pag
     sql`${note.contactId} in (${visibleContactIdsSql(actor)})`,
   ];
   if (after) where.push(gt(note.id, after));
+  if (before) where.push(lt(note.createdAt, before));
   const rows = await db
     .select({
       id: note.id, body: note.body, isPrivate: note.isPrivate, createdAt: note.createdAt, updatedAt: note.updatedAt,

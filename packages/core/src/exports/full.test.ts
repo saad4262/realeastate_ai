@@ -13,7 +13,7 @@ vi.mock('../documents/storage', () => ({
   deleteDocumentObject: vi.fn(),
 }));
 
-const { documentPath, photoPath, requestFullExport, signExportPart, exportJobHandler, expireExports } = await import('./full');
+const { backupCutoff, backupRoot, documentPath, photoPath, requestFullExport, signExportPart, exportJobHandler, expireExports, viewerDownload } = await import('./full');
 
 const A = '11111111-1111-1111-1111-111111111111';
 const EXP = '0190a000-0000-7000-8000-0000000000e1';
@@ -73,6 +73,12 @@ describe('full export (ADR 0104 phase 3)', () => {
     expect(f.wheres[0]).toContain('"export_code"."verified_at" >');
   });
 
+  it('ADR 0108: the viewer alone is any member’s, never a platform view’s or a stranger’s', () => {
+    expect(viewerDownload(agent).html).toContain("default-src 'none'");
+    expect(viewerDownload(owner).filename).toBe('LocalAgentHub-offline-viewer.html');
+    for (const actor of [{ userId: 'x' }, { ...owner, via: 'platform' as const }] as Actor[]) expect(() => viewerDownload(actor)).toThrow(ExportError);
+  });
+
   it('signs a 60-second link for the member who asked, only while the export is ready and kept', async () => {
     const ok = fakeDb([[exportRow()]]);
     expect(await signExportPart(ok.db, agent, EXP, 'data.zip', NOW)).toBe(`https://signed.test/exports/${A}/${EXP}/data.zip?download=data.zip&s=60`);
@@ -90,6 +96,16 @@ describe('full export (ADR 0104 phase 3)', () => {
     const bad = fakeDb([]);
     await expect(signExportPart(bad.db, agent, 'not-a-uuid', 'data.zip', NOW)).rejects.toBeInstanceOf(ExportError);
     expect(bad.touched()).toBe(false);
+  });
+
+  it('ADR 0108: every file stops just after the request (the database keeps microseconds, a JS date milliseconds)', () => {
+    expect(backupCutoff({ createdAt: NOW }).getTime()).toBe(NOW.getTime() + 1);
+  });
+
+  it('ADR 0108: the backup folder is named from the agency and the as-of day on its clock, never a path', () => {
+    expect(backupRoot('harbour-realty', new Date('2026-11-28T14:00:00Z'), 'Australia/Melbourne')).toBe('LocalAgentHub-backup-harbour-realty-2026-11-29');
+    expect(backupRoot('../../Evil/Slug', NOW, 'Australia/Melbourne')).toBe('LocalAgentHub-backup-evil-slug-2026-11-25');
+    expect(backupRoot('', NOW, 'UTC')).toBe('LocalAgentHub-backup-agency-2026-11-25');
   });
 
   it('names files inside the zip from ids, so a title can never climb out of its folder', () => {

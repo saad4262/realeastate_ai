@@ -6,6 +6,7 @@ import { getConsoleDb } from '../../lib/db';
 import { loadListingActor } from '../../lib/load-actor';
 import { requireConsoleAccess } from '../../lib/require-console-access';
 import styles from './deals.module.css';
+import { ExportLink } from '../exports/export-link';
 
 const DAY = new Intl.DateTimeFormat('en-AU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 const day = (iso: string) => DAY.format(new Date(`${iso}T00:00:00Z`));
@@ -43,9 +44,9 @@ export async function PipelineBoard({ surface, mine }: { surface: 'agency' | 'ag
           <p className={contactStyles.sub}>Every sale from appraisal to settlement. Click a card for its Deal tab.</p>
         </div>
         {/* ADR 0104: every deal in this view, settled and withdrawn too. */}
-        <a href={mine ? '/api/exports/deals?mine=1' : '/api/exports/deals'} className={contactStyles.btn} download>
+        <ExportLink href={mine ? '/api/exports/deals?mine=1' : '/api/exports/deals'} className={contactStyles.btn}>
           Export CSV
-        </a>
+        </ExportLink>
         {seesAll ? (
           <div className={styles.filters}>
             <Link href={base} className={`${styles.chip} ${mine ? '' : styles.chipOn}`} aria-current={mine ? undefined : 'page'}>Whole agency</Link>

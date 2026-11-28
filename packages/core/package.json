@@ -125,6 +125,7 @@
     "./cron": "./src/cron/index.ts",
     "./audit": "./src/audit/index.ts",
     "./exports": "./src/exports/index.ts",
+    "./exports/viewer": "./src/exports/viewer/data.ts",
     "./lifecycle": "./src/lifecycle/index.ts",
     "./observability/health": "./src/observability/health.ts",
     "./jobs": "./src/jobs/index.ts",
@@ -132,6 +133,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
+    "build:viewer": "tsx src/exports/viewer/build-viewer.ts",
     "lint": "echo \"no lint yet\"",
     "test": "vitest run",
     "geo:backfill": "tsx src/geo/backfill.ts",
@@ -154,6 +156,7 @@
     "@repo/auth": "workspace:*",
     "@repo/config": "workspace:*",
     "dotenv": "^16.4.7",
+    "esbuild": "0.28.2",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"

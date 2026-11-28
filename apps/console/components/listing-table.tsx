@@ -8,6 +8,7 @@ import { approveListingsAction, deleteListingAction, setListingStatusAction } fr
 import { useToast } from '@/components/toast';
 import { MarkSoldDialog, type SoldDraft } from './mark-sold-dialog';
 import styles from './listing-table.module.css';
+import { ExportLink } from './exports/export-link';
 
 /** Dates do not survive the server/client boundary, so they arrive as ISO. */
 export type Row = Omit<ListingRow, 'createdAt' | 'soldDate'> & {
@@ -375,12 +376,12 @@ export function ListingTable({
         </div>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           {/* ADR 0104: every listing in this member's scope, in the import's own columns. */}
-          <a href="/api/exports/listings" className={styles.add} download>
+          <ExportLink href="/api/exports/listings" className={styles.add}>
             <span className={styles.glyphSm} aria-hidden>
               download
             </span>
             Export CSV
-          </a>
+          </ExportLink>
           <Link href={newHref.replace(/\/new$/, '/import')} className={styles.add} prefetch={false}>
             <span className={styles.glyphSm} aria-hidden>
               upload_file

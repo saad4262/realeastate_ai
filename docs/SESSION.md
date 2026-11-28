@@ -3,6 +3,31 @@
 Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`. Keep this file short: when it
 passes ~10 entries, move the older ones to a new archive file.
 
+## 2026-11-28 (night) — Claude Code (Mac) — ADR 0108: email code, complete backup, offline viewer
+
+- The user: complete CSV export (Drive-ready), an email code before export, a "start to now" backup with an offline
+  `viewer.html`; plan first, then all of it without stopping; production left for their go. Decisions: Drive-ready file
+  (no Drive upload), one package with two plain sections on the page.
+- Branch `feat/export-backup-viewer` in worktree `../realestate_ai-backup` (from `origin/main` `ebc642e`; the main folder's
+  `feat/hybrid-twilio` is stale). Console dev server for the e2e on :3011 from this worktree.
+- Migration **0112 `export_code`** (RLS on) on DEV only. `exports/verify.ts`; the gate in `startQuickExport` and
+  `requestFullExport`; `ExportLink` (no `download`, so the code redirect shows); 11 new CSVs + `MEMBER_EXPORT_TABLES` /
+  `NOT_IN_MEMBER_EXPORT` with a coverage test; `backupCutoff`; the package layout + manifest; `exports/viewer/` (data.ts,
+  app.ts, viewer.css, template.html, build-viewer.ts → `viewer.generated.ts`, `pnpm --filter @repo/core build:viewer`);
+  `GET /api/exports/viewer`; esbuild 0.28.2 as core devDependency.
+- Found by the checks, fixed: a send that answers `ok:false` was treated as sent (unit test); the cut-off `<=` dropped rows made
+  in the request's millisecond (smoke); WebKit refuses its own `<select>` stylesheet under this CSP (e2e) → button filters;
+  the virtual list drew every row (`#app` had no height, e2e); `download` on quick CSV links would have saved the code page.
+- Checked: unit core 2687 / db 23 / auth 43; typecheck core, console, smoke, e2e; lint (console export files); smoke
+  "Data export (ADR 0104)" on dev 1/1 (SMOKE_CHECK_TIMEOUT_S=1500: 29 steps × 3 members take ~7.5 min to Sydney);
+  e2e `offline-viewer.spec.ts` 6/6 (Chromium + WebKit); `data-export.spec.ts` DA1–DA3, DA9–DA21 on dev (DA13 opens the
+  real backup in its own viewer.html from file:// and matches the DB's customer count, notes, document and photo);
+  console + web `next build` exit 0; console eslint clean. Viewer at 50k customers + 100k emails: 0.5 s, ~130 MB (750 MB
+  before the CSV reader stopped building cells a character at a time). DA4 fails on
+  dev on Google's geocoder ("found 37 Shelley St … not this address") for the seeded address: the import's check, untouched
+  here; it passed in this session's first run. Break-tests red: gate removed, code compare, day limit, CSP removed,
+  style hash wrong (WebKit e2e), a table dropped from the coverage list.
+
 ## 2026-11-28 (evening) — Claude Code (Mac) — ADR 0107 LIVE
 
 - The user's go. `origin/main` unchanged (`12dd933`). Prod read-only first: 111 migrations (last 0110), no nurture, none of the

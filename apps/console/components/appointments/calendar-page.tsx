@@ -16,6 +16,7 @@ import { requireConsoleAccess } from '../../lib/require-console-access';
 import { Agenda } from './agenda';
 import { toItem } from './item';
 import { TeamMeetingPanel } from './team-meeting-panel';
+import { ExportLink } from '../exports/export-link';
 
 /**
  * The calendar page, shared by the agency's `/calendar` and the agent's
@@ -89,9 +90,9 @@ export async function CalendarPage({
           </p>
         </div>
         {/* ADR 0104: past and upcoming, as the server scopes this calendar. */}
-        <a href="/api/exports/appointments" className={contactStyles.btn} download>
+        <ExportLink href="/api/exports/appointments" className={contactStyles.btn}>
           Export CSV
-        </a>
+        </ExportLink>
         {mayBook ? (
           <TeamMeetingPanel
             colleagues={colleagues.map((c) => ({ userId: c.userId, name: c.name, roleLabel: c.roleLabel }))}

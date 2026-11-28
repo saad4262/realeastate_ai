@@ -8,6 +8,20 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
 V1 production-readiness: about 12% (PLATFORM-PLAN 14). Steps 0–2 nearly done; step 3 (backups) next.
 Branches waiting for a PR and merge: `chore/dev-db-and-prod-guard` (production guard + 0001 extensions fix), `docs/platform-plan` (this).
 
+## Email code, complete backup, offline viewer (ADR 0108) — BUILT on `feat/export-backup-viewer`, NOT merged, NOT on production
+Worktree `../realestate_ai-backup`. Migration **0112 `export_code`** applied on DEV only. Waiting for the user's go: production
+backup, 0112 on production, merge, push.
+- An emailed 6-digit code (hash only, 10 min, 5 tries, 3 per 15 min, 10 a day) opens 15 minutes of exports, quick CSV and full
+  backup alike, for every member. A quick CSV link without one lands on the data page and resumes after the code.
+- The backup: 25 CSVs (11 new: buyer needs, customer properties, price history, deal conditions/history, attendees, campaigns and
+  recipients, templates, team messages, opt-outs, audit log), cut at the request's moment, in one folder
+  `LocalAgentHub-backup-<agency>-<date>/` with README, manifest.json and viewer.html; photos/documents parts unpack into it.
+- `viewer.html`: one file, CSP `default-src 'none'`, opens the zip(s) or the extracted folder offline, read-only.
+- Checked: core 2687 / db 23 / auth 43 unit tests, typecheck (core, console, smoke, e2e), lint, smoke "Data export (ADR 0104)" on dev
+  (29 steps, real SQL), e2e DA1–DA3/DA9–DA21 and DF1–DF8 (Chromium + WebKit) on dev, console + web builds, break-tests red.
+  DA4 fails on dev on Google's geocoder for the seeded address (the import's check, not touched here). See SESSION.
+- Open: a real agency's backup size and the viewer on a large one in Safari/Firefox by hand; privacy policy must mention export.
+
 ## Round-robin, tags, Nurture, booking link (ADR 0107) — LIVE: merge `1b77538` on `main`, 2026-11-28
 On the user's go: backup `prod-20261128T113334Z.dump.enc` (146 tables; 6 agencies, 0110's index present), migration **0111 on
 production** (112 applied; read-only check: nurture before closed, the three columns, the tool CHECK valid with `tag_contact`),

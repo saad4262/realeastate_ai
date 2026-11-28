@@ -31,8 +31,9 @@ in the member export or named in `NOT_IN_MEMBER_EXPORT` with a reason, so a new 
 Still never exported: ADR 0104's list, plus automations and workflows (settings, not records), saved filters,
 opportunities (derived), notifications and read receipts.
 
-**3. One moment, start to now.** The export's `created_at` is its `as_of`: every file keeps rows created at or before
-it, whenever the agency began. The steps run as separate jobs (no transaction may outlive a tick), so a row *edited*
+**3. One moment, start to now.** The export's `created_at` is its `as_of`: every file keeps rows created before
+`as_of` + 1 ms (`backupCutoff`; the database keeps microseconds and a JavaScript date milliseconds, so a plain `<=`
+dropped rows made in the request's own millisecond, which the smoke caught), whenever the agency began. The steps run as separate jobs (no transaction may outlive a tick), so a row *edited*
 during the build shows its new value and a row deleted is gone; the README says so. Deleted records are not kept.
 
 **4. Drive-ready package.** One top folder, `LocalAgentHub-backup-<agency>-<date>/`, in every part: `README.txt`,
@@ -46,8 +47,12 @@ its source). The member chooses or drops the backup zip (and photo zips) or the 
 uploaded. Read-only: overview, customers with their whole history, listings, leads and enquiries, deals, calendar,
 emails, texts, calls, team. Every value is set as text; links in the data are not clickable. An ADR 0104 `data.zip`
 (no manifest) still opens, marked "date unknown"; an unknown format is refused with the reason. Also served alone by
-`GET /api/exports/viewer` (`data:export`). Desktop browsers; mobile not yet.
+`GET /api/exports/viewer` (`data:export`). Desktop browsers; mobile not yet (a narrow window shows three columns).
+No `<select>` anywhere: WebKit draws one with an internal stylesheet that this CSP refuses (found by the e2e in
+WebKit), so filters are buttons. Quick CSV links are plain links (`ExportLink`), not `download`: with `download` the
+browser would save the code page's redirect as a file instead of showing it.
 
-**Limits.** The viewer holds the backup in memory: a very large agency is slow (measured in TEST-PLAN). The backup is
+**Limits.** The viewer holds the backup in memory. Measured (Chromium, M-series Mac): 50,000 customers, 50,000 notes and
+100,000 emails open in 0.5 s and take ~130 MB; search 0.2 s. A backup several times that needs a computer with the memory. The backup is
 as fresh as its last download: someone must download it while online (a scheduled backup is a later decision).
 The files are not encrypted; the page and README say to keep them on an encrypted device or a private folder.

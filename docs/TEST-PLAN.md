@@ -2499,17 +2499,40 @@ Mock: `docs/mocks/home-search.html`. Public site, signed out unless said.
 | DA10 | Calendar → Export CSV | Past and upcoming; times on the appointment's own clock |
 | DA11 | Pipeline → Export CSV, then "Only mine" → Export CSV | Every deal incl. settled; the second only the owner's own |
 | DA12 | As an agent, Customers → Export notes | Their visible customers' notes; another member's private note never appears |
-| DA13 | Owner: Settings → Download your data → Prepare my data | Row "Waiting to start", button disabled; when built, "Ready" and "Kept until …"; within a few minutes (cron) "Ready", with data.zip and photos-N / documents-N parts; a bell and an email "Your data export is ready" |
-| DA14 | Open data.zip | README.txt, customers.csv … emails.csv, team.csv; photos.csv names files found in photos-1.zip |
-| DA15 | Agent: sidebar Settings → My data → Prepare my data | Only their own customers, listings, texts and files; no team.csv |
+| DA13 | Owner: Settings → Download your data → (code, DA19) → Prepare backup | Row "Waiting to start", button disabled; within a few minutes (cron) "Ready" and "Kept until …", with `LocalAgentHub-backup-<agency>-<date>.zip` and its `-photos-N` / `-documents-N` parts; a bell and an email "Your data export is ready" |
+| DA14 | Open the backup zip | One folder `LocalAgentHub-backup-…`: README.txt, manifest.json, viewer.html, csv/ (customers … audit_log, 25 files for an owner); photos.csv names files found in the photos part under the same folder |
+| DA15 | Agent: sidebar Settings → My data → (code) → Prepare backup | Only their own customers, listings, texts and files; no team.csv, audit_log.csv or sms_opt_outs.csv; manifest scope `own` |
 | DA16 | Copy an owner's part link, open it signed in as an agent | 404 "That download was not found" |
 | DA17 | Prepare 6 times in one day | The sixth says "You can prepare 5 exports a day" |
 | DA18 | 24 hours later | Status "Deleted", no links; the files are gone from storage (exports/<agency>/<id>/) |
 
-Automated: `packages/e2e/tests/data-export.spec.ts` runs DA1–DA18 on dev (real Storage; one email to Resend's test inbox).
+| DA19 | Customers → Export CSV with no code entered (ADR 0108) | Lands on Download your data with "Confirm it is you … your customers CSV"; Prepare backup disabled. Email me a code → the email (6 digits, no link) arrives; a wrong code says "4 tries left"; the right one shows "Confirmed. Downloads are open until …" and "Download customers CSV" |
+| DA20 | Five wrong codes; four "Email me a code" in 15 minutes | The fifth wrong one: "Too many wrong tries" (audit: cancelled); the fourth request: "Three codes were sent in the last 15 minutes" |
+| DA21 | Extract the owner's backup, double-click viewer.html, choose the zip and photos zip, Wi-Fi OFF | Banner "OFFLINE COPY · READ-ONLY · Data as of …"; customer count = the console's; a customer's history shows their notes, emails, texts, calls, leads, appointments, deals, documents; a listing shows its photos |
+| DA22 | Download your data → "Download the viewer only" | `LocalAgentHub-offline-viewer.html` downloads and opens any backup, an ADR 0104 `data.zip` too ("an older backup") |
+
+Automated: `packages/e2e/tests/data-export.spec.ts` runs DA1–DA19, DA21 and the viewer-only route on dev (real Storage; emails to Resend's test inbox).
 2026-11-26: 8/8 passed against the console's production build (`next start`), not the dev server (its first-visit compile
 reloads pages and cancels downloads). Run: console on :3001, then from packages/e2e
 `node --env-file=../../.env.local node_modules/@playwright/test/cli.js test data-export`.
+
+
+## DF — The offline viewer (ADR 0108)
+
+Open `viewer.html` from a folder (file://), no server, no internet. Chrome, Edge, Firefox, Safari; Windows and Mac.
+
+| # | Do | Expect |
+|---|---|---|
+| DF1 | Open viewer.html | "Open your backup": drop area, Choose zip files, Choose a folder; no console errors |
+| DF2 | DevTools → Network while using it | No request leaves the computer (only file: and blob:); `fetch()` from the console is refused by the page's CSP |
+| DF3 | Customers with 2,000+ rows; scroll to the bottom | Smooth; the archived are hidden until "Archived" or "All" |
+| DF4 | A customer named `<img src=x onerror=…>`, a note with `<script>` | Both show as text; nothing runs; links in emails are not clickable |
+| DF5 | Open a customer | Their whole history newest first, with filters (Note, Email, Text, Call, Lead, Appointment, Deal, Document) and "Every field" |
+| DF6 | Choose the photos zip too, open a listing | Its photos show |
+| DF7 | Choose the extracted folder instead of the zip | The same backup, photos included |
+| DF8 | Choose only a photos zip; then a file that is not a zip | "only photos or documents…"; "not a zip the viewer can open" |
+
+Automated: `packages/e2e/tests/offline-viewer.spec.ts` runs DF1–DF8 in Chromium and WebKit (no server needed).
 
 ## DB — A workflow stops when the person replies (ADR 0103)
 

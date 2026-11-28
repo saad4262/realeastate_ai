@@ -12,6 +12,8 @@ export {
 } from './quick';
 export {
   requestFullExport,
+  BACKUP_FORMAT,
+  viewerDownload,
   listMyExports,
   signExportPart,
   expireExports,

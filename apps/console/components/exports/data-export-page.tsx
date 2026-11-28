@@ -208,7 +208,10 @@ export async function DataExportPage({ actor, page, error, next }: { actor: Acto
             <li>Browse customers and their history, listings, deals and the calendar. Read-only; nothing is uploaded.</li>
           </ol>
           <p className={styles.caution}>
-            <a href="/api/exports/viewer">Download the viewer only</a> (for a backup you already have).
+            <a href="/api/exports/viewer" download>
+              Download the viewer only
+            </a>{' '}
+            (for a backup you already have).
           </p>
         </section>
       </div>
