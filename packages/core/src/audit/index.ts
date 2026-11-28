@@ -7,7 +7,7 @@ import { can, type Actor } from '../permissions';
  * The agency's audit log (PLATFORM-PLAN 1.20). Callers write inside the transaction that makes the change, so
  * a change and its record land together or not at all. `detail` holds field names and ids, never personal values.
  */
-export type AuditAction = 'member_removed' | 'member_restored' | 'member_edited' | 'invite_sent' | 'invite_withdrawn' | 'invite_claimed' | 'listing_deleted' | 'sends_paused' | 'sends_resumed' | 'agency_closed' | 'data_exported';
+export type AuditAction = 'member_removed' | 'member_restored' | 'member_edited' | 'invite_sent' | 'invite_withdrawn' | 'invite_claimed' | 'listing_deleted' | 'sends_paused' | 'sends_resumed' | 'agency_closed' | 'data_exported' | 'export_code_sent' | 'export_code_locked';
 
 export type AuditEntry = {
   agencyId: string;
@@ -86,6 +86,10 @@ export function auditSentence(r: Pick<AuditRow, 'action' | 'subjectName' | 'deta
       const rows = typeof d.rows === 'number' ? `${d.rows} row${d.rows === 1 ? '' : 's'}` : 'rows not counted';
       return `Downloaded ${what} as CSV (${rows}${d.complete === false ? ', stopped before the end' : ''})`;
     }
+    case 'export_code_sent':
+      return 'Asked for an email code to download data';
+    case 'export_code_locked':
+      return 'Entered a wrong download code five times; the code was cancelled';
     default:
       return r.action;
   }

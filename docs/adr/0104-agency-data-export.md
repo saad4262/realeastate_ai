@@ -1,6 +1,6 @@
 # 0104 — Agency data export: quick CSV, then a full zip
 
-**Status:** accepted 2026-11-25 (the user's decisions in `docs/briefs/agency-data-export.md`). Phases 1, 2 and 3 built (phase 3's migration 0109 on dev only).
+**Status:** accepted 2026-11-25; amended by ADR 0108 (an email code before any export, a complete as-of backup, the offline viewer) (the user's decisions in `docs/briefs/agency-data-export.md`). Phases 1, 2 and 3 built (phase 3's migration 0109 on dev only).
 
 **Why.** An agency must be able to take its data away, any day, without asking us. ADR 0030 §5 and ADR 0093
 cover the agency that leaves (a platform operator runs a JSON-lines export). This ADR covers the agency that stays:

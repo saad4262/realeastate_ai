@@ -12,6 +12,7 @@ import {
 } from '@repo/core/contacts';
 import { SaveFilterForm } from '@/components/bulk-email/islands';
 import styles from './contacts.module.css';
+import { ExportLink } from '../exports/export-link';
 
 const MISSING_WORDS: Record<MissingDetail, string> = { email: 'Email missing', phone: 'Phone missing', address: 'Address missing' };
 
@@ -74,12 +75,12 @@ export function ContactDirectory({
         </div>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
           {/* ADR 0104: the rows these filters select, every page; the server scopes it, as it scopes this list. */}
-          <a href={hrefFor('/api/exports/contacts', query, 1)} className={styles.btn} download>
+          <ExportLink href={hrefFor('/api/exports/contacts', query, 1)} className={styles.btn}>
             Export CSV
-          </a>
-          <a href="/api/exports/notes" className={styles.btn} download>
+          </ExportLink>
+          <ExportLink href="/api/exports/notes" className={styles.btn}>
             Export notes
-          </a>
+          </ExportLink>
           {page.mayCreate ? (
             <>
               {/* Whoever may add a contact may import them (contact_import:create, the same rule). */}

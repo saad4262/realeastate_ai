@@ -1,5 +1,7 @@
 export {
   startQuickExport,
+  safeExportNext,
+  exportPageFor,
   ExportError,
   QUICK_DATASETS,
   CONTACT_EXPORT_HEADERS,
@@ -10,6 +12,8 @@ export {
 } from './quick';
 export {
   requestFullExport,
+  BACKUP_FORMAT,
+  viewerDownload,
   listMyExports,
   signExportPart,
   expireExports,
@@ -21,3 +25,4 @@ export {
   type ExportView,
   type ExportDeps,
 } from './full';
+export { sendExportCode, verifyExportCode, exportCodeState, CODE_MINUTES, WINDOW_MINUTES, type ExportMailer, type ExportCodeState } from './verify';

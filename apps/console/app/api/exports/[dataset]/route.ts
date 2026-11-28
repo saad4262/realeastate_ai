@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { ExportError, QUICK_DATASETS, startQuickExport, type QuickDataset } from '@repo/core/exports';
+import { ExportError, exportPageFor, QUICK_DATASETS, startQuickExport, type QuickDataset } from '@repo/core/exports';
 import { getConsoleDb } from '../../../../lib/db';
 import { loadActor } from '../../../../lib/load-actor';
 import { actionUserId } from '../../../../lib/auth-account';
@@ -35,6 +35,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${filename}"`, 'cache-control': 'no-store' },
     });
   } catch (err) {
+    // ADR 0108: no email code yet. To the page that asks for one, which then offers this same download again.
+    if (err instanceof ExportError && err.code === 'needs_code') {
+      // A relative Location keeps the member on the host they came from (agents.* or agency.*).
+      const next = new URLSearchParams({ next: `${request.nextUrl.pathname}${request.nextUrl.search}` });
+      return new NextResponse(null, { status: 303, headers: { location: `${exportPageFor(actor)}?${next}`, 'cache-control': 'no-store' } });
+    }
     if (err instanceof ExportError) return apiError(403, err.message);
     throw err;
   }

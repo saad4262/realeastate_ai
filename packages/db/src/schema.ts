@@ -3834,6 +3834,29 @@ export const exportJob = pgTable(
 );
 
 /**
+ * A code emailed to a member before they may export (ADR 0108). Only `sha256(id:code)` is kept. Valid 10 minutes;
+ * 5 wrong tries burn it; a right one sets `verified_at`, which opens a 15-minute export window for that member.
+ */
+export const exportCode = pgTable(
+  'export_code',
+  {
+    id: uuid('id').primaryKey().default(sql`uuid_v7()`),
+    agencyId: uuid('agency_id')
+      .notNull()
+      .references(() => agency.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    codeHash: text('code_hash').notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    verifiedAt: timestamp('verified_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('export_code_user_idx').on(t.userId, t.agencyId, desc(t.createdAt))],
+);
+
+/**
  * Every change a platform admin made (ADR 0050): suspending or reactivating an agency, its plan and
  * trial, blocking a member, a new owner. Written in the same transaction as the change.
  */

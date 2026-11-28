@@ -1,0 +1,55 @@
+/* ADR 0108: the data page — confirm with the email code, prepare the backup, then how to use it. */
+.steps { display: grid; gap: 0.875rem; }
+.step {
+  display: grid; gap: 0.625rem;
+  padding: 1rem 1.125rem;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: 0.75rem;
+}
+.stepHead { display: flex; align-items: center; gap: 0.625rem; }
+.stepNum {
+  flex: none; display: inline-grid; place-items: center;
+  width: 1.5rem; height: 1.5rem; border-radius: 999px;
+  font-size: 0.75rem; font-weight: 700;
+  background: var(--text-primary); color: var(--surface-canvas);
+}
+.stepDone { background: var(--emerald); }
+.stepTitle { margin: 0; font-size: 0.9375rem; font-weight: 600; color: var(--text-primary); }
+.stepBody { margin: 0; font-size: 0.8125rem; line-height: 1.5; color: var(--text-secondary); }
+.codeForm { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.code {
+  width: 9.5rem; padding: 0.5rem 0.625rem; border-radius: 0.5rem;
+  border: 1px solid var(--border-strong, var(--border-default));
+  background: var(--surface-canvas); color: var(--text-primary);
+  font: 600 1.125rem/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.3em; text-align: center;
+}
+.code:focus { outline: 2px solid color-mix(in srgb, var(--sapphire) 45%, transparent); outline-offset: 1px; }
+.ok {
+  margin: 0; display: flex; align-items: center; gap: 0.5rem;
+  font-size: 0.8125rem; color: var(--text-primary);
+}
+.okDot { width: 0.5rem; height: 0.5rem; border-radius: 999px; background: var(--emerald); }
+.linkish {
+  padding: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; font-size: 0.8125rem; color: var(--sapphire); text-decoration: underline;
+}
+.linkish:disabled { opacity: 0.6; cursor: default; }
+.resume {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem;
+  padding: 0.75rem 1rem; border-radius: 0.75rem; font-size: 0.8125rem;
+  border: 1px solid color-mix(in srgb, var(--sapphire) 35%, transparent);
+  background: color-mix(in srgb, var(--sapphire) 8%, var(--surface-elevated));
+  color: var(--text-primary);
+}
+.guides { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0.875rem; }
+.guide {
+  display: grid; align-content: start; gap: 0.5rem;
+  padding: 1rem 1.125rem;
+  background: var(--surface-elevated); border: 1px solid var(--border-default); border-radius: 0.75rem;
+}
+.guideTitle { margin: 0; font-size: 0.875rem; font-weight: 600; color: var(--text-primary); }
+.guide ol { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.3rem; font-size: 0.8125rem; line-height: 1.5; color: var(--text-secondary); }
+.guide code { font-size: 0.75rem; }
+.caution { margin: 0; font-size: 0.75rem; line-height: 1.5; color: var(--text-muted); }
+.files { display: grid; gap: 0.25rem; }

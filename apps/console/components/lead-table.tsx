@@ -3,6 +3,7 @@ import type { LeadAssignee, LeadCounts, LeadKind, LeadRow } from '@repo/core/lea
 import { LeadAssignControl, LeadStatusControl } from './lead-triage';
 import { LeadAiBlock } from './leads/lead-ai';
 import styles from './lead-table.module.css';
+import { ExportLink } from './exports/export-link';
 
 /**
  * The agency inbox.
@@ -122,9 +123,9 @@ export function LeadTable({
               )}
             </p>
             {/* ADR 0104: this tab and filter, every page, as the server scopes the inbox. */}
-            <a href={`/api/exports/leads?${new URLSearchParams({ ...(kind ? { kind } : {}), ...(ai ? { ai } : {}) })}`} className={styles.convo} download>
+            <ExportLink href={`/api/exports/leads?${new URLSearchParams({ ...(kind ? { kind } : {}), ...(ai ? { ai } : {}) })}`} className={styles.convo}>
               Export CSV
-            </a>
+            </ExportLink>
           </div>
 
           <nav className={styles.tabs} aria-label="Lead kind">

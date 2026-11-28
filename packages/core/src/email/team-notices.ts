@@ -25,7 +25,8 @@ function layout(opts: {
   intro: string;
   /** Already-escaped HTML for the middle of the card. */
   body: string;
-  button: { label: string; url: string };
+  /** Left out for a message that must carry no link (ADR 0108's export code). */
+  button?: { label: string; url: string };
   after?: string;
   footer: Footer;
 }): string {
@@ -39,14 +40,18 @@ function layout(opts: {
           <h1 style="font:600 20px/1.3 ${FONT};color:#1a1a1a;margin:0;">${escapeHtml(opts.heading)}</h1>
           <div style="font:400 14px/1.5 ${FONT};color:#5c5c5c;margin-top:6px;">${escapeHtml(opts.intro)}</div>
           ${opts.body}
-          <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:22px;">
+          ${
+            opts.button
+              ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:22px;">
             <tr><td style="background:#0b3d2e;border-radius:6px;">
               <a href="${escapeHtml(opts.button.url)}"
                  style="display:inline-block;padding:12px 22px;font:600 15px/1 ${FONT};color:#f7f4ef;text-decoration:none;">
                 ${escapeHtml(opts.button.label)}
               </a>
             </td></tr>
-          </table>
+          </table>`
+              : ''
+          }
           ${
             opts.after
               ? `<div style="font:400 13px/1.5 ${FONT};color:#5c5c5c;margin-top:14px;">${escapeHtml(opts.after)}</div>`
@@ -844,4 +849,29 @@ export function buildDataExportReadyEmail(input: DataExportReadyEmailInput): Tra
   const html = layout({ heading, intro, body: '', button: { label: 'Download your data', url: input.pageUrl }, after, footer });
   const text = [heading, intro, '', `Download: ${input.pageUrl}`, '', after, '', ...textFooter(footer)].join('\n');
   return { kind: 'transactional', to: input.to, from: input.from, subject: heading, html, text, tags: { kind: 'data-export' } };
+}
+
+// ── The code before a data export (ADR 0108) ────────────────────────────────
+
+export type ExportCodeEmailInput = {
+  to: { email: string; name?: string };
+  from: { email: string; name: string };
+  postalAddress: string;
+  /** Six digits. */
+  code: string;
+  minutes: number;
+};
+
+/** The code and nothing to click: a link in this email would be the thing a phishing copy imitates. */
+export function buildExportCodeEmail(input: ExportCodeEmailInput): TransactionalMessage {
+  requireSenderFooter(input.from, input.postalAddress, 'export code');
+  if (!/^\d{6}$/.test(input.code)) throw new Error('An export code is six digits');
+  const heading = 'Your code to download your data';
+  const intro = `Enter this code on the Download your data page. It works once, for ${input.minutes} minutes.`;
+  const body = `<div style="font:700 32px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:6px;color:#0b3d2e;margin-top:18px;">${escapeHtml(input.code)}</div>`;
+  const after = 'We never ask for this code by phone or email. If you did not ask for it, someone may be using your account: change your password and tell your agency owner.';
+  const footer: Footer = { from: input.from, postalAddress: input.postalAddress, why: 'Sent because someone asked to download data from your account.' };
+  const html = layout({ heading, intro, body, after, footer });
+  const text = [heading, intro, '', `Code: ${input.code}`, '', after, '', ...textFooter(footer)].join('\n');
+  return { kind: 'transactional', to: input.to, from: input.from, subject: heading, html, text, tags: { kind: 'export-code' } };
 }

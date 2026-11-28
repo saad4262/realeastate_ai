@@ -378,7 +378,8 @@ import { DATASET_IDS, DATASETS, runTile, tileSpecSchema, type TileSpec } from '@
 import { agentsNamedTwice, dataDictionary, missingAgents, runAsReader, runOpenQuery, runOpenTile, OPEN_QUERY_LIMITS, HIDDEN_TEXT, type OpenCell } from '@repo/core/open-query';
 import { leadScopeFilters as openLeadScope } from '@repo/core/leads';
 import { contactScopeFilters as openContactScope } from '@repo/core/contacts';
-import { exportJobHandler, expireExports, listMyExports, requestFullExport, signExportPart, startQuickExport, type ExportDeps, type QuickDataset } from '@repo/core/exports';
+import { BACKUP_FORMAT, exportJobHandler, expireExports, listMyExports, requestFullExport, signExportPart, startQuickExport, type ExportDeps, type QuickDataset } from '@repo/core/exports';
+import { loadBackup } from '@repo/core/exports/viewer';
 import type { JobRow } from '@repo/core/jobs';
 import { strToU8, strFromU8, unzipSync } from 'fflate';
 import { parseCsv as parseExportCsv } from '@repo/core/imports';
@@ -10257,8 +10258,13 @@ async function main() {
     return { g, A, B, bIds };
   }
 
+  /** ADR 0108: the member entered their emailed code just now, so their exports run (the code itself is verify.ts's test). */
+  const openExportWindow = (t: Db, actor: Actor) =>
+    t.execute(sql`insert into export_code (agency_id, user_id, code_hash, expires_at, verified_at) values (${actor.agencyId}, ${actor.userId}, 'smoke', now() + interval '10 minutes', now())`);
+
   /** ADR 0104: the ids in a quick-export file, read back with the import's own CSV reader. */
   const exportedIds = async (t: Db, actor: Actor, dataset: QuickDataset) => {
+    await openExportWindow(t, actor);
     const { chunks } = await startQuickExport(t, actor, dataset, { archived: 'all' });
     let csv = '';
     for await (const c of chunks) csv += c;
@@ -10585,8 +10591,12 @@ async function main() {
         now: () => new Date(),
       };
       const handler = exportJobHandler(deps);
+      // ADR 0108: a customer added after the backup was asked for is not in it (here: an hour after the transaction's clock).
+      const [later] = await t.execute<{ id: string }>(sql`
+        insert into contact (agency_id, name, assigned_to, created_at) values (${f.agencyId}, 'Added later', ${f.people.owner}, now() + interval '1 hour') returning id`);
       const build = async (who: 'owner' | 'a1' | 'a2') => {
         const actor = f.actor(who);
+        await openExportWindow(t, actor);
         const asked = await requestFullExport(t, actor);
         let steps = 0;
         for (; steps < 40; steps += 1) {
@@ -10594,36 +10604,40 @@ async function main() {
           if (row!.status !== 'queued' && row!.status !== 'building') break;
           await handler(t, { id: randomUUID(), payload: { exportId: asked.id }, attempts: 1, maxAttempts: 3 } as JobRow);
         }
+        const [made] = await t.execute<{ at: string }>(sql`select to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as at from export_job where id = ${asked.id}`);
         const [mine] = await listMyExports(t, actor);
         assert(mine?.id === asked.id && mine.status === 'ready', `${who}: ${mine?.status} after ${steps} steps (${mine?.error ?? ''})`);
         const [row] = await t.execute<{ parts: { key: string; name: string }[] }>(sql`select parts from export_job where id = ${asked.id}`);
-        const part = (name: string) => row!.parts.find((p) => p.name === name);
-        const data = unzipSync(store.get(part('data.zip')!.key)!);
-        const ids = (file: string) => {
-          const text = data[file] ? strFromU8(data[file]!).slice(1) : '';
-          const lines = text.split('\r\n').filter(Boolean);
-          if (lines.length < 2) return [];
-          const { headers, rows } = parseExportCsv(text);
-          return rows.map((r) => r[headers.indexOf('id')]!).sort();
-        };
-        return { actor, id: asked.id, steps, names: row!.parts.map((p) => p.name), data, ids, files: (name: string) => (part(name) ? Object.keys(unzipSync(store.get(part(name)!.key)!)) : []) };
+        const part = (suffix: string) => row!.parts.find((p) => p.name.endsWith(suffix));
+        // ADR 0108: the backup zip read by the offline viewer's own reader, exactly as a member's browser reads it.
+        const main = row!.parts.find((p) => /^LocalAgentHub-backup-.+-\d{4}-\d{2}-\d{2}\.zip$/.test(p.name))!;
+        const backup = loadBackup([{ path: main.name, bytes: store.get(main.key)! }]);
+        const data = unzipSync(store.get(main.key)!);
+        const ids = (file: string) => (backup.tables[file.replace(/\.csv$/, '')] ?? []).map((r) => r.id!).sort();
+        const short = (n: string) => n.replace(/^LocalAgentHub-backup-.+?-\d{4}-\d{2}-\d{2}/, '') || '.zip';
+        return { actor, id: asked.id, asOf: made!.at, steps, names: row!.parts.map((p) => short(p.name)), main: main.name, backup, data, ids, files: (suffix: string) => (part(suffix) ? Object.keys(unzipSync(store.get(part(suffix)!.key)!)) : []) };
       };
       const a1 = await build('a1');
       const a2 = await build('a2');
       const owner = await build('owner');
       for (const e of [a1, a2, owner]) {
-        const screen = (await listContacts(t, e.actor, { archived: 'all' })).rows.map((r) => r.id).sort();
+        const screen = (await listContacts(t, e.actor, { archived: 'all' })).rows.map((r) => r.id).filter((id) => id !== later!.id).sort();
         assert(JSON.stringify(e.ids('customers.csv')) === JSON.stringify(screen), `customers.csv for ${e.actor.userId}: ${e.ids('customers.csv').length} vs ${screen.length}`);
-        assert(Boolean(e.data['README.txt']), 'README.txt is in data.zip');
+        const root = e.main.slice(0, -4);
+        for (const f of ['README.txt', 'manifest.json', 'viewer.html']) assert(Boolean(e.data[`${root}/${f}`]), `${f} is in the backup's folder`);
+        assert(e.backup.manifest?.format === BACKUP_FORMAT && e.backup.asOf === e.asOf, `manifest: ${JSON.stringify(e.backup.manifest)}`);
+        assert(e.backup.manifest?.scope === (e === owner ? 'agency' : 'own'), `scope ${e.backup.manifest?.scope}`);
       }
-      assert(!a1.data['team.csv'] && !a2.data['team.csv'] && Boolean(owner.data['team.csv']), 'team.csv is the owner’s alone');
-      assert(a1.files('photos-1.zip').some((p) => p.endsWith(`${photo!.id}.jpg`)), `A1's photos: ${a1.names.join(', ')}`);
-      assert(a1.files('documents-1.zip').some((p) => p.startsWith(`documents/${doc!.id}`)), `A1's documents: ${a1.names.join(', ')}`);
-      assert(JSON.stringify(a2.names) === JSON.stringify(['data.zip']), `A2 (no listing, never P1) got ${a2.names.join(', ')}`);
+      assert((await listContacts(t, owner.actor, { archived: 'all' })).rows.some((r) => r.id === later!.id) && !owner.ids('customers.csv').includes(later!.id), 'a customer added after the as-of moment is on the screen but not in the backup');
+      assert(!a1.backup.tables.team && !a2.backup.tables.team && Boolean(owner.backup.tables.team), 'team.csv is the owner’s alone');
+      assert(!a1.backup.tables.audit_log && Boolean(owner.backup.tables.audit_log), 'audit_log.csv is the owner’s alone');
+      assert(a1.files('-photos-1.zip').some((p) => p.endsWith(`/photos/${lst!.id}/${photo!.id}.jpg`)), `A1's photos: ${a1.names.join(', ')}`);
+      assert(a1.files('-documents-1.zip').some((p) => p.includes(`/documents/${doc!.id}`)), `A1's documents: ${a1.names.join(', ')}`);
+      assert(JSON.stringify(a2.names) === JSON.stringify(['.zip']), `A2 (no listing, never P1) got ${a2.names.join(', ')}`);
       assert(owner.ids('photos.csv').includes(photo!.id) && owner.ids('documents.csv').includes(doc!.id), 'the owner’s indexes name the photo and the document');
       assert(!store.has(`exports/${f.agencyId}/${a1.id}/csv/customers.csv`), 'the loose CSVs are deleted once packed');
 
-      const refused = await signExportPart(t, a1.actor, owner.id, 'data.zip').then(() => false, () => true);
+      const refused = await signExportPart(t, a1.actor, owner.id, owner.main).then(() => false, () => true);
       assert(refused, 'A1 signed the owner’s export');
       const [told] = await t.execute<{ n: number }>(sql`select count(*)::int as n from notification where agency_id = ${f.agencyId} and kind = 'data_export_ready'`);
       assert(told?.n === 3, `bells: ${told?.n}`);

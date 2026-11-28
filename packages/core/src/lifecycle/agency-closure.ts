@@ -19,6 +19,8 @@ export const EXPORT_EXCLUDED: Record<string, 'platform' | 'derived' | 'consumers
   platform_email: 'platform',
   ai_query_ticket: 'platform',
   ai_credit_hold: 'platform',
+  // ADR 0108: hashed one-time codes, a security record with nothing of the agency's in it.
+  export_code: 'platform',
   search_embedding: 'derived',
   document_chunk: 'derived',
   site_activity: 'consumers',
