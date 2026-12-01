@@ -130,6 +130,22 @@ export default function PrivacyPolicyPage() {
           <li>Agency records are kept for as long as the agency uses the service and then deleted or returned as agreed with the agency, unless the law requires us to keep them longer.</li>
         </ul>
 
+        <h2>Downloading agency data</h2>
+        <p>
+          An agency can download a copy of its own records as spreadsheets, with photos, documents and an
+          offline viewer. Who can download what:
+        </p>
+        <ul>
+          <li>The agency’s owner and admins can download the whole agency’s records, including the work of every agent in the agency.</li>
+          <li>An agent can download only their own records: their own customers, the listings they are an agent on, and their own work.</li>
+        </ul>
+        <p>
+          Every download first asks for a one-time code sent to the member’s own email address, and is
+          recorded in the agency’s activity log. Prepared files are kept on our servers for 24 hours and
+          then deleted. A downloaded copy is in the agency’s hands, and the agency is responsible for
+          keeping it secure.
+        </p>
+
         <h2>Security</h2>
         <p>
           Information is encrypted in transit. Browsers cannot read our database directly: every request
