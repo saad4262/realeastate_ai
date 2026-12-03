@@ -77,7 +77,7 @@ const EXPLORE = [
     icon: '✓',
   },
   {
-    href: '/alerts',
+    href: '/account/automations',
     title: 'Get property alerts',
     text: 'New listings that match your search, emailed when they appear.',
     cta: 'Set up an alert',

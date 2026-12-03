@@ -118,7 +118,7 @@ export async function createScheduleAction(formData: FormData): Promise<Schedule
       ...(intervalMinutes === null ? {} : { intervalMinutes }),
     });
 
-    revalidatePath('/alerts');
+    revalidatePath('/account/automations');
     return { ok: true };
   } catch (err) {
     return toResult(err);
@@ -176,7 +176,7 @@ export async function updateScheduleAction(formData: FormData): Promise<Schedule
       ...cadenceFieldsFrom(formData),
     });
 
-    revalidatePath('/alerts');
+    revalidatePath('/account/automations');
     return { ok: true };
   } catch (err) {
     return toResult(err);
@@ -189,7 +189,7 @@ export async function setScheduleStatusAction(
 ): Promise<ScheduleActionResult> {
   try {
     await updateSchedule(getWebDb(), await actor(), scheduleId, { status });
-    revalidatePath('/alerts');
+    revalidatePath('/account/automations');
     return { ok: true };
   } catch (err) {
     return toResult(err);
@@ -199,7 +199,7 @@ export async function setScheduleStatusAction(
 export async function deleteScheduleAction(scheduleId: string): Promise<ScheduleActionResult> {
   try {
     await deleteSchedule(getWebDb(), await actor(), scheduleId);
-    revalidatePath('/alerts');
+    revalidatePath('/account/automations');
     return { ok: true };
   } catch (err) {
     return toResult(err);

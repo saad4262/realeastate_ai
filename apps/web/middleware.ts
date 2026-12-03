@@ -101,7 +101,7 @@ export async function middleware(request: NextRequest) {
     // from any emailed link. Resolved against this request's own origin, so a
     // query in it (an emailed link's token) survives as a query.
     // (`/\evil.example` resolved here was `https://evil.example/`: see safeLocalPath.)
-    const dest = new URL(safeLocalPath(next, '/alerts'), request.nextUrl.origin);
+    const dest = new URL(safeLocalPath(next, '/account/automations'), request.nextUrl.origin);
     const redirect = NextResponse.redirect(dest);
     // Whole cookies: name+value alone drops Domain/Max-Age — see packages/auth.
     response.cookies.getAll().forEach((c) => redirect.cookies.set(c));

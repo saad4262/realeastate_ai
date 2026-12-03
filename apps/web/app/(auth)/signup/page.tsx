@@ -39,7 +39,7 @@ export default async function SignupPage({
   const next =
     params.next && params.next.startsWith('/') && !params.next.startsWith('//')
       ? params.next
-      : '/alerts';
+      : '/account/automations';
   const error = params.error ? (ERRORS[params.error] ?? ERRORS.failed) : null;
 
   /**

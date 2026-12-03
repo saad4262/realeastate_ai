@@ -10,6 +10,9 @@ passes ~10 entries, move the older ones to a new archive file.
 - Built in worktree `../realestate_ai-usernav`, branch `feat/user-nav` from `d5cd71e`. `/` re-exports `/chat`; home moved to `/home`;
   "Home" links repointed; smoke and the phone e2e spec follow `/home`. Notifications points at `/account/meetings` (no inbox exists).
 - Merged to `main` on the user's go. NOT run: smoke, a signed-in browser pass. After the first message the URL becomes `/chat`.
+- Then the user: My alerts and Automations are one thing. Automations now holds the saved-search alerts (details, on/off, edit,
+  delete), Recently sent, the rules and their log; `/alerts` redirects. Found in the browser: a static `/alerts` redirect broke
+  sign-in (server-action redirect → "unexpected response"); fixed with `force-dynamic` and sign-in defaults to Automations.
 
 ## 2026-12-03 — Claude Code (Mac) — ADR 0109 Nearby AI and the homes on screen
 

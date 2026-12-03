@@ -180,7 +180,7 @@ export async function GET(request: NextRequest) {
       `<h1>That link did not work</h1>
        <p>It may have already been used, or the alert may have been deleted.
           You can manage every saved search from your account.</p>
-       <a class="btn" href="/alerts">Open my alerts</a>`,
+       <a class="btn" href="/account/automations">Open my automations</a>`,
       // 200, not 404. A different status for "already unsubscribed" tells an
       // outsider whether a given token was ever real.
       200,
@@ -233,8 +233,8 @@ export async function GET(request: NextRequest) {
     'Unsubscribed',
     `<h1>You are unsubscribed</h1>
      <p>That saved search is paused and will not email you again.</p>
-     <p><a class="plain" href="/alerts">Turn it back on</a> from your alerts page — it keeps
+     <p><a class="plain" href="/account/automations">Turn it back on</a> from your Automations page — it keeps
         its settings, so resuming takes one click.</p>
-     <a class="btn" href="/alerts">Open my alerts</a>`,
+     <a class="btn" href="/account/automations">Open my automations</a>`,
   );
 }

@@ -3062,15 +3062,15 @@ async function main() {
      * actually submit.
      */
     assert(
-      html.includes('name="next" value="/alerts"'),
-      'the rejected next did not fall back to /alerts in the form',
+      html.includes('name="next" value="/account/automations"'), // ADR 0110 default
+      'the rejected next did not fall back to /account/automations in the form',
     );
     assert(
       !/(?:value|href|action)="\/\/evil\.example/.test(html),
       'an off-site next was rendered into an attribute',
     );
 
-    return 'off-site next replaced with /alerts in the submitted field';
+    return 'off-site next replaced with /account/automations in the submitted field';
   });
 
   await check('the account screens all render, with the fields they claim', async () => {
@@ -14094,7 +14094,7 @@ async function main() {
      * one fact is how they drift, and nothing failed while they did.
      */
     const page = readFileSync(
-      resolve(process.cwd(), '../../apps/web/app/alerts/page.tsx'),
+      resolve(process.cwd(), '../../apps/web/app/alerts/alert-sections.tsx'), // ADR 0110: the list moved off /alerts
       'utf8',
     );
 

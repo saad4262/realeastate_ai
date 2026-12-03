@@ -22,7 +22,7 @@ export async function acceptScheduleDraftAction(token: string): Promise<AcceptRe
 
     await acceptScheduleDraft(getWebDb(), { userId: user.id }, token, requireDraftSecret());
 
-    revalidatePath('/alerts');
+    revalidatePath('/account/automations');
     return { ok: true };
   } catch (err) {
     if (err instanceof ScheduleError) return { ok: false, error: err.message };

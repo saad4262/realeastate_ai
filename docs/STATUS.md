@@ -12,6 +12,8 @@ Branches waiting for a PR and merge: `chore/dev-db-and-prod-guard` (production g
 - `/` is the guide chat (same page as `/chat`, now in the middleware matcher); the portal home moved to `/home`, still static.
 - Header: Homes, Automations, Skills, Saved, Notifications (= `/account/meetings`; no inbox of its own yet), Ask the guide, Account (always shown).
   Buy/Rent/Sold/New homes/Find agents are a row on `/home`. Phone: guide + Account beside the name, links scroll sideways.
+- My alerts merged into Automations (same day): saved-search alerts with Pause/Edit/Delete, Recently sent, then the rules and their log. `/alerts` redirects; sign-in lands on Automations.
+  Signed in as a DEV buyer: sign-in, `/alerts` redirect, all four sections render. The DEV database has no saved-search alerts, so a filled row was not seen.
 - Checked: web typecheck + build, web unit tests, the built site at 3 widths (screenshots), session marker on `/` and none on `/home`.
   NOT run: `pnpm smoke` (its `/`→`/home` checks are typechecked only, not broken on purpose), signed-in browser run, a chat sent from `/`.
 

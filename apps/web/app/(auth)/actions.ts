@@ -44,7 +44,7 @@ function originOf(host: string | null): string {
 
 /** Relative only. This value lands an authenticated session. */
 function safeNext(value: FormDataEntryValue | null): string {
-  return safeLocalPath(value, '/alerts');
+  return safeLocalPath(value, '/account/automations');
 }
 
 function field(data: FormData, name: string): string {
@@ -281,5 +281,5 @@ export async function setPasswordAction(formData: FormData): Promise<void> {
   // PLATFORM-PLAN 1.22: a new password ends every other session.
   await supabase.auth.signOut({ scope: 'others' });
 
-  redirect('/alerts?password=updated');
+  redirect('/account/automations?password=updated');
 }

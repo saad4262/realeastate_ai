@@ -46,7 +46,7 @@ export function ScheduleCard({
       <div className={styles.schedDone}>
         <p className={styles.schedDoneTitle}>Scheduled</p>
         <p className={styles.schedDoneMeta}>{cadence}</p>
-        <Link href="/alerts" className={styles.schedOff}>
+        <Link href="/account/automations" className={styles.schedOff}>
           Turn off
         </Link>
       </div>

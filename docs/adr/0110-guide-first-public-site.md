@@ -11,3 +11,6 @@
 - **Account everywhere.** A page that cannot read the session (`/home`) draws a neutral Account link; middleware sends a signed-out visitor to `/login?next=/account`.
 - **Narrow screens:** below 1024 px the nav takes its own row and scrolls sideways; links are no longer hidden on phones.
 - **Smoke:** the static-route checks (cached, no session layer, styled) now name `/home`; the header check looks for Automations and an account control on `/`, `/home`, `/search` and `/chat`.
+- **Amended the same day: My alerts is part of Automations.** The user: alerts and automations are one thing; whatever a person sets up shows on Automations with its details, on/off and history.
+  `/account/automations` now shows, in order: new listing alerts (the saved searches, each with Pause/Resume, Edit and Delete, the same `ScheduleRow`), Recently sent, the rules (when a home you follow changes), and their log with Undo.
+  `/alerts` redirects there (`force-dynamic`: a static redirect broke sign-in's server-action redirect). Sign-in's default destination, the app's own links and the alert actions' `revalidatePath` point at Automations. One more read on the page (`listRunsForUser`); the schedules were already read.

@@ -2,9 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { consumerSkillBlocks, consumerSkillOffMessage } from '@repo/core/consumer-skills';
 import { ACTION_TEXT, ALLOWED, automationLog, DELIVERY_TEXT, listAutomations, MAX_AUTOMATIONS, SCOPE_TEXT, TRIGGER_TEXT, TRIGGERS } from '@repo/core/automation';
-import { listSchedules } from '@repo/core/schedules';
+import { listRunsForUser, listSchedules } from '@repo/core/schedules';
 import { AU_TIMEZONES, timezoneLabel } from '@repo/core/schedules';
 import { WebShell } from '../../../components/web-shell';
+import { AlertSections } from '../../alerts/alert-sections';
 import { ensureConsumerAccount } from '../../../lib/account';
 import { getWebDb } from '../../../lib/db';
 import { requireWebUser } from '../../../lib/session';
@@ -27,7 +28,8 @@ export default async function AutomationsPage({ searchParams }: { searchParams: 
   if (!session) return null;
   const db = getWebDb();
   const actor = { userId: session.id };
-  const [automations, log, blocks, searches] = await Promise.all([listAutomations(db, actor), automationLog(db, actor), consumerSkillBlocks(db, actor), listSchedules(db, actor)]);
+  // ADR 0110: My alerts lives here too, so its runs are the one extra read; the schedules were already read for the form.
+  const [automations, log, blocks, searches, runs] = await Promise.all([listAutomations(db, actor), automationLog(db, actor), consumerSkillBlocks(db, actor), listSchedules(db, actor), listRunsForUser(db, actor, { limit: 20 })]);
   const block = blocks.get('automation');
   const error = typeof (await searchParams).error === 'string' ? ((await searchParams).error as string).slice(0, 200) : null;
 
@@ -40,9 +42,13 @@ export default async function AutomationsPage({ searchParams }: { searchParams: 
           </Link>
         </p>
         <h1 className={styles.title}>Automations</h1>
-        <p className={`${styles.body} mt-1`}>{block ? consumerSkillOffMessage('automation', block) : `When something happens to a home you follow, do what you asked. ${automations.length} of ${MAX_AUTOMATIONS}. Nothing here ever writes to an agent.`}</p>
+        <p className={`${styles.body} mt-1`}>Everything you have set up: emails of new listings that match your saved searches, and what to do when a home you follow changes. Nothing here ever writes to an agent.</p>
         {error ? <p className="mt-2 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
 
+        <AlertSections schedules={searches} runs={runs} alertsBlock={blocks.get('smart_alerts')} />
+
+        <h2 className={`${styles.cardLabel} pt-10`}>When a home you follow changes</h2>
+        <p className={`${styles.body} mt-1`}>{block ? consumerSkillOffMessage('automation', block) : `${automations.length} of ${MAX_AUTOMATIONS}.`}</p>
         <section className={styles.card}>
           {automations.length === 0 ? (
             <p className={styles.body}>No automations yet. Set one up below, or ask the guide: “if anything on my shortlist drops its price, tell me”.</p>

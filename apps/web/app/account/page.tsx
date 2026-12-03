@@ -208,7 +208,7 @@ export default async function AccountPage() {
               ? 'You have no saved searches yet.'
               : `${schedules.length} saved ${schedules.length === 1 ? 'search' : 'searches'}, ${active} running.`}
           </p>
-          <Link href="/alerts" className={styles.secondary}>
+          <Link href="/account/automations" className={styles.secondary}>
             {schedules.length === 0 ? 'Set one up' : 'Manage them'}
           </Link>
         </section>

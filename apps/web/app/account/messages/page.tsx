@@ -130,7 +130,7 @@ export default async function MessagesPage({
         <section className={styles.card}>
           <h2 className={styles.cardLabel}>Alert emails</h2>
           <p className={styles.body}>Every new-listing email we have sent you is on your Alerts page.</p>
-          <Link href="/alerts" className={styles.link}>
+          <Link href="/account/automations" className={styles.link}>
             Open your alerts
           </Link>
         </section>

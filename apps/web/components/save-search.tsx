@@ -65,7 +65,7 @@ export function SaveSearch({
     return (
       <span className="flex items-center gap-2 text-sm text-success">
         Saved.{' '}
-        <Link href="/alerts" className="rounded-full bg-ink px-3 py-1.5 text-xs font-semibold text-canvas">
+        <Link href="/account/automations" className="rounded-full bg-ink px-3 py-1.5 text-xs font-semibold text-canvas">
           Turn off
         </Link>
       </span>
