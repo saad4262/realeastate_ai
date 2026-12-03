@@ -388,6 +388,8 @@ export function ChatView({
   const [streaming, setStreaming] = useState(false);
   const [working, setWorking] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // ADR 0111: signed out and the free questions are used up — the error line offers sign-up and sign-in.
+  const [needsAccount, setNeedsAccount] = useState(false);
   const [slots, setSlots] = useState<Slots | null>(initialSlots);
   const [results, setResults] = useState<ResultsEvent | null>(initialResults);
   /**
@@ -554,6 +556,7 @@ export function ChatView({
          */
         if (!response.ok) {
           const payload = (await response.json().catch(() => null)) as ChatEvent | null;
+          setNeedsAccount(payload?.type === 'error' && payload.code === 'sign_up_required');
           setError(
             payload && payload.type === 'error'
               ? payload.message
@@ -849,6 +852,18 @@ export function ChatView({
       return cleaned.length <= 60 ? cleaned : `${cleaned.slice(0, 57)}…`;
     })();
 
+  const errorLine = error ? (
+    <div className={styles.error} role="alert">
+      <p className="m-0">{error}</p>
+      {needsAccount ? (
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Link href="/signup?next=/chat" className={styles.historyPrimary}>Create a free account</Link>
+          <Link href="/login?next=/chat" className={styles.historyPrimary}>Sign in</Link>
+        </div>
+      ) : null}
+    </div>
+  ) : null;
+
   const composer = (
     <Composer
       ref={inputRef}
@@ -1030,7 +1045,7 @@ export function ChatView({
                 Talk the way you would to a local — buy or rent, suburb, budget, bedrooms, or
                 which area might suit you. I&apos;ll weigh it up and search the live stock.
               </p>
-              {error ? <p className={styles.error}>{error}</p> : null}
+              {errorLine}
               {composer}
             </div>
           ) : (
@@ -1186,7 +1201,7 @@ export function ChatView({
                   </div>
                 ) : null}
 
-                {error ? <p className={styles.error}>{error}</p> : null}
+                {errorLine}
               </div>
 
               {composer}

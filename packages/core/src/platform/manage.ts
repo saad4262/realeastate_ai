@@ -1,5 +1,6 @@
 import { and, desc, eq, isNotNull, ne, sql } from 'drizzle-orm';
 import { agency, job, membership, platformAction, user, workflowEvent, type Db, type DbOrTx } from '@repo/db';
+import { grantCredits } from '../billing/credits';
 import { can, type Actor, type MembershipRole } from '../permissions';
 import { PlatformError } from './admin';
 
@@ -27,7 +28,8 @@ export type PlatformActionKind =
   | 'user_blocked'
   | 'user_unblocked'
   | 'event_replayed'
-  | 'job_replayed';
+  | 'job_replayed'
+  | 'credits_granted';
 
 function requireManager(admin: Actor): void {
   if (!can(admin, 'platform:manage', PLATFORM)) {
@@ -121,6 +123,33 @@ export async function setAgencyPlan(db: Db, admin: Actor, agencyId: string, inpu
       from: { plan: a.plan, status: a.status, trialEndsAt: a.trialEndsAt?.toISOString() ?? null },
       to: { plan, status, trialEndsAt: trialEndsAt?.toISOString() ?? null },
     });
+  });
+}
+
+export const ADMIN_GRANT_MAX_CREDITS = 1_000_000;
+
+/**
+ * AI credits from the platform (ADR 0092 `source: 'admin'`): a goodwill top-up, a correction, a deal agreed outside
+ * Stripe. In force from now for `days`; spent like any grant, and only reserved against on a paid plan.
+ */
+export async function grantAdminCredits(
+  db: Db,
+  admin: Actor,
+  agencyId: string,
+  input: { credits: number; days: number; reason: string },
+  now = new Date(),
+): Promise<void> {
+  requireManager(admin);
+  const reason = reasonOf(input.reason);
+  if (!Number.isInteger(input.credits) || input.credits < 1 || input.credits > ADMIN_GRANT_MAX_CREDITS) {
+    throw new PlatformError('invalid', `Credits must be a whole number from 1 to ${ADMIN_GRANT_MAX_CREDITS.toLocaleString('en-AU')}.`);
+  }
+  if (!Number.isInteger(input.days) || input.days < 1 || input.days > 366) throw new PlatformError('invalid', 'Choose 1 to 366 days.');
+  const expiresAt = new Date(now.getTime() + input.days * 86_400_000);
+  await db.transaction(async (tx) => {
+    const a = await lockAgency(tx, agencyId);
+    await grantCredits(tx, { agencyId: a.id, credits: input.credits, source: 'admin', validFrom: now, expiresAt });
+    await record(tx, admin, a.id, 'credits_granted', { credits: input.credits, expiresAt: expiresAt.toISOString(), reason });
   });
 }
 
@@ -328,13 +357,13 @@ export async function isUserBlocked(db: DbOrTx, userId: string): Promise<boolean
 
 // ── Dead letters (PLATFORM-PLAN 3.1) ──────────────────────────────────────
 
-export type FailedWorkflowEvent = { id: string; agencyId: string; kind: string; attempts: number; lastError: string | null; occurredAt: Date; failedAt: Date };
+export type FailedWorkflowEvent = { id: string; agencyId: string; agencyName: string | null; kind: string; attempts: number; lastError: string | null; occurredAt: Date; failedAt: Date };
 
 /** Workflow events that failed every attempt, newest first. For the platform admin; the error is a message only. */
 export async function listFailedWorkflowEvents(db: DbOrTx, admin: Actor, limit = 100): Promise<FailedWorkflowEvent[]> {
   if (!can(admin, 'platform:read', { type: 'platform' })) throw new PlatformError('forbidden', 'Only a platform admin may see this');
   const rows = await db
-    .select({ id: workflowEvent.id, agencyId: workflowEvent.agencyId, kind: workflowEvent.kind, attempts: workflowEvent.attempts, lastError: workflowEvent.lastError, occurredAt: workflowEvent.occurredAt, failedAt: workflowEvent.failedAt })
+    .select({ id: workflowEvent.id, agencyId: workflowEvent.agencyId, agencyName: sql<string | null>`(select a.name from agency a where a.id = workflow_event.agency_id)`, kind: workflowEvent.kind, attempts: workflowEvent.attempts, lastError: workflowEvent.lastError, occurredAt: workflowEvent.occurredAt, failedAt: workflowEvent.failedAt })
     .from(workflowEvent)
     .where(isNotNull(workflowEvent.failedAt))
     .orderBy(desc(workflowEvent.failedAt))
@@ -360,13 +389,13 @@ export async function replayWorkflowEvent(db: Db, admin: Actor, eventId: string)
   });
 }
 
-export type DeadJob = { id: string; agencyId: string | null; kind: string; attempts: number; lastError: string | null; createdAt: Date; finishedAt: Date };
+export type DeadJob = { id: string; agencyId: string | null; agencyName: string | null; kind: string; attempts: number; lastError: string | null; createdAt: Date; finishedAt: Date };
 
 /** Jobs that failed every attempt (PLATFORM-PLAN 3.1), newest first. For the platform admin; the error is a message only. */
 export async function listDeadJobs(db: DbOrTx, admin: Actor, limit = 100): Promise<DeadJob[]> {
   if (!can(admin, 'platform:read', { type: 'platform' })) throw new PlatformError('forbidden', 'Only a platform admin may see this');
   const rows = await db
-    .select({ id: job.id, agencyId: job.agencyId, kind: job.kind, attempts: job.attempts, lastError: job.lastError, createdAt: job.createdAt, finishedAt: job.finishedAt })
+    .select({ id: job.id, agencyId: job.agencyId, agencyName: sql<string | null>`(select a.name from agency a where a.id = job.agency_id)`, kind: job.kind, attempts: job.attempts, lastError: job.lastError, createdAt: job.createdAt, finishedAt: job.finishedAt })
     .from(job)
     .where(eq(job.status, 'dead'))
     .orderBy(desc(job.finishedAt))

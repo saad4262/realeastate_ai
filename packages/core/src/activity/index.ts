@@ -1,4 +1,5 @@
 export { recordSiteActivity, siteActivityInputSchema, type SiteActivityInput } from './site-activity';
+export { claimSiteVisitor, GUIDE_FREE_QUESTIONS, hashVisitorIp, takeGuideQuestion, touchSiteVisitor, VISITOR_COOKIE, visitorIdFrom, type SiteVisitor } from './site-visitor';
 export { activityListingIdsSql, searchInScopeSql, searchWords, viewInScopeSql } from './scope';
 export {
   getListingActivity,

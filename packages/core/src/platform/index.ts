@@ -22,6 +22,7 @@ export {
   listAgencies,
   listAgencyPeople,
   listAgencyViewLog,
+  listPlatformViewLog,
   listAllPeople,
   loadPlatformAdmin,
   logPlatformView,
@@ -37,6 +38,7 @@ export {
   type PlatformTotals,
   type PlatformView,
   type PlatformViewLogRow,
+  type PlatformViewRow,
 } from './admin';
 export { ONLINE_MINUTES, platformPeople, touchLastSeen, type PlatformPeople } from './presence';
 export {
@@ -66,6 +68,10 @@ export {
   type SiteUserChat,
   type SiteUserProfile,
   type SiteUserRow,
+  getSiteVisitor,
+  listSiteVisitors,
+  type SiteVisitorProfile,
+  type SiteVisitorRow,
 } from './site-users';
 export { emailActivity, parseEmailDays, type EmailActivity, type EmailActivityDays } from './email-activity';
 export {
@@ -76,6 +82,8 @@ export {
   makeOwner,
   reactivateAgency,
   setAgencyPlan,
+  grantAdminCredits,
+  ADMIN_GRANT_MAX_CREDITS,
   suspendAgency,
   unblockMember,
   unblockSiteUser,

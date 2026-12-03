@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { LocalTime } from '@repo/ui';
 import { listSiteUsers } from '@repo/core/platform';
 import { LastSeen } from '@/components/admin/tables';
+import { UserTabs } from '@/components/admin/user-tabs';
 import styles from '@/components/admin/admin.module.css';
 import { getConsoleDb } from '@/lib/db';
 import { recordPlatformView, requirePlatformAdmin } from '@/lib/require-platform-admin';
@@ -35,6 +36,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           <button type="submit" className={styles.btn}>Search</button>
         </form>
       </div>
+      <UserTabs />
       <section className={styles.card}>
         {rows.length === 0 ? (
           <p className={styles.empty}>No users{q ? ' match that search' : ' yet'}.</p>

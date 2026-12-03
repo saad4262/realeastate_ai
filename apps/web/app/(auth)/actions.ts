@@ -1,9 +1,10 @@
 'use server';
 
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { safeLocalPath } from '@repo/auth/safe-path';
 import { createServerSupabaseClient } from '@repo/auth/server';
+import { claimSiteVisitor, VISITOR_COOKIE, visitorIdFrom } from '@repo/core/activity';
 import { ensureAppUser } from '@repo/core/identity';
 import { getWebDb } from '../../lib/db';
 import { MIN_PASSWORD } from './constants';
@@ -80,6 +81,21 @@ async function mirrorAppUser(user: { id: string; email?: string | null }, name?:
     });
   } catch (err) {
     console.error('[auth] could not mirror the account into public.user', err instanceof Error ? err.message : err);
+  }
+}
+
+/**
+ * ADR 0111: what this browser did signed out becomes the account's. Only with a session (a sign-up awaiting its email
+ * link proves nothing yet) and after the mirror, whose row it points at. Swallowed like the mirror.
+ * shortcut: a sign-in through the emailed link (auth/callback) does not claim; the next password sign-in here does.
+ */
+async function claimVisitor(userId: string) {
+  const visitorId = visitorIdFrom((await cookies()).get(VISITOR_COOKIE)?.value);
+  if (!visitorId) return;
+  try {
+    await claimSiteVisitor(getWebDb(), visitorId, userId);
+  } catch (err) {
+    console.error('[auth] could not join the visitor to the account', err instanceof Error ? err.message : err);
   }
 }
 
@@ -213,6 +229,7 @@ export async function signUpAction(formData: FormData): Promise<void> {
   if (data.user) await mirrorAppUser(data.user, name);
 
   if (!data.session) redirect('/signup?sent=1');
+  if (data.user) await claimVisitor(data.user.id);
 
   redirect(next);
 }
@@ -235,6 +252,7 @@ export async function signInAction(formData: FormData): Promise<void> {
   if (data.user) {
     const meta = data.user.user_metadata as { full_name?: string } | undefined;
     await mirrorAppUser(data.user, meta?.full_name);
+    await claimVisitor(data.user.id);
   }
 
   redirect(next);

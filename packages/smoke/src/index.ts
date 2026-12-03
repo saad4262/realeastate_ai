@@ -10756,6 +10756,8 @@ async function main() {
       const old = (days: number) => new Date(Date.now() - (days + 1) * 86_400_000).toISOString();
       const fresh = new Date(Date.now() - 86_400_000).toISOString();
       for (const at of [old(395), fresh]) await t.execute(sql`insert into site_activity (kind, suburb, created_at) values ('search', ${'Smoke ' + f.tag}, ${at}::timestamptz)`);
+      const visitors = [randomUUID(), randomUUID()];
+      for (const [i, at] of [old(395), fresh].entries()) await t.execute(sql`insert into site_visitor (id, last_seen_at) values (${visitors[i]}, ${at}::timestamptz)`);
       for (const at of [old(90), fresh]) await t.execute(sql`insert into dashboard_gap_log (agency_id, request, created_at) values (${f.agencyId}, ${'smoke ' + f.tag}, ${at}::timestamptz)`);
       for (const at of [old(90), fresh]) await t.execute(sql`insert into ai_query_log (agency_id, via, sql, outcome, created_at) values (${f.agencyId}, 'tile', 'select 1', 'ok', ${at}::timestamptz)`);
       for (const at of [old(60), fresh]) await t.execute(sql`insert into note (agency_id, contact_id, author_id, body, deleted_at) values (${f.agencyId}, ${f.contacts.p1}, ${f.people.owner}, ${'trash ' + f.tag}, ${at}::timestamptz)`);
@@ -10765,7 +10767,8 @@ async function main() {
       const gap = await left(sql`select count(*)::int as n from dashboard_gap_log where agency_id = ${f.agencyId} and request = ${'smoke ' + f.tag}`);
       const ql = await left(sql`select count(*)::int as n from ai_query_log where agency_id = ${f.agencyId}`);
       const notes = await left(sql`select count(*)::int as n from note where agency_id = ${f.agencyId} and body = ${'trash ' + f.tag}`);
-      assert(sa === 1 && gap === 1 && ql === 1 && notes === 1, `left after the purge (each should be 1, the fresh one): site ${sa}, requests ${gap}, sql ${ql}, trash ${notes}`);
+      const sv = await left(sql`select count(*)::int as n from site_visitor where id in (${visitors[0]}, ${visitors[1]})`);
+      assert(sa === 1 && gap === 1 && ql === 1 && notes === 1 && sv === 1, `left after the purge (each should be 1, the fresh one): site ${sa}, requests ${gap}, sql ${ql}, trash ${notes}, visitors ${sv}`);
       assert(!retentionDue(new Date('2026-11-19T09:00:00Z')) && retentionDue(new Date('2026-11-19T17:02:00Z')), 'retentionDue gate');
       return `agent refused (no call made); public user: sign-in deleted first, row and shortlist gone, the agency's enquiry kept (user unlinked), ${r.photos} photo(s); purge removed ${JSON.stringify(report)} and kept every fresh row`;
     }),

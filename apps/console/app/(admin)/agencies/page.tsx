@@ -35,7 +35,7 @@ export default async function AgenciesPage({ searchParams }: { searchParams: Pro
           <p className={styles.sub}>{total} {total === 1 ? 'agency' : 'agencies'}{q || status ? ' match' : ' on the platform'}. Open one to see everything in it.</p>
         </div>
         <form method="get" action="/agencies" className={styles.filters}>
-          <input className={styles.input} type="search" name="q" defaultValue={q} placeholder="Agency name" aria-label="Search agencies" />
+          <input className={styles.input} type="search" name="q" defaultValue={q} placeholder="Agency name or phone" aria-label="Search agencies" />
           <select className={styles.select} name="status" defaultValue={status ?? ''} aria-label="Status">
             <option value="">Any status</option>
             {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}

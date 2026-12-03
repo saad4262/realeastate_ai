@@ -13,6 +13,27 @@ passes ~10 entries, move the older ones to a new archive file.
 - Then the user: My alerts and Automations are one thing. Automations now holds the saved-search alerts (details, on/off, edit,
   delete), Recently sent, the rules and their log; `/alerts` redirects. Found in the browser: a static `/alerts` redirect broke
   sign-in (server-action redirect → "unexpected response"); fixed with `force-dynamic` and sign-in defaults to Automations.
+## 2026-12-03 (later) — Claude Code (Mac) — ADR 0111 admin: agencies' phone, anonymous visitors, five free guide questions
+
+- The user listed what the admin should have (Agencies with phone and detail, Agents under it, Users including people not
+  signed in, a register prompt after a few questions). Most existed (ADR 0049/0051/0083/0086). Built the rest on
+  `feat/admin-visitors` (worktree `realestate_ai-admin`, from `origin/main` `d5cd71e`).
+- The user's choices: a cookie id + hashed IP (no raw IP), 5 free questions, then the server refuses, and activity + a
+  question count only (no anonymous chat text).
+- Found: `agency` has no phone; sign-up stores it on the first office, so the admin reads it from there.
+- Verified: core 2703 / AI 477 / db 24 unit tests, typecheck (core, ai, web, console, smoke), lint, web + console builds,
+  three guards broken on purpose and red. Migration 0113 and every new query run on dev inside one transaction, rolled back.
+- Then the user asked what else the admin lacks; on "haan kar do sab": Failed work page (the core list/replay existed with
+  no page), AI credits from the admin, an Access log of all admin views, and claiming a visitor on sign-in. ADR renumbered
+  0110 → 0111 (main took 0110 meanwhile); the branch was fast-forwarded to `origin/main` `48862a0`.
+- The single-table-subquery guard caught the new dead-list agency names bound to a bare column; written out.
+- Verified: core 2708 / AI 477 / db 24 / web 7, typecheck, lint, both builds; three new guards broken on purpose and red.
+  0113 and every new query on DEV in one rolled-back transaction (claim, credits, access log uses the new index).
+- On the user's go: 0113 applied on DEV (drizzle-kit migrate); a new e2e spec `admin-visitors.spec.ts` passes on DEV
+  against web :3010 and console :3011 (invalid AI key, so no model could be paid for). Found while writing it:
+  `/api/activity` drops headless Chromium as a bot (the spec sends a normal user agent), and two listing beacons can race
+  into two visitors before the cookie lands (harmless; the spec's cleanup takes both). Committed on `feat/admin-visitors`.
+- NOT done: production migration, smoke, DH6 (live model), DH7 (second window). Not pushed or merged.
 
 ## 2026-12-03 — Claude Code (Mac) — ADR 0109 Nearby AI and the homes on screen
 

@@ -9,6 +9,7 @@ import {
   blockSiteUser,
   createPlatformEmail,
   deliverPlatformEmails,
+  grantAdminCredits,
   loadPlatformAdmin,
   makeOwner,
   PlatformError,
@@ -16,6 +17,8 @@ import {
   setAgencyPlan,
   suspendAgency,
   previewPlatformEmail,
+  replayJob,
+  replayWorkflowEvent,
   unblockMember,
   unblockSiteUser,
   type EmailAudience,
@@ -40,7 +43,7 @@ async function adminForAction(): Promise<Actor | null> {
   return admin ? { ...admin, ...mfaMark(admin, await sessionAuth(userId)) } : null;
 }
 
-async function run(agencyId: string, change: (admin: Actor) => Promise<void>, opts: { publicSite?: boolean } = {}): Promise<PlatformActionResult> {
+async function run(agencyId: string | null, change: (admin: Actor) => Promise<void>, opts: { publicSite?: boolean } = {}): Promise<PlatformActionResult> {
   const admin = await adminForAction();
   if (!admin) return { ok: false, error: 'Only a platform admin may change this.' };
   try {
@@ -50,8 +53,11 @@ async function run(agencyId: string, change: (admin: Actor) => Promise<void>, op
     console.error('[platform] action failed', err instanceof Error ? err.message : err);
     return { ok: false, error: 'That did not save. Try again.' };
   }
-  revalidatePath(`/agencies/${agencyId}`, 'layout');
-  revalidatePath('/agencies');
+  if (agencyId) {
+    revalidatePath(`/agencies/${agencyId}`, 'layout');
+    revalidatePath(`/ai-cost/${agencyId}`);
+    revalidatePath('/agencies');
+  }
   // A suspension hides (and a reactivation shows) the agency's listings: tell the public site now.
   if (opts.publicSite) await revalidateWeb();
   return { ok: true };
@@ -90,6 +96,26 @@ export async function unblockMemberAction(agencyId: string, userId: string): Pro
 
 export async function makeOwnerAction(agencyId: string, userId: string, demoteOthers: boolean): Promise<PlatformActionResult> {
   return run(agencyId, (admin) => makeOwner(getConsoleDb(), admin, String(agencyId), String(userId), { demoteOthers: demoteOthers === true }));
+}
+
+export async function grantCreditsAction(agencyId: string, input: { credits: number; days: number; reason: string }): Promise<PlatformActionResult> {
+  return run(agencyId, (admin) =>
+    grantAdminCredits(getConsoleDb(), admin, String(agencyId), { credits: Number(input.credits), days: Number(input.days), reason: String(input.reason ?? '') }),
+  );
+}
+
+// ── Failed background work (PLATFORM-PLAN 3.1) ────────────────────────────
+
+export async function replayJobAction(jobId: string): Promise<PlatformActionResult> {
+  const r = await run(null, (admin) => replayJob(getConsoleDb(), admin, String(jobId)));
+  revalidatePath('/failed-work');
+  return r;
+}
+
+export async function replayWorkflowEventAction(eventId: string): Promise<PlatformActionResult> {
+  const r = await run(null, (admin) => replayWorkflowEvent(getConsoleDb(), admin, String(eventId)));
+  revalidatePath('/failed-work');
+  return r;
 }
 
 // ── Site users and email (ADR 0052) ───────────────────────────────────────

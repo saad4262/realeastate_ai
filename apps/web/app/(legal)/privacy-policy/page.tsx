@@ -38,7 +38,12 @@ export default function PrivacyPolicyPage() {
           <li>
             What you search for and which listings you open. If you are signed in, we keep this with your account
             (including your search filters) to understand what our users look for and to improve the service. If you
-            are not signed in, we only count it — the suburb and the listing — without anything that identifies you.
+            are not signed in, we keep the suburb and the listing against a random visitor number stored in a cookie
+            on your browser, without your search filters. That cookie also counts your questions to the AI property
+            guide: after five, we ask you to create a free account or sign in. We do not store your IP address for
+            this; we keep only a one-way scrambled form of it, to tell whether several visitors share a connection.
+            If you then sign in or create an account on that browser, what it recorded is joined to your account.
+            This visitor record is deleted 13 months after your last visit. Clearing your cookies starts a new one.
           </li>
           <li>Basic technical information, such as your IP address, used to keep the service secure and to limit abuse.</li>
         </ul>

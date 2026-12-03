@@ -194,7 +194,9 @@ export type ChatErrorCode =
   | 'upstream'
   | 'refusal'
   /** The buyer switched the guide off in their Skills, or the platform paused it (ADR 0080). */
-  | 'skill_off';
+  | 'skill_off'
+  /** Signed out and the free questions are used up (ADR 0111). */
+  | 'sign_up_required';
 
 export type ErrorEvent = { type: 'error'; code: ChatErrorCode; message: string };
 

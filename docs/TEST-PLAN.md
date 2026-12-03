@@ -2605,3 +2605,21 @@ Public site `/chat`, live model. DG1–DG3 with `NEARBY_PLACES_ENABLED` unset; D
 | DG6 | `what about parks and the train station near the second one?` | The second home in the panel, without asking; parks and a station with distances |
 | DG7 | Reload the thread (signed in), then `is there a hospital near the third one?` | The third home of the reopened panel, without asking |
 | DG8 | Skills → Nearby AI off, then DG5's question | "“Nearby AI” is switched off in your Skills…", in one sentence |
+
+## DH — Admin: agencies' phone, Agents under Agencies, anonymous visitors and five free guide questions (ADR 0111)
+Migration 0113 applied. Public site in a private window (signed out), admin console as the platform admin. The rest is in unit tests and smoke ("Retention").
+
+| # | Do | Expect |
+|---|---|---|
+| DH1 | Admin → Agencies | Phone and Plan columns; searching the last digits of a phone finds that agency |
+| DH2 | Open an agency | Details show Phone, "AI cost (30 days)", "AI credits left" (or "No credits granted") and a link to AI cost details |
+| DH3 | The sidebar | Agents sits indented under Agencies |
+| DH4 | Public site, signed out: search a suburb, open a listing | DevTools → Cookies: `lah_vid`, HttpOnly. Admin → Users → Not signed in: a new visitor with 1 search, 1 listing opened; its page shows the suburb and the address |
+| DH5 | `/chat`, signed out: ask 5 questions, then a 6th | The 6th is refused before any answer: "You have used your 5 free questions…" with "Create a free account" and "Sign in". Admin shows 5 guide questions and "asked to sign up" |
+| DH6 | DH5's window: sign in, ask again | The guide answers |
+| DH7 | A second private window on the same connection, one search | Admin: both visitors show "2 visitors" under Same address; the link lists just them |
+| DH8 | Privacy policy, "If you use the public website" | Describes the visitor cookie, the hashed IP, the five questions and 13 months |
+| DH9 | DH7's window: a few searches signed out, then sign in with a password | Admin → that visitor: "signed in on this browser as …"; the user's page counts the searches too |
+| DH10 | Admin → an agency on a paid plan → Controls → AI credits: 500 for 30 days with a reason | "Credits granted"; AI cost page lists an Admin grant to that day; "AI credits given" under Changes by the platform |
+| DH11 | Admin → Failed work (DEV: mark one job `status = 'dead'` by hand first) | The job shows with its agency and error; Replay asks, then it leaves the list and the agency's changes show "Failed job replayed" |
+| DH12 | Admin → Access log; click an admin's name | Every page just opened is listed newest first, with agency and person; the name narrows to that admin |

@@ -4,8 +4,11 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import {
   blockMemberAction,
+  grantCreditsAction,
   makeOwnerAction,
   reactivateAgencyAction,
+  replayJobAction,
+  replayWorkflowEventAction,
   setAgencyPlanAction,
   suspendAgencyAction,
   unblockMemberAction,
@@ -74,6 +77,7 @@ export function AgencyControls({
   const [planName, setPlanName] = useState(plan ?? '');
   const [planStatus, setPlanStatus] = useState<'active' | 'trial'>(status === 'trial' ? 'trial' : 'active');
   const [trialEnd, setTrialEnd] = useState(trialEndsAt ?? '');
+  const [grant, setGrant] = useState({ credits: '', days: '90', reason: '' });
   const [newOwner, setNewOwner] = useState('');
   const [demote, setDemote] = useState(true);
 
@@ -181,6 +185,66 @@ export function AgencyControls({
             </button>
           </div>
           {suspended ? <p className={styles.muted}>Suspended: the plan can change, but reactivating is a separate step.</p> : null}
+        </form>
+
+        <form
+          className={styles.controlRow}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const credits = Number(grant.credits);
+            const days = Number(grant.days);
+            if (confirm(`Give ${agencyName} ${credits.toLocaleString('en-AU')} AI credits (US$${(credits / 100).toFixed(2)}) for ${days} days?`)) {
+              a.go('Credits granted.', async () => {
+                const r = await grantCreditsAction(agencyId, { credits, days, reason: grant.reason });
+                if (r.ok) setGrant({ credits: '', days: '90', reason: '' });
+                return r;
+              });
+            }
+          }}
+        >
+          <h3 className={styles.h3}>AI credits</h3>
+          <div className={styles.filters}>
+            <input
+              className={styles.input}
+              type="number"
+              min={1}
+              step={1}
+              value={grant.credits}
+              onChange={(e) => setGrant({ ...grant, credits: e.target.value })}
+              placeholder="Credits"
+              aria-label="Credits to give"
+              required
+            />
+            <label className={styles.inline}>
+              for
+              <input
+                className={styles.select}
+                type="number"
+                min={1}
+                max={366}
+                step={1}
+                value={grant.days}
+                onChange={(e) => setGrant({ ...grant, days: e.target.value })}
+                aria-label="Days the credits last"
+                required
+              />
+              days
+            </label>
+            <input
+              className={styles.input}
+              value={grant.reason}
+              onChange={(e) => setGrant({ ...grant, reason: e.target.value })}
+              placeholder="Why (kept with the change)"
+              aria-label="Reason for the credits"
+              required
+              minLength={3}
+              maxLength={500}
+            />
+            <button type="submit" className={styles.btn} disabled={a.pending}>
+              Give credits
+            </button>
+          </div>
+          <p className={styles.muted}>One credit is US$0.01 of AI. Credits are spent only on a paid plan; a trial runs on the daily limits.</p>
         </form>
 
         <form
@@ -361,5 +425,27 @@ export function UserControls({ userId, name, blocked, reason }: { userId: string
         ) : null}
       </div>
     </section>
+  );
+}
+
+/** Put one failed job or workflow event back in the queue (PLATFORM-PLAN 3.1). */
+export function ReplayButton({ kind, id, label }: { kind: 'job' | 'event'; id: string; label: string }) {
+  const a = useAction();
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.btn}
+        disabled={a.pending}
+        onClick={() => {
+          if (confirm(`Run ${label} again? Do this once its cause is fixed.`)) {
+            a.go('Queued again.', () => (kind === 'job' ? replayJobAction(id) : replayWorkflowEventAction(id)));
+          }
+        }}
+      >
+        Replay
+      </button>
+      <Message message={a.message} />
+    </>
   );
 }
