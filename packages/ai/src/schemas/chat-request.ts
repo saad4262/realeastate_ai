@@ -217,6 +217,12 @@ export const chatRequestSchema = z
     message: z.string().trim().min(1).max(MAX_MESSAGE_CHARS),
     turns: z.array(chatTurnSchema).max(MAX_TURNS).default([]),
     slots: slotsSchema.optional(),
+    /**
+     * The homes in the visitor's results panel, by id only (ADR 0109). The server reads their addresses from
+     * public listings itself, so a forged id names nothing that is not already public, and no text from here
+     * reaches the model.
+     */
+    onScreen: z.array(z.string().uuid()).max(24).optional(),
   })
   .strict();
 

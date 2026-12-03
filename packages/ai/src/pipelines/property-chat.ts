@@ -1,14 +1,15 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { PublicSearchQuery } from '@repo/core/listings';
 import { searchQueryToPath } from '@repo/core/listings';
+import { pausedConsumerSkills } from '@repo/core/consumer-skills/catalog';
 import { getModel } from '../models';
 import { catalogueBlock } from '../prompts/v10';
-import { PROMPT_VERSION, PROPERTY_CHAT_V20 } from '../prompts/v20';
+import { PROMPT_VERSION, PROMPT_VERSION_NEARBY, PROPERTY_CHAT_V21, PROPERTY_CHAT_V21_NEARBY } from '../prompts/v21';
 import { slotsToQuery } from '../schemas/chat-request';
 import type { ChatEvent } from '../schemas/chat-events';
 import { MAX_HISTORY_CHARS, toClientSlots, type ChatRequest, type ChatTurn } from '../schemas/chat-request';
 import { buildSuggestions } from '../suggestions';
-import { dispatchTool, PROPERTY_CHAT_TOOLS, type ToolContext, type TurnFacts } from '../tools';
+import { dispatchTool, PROPERTY_CHAT_TOOLS, PROPERTY_CHAT_TOOLS_WITHOUT_NEARBY, type ToolContext, type TurnFacts } from '../tools';
 import { trackAiRunQuietly } from '../usage';
 
 const FEATURE = 'property-chat';
@@ -40,6 +41,7 @@ export type PropertyChatInput = {
     usage: { inputTokens: number; outputTokens: number; cacheCreationInputTokens?: number; cacheReadInputTokens?: number };
     latencyMs: number;
     entityId: string;
+    promptVersion: string;
   }) => Promise<void>;
   signal?: AbortSignal;
   env?: NodeJS.ProcessEnv;
@@ -48,7 +50,28 @@ export type PropertyChatInput = {
    * from their own activity. Server-authored — never from the request — and carried like the requirements block.
    */
   profile?: string | null;
+  /**
+   * The homes in the visitor's results panel (ADR 0109), as the server read them from public listings — the request
+   * carries ids only. Lets "this house" on a later turn reach a tool without asking for the address again.
+   */
+  onScreen?: { id: string; address: string }[];
 };
+
+/** The homes on screen as operator text, with how to use them. Null without any. */
+export function onScreenBlock(homes: { id: string; address: string }[] | undefined): string | null {
+  if (!homes?.length) return null;
+  return (
+    `<homes_on_screen>\n${homes.map((h, i) => `${i + 1}. ${h.address} (id ${h.id})`).join('\n')}\n</homes_on_screen>\n` +
+    'The homes in the visitor\'s results panel right now, from their latest search, in the order shown. "This house", ' +
+    '"these", "the first one" or one of these addresses means these homes: pass the id to a tool directly and never ask ' +
+    'for the address again. Addresses only — call a tool for anything else about them.'
+  );
+}
+
+/** Nearby AI (ADR 0109) is on for this deployment: its tool and prompt, or neither. Paused or flagged off → neither. */
+export function nearbyOn(env: NodeJS.ProcessEnv = process.env): boolean {
+  return !pausedConsumerSkills(env).has('nearby_places');
+}
 
 /** The profile as operator text, with how to use it. Null without one. */
 export function profileBlock(line: string | null | undefined): string | null {
@@ -196,6 +219,8 @@ export async function* runPropertyChat(
   const client = input.client ?? new Anthropic({ apiKey: input.apiKey });
   const model = getModel(FEATURE, env ?? process.env);
   const turnId = crypto.randomUUID();
+  const nearby = nearbyOn(env ?? process.env);
+  const promptVersion = nearby ? PROMPT_VERSION_NEARBY : PROMPT_VERSION;
 
   /**
    * Seed the schedulable search from the brief the client carries.
@@ -222,7 +247,7 @@ export async function* runPropertyChat(
   });
 
   const system: Anthropic.TextBlockParam[] = [
-    { type: 'text', text: PROPERTY_CHAT_V20, cache_control: { type: 'ephemeral' } },
+    { type: 'text', text: nearby ? PROPERTY_CHAT_V21_NEARBY : PROPERTY_CHAT_V21, cache_control: { type: 'ephemeral' } },
     {
       type: 'text',
       text: catalogueBlock(catalogue.suburbs, catalogue.propertyTypes),
@@ -254,6 +279,8 @@ export async function* runPropertyChat(
   // of it is rewritten. Every model accepts a system block.
   const profile = profileBlock(input.profile);
   if (profile) system.push({ type: 'text', text: profile });
+  const onScreen = onScreenBlock(input.onScreen);
+  if (onScreen) system.push({ type: 'text', text: onScreen });
 
   let slots: PublicSearchQuery = { ...(request.slots as PublicSearchQuery | undefined) };
   /**
@@ -293,7 +320,7 @@ export async function* runPropertyChat(
           ...(model.adaptiveThinking ? { thinking: { type: 'adaptive' as const } } : {}),
           ...(model.effort ? { output_config: { effort: model.effort } } : {}),
           system,
-          tools: [...PROPERTY_CHAT_TOOLS],
+          tools: [...(nearby ? PROPERTY_CHAT_TOOLS : PROPERTY_CHAT_TOOLS_WITHOUT_NEARBY)],
           // On the last permitted round the model is made to answer in words.
           ...(rounds >= MAX_TOOL_ROUNDS ? { tool_choice: { type: 'none' as const } } : {}),
           messages,
@@ -337,6 +364,7 @@ export async function* runPropertyChat(
         usage: usageOf(message.usage),
         latencyMs: Date.now() - startedAt,
         entityId: turnId,
+        promptVersion,
       });
 
       stopReason = message.stop_reason;

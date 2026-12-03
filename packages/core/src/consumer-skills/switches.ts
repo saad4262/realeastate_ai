@@ -6,6 +6,7 @@ import {
   consumerSkill,
   consumerSkillBlock,
   consumerSkillDefault,
+  isFlaggedOff,
   isSwitchable,
   pausedConsumerSkills,
   type ConsumerSkill,
@@ -70,14 +71,14 @@ export async function isConsumerSkillOn(db: DbOrTx, actor: Actor | null, key: Co
   return !(await consumerSkillBlocks(db, actor, env)).has(key);
 }
 
-/** The Skills page: every skill in catalog order, with this buyer's state. */
+/** The Skills page: every skill in catalog order, with this buyer's state. A skill behind a flag that is off is not shown. */
 export async function listConsumerSkills(db: DbOrTx, actor: Actor, env: Env = process.env): Promise<ConsumerSkillView[]> {
   if (!can(actor, 'consumer_skill:read', { type: 'consumer_skill', ownerId: actor.userId })) {
     throw new ConsumerSkillError('forbidden', 'Sign in to see your Skills.');
   }
   const stored = await storedSwitches(db, actor.userId);
   const paused = pausedConsumerSkills(env);
-  return CONSUMER_SKILLS.map((s) => {
+  return CONSUMER_SKILLS.filter((s) => !isFlaggedOff(s.key, env)).map((s) => {
     const r = stored.get(s.key);
     const block = consumerSkillBlock(s.key, r?.enabled, true, paused);
     return { ...s, on: block === null, chosen: r?.enabled ?? consumerSkillDefault(s.key), block, changedAt: r?.at ?? null };

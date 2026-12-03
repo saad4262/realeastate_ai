@@ -83,6 +83,7 @@ export {
 export {
   getPublicListing,
   livePropertyTypes,
+  publicListingAddresses,
   liveSuburbs,
   searchPublicListings,
   searchPublicListingsPage,

@@ -27,6 +27,7 @@ export const CONSUMER_SKILL_KEYS = [
   'buyer_assistant',
   'personal_profile',
   'agent_messages',
+  'nearby_places',
 ] as const;
 
 export type ConsumerSkillKey = (typeof CONSUMER_SKILL_KEYS)[number];
@@ -75,6 +76,7 @@ export const CONSUMER_SKILLS: readonly ConsumerSkill[] = Object.freeze([
   { key: 'buyer_assistant', group: 'Your assistant', name: 'Buyer AI', description: 'The property guide you chat with. Off: the chat is switched off for you.', kind: 'answers', account: false, status: 'live', phase: 'live' },
   { key: 'personal_profile', group: 'Your assistant', name: 'Personal Property AI', description: 'Learns what you like from your searches and saves, so answers fit you. You can see and delete it.', kind: 'acts', account: true, status: 'live', phase: 'C4' },
   { key: 'agent_messages', group: 'Your assistant', name: 'Agent AI', description: 'The guide drafts a question or enquiry to the agent; you read it and send it.', kind: 'acts', account: true, status: 'live', phase: 'C8' },
+  { key: 'nearby_places', group: 'Understand a property', name: 'Nearby AI', description: 'Schools, banks, shops, parks, transport and more around a home, with how far each is in a straight line. Places from Google Maps.', kind: 'answers', account: false, status: 'live', phase: 'ADR 0109' },
 ] satisfies ConsumerSkill[]);
 
 const BY_KEY = new Map(CONSUMER_SKILLS.map((s) => [s.key, s]));
@@ -97,9 +99,22 @@ export function isSwitchable(key: ConsumerSkillKey): boolean {
   return consumerSkill(key).status !== 'planned';
 }
 
-/** The skills the platform paused for everyone (ADR 0080 §4): `CONSUMER_SKILLS_PAUSED`, a comma list. */
+/**
+ * Skills that stay off for everyone until the platform turns them on (ADR 0109): the env var that does it.
+ * Off, the skill is hidden from the Skills page, its tool leaves the chat, and every gate reads it as paused.
+ */
+const PLATFORM_FLAG: Partial<Record<ConsumerSkillKey, string>> = { nearby_places: 'NEARBY_PLACES_ENABLED' };
+
+/** Behind a platform flag that is not on. */
+export function isFlaggedOff(key: ConsumerSkillKey, env: Record<string, string | undefined> = process.env): boolean {
+  const flag = PLATFORM_FLAG[key];
+  return flag !== undefined && env[flag]?.trim() !== '1';
+}
+
+/** The skills the platform paused for everyone (ADR 0080 §4): `CONSUMER_SKILLS_PAUSED`, a comma list, and any flagged off. */
 export function pausedConsumerSkills(env: Record<string, string | undefined> = process.env): ReadonlySet<ConsumerSkillKey> {
-  return new Set((env.CONSUMER_SKILLS_PAUSED ?? '').split(',').map((k) => k.trim()).filter(isConsumerSkillKey));
+  const listed = (env.CONSUMER_SKILLS_PAUSED ?? '').split(',').map((k) => k.trim()).filter(isConsumerSkillKey);
+  return new Set([...listed, ...CONSUMER_SKILL_KEYS.filter((k) => isFlaggedOff(k, env))]);
 }
 
 /** Why a skill is not running for this buyer; null when it is. */
@@ -143,6 +158,7 @@ export const CONSUMER_SKILL_OF_TOOL: Readonly<Record<string, ConsumerSkillKey>> 
   floorplan_rooms: 'immersive',
   land_and_zoning: 'development',
   homes_that_look_like: 'visual_search',
+  nearby_places: 'nearby_places',
 });
 
 /** The words every refusal uses, so the buyer (and the guide) know why and where to change it. */

@@ -3,6 +3,15 @@
 Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`. Keep this file short: when it
 passes ~10 entries, move the older ones to a new archive file.
 
+## 2026-12-03 — Claude Code (Mac) — ADR 0109 Nearby AI and the homes on screen
+
+- The user showed the guide answering "schools, banks, grocery near this house?" with "Google Maps is your best bet" and
+  asking for the address again. Root cause from code: prior turns carry no listing ids. Production `chat_message` and
+  `ai_run` were not read (the permission check refused; `ai_run` holds no tool calls anyway).
+- The user's choices: Google Places for any kind of place, remember the latest panel's homes, behind a toggle.
+- Built in worktree `../realestate_ai-nearby`, branch `feat/nearby-places` from `c36ec33`; merged to `main` by
+  fast-forward on the user's go. Smoke group "Nearby AI (ADR 0109)" added, not run. No browser run, no live model.
+
 ## 2026-11-29 — Claude Code (Mac) — ADR 0108 LIVE
 
 - The user's go. `origin/main` unchanged (`ebc642e`). Prod read-only first: 112 migrations (last 0111), no `export_code`, 6 agencies,

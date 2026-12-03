@@ -42,6 +42,7 @@ import {
   listingInspections,
   updateListing,
   createListing,
+  publicListingAddresses,
   type PublicSearchQuery,
 } from '@repo/core/listings';
 import {
@@ -8405,6 +8406,26 @@ async function main() {
       const nobody = await setConsumerSkill(t, { userId: '' }, 'smart_alerts', true).catch((e: unknown) => e as Error);
       assert(nobody instanceof Error && /Sign in/.test(nobody.message), `signed out: ${String(nobody)}`);
       return 'anon defaults; answers on / acts + planned off; off → stored, new alert refused, 0 claimed; on → 1 claimed; pause wins; Visual Search switches; signed-out refused';
+    }),
+  );
+
+  // ADR 0109. Its own group: SMOKE_ONLY="Nearby AI" pnpm smoke. Never calls Google.
+  group('Nearby AI (ADR 0109)');
+  await check('Homes on screen: only public listings give an address, in the order sent, once each; Skills hides Nearby AI until its flag is on', async () =>
+    inRollback(async (t) => {
+      const live = await t.execute<{ id: string }>(sql`select id from listing where status = 'live' order by id limit 2`);
+      assert(live.length === 2, `needs two live listings, found ${live.length}`);
+      const [a, b] = [live[0]!.id, live[1]!.id];
+      await t.execute(sql`update listing set status = 'draft' where id = ${a}`);
+      const got = await publicListingAddresses(t, [a, b, b, randomUUID()]);
+      assert(got.length === 1 && got[0]!.id === b && /, [A-Z]{2,3} \d{4}$/.test(got[0]!.address), `homes on screen: ${JSON.stringify(got)}`);
+
+      const [buyer] = await t.execute<{ id: string }>(sql`
+        insert into "user" (id, email) values (${randomUUID()}, ${`nearby.${randomUUID().slice(0, 8)}@smoke.test`}) returning id`);
+      const keys = async (env: Record<string, string>) => (await listConsumerSkills(t, { userId: buyer!.id }, env)).map((v) => v.key);
+      assert(!(await keys({})).includes('nearby_places'), 'Nearby AI shown with its flag off');
+      assert((await keys({ NEARBY_PLACES_ENABLED: '1' })).includes('nearby_places'), 'Nearby AI hidden with its flag on');
+      return 'a draft and an unknown id dropped, a repeat once, the address formatted; Skills: hidden off, shown on';
     }),
   );
 

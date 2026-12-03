@@ -10,6 +10,7 @@ import { draftAutomationInput, draftMessageInput, draftTaskInput } from './actin
 import { floorplanRoomsInput } from './immersive-tools';
 import { landAndZoningFields } from './development-tools';
 import { homesThatLookLikeFields } from './visual-tools';
+import { nearbyPlacesInput } from './nearby-places-tool';
 import { getListingInput } from './get-listing-tool';
 import { resolveLocationInput } from './resolve-location';
 import { recentSalesInput } from './recent-sales-tool';
@@ -41,6 +42,7 @@ const PAIRS = [
   { name: 'draft_message', zod: draftMessageInput },
   { name: 'draft_task', zod: draftTaskInput },
   { name: 'draft_automation', zod: draftAutomationInput },
+  { name: 'nearby_places', zod: nearbyPlacesInput },
 ] as const;
 
 function jsonSchemaOf(name: string) {
@@ -163,6 +165,8 @@ describe('tool definitions', () => {
       // should reach for them while still looking.
       'draft_schedule',
       'cancel_schedule',
+      // ADR 0109: last, so the list without it (Nearby AI off) is the v20 list exactly and keeps its cache.
+      'nearby_places',
     ]);
   });
 });

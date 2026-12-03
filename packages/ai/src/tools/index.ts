@@ -12,6 +12,7 @@ import { draftAutomationInput, draftMessageInput, draftTaskInput, runDraftAutoma
 import { floorplanRoomsInput, runFloorplanRooms } from './immersive-tools';
 import { landAndZoningInput, runLandAndZoning } from './development-tools';
 import { homesThatLookLikeInput, runHomesThatLookLike } from './visual-tools';
+import { nearbyPlacesInput, runNearbyPlaces } from './nearby-places-tool';
 import { TASK_SECTIONS } from '@repo/core/tasks';
 import { RENOVATION_CATEGORY_KEYS } from '@repo/core/renovation/categories';
 import { getListingInput, runGetListing } from './get-listing-tool';
@@ -486,7 +487,33 @@ export const PROPERTY_CHAT_TOOLS: readonly Anthropic.Tool[] = Object.freeze([
       required: [],
     },
   },
+  {
+    name: 'nearby_places',
+    description:
+      "What is around one home: schools, banks, supermarkets, parks, hospitals, transport, cafes — any kind of place the visitor asks about. Returns each place's name and its straight-line distance from the home, nearest first, from Google Maps. Use it whenever they ask what is near a home, how far something is, or how many of something are close by. Never send them to Google Maps or another site for this.",
+    input_schema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        listingId: { type: 'string', description: 'The home, by its id from <homes_on_screen> or a search result.' },
+        types: {
+          type: 'array',
+          items: { type: 'string' },
+          description:
+            'One to five Google place types, one per kind of place they asked about. For example: school, primary_school, secondary_school, preschool, child_care_agency, university, bank, atm, supermarket, grocery_store, convenience_store, shopping_mall, pharmacy, hospital, doctor, dentist, park, playground, gym, library, post_office, police, restaurant, cafe, train_station, bus_stop, bus_station, light_rail_station, gas_station, church, mosque, hindu_temple, synagogue.',
+        },
+        radiusKm: { type: 'number', description: 'How far to look, 0.2 to 5 km. Default 2. Only if the visitor said a distance.' },
+      },
+      required: ['listingId', 'types'],
+    },
+  },
 ] satisfies Anthropic.Tool[]);
+
+/**
+ * The list without `nearby_places`, for a deployment where Nearby AI is off (ADR 0109). Frozen and module-level
+ * like the full one, so each deployment sends one unchanging list and keeps its cache.
+ */
+export const PROPERTY_CHAT_TOOLS_WITHOUT_NEARBY: readonly Anthropic.Tool[] = Object.freeze(PROPERTY_CHAT_TOOLS.filter((t) => t.name !== 'nearby_places'));
 
 export type ToolName =
   | 'resolve_location'
@@ -634,6 +661,11 @@ export async function dispatchTool(
         const parsed = draftAutomationInput.safeParse(rawInput);
         if (!parsed.success) return invalid(name, parsed.error);
         return await runDraftAutomation(parsed.data, ctx);
+      }
+      case 'nearby_places': {
+        const parsed = nearbyPlacesInput.safeParse(rawInput);
+        if (!parsed.success) return invalid(name, parsed.error);
+        return await runNearbyPlaces(parsed.data, ctx);
       }
       case 'get_listing': {
         const parsed = getListingInput.safeParse(rawInput);

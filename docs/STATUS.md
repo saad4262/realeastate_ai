@@ -8,6 +8,16 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
 V1 production-readiness: about 12% (PLATFORM-PLAN 14). Steps 0–2 nearly done; step 3 (backups) next.
 Branches waiting for a PR and merge: `chore/dev-db-and-prod-guard` (production guard + 0001 extensions fix), `docs/platform-plan` (this).
 
+## Nearby AI and the homes on screen (ADR 0109) — on `main` 2026-12-03 (the user's go), no migration
+- The public guide remembers the homes in its results panel: the browser sends their ids (`onScreen`), the server reads
+  their addresses from public listings into a `<homes_on_screen>` block. Before, "this house" on a later turn had no id.
+- `nearby_places` (Google Places API (New), straight-line distances from core, at most 10 Google requests a turn),
+  **off until `NEARBY_PLACES_ENABLED=1`**: off, no tool, no prompt text, no Skills card. Prompt `property-chat@v21`
+  (`@v21+nearby` when on): never send the visitor to Google Maps or another site.
+- Checked: typecheck, lint, `pnpm test` (core 2695, AI 476), web `next build`, break-tests red.
+  NOT run: smoke "Nearby AI (ADR 0109)" (typechecked only), TEST-PLAN DG1–DG8, a live model, a real Google call.
+- To switch it on (the user): Places API (New) on the server key, a daily quota on it, then the flag on Vercel users.
+
 ## Email code, complete backup, offline viewer (ADR 0108) — LIVE: merge `8755f4f` on `main`, 2026-11-29
 On the user's go: backup `prod-20261128T220012Z.dump.enc` (146 tables; decrypted: 6 agencies), migration **0112 `export_code` on
 production** (113 applied; read-only check: 8 columns, `export_code_user_idx`, 2 FKs, RLS on, 0 rows, no anon/authenticated grant,

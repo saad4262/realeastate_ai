@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import {
   chatRequestSchema,
-  PROMPT_VERSION,
   runPropertyChat,
   trackAiRunQuietly,
   type ChatEvent,
@@ -25,6 +24,8 @@ import {
   updateSchedule,
 } from '@repo/core/schedules';
 import { aiBudgetAllows } from '@repo/core/ai-budget';
+import { nearbyPlacesFinder } from '@repo/core/geo';
+import { publicListingAddresses } from '@repo/core/listings';
 import { getWebDb } from '../../../lib/db';
 import { ensureConsumerAccount } from '../../../lib/account';
 import { currentWebUser } from '../../../lib/session';
@@ -240,6 +241,8 @@ function toolContext(userId: string | null, skillBlocks: ReadonlyMap<ConsumerSki
       }
     },
     db,
+    // ADR 0109: one finder per request, so its cap on Google requests is per turn.
+    nearbyPlaces: nearbyPlacesFinder(),
     scheduling: schedulingContext(userId),
     skillBlocks,
     places: new Map(),
@@ -492,9 +495,13 @@ export async function POST(request: NextRequest) {
           .catch(() => null)
       : null;
 
+  // ADR 0109: the homes in the visitor's panel, by id; addresses from public listings only. A failed read costs the block, never the turn.
+  const onScreen = parsed.data.onScreen?.length ? await publicListingAddresses(db, parsed.data.onScreen).catch(() => []) : [];
+
   const turn = runPropertyChat({
     apiKey,
     profile,
+    onScreen,
     request: parsed.data,
     catalogue,
     tools,
@@ -506,7 +513,7 @@ export async function POST(request: NextRequest) {
         usage: row.usage,
         latencyMs: row.latencyMs,
         entityId: row.entityId,
-        promptVersion: PROMPT_VERSION,
+        promptVersion: row.promptVersion,
       }),
   });
 

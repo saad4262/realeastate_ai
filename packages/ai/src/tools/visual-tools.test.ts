@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { lookToolResult, type LookAsk } from '@repo/core/visual-search';
 import { PROPERTY_CHAT_V19 } from '../prompts/v19';
 import { PROMPT_VERSION, PROPERTY_CHAT_V20 } from '../prompts/v20';
-import { dispatchTool, PROPERTY_CHAT_TOOLS, type ToolContext } from './index';
+import { dispatchTool, PROPERTY_CHAT_TOOLS_WITHOUT_NEARBY, type ToolContext } from './index';
 
 const seen: LookAsk[] = [];
 const ctx = (over: Partial<ToolContext> = {}): ToolContext =>
@@ -38,7 +38,8 @@ describe('prompt v20', () => {
     expect(PROMPT_VERSION).toBe('property-chat@v20');
     expect(PROPERTY_CHAT_V20.startsWith(PROPERTY_CHAT_V19.slice(0, 200))).toBe(true);
     expect(PROPERTY_CHAT_V20).toContain('You have twenty-two tools.');
-    expect(PROPERTY_CHAT_TOOLS).toHaveLength(22);
+    // v21 (ADR 0109) adds nearby_places behind a flag; without it the list is v20's twenty-two.
+    expect(PROPERTY_CHAT_TOOLS_WITHOUT_NEARBY).toHaveLength(22);
     expect(PROPERTY_CHAT_V20).toMatch(/never give a score, a percentage or a "match"/);
     expect(PROPERTY_CHAT_V20).toMatch(/Never offer to look at a photo of their own/);
     expect(PROPERTY_CHAT_V20).not.toMatch(/new Date|\d{4}-\d{2}-\d{2}/);

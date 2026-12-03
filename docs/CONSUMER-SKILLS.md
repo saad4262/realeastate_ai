@@ -27,7 +27,7 @@ from reading the code, not measured.** Update this file as each phase lands.
    (NCCP); due-diligence skills say they are not legal advice and point to a conveyancer.
 8. **Mock first** for each skill with a page (`docs/mocks/consumer-*.html`); the user approves, then code.
 
-## The 21 skills
+## The 21 skills (and Nearby AI, ADR 0109)
 
 `answers` = default ON · `acts` = default OFF · 🔒 = needs a signed-in account · Before = how much existed when the plan was
 written (2026-11-03) · Now = where it stands
@@ -55,6 +55,7 @@ written (2026-11-03) · Now = where it stands
 | 19 | **Affordability AI** (`affordability`) | answers | **C1** | 0% | built (C1) | Repayments, stamp duty + first-home concessions per state, borrowing estimate, scenarios |
 | 20 | **Due-Diligence AI** (`due_diligence`) | answers | **C2** | 5% | built (C2) | Per property: the state checklist, what our records show, questions to ask, official overlay links |
 | 21 | **Renovation AI** (`renovation`) | answers | **C3** | 0% | built (C3) | A scope from photos or words (model), priced from a dated cost table (code), permit pointers |
+| 22 | Nearby AI (`nearby_places`) | answers | ADR 0109 | 0% | built, **off until `NEARBY_PLACES_ENABLED=1`** | Schools, banks, shops, parks, transport… around a home from Google Places (New), straight-line distances from core; hidden from Skills and the chat while the flag is off |
 
 ¹ Smart Alerts sends email, but every alert is already a request the buyer made one at a time, and
 existing alerts must keep running — so it is ON (the same reasoning as ADR 0069 §3).

@@ -6,6 +6,7 @@ import type { DiscoverToolResult } from '@repo/core/discovery';
 import type { MessageDraft } from '@repo/core/agent-messages';
 import type { OpportunityAsk, OpportunityToolResult } from '@repo/core/buyer-opportunities';
 import type { ResolvedPlace } from '@repo/core/geo/schema';
+import type { NearbyPlacesFinder } from '@repo/core/geo';
 import type {
   NearbyMarket,
   NearbyMarketQuery,
@@ -131,6 +132,11 @@ export type ToolContext = {
    * within their filters; "still filling up" below 500 searchable photos. Never a score.
    */
   visualSearch: (ask: import('@repo/core/visual-search').LookAsk) => Promise<ReturnType<typeof import('@repo/core/visual-search').lookToolResult>>;
+  /**
+   * Nearby AI (ADR 0109): Google places of a few types around a point, nearest first, each distance measured in
+   * core. One finder per HTTP request, so its cap on Google requests is per turn.
+   */
+  nearbyPlaces: NearbyPlacesFinder;
   dueDiligence: (listingId: string) => Promise<{ address: string; state: string; facts: { ref: string; when: string; text: string }[] } | null>;
   /**
    * The consumer skills not running for this visitor, and why (ADR 0080) — read once per turn by the

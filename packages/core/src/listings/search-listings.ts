@@ -545,6 +545,21 @@ export async function getPublicListing(db: Db, id: string): Promise<PublicListin
   return toDetail(row, (row.agentNames as string[]) ?? []);
 }
 
+/**
+ * The addresses of the public listings among these ids, in the order given; an id that is not public is dropped.
+ * ADR 0109: the homes on the visitor's screen, which the browser names by id only. One read.
+ */
+export async function publicListingAddresses(db: Db, ids: readonly string[]): Promise<{ id: string; address: string }[]> {
+  if (!ids.length) return [];
+  const rows = await db
+    .select({ id: listing.id, unit: property.unit, streetNumber: property.streetNumber, street: property.street, suburb: property.suburb, state: property.state, postcode: property.postcode })
+    .from(listing)
+    .innerJoin(property, eq(property.id, listing.propertyId))
+    .where(and(inArray(listing.id, [...ids]), publicListing()));
+  const byId = new Map(rows.map((r) => [r.id, formatAddress(r)]));
+  return [...new Set(ids)].flatMap((id) => (byId.has(id) ? [{ id, address: byId.get(id)! }] : []));
+}
+
 /** Suburbs that currently have something live, for the search box. */
 export async function liveSuburbs(db: Db): Promise<string[]> {
   const rows = await db

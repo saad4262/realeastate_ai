@@ -10,6 +10,7 @@ import type { FrozenArgs } from '../assistant/actions';
 import type { ProposalCard } from '../assistant/schema';
 import { formatAddress } from '../listings/listing-schema';
 import { displayAu } from '../phone/format';
+import { distanceKm } from '../geo/distance';
 import { actionInWords, AI_CONDITION_FIELDS, isNear, NO_REPLY_HOURS, renderMerge, specProblem, WORKFLOW_LIMITS, workflowSpecSchema, type Condition, type MergeValues, type Trigger, type TriggerKind, type ValuesCondition, type WorkflowSpec } from './catalog';
 import { windowFrom, type SendWindow } from './send-window';
 import { runTriggerScans, type ScanReport } from './scans';
@@ -232,12 +233,7 @@ export function waitsForUnderstanding(specs: readonly WorkflowSpec[], f: Pick<Fa
 
 const norm = (v: string) => v.trim().toLowerCase().replace(/\s+/g, ' ');
 
-/** Great-circle distance in km (haversine). The coordinates come from the database and the geocoder. */
-export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
-  const rad = (d: number) => (d * Math.PI) / 180;
-  const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
-  return 2 * 6371.0088 * Math.asin(Math.min(1, Math.sqrt(h)));
-}
+export { distanceKm };
 
 /** Every condition holds, against the record as it is now. Case and spacing do not matter (suburbs and names are typed by people). */
 export function conditionsHold(conditions: Condition[], f: Facts): boolean {

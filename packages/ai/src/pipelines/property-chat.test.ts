@@ -118,6 +118,7 @@ function tools(over: Partial<ToolContext> = {}): ToolContext {
     // No sales unless a test says so — an empty market, not a missing tool.
     recentSales: vi.fn(async () => ({ rows: [], total: 0 })),
     nearbyMarket: vi.fn(async () => ({ listings: [], bySuburb: [], unpriced: 0 })),
+    nearbyPlaces: vi.fn(async () => ({ error: 'not in this test' })),
     ...over,
   };
 }
@@ -807,5 +808,85 @@ describe('the Personal Property AI line (ADR 0080, C4)', () => {
     expect(b).toContain('<buyer_profile>looks in Pakenham; buying; up to $800,000</buyer_profile>');
     expect(b).toMatch(/confirm it/);
     expect(b).toMatch(/assume nothing about them as a person/);
+  });
+});
+
+describe('Nearby AI and the homes on screen (ADR 0109)', () => {
+  const ON = { NEARBY_PLACES_ENABLED: '1' } as NodeJS.ProcessEnv;
+  const OFF = {} as NodeJS.ProcessEnv;
+  const toolNames = (call: Record<string, unknown> | undefined) => (call?.tools as { name: string }[]).map((t) => t.name);
+  const promptText = (call: Record<string, unknown> | undefined) => (call?.system as { text: string }[])[0]!.text;
+
+  it('flag off: no nearby_places tool, the prompt that forbids sending them to Google Maps, and v21 on ai_run', async () => {
+    const { client, calls } = fakeClient([{ events: [], final: message({ content: [] }) }]);
+    const track = trackSpy();
+    await collect(runPropertyChat({ apiKey: 'k', client, env: OFF, request: { message: 'hi', turns: [] }, catalogue: { suburbs: [], propertyTypes: [] }, tools: tools(), track }));
+    expect(toolNames(calls[0])).not.toContain('nearby_places');
+    expect(toolNames(calls[0])).toHaveLength(22);
+    expect(promptText(calls[0])).toContain('You cannot look up what is near a home. Never send the visitor to Google Maps');
+    expect(promptText(calls[0])).not.toContain('nearby_places');
+    expect(track.mock.calls[0]![0].promptVersion).toBe('property-chat@v21');
+  });
+
+  it('flag on: the tool, its rules and v21+nearby; paused for everyone wins over the flag', async () => {
+    const { client, calls } = fakeClient([{ events: [], final: message({ content: [] }) }]);
+    const track = trackSpy();
+    await collect(runPropertyChat({ apiKey: 'k', client, env: ON, request: { message: 'hi', turns: [] }, catalogue: { suburbs: [], propertyTypes: [] }, tools: tools(), track }));
+    expect(toolNames(calls[0])).toContain('nearby_places');
+    expect(promptText(calls[0])).toContain('You have twenty-three tools.');
+    expect(promptText(calls[0])).toContain('Never send the visitor to Google Maps, Street View or another website for this.');
+    expect(track.mock.calls[0]![0].promptVersion).toBe('property-chat@v21+nearby');
+
+    const paused = fakeClient([{ events: [], final: message({ content: [] }) }]);
+    await collect(runPropertyChat({ apiKey: 'k', client: paused.client, env: { ...ON, CONSUMER_SKILLS_PAUSED: 'nearby_places' }, request: { message: 'hi', turns: [] }, catalogue: { suburbs: [], propertyTypes: [] }, tools: tools(), track: trackSpy() }));
+    expect(toolNames(paused.calls[0])).not.toContain('nearby_places');
+  });
+
+  it('puts the homes on screen after the cached blocks, uncached, with each id and address', async () => {
+    const { client, calls } = fakeClient([{ events: [], final: message({ content: [] }) }]);
+    await collect(
+      runPropertyChat({
+        apiKey: 'k',
+        client,
+        env: OFF,
+        onScreen: [{ id: LISTING.id, address: LISTING.address }],
+        request: { message: 'is there a school near this house?', turns: [] },
+        catalogue: { suburbs: [], propertyTypes: [] },
+        tools: tools(),
+        track: trackSpy(),
+      }),
+    );
+    const system = calls[0]?.system as { text: string; cache_control?: unknown }[];
+    expect(system).toHaveLength(3);
+    expect(system[2]?.cache_control).toBeUndefined();
+    expect(system[2]?.text).toContain(`<homes_on_screen>\n1. 8 Henry St, Pakenham VIC 3810 (id ${LISTING.id})\n</homes_on_screen>`);
+    expect(system[2]?.text).toContain('never ask for the address again');
+  });
+
+  it('"near this house" runs nearby_places on the on-screen home, at the listing\'s own coordinates', async () => {
+    const call: Anthropic.ToolUseBlock = { type: 'tool_use', id: 'toolu_n', name: 'nearby_places', caller: { type: 'direct' }, input: { listingId: LISTING.id, types: ['school', 'bank'], lat: 1, lng: 2 } };
+    const { client, calls } = fakeClient([
+      { events: [], final: message({ stop_reason: 'tool_use', content: [call] }) },
+      { events: [], final: message({ content: [] }) },
+    ]);
+    const nearbyPlaces = vi.fn(async () => [{ type: 'school', count: 1, countIsAtLeast: false, places: [{ name: 'Pakenham Primary', address: null, distance: '350 m' }] }]);
+    await collect(
+      runPropertyChat({
+        apiKey: 'k',
+        client,
+        env: ON,
+        onScreen: [{ id: LISTING.id, address: LISTING.address }],
+        request: { message: 'how many schools and banks near this house?', turns: [] },
+        catalogue: { suburbs: [], propertyTypes: [] },
+        tools: tools({ nearbyPlaces }),
+        track: trackSpy(),
+      }),
+    );
+    // The point is the listing's, never the model's: its lat/lng are stripped.
+    expect(nearbyPlaces).toHaveBeenCalledWith({ at: { lat: LISTING.latitude, lng: LISTING.longitude }, types: ['school', 'bank'], radiusKm: 2 });
+    const toolResult = JSON.stringify((calls[1]?.messages as { content: unknown }[]).filter((m) => JSON.stringify(m.content).includes('tool_result')));
+    expect(toolResult).toContain('Pakenham Primary');
+    expect(toolResult).toContain('350 m');
+    expect(toolResult).toContain('Google Maps');
   });
 });

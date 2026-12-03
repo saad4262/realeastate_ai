@@ -528,6 +528,8 @@ export function ChatView({
               ...(t.searches ? { searches: t.searches } : {}),
             })),
             ...(slots ? { slots } : {}),
+            // The homes in the panel, by id only (ADR 0109): the server reads their addresses itself.
+            ...(results?.listings.length ? { onScreen: results.listings.slice(0, 24).map((l) => l.id) } : {}),
           }),
         });
 
@@ -718,7 +720,7 @@ export function ChatView({
         inputRef.current?.focus();
       }
     },
-    [slots, streaming, turns],
+    [results, slots, streaming, turns],
   );
 
   /**

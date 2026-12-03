@@ -2591,3 +2591,17 @@ Console, Harbour Realty (TEST) as the owner, "Workflow emails" and "Workflow tex
 | DE6 | AI Assistant: `When a new lead comes in, give it to Liam, Olivia and Noah in turn, tell the agent it went to, set it to Contacted, email them the Welcome template, wait 2 hours, text them the Hi template, wait 1 day, set a next action "Call {{contact_first_name}}", email them the Booking template, wait 3 days, tag them Cold and move them to Nurture. Agency-wide.` | One card, Then 1–12: "Give the lead and the contact to the next of Liam Carter, Olivia Nguyen, Noah Patel, in turn", "Message the agent it was given to: …", …, "Tag the contact “Cold”", "Move the lead to Nurture" |
 | DE7 | Approve DE6; record three enquiries | Leads (and their contacts) go to Liam, Olivia, Noah in turn; the right panel names each run's agent in its first step ("Give the lead to Olivia Nguyen, in turn") |
 | DE8 | Customers → Export CSV | A last column `tags` ("Cold, VIP") |
+
+## DG — Nearby AI and the homes on screen (ADR 0109)
+Public site `/chat`, live model. DG1–DG3 with `NEARBY_PLACES_ENABLED` unset; DG4–DG8 with it `1`, a Google key with Places API (New) and a daily quota. The rest is in unit tests and smoke ("Nearby AI").
+
+| # | Do | Expect |
+|---|---|---|
+| DG1 | `3 bed house to buy in Pakenham`, then `how many schools, banks and grocery stores near the first one?` | The guide says it cannot check that here, in one sentence, and offers what it can. No Google Maps, Street View or other site |
+| DG2 | My account → Skills | No "Nearby AI" card |
+| DG3 | DG1's second question, then `which one is the cheapest?` | It names a home from the panel without asking which suburb or address again |
+| DG4 | Skills shows "Nearby AI" (Understand a property), on | The card and its switch are there |
+| DG5 | DG1 again | "Looking around Pakenham…" while it works; counts and the nearest few schools, banks and supermarkets by name with "350 m" / "1.2 km" style distances, "straight line", "from Google Maps"; no address asked for |
+| DG6 | `what about parks and the train station near the second one?` | The second home in the panel, without asking; parks and a station with distances |
+| DG7 | Reload the thread (signed in), then `is there a hospital near the third one?` | The third home of the reopened panel, without asking |
+| DG8 | Skills → Nearby AI off, then DG5's question | "“Nearby AI” is switched off in your Skills…", in one sentence |
