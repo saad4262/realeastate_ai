@@ -45,7 +45,7 @@ export default function WebError({
           <button type="button" className={styles.primary} onClick={reset}>
             Try again
           </button>
-          <Link href="/" className={styles.secondary}>
+          <Link href="/home" className={styles.secondary}>
             Back to the home page
           </Link>
         </div>

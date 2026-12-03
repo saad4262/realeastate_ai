@@ -24,7 +24,7 @@ export default function NotFound() {
           <Link href="/chat" className={styles.primary} prefetch={false}>
             Ask the guide
           </Link>
-          <Link href="/" className={styles.secondary}>
+          <Link href="/home" className={styles.secondary}>
             Go home
           </Link>
         </div>

@@ -61,6 +61,13 @@
   display: flex;
   align-items: center;
   gap: 0.35rem;
+  margin-left: auto;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .navLink {
@@ -118,9 +125,26 @@
   .brand {
     font-size: 1.15rem;
   }
+}
 
-  .navLink {
-    display: none;
+/* ADR 0110: seven controls do not fit beside the name on a narrow screen. The nav takes its own row and
+   scrolls sideways rather than hiding links, so every section stays one tap away on a phone. */
+@media (max-width: 1024px) {
+  .header {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+
+  .nav {
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .nav > * {
+    flex-shrink: 0;
   }
 }
 

@@ -57,10 +57,9 @@ type AppShellProps = {
    * header dynamic. The app decides whether somebody is signed in; this
    * file decides what that looks like, so it looks the same everywhere.
    *
-   * `undefined` means "this page cannot tell" and renders nothing — the
-   * header then reads exactly as it did before this control existed. That
-   * is `/`, the one statically rendered route, and the omission is
-   * deliberate rather than a gap. See the note at that call site.
+   * `undefined` means "this page cannot tell" and renders a neutral Account
+   * link (ADR 0110: the user wants Account in the header everywhere). That
+   * is `/home`, the one statically rendered route.
    */
   account?: { signedIn: boolean };
 };
@@ -69,13 +68,18 @@ type AppShellProps = {
  * Shared shell for all three surfaces. Branding follows `surface`
  * (resolved from host in console middleware — never hardcode in pages).
  */
-/** The public site's sections, in a portal's order. */
+/**
+ * The public site's sections (ADR 0110). Buy, Rent, Sold, New homes and Find agents live on `/home` now.
+ * One link for both states: telling signed-in from signed-out here would read the session in the shared
+ * header, and `/home` is statically rendered. Middleware sends a signed-out visitor on an /account page to
+ * /login?next=…, which lands them back where they clicked.
+ */
 const WEB_NAV = [
-  ['/search?channel=sale', 'Buy'],
-  ['/search?channel=rent', 'Rent'],
-  ['/sold', 'Sold'],
-  ['/search?channel=sale&new=1', 'New homes'],
-  ['/agents', 'Find agents'],
+  ['/home', 'Homes'],
+  ['/account/automations', 'Automations'],
+  ['/account/skills', 'Skills'],
+  ['/account/shortlist', 'Saved'],
+  ['/account/meetings', 'Notifications'],
 ] as const;
 
 export function AppShell({
@@ -96,39 +100,17 @@ export function AppShell({
 
         {isWeb ? (
           <nav className={styles.nav} aria-label="Primary">
-            {/*
-              A portal's own doors (ADR 0099, the user 2026-11-24: the home
-              page should work like realestate.com.au). These are plain
-              links to the same results pages the guide's answers link to;
-              the guide is still one click away on the right.
-            */}
             {WEB_NAV.map(([href, label]) => (
               <Link key={href} href={href} className={styles.navLink}>
                 {label}
               </Link>
             ))}
-            {/*
-              One link for both states, on purpose.
-
-              "Sign in" is wrong for somebody already signed in and "My
-              alerts" is wrong for somebody who is not — and telling them
-              apart here would mean reading the session cookie in the shared
-              header, which runs on `/` as well. `/` is a statically
-              rendered ISR route; a `cookies()` call in this component would
-              make it dynamic and cost the 33 ms it was measured at.
-
-              So the link names its destination and the routing sorts it
-              out: middleware sends a signed-out visitor from /alerts to
-              /login?next=/alerts, which lands them back here afterwards.
-            */}
-            <Link href="/alerts" className={styles.navLink}>
-              My alerts
-            </Link>
-            {/* The homes saved from any card's heart (ADR 0100); same both-states reasoning as My alerts. */}
-            <Link href="/account/shortlist" className={styles.navLink}>
-              Saved
-            </Link>
-            <Link href="/chat" className={styles.navCta}>
+          </nav>
+        ) : null}
+        {isWeb ? (
+          // Beside the name rather than in the scrolling row, so a phone always shows both.
+          <div className={styles.actions}>
+            <Link href="/" className={styles.navCta}>
               Ask the guide
             </Link>
             {account ? (
@@ -159,8 +141,13 @@ export function AppShell({
                   Sign in
                 </Link>
               )
-            ) : null}
-          </nav>
+            ) : (
+              // This page cannot tell (`/home` is static): a neutral link; middleware sends a signed-out visitor to /login.
+              <Link href="/account" className={styles.accountAnon}>
+                Account
+              </Link>
+            )}
+          </div>
         ) : null}
       </header>
 

@@ -8,6 +8,13 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
 V1 production-readiness: about 12% (PLATFORM-PLAN 14). Steps 0–2 nearly done; step 3 (backups) next.
 Branches waiting for a PR and merge: `chore/dev-db-and-prod-guard` (production guard + 0001 extensions fix), `docs/platform-plan` (this).
 
+## The site opens on the guide (ADR 0110) — on `main` 2026-12-03 (the user's go), no migration
+- `/` is the guide chat (same page as `/chat`, now in the middleware matcher); the portal home moved to `/home`, still static.
+- Header: Homes, Automations, Skills, Saved, Notifications (= `/account/meetings`; no inbox of its own yet), Ask the guide, Account (always shown).
+  Buy/Rent/Sold/New homes/Find agents are a row on `/home`. Phone: guide + Account beside the name, links scroll sideways.
+- Checked: web typecheck + build, web unit tests, the built site at 3 widths (screenshots), session marker on `/` and none on `/home`.
+  NOT run: `pnpm smoke` (its `/`→`/home` checks are typechecked only, not broken on purpose), signed-in browser run, a chat sent from `/`.
+
 ## Nearby AI and the homes on screen (ADR 0109) — on `main` 2026-12-03 (the user's go), no migration
 - The public guide remembers the homes in its results panel: the browser sends their ids (`onScreen`), the server reads
   their addresses from public listings into a `<homes_on_screen>` block. Before, "this house" on a later turn had no id.

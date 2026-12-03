@@ -1842,7 +1842,7 @@ async function main() {
      */
     if (!webUp) skip('web app is not running');
 
-    const pages = ['/', `/search?suburb=${encodeURIComponent((await liveSuburbs(db))[0] ?? 'Pakenham')}`];
+    const pages = ['/home', `/search?suburb=${encodeURIComponent((await liveSuburbs(db))[0] ?? 'Pakenham')}`];
     const report: string[] = [];
 
     for (const path of pages) {
@@ -2898,7 +2898,7 @@ async function main() {
     return `cold ${cold} ms → warm ${warm} ms`;
   }
 
-  await check('the home page is cached', async () => assertCached('/', 'home'));
+  await check('the home page is cached', async () => assertCached('/home', 'home'));
 
   await check('a suburb search is cached', async () => {
     if (!sample) skip('no live listings');
@@ -3200,7 +3200,7 @@ async function main() {
      * that; see ARCHITECTURE § 12.
      */
     const checked: string[] = [];
-    for (const path of ['/', '/search', '/listing/00000000-0000-0000-0000-000000000000']) {
+    for (const path of ['/home', '/search', '/listing/00000000-0000-0000-0000-000000000000']) {
       const res = await http(`${WEB}${path}`);
       const marker = res.headers.get('x-web-session');
       assert(
@@ -13334,15 +13334,16 @@ async function main() {
   await check('every page offers a way into an account', async () => {
     if (!webUp) skip('web app is not running');
 
-    // Deliberately one neutral link rather than "Sign in" / "My alerts":
-    // telling those apart would mean reading the session cookie in the
-    // shared header, and that header renders on `/`, which is static.
-    for (const path of ['/', '/search', '/chat']) {
+    // Deliberately neutral links rather than "Sign in" / "My alerts": telling those apart would mean
+    // reading the session cookie in the shared header, and that header renders on `/home`, which is static.
+    // ADR 0110: the header's account links are Automations and Account.
+    for (const path of ['/', '/home', '/search', '/chat']) {
       const html = await (await http(`${WEB}${path}`)).text();
-      assert(html.includes('href="/alerts"'), `${path} has no account link in the header`);
+      assert(html.includes('href="/account/automations"'), `${path} has no Automations link in the header`);
+      assert(html.includes('href="/account"') || html.includes('href="/login"'), `${path} has no Account link in the header`);
     }
 
-    return '/ , /search and /chat all link to /alerts';
+    return '/, /home, /search and /chat all link to /account/automations and an account control';
   });
 
   /**

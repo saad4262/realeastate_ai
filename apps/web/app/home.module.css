@@ -108,3 +108,29 @@
   border-radius: 0.875rem;
   margin: 0;
 }
+
+/* ADR 0110: Buy, Rent, Sold, New homes, Find agents — under the search, where the header used to hold them. */
+.browse {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.browseLink {
+  padding: 0.5rem 1.1rem;
+  border: 1px solid var(--color-line, #e2e8f0);
+  border-radius: 9999px;
+  background: var(--color-card, #fff);
+  color: var(--color-ink, #1a1a1a);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.browseLink:hover {
+  border-color: var(--color-brand, #e11d48);
+  color: var(--color-brand, #e11d48);
+}

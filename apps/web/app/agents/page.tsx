@@ -62,7 +62,7 @@ export default async function AgentsPage({
             </button>
           </form>
           <p className="mt-sm text-body-sm text-ink-faint">
-            Or search a suburb from the <Link href="/" className="text-info underline">home page</Link>{' '}
+            Or search a suburb from the <Link href="/home" className="text-info underline">home page</Link>{' '}
             (Agents tab). Counts are from listings on this site: for sale now, and sold in the last 12 months.
           </p>
 

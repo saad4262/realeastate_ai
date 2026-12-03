@@ -13,7 +13,7 @@ export default function AccountDeletedPage() {
         <h1 className={styles.title}>Your account has been deleted</h1>
         <p className={styles.body}>Your sign-in and everything saved to the account are gone. Thank you for using the site.</p>
         <p className={styles.body}>
-          <Link href="/">Back to the home page</Link>
+          <Link href="/home">Back to the home page</Link>
         </p>
       </main>
     </WebShell>

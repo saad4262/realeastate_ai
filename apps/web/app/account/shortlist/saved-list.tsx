@@ -388,7 +388,7 @@ function Empty() {
       </p>
       <div className="mt-sm flex flex-wrap justify-center gap-sm">
         <Link
-          href="/"
+          href="/home"
           className="rounded-full bg-brand px-4 py-2 text-label-md font-semibold text-brand-ink hover:bg-brand-deep"
         >
           Find homes

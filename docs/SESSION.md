@@ -3,6 +3,14 @@
 Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`. Keep this file short: when it
 passes ~10 entries, move the older ones to a new archive file.
 
+## 2026-12-03 (later) — Claude Code (Mac) — ADR 0110 the site opens on the guide
+
+- The user (screenshot of the home page): the plain address should always open the chat; Buy/Rent/Sold/New homes/Find agents only
+  on the home page; the header holds Account, Ask the guide, Homes, Automations (instead of My alerts), Skills, Saved, Notifications.
+- Built in worktree `../realestate_ai-usernav`, branch `feat/user-nav` from `d5cd71e`. `/` re-exports `/chat`; home moved to `/home`;
+  "Home" links repointed; smoke and the phone e2e spec follow `/home`. Notifications points at `/account/meetings` (no inbox exists).
+- Merged to `main` on the user's go. NOT run: smoke, a signed-in browser pass. After the first message the URL becomes `/chat`.
+
 ## 2026-12-03 — Claude Code (Mac) — ADR 0109 Nearby AI and the homes on screen
 
 - The user showed the guide answering "schools, banks, grocery near this house?" with "Google Maps is your best bet" and

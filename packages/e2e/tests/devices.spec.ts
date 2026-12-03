@@ -32,7 +32,8 @@ for (const phone of PHONES) {
     test('public pages and sign-in: load, show their content, no sideways scroll', async () => {
       const w = world();
       const pages = [
-        { name: 'home', url: `${urls.web}/`, main: 'main' },
+        { name: 'guide', url: `${urls.web}/`, main: 'main' },
+        { name: 'home', url: `${urls.web}/home`, main: 'main' },
         { name: 'search', url: `${urls.web}/search?state=VIC&suburb=Richmond`, main: 'main' },
         { name: 'listing', url: `${urls.web}/listing/${w.a.liveListingId}`, main: '#enquire' },
         { name: 'sign-in', url: `${urls.agent}/login`, main: 'form' },

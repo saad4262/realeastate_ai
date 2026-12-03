@@ -189,7 +189,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
             aria-label="Breadcrumb"
             className="flex flex-wrap items-center gap-x-2 gap-y-1 py-md text-body-sm text-ink-soft"
           >
-            <Link href="/" className="text-ink-soft hover:text-brand">
+            <Link href="/home" className="text-ink-soft hover:text-brand">
               Home
             </Link>
             <span aria-hidden className="text-ink-faint">/</span>

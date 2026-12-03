@@ -15,7 +15,8 @@ import { safeLocalPath } from '@repo/auth/safe-path';
  * (ARCHITECTURE § 11). `/` is also a cached route, and a cached route that
  * does a round trip before serving is not a cached route.
  *
- * So this runs on account routes only. `/`, `/search` and `/listing/[id]`
+ * So this runs on account routes only. `/home` (the portal home since ADR 0110),
+ * `/search` and `/listing/[id]`
  * have no session and must keep none. The natural next edit to this file is
  * to widen the matcher so the header can show "Sign in" on every page — do
  * not: fetch the session in the layout of the routes that need it, or render
@@ -141,7 +142,7 @@ export async function middleware(request: NextRequest) {
 export const config = {
   /**
    * Account routes only. Read the note at the top of this file before adding
-   * to this list — `/`, `/search` and `/listing/[id]` are excluded on purpose
+   * to this list — `/home`, `/search` and `/listing/[id]` are excluded on purpose
    * and their absence is load-bearing.
    */
   matcher: [
@@ -153,6 +154,8 @@ export const config = {
     '/alerts/:path*',
     '/account/:path*',
     '/chat',
+    // ADR 0110: `/` is the guide now (the same page as /chat). The static portal home moved to `/home`, which stays out.
+    '/',
     /**
      * ADR 0080: the Affordability page answers a buyer's own Skills switch, which needs the session. It is
      * already dynamic (every answer is in the address) and does no other I/O, so the check is its only cost.
