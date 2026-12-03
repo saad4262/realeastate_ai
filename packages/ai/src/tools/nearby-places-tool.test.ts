@@ -72,3 +72,19 @@ describe('onScreen on the chat request (ADR 0109)', () => {
     expect(chatRequestSchema.safeParse({ message: 'hi', onScreen: [{ id: ID, lat: 1 }] }).success).toBe(false);
   });
 });
+
+describe('prompt v22 (ADR 0109, after a live answer named Google Maps)', () => {
+  it('builds on v21, forbids naming any other site in both texts, and gives the answer to give when off', async () => {
+    const v22 = await import('../prompts/v22');
+    expect([v22.PROMPT_VERSION, v22.PROMPT_VERSION_NEARBY]).toEqual(['property-chat@v22', 'property-chat@v22+nearby']);
+    expect(v22.PROPERTY_CHAT_V22.startsWith(PROPERTY_CHAT_V21)).toBe(true);
+    expect(v22.PROPERTY_CHAT_V22_NEARBY.startsWith(PROPERTY_CHAT_V21_NEARBY)).toBe(true);
+    for (const p of [v22.PROPERTY_CHAT_V22, v22.PROPERTY_CHAT_V22_NEARBY]) {
+      expect(p).toMatch(/Never name, suggest or recommend Google Maps, Street View/);
+      expect(p).toMatch(/not "would show you"/);
+      expect(p).not.toMatch(/new Date|\d{4}-\d{2}-\d{2}/);
+    }
+    expect(v22.PROPERTY_CHAT_V22).toContain("I can't look up schools, shops or other places near a home here yet.");
+    expect(v22.PROPERTY_CHAT_V22).not.toContain('nearby_places');
+  });
+});

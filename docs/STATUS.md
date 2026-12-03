@@ -12,8 +12,9 @@ Branches waiting for a PR and merge: `chore/dev-db-and-prod-guard` (production g
 - The public guide remembers the homes in its results panel: the browser sends their ids (`onScreen`), the server reads
   their addresses from public listings into a `<homes_on_screen>` block. Before, "this house" on a later turn had no id.
 - `nearby_places` (Google Places API (New), straight-line distances from core, at most 10 Google requests a turn),
-  **off until `NEARBY_PLACES_ENABLED=1`**: off, no tool, no prompt text, no Skills card. Prompt `property-chat@v21`
-  (`@v21+nearby` when on): never send the visitor to Google Maps or another site.
+  **off until `NEARBY_PLACES_ENABLED=1`**: off, no tool, no prompt text, no Skills card. Prompt `property-chat@v22`
+  (`@v22+nearby` when on): never name Google Maps or another site. v21 ("never send") was live first and Haiku
+  still wrote "Google Maps or Street View would show you" (the user's screenshot, flag off).
 - Checked: typecheck, lint, `pnpm test` (core 2695, AI 476), web `next build`, break-tests red.
   NOT run: smoke "Nearby AI (ADR 0109)" (typechecked only), TEST-PLAN DG1–DG8, a live model, a real Google call.
 - To switch it on (the user): Places API (New) on the server key, a daily quota on it, then the flag on Vercel users.

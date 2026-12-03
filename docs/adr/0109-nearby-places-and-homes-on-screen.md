@@ -19,8 +19,8 @@ citation, with no listing ids, so "this house" on a later turn had nothing to po
    The server reads their addresses from public listings and hands the model a server-written `<homes_on_screen>` block
    with each id, so "this one", "these" or an address on screen needs no second question. An id that is not a public
    listing is dropped.
-5. Prompt `property-chat@v21`: never send the visitor to Google Maps or another site to find places near a home;
-   `@v21+nearby` adds the tool's rules.
+5. Prompt `property-chat@v22` (v21 said "never send"; Haiku still named Google Maps): never name, suggest or recommend another site;
+   `@v22+nearby` adds the tool's rules.
 
 **Consequences.** Every nearby call costs Google money (Nearby Search Pro); the per-turn cap and the AI daily cap bound it,
 and a daily quota on the key in the Google console is the hard stop. Needs "Places API (New)" enabled on the key.
