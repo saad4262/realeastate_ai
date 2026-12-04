@@ -3,6 +3,28 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
+## AI cost (2026-12-04): on `main` and pushed on the user's go; `ANTHROPIC_CHAT_MODEL=claude-haiku-5-5` on `realestate-ai-users` Production
+One commit, put on top of `origin/main` (local `main` was 158 behind). Only this section is new.
+- **Step 1, done:** the console assistant (agents.* and agency.*, one pipeline) now puts a cache breakpoint on its last system
+  block, so a new chat reads tools + system from the cache instead of paying full input. Prompt text unchanged, no version bump.
+- **Step 2, done:** `claude-haiku-5-5` priced ($0.10 / $0.50, cache 1.25x / 0.1x, from the pricing page 2026-12-04; over 100K tokens is
+  5x and under-counted, `shortcut:` comment) and given effort, adaptive thinking and the system role. No default changed: nothing
+  runs on it until `ANTHROPIC_CHAT_MODEL=claude-haiku-5-5` is set. Alert emails read `ANTHROPIC_ALERT_MODEL`, untouched.
+- Checks: AI unit 465/465, typecheck. Four guards broken on purpose, each red, then restored. Not run: smoke, any live model.
+- **Step 3, run 2026-12-04 on the user's go (dev database, local server on 3011, nothing deployed):** Buyer Guide on Haiku 5.5.
+  Smoke `AI property chat` 12/12 guide checks green at both efforts, plus 9 fixed questions each (incl. Roman Urdu). 18 turns per arm:
+  | effort | output tok/turn (median) | cost/turn | model time/turn | cache share of input |
+  | medium | 690 (680) | $0.00102 | 5.7 s | 94.7% |
+  | low    | 538 (416) | $0.00081 | 4.0 s | 96.3% |
+  Quality: same on every question; no figure outside the tools, no other site named. `low` once gave a soft verdict ("could suit a
+  family"); `medium` declined one. Both write some prices without commas ($563000). Haiku 4.5 baseline NOT run (no past turns on dev).
+  The user chose `low`: now the guide's code default (`CHAT_EFFORT`), sent only to a model that takes effort, so nothing changes
+  until `ANTHROPIC_CHAT_MODEL=claude-haiku-5-5` is set on the users' Vercel project (`DEFAULT_CHAT_MODEL` stays Haiku 4.5 for alerts).
+  Unplanned spend: the group's first run also ran the console assistant's live evals (Sonnet 5.5, ~$1–1.5 est., rows rolled back).
+  Those 14 dashboard phrases missed 4 there; not compared with `main`.
+- **Next:** after the deploy, check
+  `ai_run`: console `assistant` rows with cache reads on a chat's first call; `property-chat` rows on `claude-haiku-5-5` with a cost.
+
 ## Milestone
 `main` = `e9745e0`: everything through ADR 0090 (hybrid Twilio) and ADR 0091 part A (control centre), live since 2026-11-16.
 V1 production-readiness: about 12% (PLATFORM-PLAN 14). Steps 0–2 nearly done; step 3 (backups) next.

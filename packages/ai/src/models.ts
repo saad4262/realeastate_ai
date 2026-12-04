@@ -66,6 +66,14 @@ const PRICES: Readonly<Record<string, Price>> = Object.freeze({
     cacheWriteMultiplier: 1.25,
     cacheReadMultiplier: 0.1,
   },
+  // Published pricing page, read 2026-12-04: prompts up to 100K tokens.
+  // shortcut: a prompt over 100K tokens is billed 5x every column ($0.50/$2.50) and is under-counted here; add the tier if a route can send one.
+  'claude-haiku-5-5': {
+    inputPerMTok: 0.1,
+    outputPerMTok: 0.5,
+    cacheWriteMultiplier: 1.25,
+    cacheReadMultiplier: 0.1,
+  },
 });
 
 /**
@@ -122,6 +130,9 @@ const CAPABILITIES: Readonly<Record<string, Capabilities>> = Object.freeze({
    */
   'claude-opus-5-5': { effort: true, adaptiveThinking: true, midConversationSystem: true },
   'claude-sonnet-5-5': { effort: true, adaptiveThinking: true, midConversationSystem: true },
+  // Haiku 5.5 (Claude API reference, 2026-12-04): thinks by default at `medium` even when `thinking` is omitted,
+  // so a route that wants no thinking must say so; no server-side fallback (not in SERVER_FALLBACK_MODELS).
+  'claude-haiku-5-5': { effort: true, adaptiveThinking: true, midConversationSystem: true },
 });
 
 /**
@@ -239,8 +250,11 @@ export type ModelChoice = {
  */
 const DEFAULT_CHAT_MODEL = 'claude-haiku-4-5';
 
-/** Used only by models that accept it. See ModelChoice.effort for the measurement. */
-const CHAT_EFFORT: Effort = 'medium';
+/**
+ * Used only by models that accept it (Haiku 4.5, the default, takes none). Low, measured 2026-12-04 on Haiku 5.5 against
+ * medium: smoke's 12 guide checks green at both, 9 fixed questions of the same quality, 21% cheaper and 30% faster per turn.
+ */
+const CHAT_EFFORT: Effort = 'low';
 
 /** Model router. One feature today; the shape is what M3 grows into. */
 export function getModel(feature: AiFeature, env: NodeJS.ProcessEnv = process.env): ModelChoice {

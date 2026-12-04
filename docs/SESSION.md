@@ -3,6 +3,20 @@
 Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`. Keep this file short: when it
 passes ~10 entries, move the older ones to a new archive file.
 
+## 2026-12-04 — Claude Code (Mac) — AI cost: assistant cache breakpoint; Haiku 5.5 priced, not switched on
+
+- The user asked how to cut AI cost on agent, agency and user side, then set a four-step plan: cache fix now, Haiku 5.5 entries now,
+  paid test and any deploy only after they return. Built in worktree `../realestate_ai-ai-cost` (branch `feat/ai-cost-cache` from `main`);
+  `feat/hybrid-twilio` and its uncommitted changes not touched.
+- Found: the assistant's system had no breakpoint, only the top-level automatic one, so every new chat paid full price for tools +
+  system. The Buyer Guide already caches its system, but on Haiku 4.5 only past 4096 tokens (not measured).
+- Verified: AI unit 465/465, typecheck; four guards broken on purpose, each red, then restored. Haiku 5.5 prices read from the pricing page.
+- Then, on the user's go: the paid guide test on dev (Haiku 5.5, medium vs low; table in STATUS). The user chose `low` as the
+  guide's code default. My mistake, told to the user: the first smoke run also ran the console assistant's live evals (~$1–1.5 est.).
+- On the user's go: put on top of `origin/main` (158 ahead of local `main`; only this file conflicted), web + console `next build`,
+  `ANTHROPIC_CHAT_MODEL=claude-haiku-5-5` added to `realestate-ai-users` Production by CLI, pushed. NOT done: a Haiku 4.5 baseline.
+  The savings figures (22%, $71k to $56k, $49k to $10k) are not verified here.
+
 ## 2026-12-03 (later) — Claude Code (Mac) — ADR 0110 the site opens on the guide
 
 - The user (screenshot of the home page): the plain address should always open the chat; Buy/Rent/Sold/New homes/Find agents only

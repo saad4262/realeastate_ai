@@ -133,8 +133,12 @@ export function contextBlock(opts: {
 }
 
 /** The system prompt, and in a skill chat what keeps it to that chat. A chat with no scope sends exactly what it always did. */
-export function assistantSystemBlocks(scope: ChatScope | null): { type: 'text'; text: string }[] {
-  return [{ type: 'text', text: ASSISTANT_SYSTEM }, ...(scope ? [{ type: 'text' as const, text: chatScopeBrief(scope) }] : [])];
+export function assistantSystemBlocks(scope: ChatScope | null): { type: 'text'; text: string; cache_control?: { type: 'ephemeral' } }[] {
+  // A breakpoint on the last block caches tools + system for every new chat of this scope; the top-level one only caches a conversation.
+  const cached = { cache_control: { type: 'ephemeral' as const } };
+  return scope
+    ? [{ type: 'text', text: ASSISTANT_SYSTEM }, { type: 'text', text: chatScopeBrief(scope), ...cached }]
+    : [{ type: 'text', text: ASSISTANT_SYSTEM, ...cached }];
 }
 
 export async function* runAssistantTurn(input: AssistantTurnInput): AsyncGenerator<AssistantEvent, void, void> {

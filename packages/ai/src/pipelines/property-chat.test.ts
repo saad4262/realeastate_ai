@@ -536,7 +536,7 @@ describe('the request body only carries parameters the model accepts', () => {
 
   it('sends both on a model that accepts them', async () => {
     const params = await paramsFor({ ANTHROPIC_CHAT_MODEL: 'claude-opus-5' } as NodeJS.ProcessEnv);
-    expect(params.output_config).toEqual({ effort: 'medium' });
+    expect(params.output_config).toEqual({ effort: 'low' });
     expect(params.thinking).toEqual({ type: 'adaptive' });
   });
 

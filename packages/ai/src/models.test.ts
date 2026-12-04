@@ -79,11 +79,20 @@ describe('parameters are only claimed where the model accepts them', () => {
     expect(choice.adaptiveThinking).toBe(false);
   });
 
+  it('Haiku 5.5 is an env override only: the guide and alert emails keep their default until a code change', () => {
+    const env = { ANTHROPIC_CHAT_MODEL: 'claude-haiku-5-5' } as NodeJS.ProcessEnv;
+    const choice = getModel('property-chat', env);
+    expect(choice).toMatchObject({ id: 'claude-haiku-5-5', effort: 'low', adaptiveThinking: true, midConversationSystem: true });
+    expect(isPricedModel(choice.id)).toBe(true);
+    expect(getModel('property-chat', {} as NodeJS.ProcessEnv).id).toBe('claude-haiku-4-5');
+    expect(getModel('alert-summary', env).id).toBe('claude-haiku-4-5');
+  });
+
   it.each(['claude-opus-5', 'claude-sonnet-5'])('asks for both on %s, which accepts both', (id) => {
     const choice = getModel('property-chat', {
       ANTHROPIC_CHAT_MODEL: id,
     } as NodeJS.ProcessEnv);
-    expect(choice.effort).toBe('medium');
+    expect(choice.effort).toBe('low');
     expect(choice.adaptiveThinking).toBe(true);
   });
 
@@ -146,6 +155,8 @@ describe('prices match the published table', () => {
     'claude-opus-5': { input: 5, write: 6.25, read: 0.5, output: 25 },
     'claude-sonnet-5': { input: 2, write: 2.5, read: 0.2, output: 10 },
     'claude-haiku-4-5': { input: 1, write: 1.25, read: 0.1, output: 5 },
+    // read 2026-12-04, prompts up to 100K tokens
+    'claude-haiku-5-5': { input: 0.1, write: 0.125, read: 0.01, output: 0.5 },
   };
   const M = 1_000_000;
   it.each(Object.entries(PUBLISHED))('%s', (id, p) => {
