@@ -1,6 +1,8 @@
 'use server';
 
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { VISITOR_COOKIE } from '@repo/core/activity';
 import { createServerSupabaseClient } from '@repo/auth/server';
 import { deleteInspectionPhotos } from '@repo/core/inspections/photo-storage';
 import { AccountDeletionError, authAdminFromEnv, deleteOwnAccount } from '@repo/core/lifecycle';
@@ -34,5 +36,6 @@ export async function deleteAccountAction(confirmEmail: string): Promise<{ ok: f
   // The session's account no longer exists: drop its cookies in this browser too.
   const supabase = await createServerSupabaseClient();
   await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+  (await cookies()).delete(VISITOR_COOKIE);
   redirect('/account-deleted');
 }

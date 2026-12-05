@@ -28,6 +28,8 @@ export type NavItem = {
   badgeTone?: 'blue';
   /** Not a page: a button that POSTs to /sign-out (components/sign-out-button.tsx). */
   signOut?: true;
+  /** Drawn indented under the item before it (the admin's Agents under Agencies). */
+  sub?: true;
 };
 
 /** Last in each console's Settings group — where an account is left, not the profile footer. */
@@ -205,13 +207,13 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
   admin: {
     home: '/platform',
     navLabel: 'Platform',
-    // One group without a heading: nine pages need no sections (ADR 0057).
+    // One group without a heading: eleven pages need no sections (ADR 0057).
     groups: [
       {
         items: [
           { href: '/platform', label: 'Overview', icon: 'monitoring' },
           { href: '/agencies', label: 'Agencies', icon: 'apartment' },
-          { href: '/agents', label: 'Agents', icon: 'groups' },
+          { href: '/agents', label: 'Agents', icon: 'groups', sub: true },
           // ADR 0083: everybody in one list; Agents and Users keep their own detail pages.
           { href: '/people', label: 'People', icon: 'diversity_3' },
           { href: '/users', label: 'Users', icon: 'person_search' },
@@ -219,6 +221,10 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
           { href: '/emails', label: 'Emails', icon: 'mail' },
           // ADR 0086: what the platform's AI calls have cost.
           { href: '/ai-cost', label: 'AI cost', icon: 'payments' },
+          // PLATFORM-PLAN 3.1: dead jobs and workflow events, with replay.
+          { href: '/failed-work', label: 'Failed work', icon: 'error' },
+          // Every admin page view (platform_view_log), across the platform.
+          { href: '/access-log', label: 'Access log', icon: 'history' },
           SECURITY,
         ],
       },

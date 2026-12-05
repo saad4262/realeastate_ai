@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { LocalTime } from '@repo/ui';
 import {
@@ -25,10 +26,12 @@ const CHANGE_LABEL: Record<PlatformActionKind, string> = {
   user_unblocked: 'User unblocked',
   event_replayed: 'Failed workflow event replayed',
   job_replayed: 'Failed job replayed',
+  credits_granted: 'AI credits given',
 };
 
 /** The reason, or what it became — from the change's own record. */
 function changeDetail(d: Record<string, unknown>): string {
+  if (typeof d.credits === 'number') return `${d.credits.toLocaleString('en-AU')} credits to ${String(d.expiresAt ?? '').slice(0, 10)} · ${String(d.reason ?? '')}`;
   if (typeof d.reason === 'string') return d.reason;
   if (typeof d.to === 'string') return `as ${d.to}`;
   const to = d.to as { plan?: string; status?: string; trialEndsAt?: string | null } | undefined;
@@ -86,6 +89,9 @@ export default async function AgencyProfilePage({ params }: { params: Promise<{ 
               {profile.status === 'trial' ? (
                 <><dt>Trial ends</dt><dd>{profile.trialEndsAt ? <LocalTime iso={profile.trialEndsAt.toISOString()} style="date" /> : 'Not set'}</dd></>
               ) : null}
+              <dt>Phone</dt><dd>{profile.phone ?? '—'}</dd>
+              <dt>AI cost (30 days)</dt><dd>US${profile.aiCost30d.toFixed(2)}</dd>
+              <dt>AI credits left</dt><dd>{profile.creditsLeft == null ? 'No credits granted' : Math.round(profile.creditsLeft).toLocaleString('en-AU')} · <Link href={`/ai-cost/${agencyId}`}>AI cost details</Link></dd>
               <dt>Slug</dt><dd>{profile.slug}</dd>
               <dt>ABN</dt><dd>{profile.abn ?? '—'}</dd>
               <dt>Time zone</dt><dd>{profile.timeZone}</dd>

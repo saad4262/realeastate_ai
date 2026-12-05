@@ -138,6 +138,7 @@ export type PlatformAgencyRow = {
   slug: string;
   status: AgencyStatus;
   plan: string | null;
+  phone: string | null;
   timeZone: string;
   createdAt: Date;
   members: number;
@@ -156,6 +157,7 @@ function agencyRow(r: Record<string, unknown>): PlatformAgencyRow {
     slug: r.slug as string,
     status: r.status as AgencyStatus,
     plan: (r.plan as string | null) ?? null,
+    phone: (r.phone as string | null) ?? null,
     timeZone: r.timeZone as string,
     createdAt: new Date(r.createdAt as string | Date),
     members: num(r.members),
@@ -174,6 +176,8 @@ const agencyColumns = () => ({
   slug: agency.slug,
   status: agency.status,
   plan: agency.plan,
+  // The sign-up phone is kept on the first office (register-agency.ts); an agency has no phone of its own.
+  phone: sql<string | null>`(select o.phone from office o where o.agency_id = agency.id and o.phone is not null order by o.created_at, o.id limit 1)`,
   timeZone: agency.timeZone,
   createdAt: agency.createdAt,
   ...agencyCounts(),
@@ -190,7 +194,7 @@ export async function listAgencies(
   requireAdmin(admin);
   const q = opts.q?.trim();
   const where = and(
-    q ? or(ilike(agency.name, `%${q}%`), ilike(agency.slug, `%${q}%`)) : undefined,
+    q ? or(ilike(agency.name, `%${q}%`), ilike(agency.slug, `%${q}%`), sql`exists (select 1 from office o where o.agency_id = ${agency.id} and o.phone ilike ${`%${q}%`})`) : undefined,
     opts.status ? eq(agency.status, opts.status) : undefined,
   );
   const rows = await db
@@ -211,6 +215,9 @@ export type PlatformAgencyProfile = PlatformAgencyRow & {
   trialEndsAt: Date | null;
   logoUrl: string | null;
   owners: { userId: string; name: string; email: string; role: MembershipRole; status: string }[];
+  /** What its AI cost in the last 30 days (US$, from ai_run), and ADR 0092 credits left in grants in force (null: none). */
+  aiCost30d: number;
+  creditsLeft: number | null;
 };
 
 /** One agency's profile: the row, its counts and who runs it. One statement. */
@@ -225,6 +232,8 @@ export async function getAgencyProfile(db: Db, admin: Actor, agencyId: string): 
       suspendedReason: agency.suspendedReason,
       trialEndsAt: agency.trialEndsAt,
       logoUrl: agency.logoUrl,
+      aiCost30d: sql<string>`(select coalesce(sum(r.cost_usd), 0) from ai_run r where r.agency_id = agency.id and r.created_at > now() - interval '30 days')`,
+      creditsLeft: sql<string | null>`(select sum(g.credits - g.used) from ai_credit_grant g where g.agency_id = agency.id and g.valid_from <= now() and g.expires_at > now())`,
       owners: sql<PlatformAgencyProfile['owners'] | null>`(
         select json_agg(json_build_object(
           'userId', u.id, 'name', coalesce(nullif(u.name, ''), u.email), 'email', u.email, 'role', m.role, 'status', m.status
@@ -242,6 +251,8 @@ export async function getAgencyProfile(db: Db, admin: Actor, agencyId: string): 
     abn: row.abn ?? null,
     logoUrl: row.logoUrl ?? null,
     owners: row.owners ?? [],
+    aiCost30d: num(row.aiCost30d),
+    creditsLeft: row.creditsLeft == null ? null : num(row.creditsLeft),
     suspendedAt: row.suspendedAt ? new Date(row.suspendedAt) : null,
     suspendedReason: row.suspendedReason ?? null,
     trialEndsAt: row.trialEndsAt ? new Date(row.trialEndsAt) : null,
@@ -497,4 +508,49 @@ export async function listAgencyViewLog(db: Db, admin: Actor, agencyId: string, 
     .orderBy(desc(platformViewLog.createdAt))
     .limit(Math.min(limit, 200));
   return rows.map((r) => ({ at: new Date(r.at), adminName: r.adminName, area: r.area, subjectName: r.subjectName ?? null, refId: r.refId ?? null }));
+}
+
+export type PlatformViewRow = PlatformViewLogRow & { adminUserId: string; agencyId: string | null; agencyName: string | null; subjectUserId: string | null };
+
+/** Every page any platform admin opened, newest first; `adminUserId` narrows to one admin. One statement. */
+export async function listPlatformViewLog(
+  db: Db,
+  admin: Actor,
+  opts: { adminUserId?: string; limit?: number; offset?: number } = {},
+): Promise<{ rows: PlatformViewRow[]; total: number }> {
+  requireAdmin(admin);
+  const who = opts.adminUserId && UUID.test(opts.adminUserId) ? opts.adminUserId : null;
+  const rows = await db
+    .select({
+      at: platformViewLog.createdAt,
+      adminUserId: platformViewLog.adminUserId,
+      adminName: personName,
+      area: platformViewLog.area,
+      refId: platformViewLog.refId,
+      agencyId: platformViewLog.agencyId,
+      agencyName: sql<string | null>`(select a.name from agency a where a.id = ${platformViewLog.agencyId})`,
+      subjectUserId: platformViewLog.subjectUserId,
+      subjectName: sql<string | null>`(select coalesce(nullif(s.name, ''), s.email) from "user" s where s.id = ${platformViewLog.subjectUserId})`,
+      total: sql<number>`count(*) over()`,
+    })
+    .from(platformViewLog)
+    .innerJoin(user, eq(user.id, platformViewLog.adminUserId))
+    .where(who ? eq(platformViewLog.adminUserId, who) : undefined)
+    .orderBy(desc(platformViewLog.createdAt))
+    .limit(Math.min(opts.limit ?? 50, 200))
+    .offset(Math.max(opts.offset ?? 0, 0));
+  return {
+    rows: rows.map((r) => ({
+      at: new Date(r.at),
+      adminUserId: r.adminUserId,
+      adminName: r.adminName,
+      area: r.area,
+      refId: r.refId ?? null,
+      agencyId: r.agencyId ?? null,
+      agencyName: r.agencyName ?? null,
+      subjectUserId: r.subjectUserId ?? null,
+      subjectName: r.subjectName ?? null,
+    })),
+    total: Number(rows[0]?.total ?? 0),
+  };
 }

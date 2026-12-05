@@ -205,6 +205,111 @@ export async function getSiteUser(db: Db, admin: Actor, userId: string): Promise
   };
 }
 
+/** An anonymous visitor (ADR 0111): `ipGroup` counts the visitors sharing their hashed IP, themselves included. */
+export type SiteVisitorRow = {
+  id: string;
+  ipHash: string | null;
+  ipGroup: number;
+  guideQuestions: number;
+  /** The account someone signed in to on this browser, once they have. */
+  userId: string | null;
+  userName: string | null;
+  searches: number;
+  views: number;
+  /** Conversations with the guide started on this browser (ADR 0112), and the searches it ran in them. Never their text. */
+  chats: number;
+  guideSearches: number;
+  firstSeenAt: Date;
+  lastSeenAt: Date;
+};
+
+const VISITOR_COLUMNS = sql.raw(`
+  v.id, v.ip_hash, v.guide_questions, v.first_seen_at, v.last_seen_at, v.user_id,
+  (select coalesce(nullif(u.name, ''), u.email) from "user" u where u.id = v.user_id) as user_name,
+  (select count(*)::int from site_activity a where a.visitor_id = v.id and a.kind = 'search') as searches,
+  (select count(*)::int from site_activity a where a.visitor_id = v.id and a.kind = 'listing_view') as views,
+  (select count(*)::int from chat_thread c where c.visitor_id = v.id) as chats,
+  (select coalesce(sum(jsonb_array_length(m.searches)), 0)::int from chat_thread c join chat_message m on m.thread_id = c.id
+    where c.visitor_id = v.id and m.role = 'assistant' and jsonb_typeof(m.searches) = 'array') as guide_searches,
+  case when v.ip_hash is null then 1 else (select count(*)::int from site_visitor o where o.ip_hash = v.ip_hash) end as ip_group`);
+
+function visitorRow(r: Record<string, unknown>): SiteVisitorRow {
+  return {
+    id: r.id as string,
+    ipHash: (r.ip_hash as string | null) ?? null,
+    ipGroup: n(r.ip_group),
+    guideQuestions: n(r.guide_questions),
+    userId: (r.user_id as string | null) ?? null,
+    userName: (r.user_name as string | null) ?? null,
+    searches: n(r.searches),
+    views: n(r.views),
+    chats: n(r.chats),
+    guideSearches: n(r.guide_searches),
+    firstSeenAt: new Date(r.first_seen_at as string),
+    lastSeenAt: new Date(r.last_seen_at as string),
+  };
+}
+
+/** Visitors who are not signed in, last seen first; `ipHash` narrows to one address. One statement. */
+export async function listSiteVisitors(
+  db: Db,
+  admin: Actor,
+  opts: { ipHash?: string; limit?: number; offset?: number } = {},
+): Promise<{ rows: SiteVisitorRow[]; total: number }> {
+  requireAdmin(admin);
+  const ip = opts.ipHash?.trim() || null;
+  const rows = await db.execute<Record<string, unknown>>(sql`
+    select ${VISITOR_COLUMNS}, count(*) over() as total
+    from site_visitor v ${ip ? sql`where v.ip_hash = ${ip}` : sql``}
+    order by v.last_seen_at desc
+    limit ${Math.min(opts.limit ?? 50, 200)} offset ${Math.max(opts.offset ?? 0, 0)}`);
+  return { rows: [...rows].map(visitorRow), total: n(rows[0]?.total) };
+}
+
+export type SiteVisitorProfile = SiteVisitorRow & {
+  topSuburbs: SiteUserProfile['topSuburbs'];
+  /** With each search's filters (ADR 0112). */
+  activity: SiteUserProfile['activity'];
+};
+
+/** One anonymous visitor: where they look and what they opened. Three statements, started together. */
+export async function getSiteVisitor(db: Db, admin: Actor, visitorId: string): Promise<SiteVisitorProfile> {
+  requireAdmin(admin);
+  if (!UUID.test(visitorId)) throw new PlatformError('not_found', 'That visitor was not found');
+  const [base, suburbs, activity] = await Promise.all([
+    db.execute<Record<string, unknown>>(sql`select ${VISITOR_COLUMNS} from site_visitor v where v.id = ${visitorId}`),
+    db.execute<Record<string, unknown>>(sql`
+      select min(a.suburb) as suburb, max(a.state) as state,
+        count(*) filter (where a.kind = 'search')::int as searches,
+        count(*) filter (where a.kind = 'listing_view')::int as views
+      from site_activity a where a.visitor_id = ${visitorId} and a.suburb is not null
+      group by lower(a.suburb) order by count(*) desc limit 10`),
+    db.execute<Record<string, unknown>>(sql`
+      select a.created_at, a.kind, a.suburb, a.channel, a.listing_id, a.query, ${ADDRESS} as address, ag.name as agency_name
+      from site_activity a
+      left join listing li on li.id = a.listing_id
+      left join property p on p.id = li.property_id
+      left join agency ag on ag.id = a.agency_id
+      where a.visitor_id = ${visitorId} order by a.created_at desc limit 100`),
+  ]);
+  const [row] = [...base];
+  if (!row) throw new PlatformError('not_found', 'That visitor was not found');
+  return {
+    ...visitorRow(row),
+    topSuburbs: [...suburbs].map((r) => ({ suburb: String(r.suburb), state: (r.state as string | null) ?? null, searches: n(r.searches), views: n(r.views) })),
+    activity: [...activity].map((r) => ({
+      at: new Date(r.created_at as string),
+      kind: String(r.kind),
+      suburb: (r.suburb as string | null) ?? null,
+      channel: (r.channel as string | null) ?? null,
+      listingId: (r.listing_id as string | null) ?? null,
+      address: (r.address as string | null) ?? null,
+      agencyName: (r.agency_name as string | null) ?? null,
+      query: (r.query as Record<string, unknown> | null) ?? null,
+    })),
+  };
+}
+
 export type SiteUserChat = { id: string; title: string; messages: { role: string; text: string; at: Date }[] };
 
 /** One of a site user's conversations with the property guide. Two statements. */
@@ -230,7 +335,7 @@ const sinceFor = (period: SitePeriod) =>
 
 /**
  * Searches made through the property guide (`/chat`): the assistant turn records each search it ran.
- * Saved only for signed-in visitors — an anonymous chat is never stored — so this undercounts them.
+ * Signed in or, since ADR 0112, signed out with a visitor cookie; before that an anonymous chat was not stored.
  */
 const GUIDE_SEARCHES = sql.raw(`
   select m.created_at, q->'query'->>'suburb' as suburb, q->'query'->>'state' as state
@@ -253,7 +358,7 @@ export type SiteInsights = {
   totals: {
     searches: number;
     signedInSearches: number;
-    /** Searches the property guide ran for signed-in visitors. */
+    /** Searches the property guide ran: for accounts, and for cookie visitors since ADR 0112. */
     guideSearches: number;
     views: number;
     signedInViews: number;

@@ -1739,18 +1739,17 @@ export const chatRoleEnum = pgEnum('chat_role', ['user', 'assistant']);
 /**
  * One saved conversation with the property guide.
  *
- * Only ever written for a signed-in visitor. `/chat` is public and stays
- * public: an anonymous conversation is not stored at all, which is both the
- * smaller privacy surface and the honest behaviour for somebody who has not
- * told us who they are.
+ * Owned by an account (`user_id`) or, signed out, by the browser's visitor
+ * cookie (`visitor_id`, ADR 0112): a visitor's thread has `user_id` null until
+ * they sign in on that browser, when it becomes theirs.
  */
 export const chatThread = pgTable(
   'chat_thread',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    userId: uuid('user_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').references(() => user.id, { onDelete: 'cascade' }),
+    /** The signed-out visitor who started it (ADR 0112); kept after they sign in, for the admin's visitor counts. */
+    visitorId: uuid('visitor_id').references(() => siteVisitor.id, { onDelete: 'set null' }),
     /** Derived from the first message. A person renames it by never seeing it. */
     title: text('title').notNull(),
     /**
@@ -1760,7 +1759,10 @@ export const chatThread = pgTable(
     lastMessageAt: timestamp('last_message_at', { withTimezone: true }).notNull().defaultNow(),
     ...timestamps,
   },
-  (t) => [index('chat_thread_user_idx').on(t.userId, t.lastMessageAt)],
+  (t) => [
+    index('chat_thread_user_idx').on(t.userId, t.lastMessageAt),
+    index('chat_thread_visitor_idx').on(t.visitorId, t.lastMessageAt).where(sql`${t.visitorId} is not null`),
+  ],
 );
 
 /**
@@ -1785,10 +1787,8 @@ export const chatMessage = pgTable(
     threadId: uuid('thread_id')
       .notNull()
       .references(() => chatThread.id, { onDelete: 'cascade' }),
-    /** Denormalised so the RLS policy is readable without a join. */
-    userId: uuid('user_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+    /** Denormalised so the RLS policy is readable without a join. Null while the thread is a visitor's (ADR 0112). */
+    userId: uuid('user_id').references(() => user.id, { onDelete: 'cascade' }),
     role: chatRoleEnum('role').notNull(),
     text: text('text').notNull(),
     /** The citation shape chatRequestSchema accepts: query, matched, shown. */
@@ -3739,6 +3739,8 @@ export const platformViewLog = pgTable(
   (t) => [
     index('platform_view_log_agency_idx').on(t.agencyId, desc(t.createdAt)),
     index('platform_view_log_admin_idx').on(t.adminUserId, desc(t.createdAt)),
+    // The admin's Access log page: every view, newest first.
+    index('platform_view_log_created_idx').on(desc(t.createdAt)),
   ],
 );
 
@@ -3879,6 +3881,25 @@ export const platformAction = pgTable(
 );
 
 /**
+ * A visitor to the public site who is not signed in (ADR 0111). `id` is the `lah_vid` cookie; the IP is kept only
+ * as an HMAC (`ip_hash`), so visitors from one address can be grouped without storing it. `guide_questions` is
+ * what the free questions to the property guide are counted on. `user_id` is set when someone signs in on that
+ * browser: their anonymous activity is then theirs too.
+ */
+export const siteVisitor = pgTable(
+  'site_visitor',
+  {
+    id: uuid('id').primaryKey(),
+    ipHash: text('ip_hash'),
+    guideQuestions: integer('guide_questions').notNull().default(0),
+    userId: uuid('user_id').references(() => user.id, { onDelete: 'set null' }),
+    firstSeenAt: timestamp('first_seen_at', { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('site_visitor_last_seen_idx').on(desc(t.lastSeenAt)), index('site_visitor_ip_hash_idx').on(t.ipHash)],
+);
+
+/**
  * What visitors to the public site search for and open (ADR 0051), for the
  * platform admin's Users section. Written by `/api/activity`, which the search
  * and listing pages call from the browser after they render — those pages keep
@@ -3886,14 +3907,16 @@ export const platformAction = pgTable(
  * learnt, off the page's own path.
  *
  * The user's decision: a signed-in visitor's row names them (`user_id`) and
- * keeps the search's filters (`query`); an anonymous visit is a count only —
- * no id, no cookie, no filters beyond the place and the channel.
+ * keeps the search's filters (`query`); an anonymous visit names the visitor's
+ * cookie (`visitor_id`, ADR 0111) — no filters beyond the place and the channel.
  */
 export const siteActivity = pgTable(
   'site_activity',
   {
     id: uuid('id').primaryKey().default(sql`uuid_v7()`),
     userId: uuid('user_id').references(() => user.id, { onDelete: 'set null' }),
+    /** Signed out only (ADR 0111): the visitor's cookie id. */
+    visitorId: uuid('visitor_id').references(() => siteVisitor.id, { onDelete: 'set null' }),
     /** `search` or `listing_view`. */
     kind: varchar('kind', { length: 16 }).notNull(),
     suburb: text('suburb'),
@@ -3913,6 +3936,7 @@ export const siteActivity = pgTable(
     index('site_activity_agency_idx').on(t.agencyId, desc(t.createdAt)),
     // Listing activity's searches by place (V1-PERFORMANCE-PLAN step 7): without it, every agency's page read the
     // whole platform's activity for the period.
+    index('site_activity_visitor_idx').on(t.visitorId, desc(t.createdAt)).where(sql`${t.visitorId} is not null`),
     index('site_activity_search_suburb_idx').on(sql`lower(${t.suburb})`, t.createdAt).where(sql`${t.kind} = 'search'`),
   ],
 );

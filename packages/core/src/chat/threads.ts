@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, lt, sql } from 'drizzle-orm';
 import { chatMessage, chatThread, type Db, type DbOrTx } from '@repo/db';
 import { can, type Actor } from '../permissions';
 
@@ -59,6 +59,32 @@ function resourceFor(ownerId: string, id?: string) {
   return id ? { type: 'chat', id, ownerId } : { type: 'chat', ownerId };
 }
 
+/**
+ * Who a conversation belongs to: an account, decided by `can()`; or, signed out, the browser's visitor cookie
+ * (ADR 0112). A visitor is not an Actor (no account to hold a role), so their claim is the stored row itself:
+ * its `visitor_id` is theirs and no account has it yet. The id comes from an httpOnly cookie read on the server.
+ */
+export type ChatOwner = Actor | { visitorId: string };
+
+const isVisitor = (owner: ChatOwner): owner is { visitorId: string } => 'visitorId' in owner;
+
+/** Whether `owner` may read or write this stored thread. */
+export function ownsThread(
+  owner: ChatOwner,
+  row: { id: string; userId: string | null; visitorId: string | null },
+  action: 'chat:read' | 'chat:write',
+): boolean {
+  if (isVisitor(owner)) return Boolean(owner.visitorId) && row.userId === null && row.visitorId === owner.visitorId;
+  return row.userId !== null && can(owner, action, resourceFor(row.userId, row.id));
+}
+
+/** The owner's own threads, for a list. A thread a visitor started stops being theirs once an account claims it. */
+function ownedBy(owner: ChatOwner) {
+  return isVisitor(owner)
+    ? and(eq(chatThread.visitorId, owner.visitorId), isNull(chatThread.userId))
+    : eq(chatThread.userId, owner.userId);
+}
+
 function asDate(value: Date | string): Date {
   return value instanceof Date ? value : new Date(value);
 }
@@ -72,10 +98,10 @@ export function titleFrom(text: string): string {
 
 export async function listThreads(
   db: Db,
-  actor: Actor,
+  owner: ChatOwner,
   opts: { limit?: number } = {},
 ): Promise<ThreadSummary[]> {
-  if (!can(actor, 'chat:read', resourceFor(actor.userId))) return [];
+  if (isVisitor(owner) ? !owner.visitorId : !can(owner, 'chat:read', resourceFor(owner.userId))) return [];
 
   const rows = await db
     .select({
@@ -85,7 +111,7 @@ export async function listThreads(
       createdAt: chatThread.createdAt,
     })
     .from(chatThread)
-    .where(eq(chatThread.userId, actor.userId))
+    .where(ownedBy(owner))
     // lastMessageAt is not unique, so the id is the tiebreaker (§ 5).
     .orderBy(desc(chatThread.lastMessageAt), desc(chatThread.id))
     .limit(opts.limit ?? 30);
@@ -99,7 +125,7 @@ export async function listThreads(
 
 export async function getThread(
   db: Db,
-  actor: Actor,
+  owner: ChatOwner,
   threadId: string,
 ): Promise<{ thread: ThreadSummary; turns: StoredTurn[] } | null> {
   const [thread] = await db
@@ -110,7 +136,7 @@ export async function getThread(
 
   if (!thread) return null;
   // Decided against the row that was read, not the id that was asked for.
-  if (!can(actor, 'chat:read', resourceFor(thread.userId, thread.id))) return null;
+  if (!ownsThread(owner, thread, 'chat:read')) return null;
 
   const rows = await db
     .select()
@@ -154,10 +180,10 @@ export async function getThread(
  */
 export async function threadForModel(
   db: Db,
-  actor: Actor,
+  owner: ChatOwner,
   threadId: string,
 ): Promise<ModelTurn[]> {
-  const loaded = await getThread(db, actor, threadId);
+  const loaded = await getThread(db, owner, threadId);
   if (!loaded) return [];
   return toModelTurns(loaded.turns);
 }
@@ -196,12 +222,14 @@ export type AppendTurnInput = {
  */
 export async function appendTurn(
   db: DbOrTx,
-  actor: Actor,
+  owner: ChatOwner,
   input: AppendTurnInput,
 ): Promise<{ threadId: string }> {
-  if (!can(actor, 'chat:write', resourceFor(actor.userId, input.threadId ?? undefined))) {
-    throw new ChatError('Sign in to save this conversation', 'refused');
-  }
+  const allowed = isVisitor(owner)
+    ? Boolean(owner.visitorId)
+    : can(owner, 'chat:write', resourceFor(owner.userId, input.threadId ?? undefined));
+  if (!allowed) throw new ChatError('Sign in to save this conversation', 'refused');
+  const userId = isVisitor(owner) ? null : owner.userId;
 
   let threadId = input.threadId ?? null;
 
@@ -210,18 +238,18 @@ export async function appendTurn(
     // from the browser, and the session is the only thing that says whose
     // it is.
     const [existing] = await db
-      .select({ id: chatThread.id, userId: chatThread.userId })
+      .select({ id: chatThread.id, userId: chatThread.userId, visitorId: chatThread.visitorId })
       .from(chatThread)
       .where(eq(chatThread.id, threadId))
       .limit(1);
 
-    if (!existing || existing.userId !== actor.userId) {
+    if (!existing || !ownsThread(owner, existing, 'chat:write')) {
       throw new ChatError('No such conversation', 'not_found');
     }
   } else {
     const [created] = await db
       .insert(chatThread)
-      .values({ userId: actor.userId, title: titleFrom(input.text) })
+      .values({ userId, visitorId: isVisitor(owner) ? owner.visitorId : null, title: titleFrom(input.text) })
       .returning({ id: chatThread.id });
 
     if (!created) throw new ChatError('Could not start a conversation', 'not_found');
@@ -230,7 +258,7 @@ export async function appendTurn(
 
   await db.insert(chatMessage).values({
     threadId,
-    userId: actor.userId,
+    userId,
     role: input.role,
     text: input.text,
     searches: input.searches ?? null,
@@ -247,15 +275,15 @@ export async function appendTurn(
   return { threadId };
 }
 
-export async function deleteThread(db: Db, actor: Actor, threadId: string): Promise<void> {
+export async function deleteThread(db: Db, owner: ChatOwner, threadId: string): Promise<void> {
   const [existing] = await db
-    .select({ id: chatThread.id, userId: chatThread.userId })
+    .select({ id: chatThread.id, userId: chatThread.userId, visitorId: chatThread.visitorId })
     .from(chatThread)
     .where(eq(chatThread.id, threadId))
     .limit(1);
 
   if (!existing) throw new ChatError('No such conversation', 'not_found');
-  if (!can(actor, 'chat:write', resourceFor(existing.userId, existing.id))) {
+  if (!ownsThread(owner, existing, 'chat:write')) {
     // Same message as a missing row: "you may not touch this" confirms it
     // exists and belongs to somebody.
     throw new ChatError('No such conversation', 'not_found');

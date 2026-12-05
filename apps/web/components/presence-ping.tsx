@@ -3,11 +3,10 @@
 import { useEffect } from 'react';
 
 /**
- * "I am still here" for a signed-in visitor (ADR 0052): once now, then once a
- * minute while the tab is visible. The server writes `last_seen_at` at most
- * once a minute; the admin console counts someone online for 5 minutes after.
- * Rendered only when the page believes the visitor is signed in, so anonymous
- * visitors send nothing. Renders nothing.
+ * "I am still here" (ADR 0052): once now, then once a minute while the tab is
+ * visible. The server writes `last_seen_at` at most once a minute, on the
+ * account or, signed out, on the visitor cookie (ADR 0112); the admin console
+ * counts someone online for 5 minutes after. Renders nothing.
  */
 export function PresencePing() {
   useEffect(() => {

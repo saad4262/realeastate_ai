@@ -233,6 +233,12 @@
     box-shadow 0.15s ease;
 }
 
+/* A sub-item, indented under the item above it. */
+.navLink.navLinkSub {
+  width: calc(100% - 1.25rem);
+  margin-left: 1.25rem;
+}
+
 .navLink:hover {
   background: var(--surface-elevated);
   color: var(--text-primary);

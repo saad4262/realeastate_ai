@@ -8,6 +8,7 @@ import {
   listAgencies,
   listAgencyPeople,
   listAgencyViewLog,
+  listPlatformViewLog,
   listAllPeople,
   loadPlatformAdmin,
   logPlatformView,
@@ -179,6 +180,7 @@ describe('platform reads — who may call them', () => {
     ['listAllPeople', (db, who) => listAllPeople(db, who)],
     ['platformViewActor', (db, who) => platformViewActor(db, who, { agencyId: A })],
     ['listAgencyViewLog', (db, who) => listAgencyViewLog(db, who, A)],
+    ['listPlatformViewLog', (db, who) => listPlatformViewLog(db, who)],
   ];
   for (const [name, call] of calls) {
     it(`${name} refuses an agency owner and a view, and asks the database nothing`, async () => {
@@ -216,6 +218,13 @@ describe('platform reads — one statement each (no N+1)', () => {
     expect(page.rows[0]!.members).toBe(3);
   });
 
+  it('a profile carries its phone, 30-day AI cost and credits left — null when none is granted', async () => {
+    const withCredits = await getAgencyProfile(countingDb([{ ...AGENCY_ROW, phone: '02 9000 0000', aiCost30d: '1.250000', creditsLeft: '480' }]).db, admin, A);
+    expect(withCredits).toMatchObject({ phone: '02 9000 0000', aiCost30d: 1.25, creditsLeft: 480 });
+    const none = await getAgencyProfile(countingDb([{ ...AGENCY_ROW, aiCost30d: null, creditsLeft: null }]).db, admin, A);
+    expect(none).toMatchObject({ aiCost30d: 0, creditsLeft: null });
+  });
+
   it('the totals, a profile, the people lists and the log are one statement each', async () => {
     for (const run of [
       (db: Db) => platformTotals(db, admin),
@@ -223,6 +232,7 @@ describe('platform reads — one statement each (no N+1)', () => {
       (db: Db) => listAgencyPeople(db, admin, A),
       (db: Db) => listAllPeople(db, admin, { q: 'ann' }),
       (db: Db) => listAgencyViewLog(db, admin, A),
+      (db: Db) => listPlatformViewLog(db, admin, { adminUserId: A, offset: 50 }),
     ]) {
       const { db, count } = countingDb([AGENCY_ROW, PERSON_ROW, PERSON_ROW]);
       await run(db);

@@ -176,7 +176,7 @@ import {
   type ContactView,
   type ReadableContact,
 } from '@repo/core/contacts';
-import { getListingActivity } from '@repo/core/activity';
+import { claimSiteVisitor, getListingActivity, recordSiteActivity, takeGuideQuestion, touchSiteVisitor } from '@repo/core/activity';
 import {
   AppointmentError,
   cancelAppointment,
@@ -285,7 +285,8 @@ import { addToShortlist, listShortlist, removeFromShortlist, restoreToShortlist,
 import { listWatches, localClock, runWatchTick, watchProperty } from '@repo/core/watch';
 import { editProfile, forgetProfile, loadProfile } from '@repo/core/profile';
 import { comparables, homeRows, passesVerdictRule, researchData, runResearch, suburbProfile } from '@repo/core/research';
-import { appendTurn } from '@repo/core/chat';
+import { appendTurn, deleteThread, getThread, listThreads } from '@repo/core/chat';
+import { getSiteVisitor, platformPeople } from '@repo/core/platform';
 import { createRenovationPlanner } from '@repo/ai/renovation';
 import { createResearchWriter } from '@repo/ai/research';
 import { createInspectionSummaryWriter } from '@repo/ai/inspections';
@@ -10756,6 +10757,8 @@ async function main() {
       const old = (days: number) => new Date(Date.now() - (days + 1) * 86_400_000).toISOString();
       const fresh = new Date(Date.now() - 86_400_000).toISOString();
       for (const at of [old(395), fresh]) await t.execute(sql`insert into site_activity (kind, suburb, created_at) values ('search', ${'Smoke ' + f.tag}, ${at}::timestamptz)`);
+      const visitors = [randomUUID(), randomUUID()];
+      for (const [i, at] of [old(395), fresh].entries()) await t.execute(sql`insert into site_visitor (id, last_seen_at) values (${visitors[i]}, ${at}::timestamptz)`);
       for (const at of [old(90), fresh]) await t.execute(sql`insert into dashboard_gap_log (agency_id, request, created_at) values (${f.agencyId}, ${'smoke ' + f.tag}, ${at}::timestamptz)`);
       for (const at of [old(90), fresh]) await t.execute(sql`insert into ai_query_log (agency_id, via, sql, outcome, created_at) values (${f.agencyId}, 'tile', 'select 1', 'ok', ${at}::timestamptz)`);
       for (const at of [old(60), fresh]) await t.execute(sql`insert into note (agency_id, contact_id, author_id, body, deleted_at) values (${f.agencyId}, ${f.contacts.p1}, ${f.people.owner}, ${'trash ' + f.tag}, ${at}::timestamptz)`);
@@ -10765,9 +10768,51 @@ async function main() {
       const gap = await left(sql`select count(*)::int as n from dashboard_gap_log where agency_id = ${f.agencyId} and request = ${'smoke ' + f.tag}`);
       const ql = await left(sql`select count(*)::int as n from ai_query_log where agency_id = ${f.agencyId}`);
       const notes = await left(sql`select count(*)::int as n from note where agency_id = ${f.agencyId} and body = ${'trash ' + f.tag}`);
-      assert(sa === 1 && gap === 1 && ql === 1 && notes === 1, `left after the purge (each should be 1, the fresh one): site ${sa}, requests ${gap}, sql ${ql}, trash ${notes}`);
+      const sv = await left(sql`select count(*)::int as n from site_visitor where id in (${visitors[0]}, ${visitors[1]})`);
+      assert(sa === 1 && gap === 1 && ql === 1 && notes === 1 && sv === 1, `left after the purge (each should be 1, the fresh one): site ${sa}, requests ${gap}, sql ${ql}, trash ${notes}, visitors ${sv}`);
       assert(!retentionDue(new Date('2026-11-19T09:00:00Z')) && retentionDue(new Date('2026-11-19T17:02:00Z')), 'retentionDue gate');
       return `agent refused (no call made); public user: sign-in deleted first, row and shortlist gone, the agency's enquiry kept (user unlinked), ${r.photos} photo(s); purge removed ${JSON.stringify(report)} and kept every fresh row`;
+    }),
+  );
+
+  group('Visitor history (ADR 0112)');
+  await check('ADR 0112: a signed-out visitor\'s chat is theirs on that browser only; signing up joins it and its filtered searches to the account; another browser, a second account or a deleted account gets nothing', async () =>
+    inRollback(async (t) => {
+      const [U1, U2, V1, V2] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+      const admin = { userId: randomUUID(), platformAdmin: true } as const;
+      for (const id of [U1, U2]) await t.execute(sql`insert into "user" (id, email) values (${id}, ${`vh.${id}@smoke.test`})`);
+      assert((await takeGuideQuestion(t, { id: V1, ipHash: null })).allowed, 'the first free question was refused');
+      const { threadId } = await appendTurn(t, { visitorId: V1 }, { role: 'user', text: 'smoke 3 bed in Bondi' });
+      await appendTurn(t, { visitorId: V1 }, { threadId, role: 'assistant', text: 'smoke', searches: [{ query: { suburb: 'Bondi' }, matched: 1, shown: 1 }] });
+      await recordSiteActivity(t, { userId: null, visitorId: V1 }, { kind: 'search', query: { suburb: 'Bondi', bedrooms: 3 } });
+      const ids = async (owner: Parameters<typeof listThreads>[1]) => (await listThreads(t, owner)).map((x) => x.id).join();
+      assert((await ids({ visitorId: V1 })) === threadId && (await getThread(t, { visitorId: V1 }, threadId))?.turns.length === 2, 'the browser that started it does not see it');
+      assert((await ids({ visitorId: V2 })) === '' && (await getThread(t, { visitorId: V2 }, threadId)) === null, 'another browser sees it');
+      assert((await getThread(t, { userId: U1 }, threadId)) === null, 'an account sees a visitor\'s chat');
+      const seen = await getSiteVisitor(t, admin, V1);
+      assert(seen.chats === 1 && seen.guideSearches === 1 && (seen.activity[0]?.query as { bedrooms?: number } | null)?.bedrooms === 3, `admin visitor page: ${JSON.stringify({ chats: seen.chats, guide: seen.guideSearches, q: seen.activity[0]?.query })}`);
+      const joined = (await platformPeople(t, admin)).visitors.joined;
+      await claimSiteVisitor(t, V1, U1);
+      const owners = async () => (await t.execute<{ t: string | null; m: number; a: string | null }>(sql`
+        select (select user_id from chat_thread where id = ${threadId}) as t,
+          (select count(*)::int from chat_message where thread_id = ${threadId} and user_id = ${U1}) as m,
+          (select user_id from site_activity where visitor_id = ${V1} limit 1) as a`))[0];
+      const after = await owners();
+      assert(after?.t === U1 && after.m === 2 && after.a === U1, `claim: ${JSON.stringify(after)}`);
+      assert((await ids({ userId: U1 })) === threadId && (await ids({ visitorId: V1 })) === '', 'after the claim the account should list it and the cookie should not');
+      const del = await deleteThread(t, { visitorId: V1 }, threadId).then(() => 'deleted', () => 'refused');
+      assert(del === 'refused', 'the cookie alone deleted a claimed chat');
+      assert((await platformPeople(t, admin)).visitors.joined === joined + 1, 'the admin home did not count the visitor as joined');
+      await claimSiteVisitor(t, V1, U2);
+      assert((await owners())?.t === U1, 'a second account took a claimed browser\'s chat');
+      await t.execute(sql`update site_visitor set last_seen_at = now() - interval '10 seconds' where id = ${V1}`);
+      await touchSiteVisitor(t, { id: V1, ipHash: null });
+      assert((await count(t, sql`select count(*)::int as n from site_visitor where id = ${V1} and last_seen_at < now() - interval '5 seconds'`)) === 1, 'a touch inside the minute rewrote last_seen_at');
+      await deleteOwnAccount(t, { userId: U1 }, { deleteAuthUser: async () => undefined, deletePhotos: async () => true });
+      const left = await count(t, sql`select (select count(*) from chat_thread where id = ${threadId}) + (select count(*) from site_visitor where id = ${V1})
+        + (select count(*) from site_activity where visitor_id = ${V1} or user_id = ${U1}) as n`);
+      assert(left === 0, `after deleting the account ${left} row(s) still name the chat, the browser or its activity`);
+      return 'saved on the browser, hidden from another, joined on sign-up with filters, kept from a second account, gone with the account';
     }),
   );
 

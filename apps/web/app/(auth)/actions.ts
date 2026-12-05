@@ -7,6 +7,7 @@ import { createServerSupabaseClient } from '@repo/auth/server';
 import { ensureAppUser } from '@repo/core/identity';
 import { getWebDb } from '../../lib/db';
 import { MIN_PASSWORD } from './constants';
+import { claimBrowser, cookieVisitorId } from '../../lib/visitor';
 
 /**
  * Email, password and a name.
@@ -81,6 +82,11 @@ async function mirrorAppUser(user: { id: string; email?: string | null }, name?:
   } catch (err) {
     console.error('[auth] could not mirror the account into public.user', err instanceof Error ? err.message : err);
   }
+}
+
+/** ADR 0111/0112: what this browser did signed out becomes the account's. Only with a session, after the mirror. */
+async function claimVisitor(userId: string) {
+  await claimBrowser(await cookieVisitorId(), userId);
 }
 
 /** Enough of an address to match a log line to a report, and no more. */
@@ -213,6 +219,7 @@ export async function signUpAction(formData: FormData): Promise<void> {
   if (data.user) await mirrorAppUser(data.user, name);
 
   if (!data.session) redirect('/signup?sent=1');
+  if (data.user) await claimVisitor(data.user.id);
 
   redirect(next);
 }
@@ -235,6 +242,7 @@ export async function signInAction(formData: FormData): Promise<void> {
   if (data.user) {
     const meta = data.user.user_metadata as { full_name?: string } | undefined;
     await mirrorAppUser(data.user, meta?.full_name);
+    await claimVisitor(data.user.id);
   }
 
   redirect(next);

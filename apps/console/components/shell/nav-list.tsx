@@ -100,7 +100,7 @@ export function NavList({
       <Link
         key={item.label}
         href={item.href}
-        className={on ? `${styles.navLink} ${styles.navLinkActive}` : styles.navLink}
+        className={`${styles.navLink}${on ? ` ${styles.navLinkActive}` : ''}${item.sub ? ` ${styles.navLinkSub}` : ''}`}
         aria-current={on ? 'page' : undefined}
       >
         <span className={`${styles.glyph} ${on ? styles.glyphFill : ''}`} aria-hidden>

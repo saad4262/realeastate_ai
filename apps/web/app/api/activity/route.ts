@@ -1,8 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { recordSiteActivity } from '@repo/core/activity';
+import { recordSiteActivity, touchSiteVisitor } from '@repo/core/activity';
 import { touchLastSeen } from '@repo/core/platform';
 import { getWebDb } from '../../../lib/db';
 import { currentWebUser } from '../../../lib/session';
+import { requestVisitor, visitorCookie } from '../../../lib/visitor';
 import { withLowPriority } from '@repo/core/http/shed';
 
 export const dynamic = 'force-dynamic';
@@ -11,7 +12,7 @@ export const dynamic = 'force-dynamic';
  * A search or a listing view, reported by the browser after the page rendered
  * (ADR 0051). `/search` and `/listing/[id]` keep no session (middleware.ts),
  * so this route — inside the matcher — is where the visitor is known: signed
- * in, the row names them; otherwise it is only counted.
+ * in, the row names them; otherwise their `lah_vid` cookie does (ADR 0111), set here on a first visit.
  *
  * The body says WHAT, never WHO and never which agency: identity is the
  * verified session, and a listing's agency comes from the listing (core).
@@ -53,12 +54,28 @@ async function record(request: NextRequest) {
   }
   try {
     const user = await currentWebUser();
-    // A presence ping (ADR 0052): last seen for a signed-in visitor, nothing for anyone else.
-    if ((body as { kind?: unknown } | null)?.kind === 'ping') {
-      if (user) await touchLastSeen(getWebDb(), user.id);
+    const ping = (body as { kind?: unknown } | null)?.kind === 'ping';
+    if (user) {
+      // A presence ping (ADR 0052) marks them as here; anything else is a search or a view.
+      if (ping) await touchLastSeen(getWebDb(), user.id);
+      else await recordSiteActivity(getWebDb(), { userId: user.id }, body);
       return DONE();
     }
-    await recordSiteActivity(getWebDb(), { userId: user?.id ?? null }, body);
+    const visitor = requestVisitor(request);
+    if (ping) {
+      // Signed out, the ping marks a known visitor as here (ADR 0112). It never makes one: on a first visit it races
+      // the page's search or view beacon, and two cookie-less requests would each mint a visitor.
+      if (!visitor.isNew) await touchSiteVisitor(getWebDb(), visitor);
+      return DONE();
+    }
+    await getWebDb().transaction(async (tx) => {
+      await touchSiteVisitor(tx, visitor);
+      await recordSiteActivity(tx, { userId: null, visitorId: visitor.id }, body);
+    });
+    const res = DONE();
+    const cookie = visitorCookie(visitor);
+    if (cookie) res.headers.append('set-cookie', cookie);
+    return res;
   } catch (err) {
     console.error('[activity] not recorded', err instanceof Error ? err.message : err);
   }

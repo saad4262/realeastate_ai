@@ -5,13 +5,14 @@ import type { ResultsEvent, SalesEvent } from '@repo/ai/chat-events';
 import { priceLabel } from '@repo/core/listings/format';
 import type { PublicListingSummary } from '@repo/core/listings';
 import { describeSavedQuery, savedQueryToPath, savedSearchQuerySchema } from '@repo/core/listings/url';
-import { getThread, listThreads, type StoredTurn } from '@repo/core/chat';
+import { getThread, listThreads, type ChatOwner, type StoredTurn } from '@repo/core/chat';
 import { listRunsForUser } from '@repo/core/schedules';
 import { WebShell } from '../../components/web-shell';
 import { ChatView, type DeliveredRunSeed } from './chat-view';
 import { cachedFilterOptions } from '../../lib/cached';
 import { getWebDb } from '../../lib/db';
 import { currentWebUser } from '../../lib/session';
+import { cookieVisitorId } from '../../lib/visitor';
 
 export const dynamic = 'force-dynamic';
 
@@ -58,17 +59,18 @@ export default async function ChatPage({
   /**
    * The thread list and the reopened thread, started together (§ 5).
    *
-   * Both are skipped entirely for an anonymous visitor: `/chat` is public,
-   * and a conversation is only ever stored when there is somebody to store
-   * it for. History does not need the open thread — it is a list.
+   * For the account, or signed out for this browser's visitor cookie (ADR 0112);
+   * a first visit has no cookie yet and so nothing to list. History does not
+   * need the open thread — it is a list.
    */
   const db = getWebDb();
-  const actor = user ? { userId: user.id } : null;
+  const visitorId = user ? null : await cookieVisitorId();
+  const owner: ChatOwner | null = user ? { userId: user.id } : visitorId ? { visitorId } : null;
 
-  const [threads, opened] = actor
+  const [threads, opened] = owner
     ? await Promise.all([
-        listThreads(db, actor),
-        !showHistory && params.thread ? getThread(db, actor, params.thread) : Promise.resolve(null),
+        listThreads(db, owner),
+        !showHistory && params.thread ? getThread(db, owner, params.thread) : Promise.resolve(null),
       ])
     : [[], null];
 

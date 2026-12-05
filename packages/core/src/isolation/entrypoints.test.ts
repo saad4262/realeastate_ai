@@ -41,7 +41,7 @@ const SESSION = /\b(requireActionUserId|actionUserId|requireAuthAccount|getAuthA
  */
 const PUBLIC_ROUTES: Record<string, { why: string; guard: RegExp }> = {
   'apps/console/app/(shared)/auth/callback/route.ts': { why: 'Supabase sign-in return: it creates the session', guard: /handleAuthCallback/ },
-  'apps/web/app/auth/callback/route.ts': { why: 'Supabase sign-in return: it creates the session', guard: /handleAuthCallback/ },
+  'apps/web/app/auth/callback/route.ts': { why: 'Supabase sign-in return: it creates the session', guard: /\bauthCallback\(/ },
   'apps/web/app/sign-out/route.ts': { why: 'ends the caller’s own session', guard: /signOut/ },
   'apps/console/app/(shared)/sign-out/route.ts': { why: 'ends the caller’s own session; its GET signs nobody out', guard: /signOut/ },
   'apps/console/app/integrations/stub/route.ts': { why: 'dev-only fake OAuth consent', guard: /stubEnabled/ },

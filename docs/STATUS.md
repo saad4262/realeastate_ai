@@ -1,4 +1,4 @@
-# Status — 2026-11-29 (Claude Code, Mac)
+# Status — 2026-12-05 (Claude Code, Mac)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
@@ -30,6 +30,23 @@ One commit, put on top of `origin/main` (local `main` was 158 behind). Only this
 V1 production-readiness: about 12% (PLATFORM-PLAN 14). Steps 0–2 nearly done; step 3 (backups) next.
 Branches waiting for a PR and merge: `chore/dev-db-and-prod-guard` (production guard + 0001 extensions fix), `docs/platform-plan` (this).
 
+## Visitor history (ADR 0112) — merged with ADR 0111 on `merge/visitor-history` (2026-12-05, the user's go); main waits for production 0113 + 0114
+- The client (through the user): remember signed-out visitors by cookie, keep their chats and searches, join them on sign-up,
+  and show the admin unique visitors and conversions. "Do it, we will check it later with them" (their lawyer).
+- Migration **0114** (`chat_thread.visitor_id`, `user_id` nullable on `chat_thread` and `chat_message`): **applied on DEV**
+  2026-12-05; not on production. Needs 0113 first (same order as the branches).
+- Built: signed-out guide chats saved and listed on that browser; searches keep filters; claim on sign-in/up and through the
+  emailed link (`authCallback({ onSignedIn })`); sign-out deletes `lah_vid`; account deletion deletes its visitors; the ping
+  marks known visitors online; admin home "Visitors" card (total, online, became users); visitor page chats, guide searches,
+  filters; cookie notice under the header; privacy policy section "If you are not signed in".
+- Checked: core 2712 / auth 43 / AI 477 / web 7, typecheck (core, auth, web, console, smoke, e2e), lint, web + console builds;
+  smoke group "Visitor history (ADR 0112)" green on dev; e2e `visitor-history.spec.ts` and `admin-visitors.spec.ts` green on
+  dev servers 3011/3012; 6 guards broken (DB check) + 1 (smoke) + 2 (e2e), each red, then restored. No model called.
+- Pushed: `feat/admin-visitors` (e2fbf16), `feat/visitor-history` (b968a0b). Order: the user runs backup + 0113 + 0114 on
+  production, says done, then `merge/visitor-history` is pushed to `main`. Retention 13 months (user, 2026-12-05).
+- NOT done: legal review of the policy text (later, at the real launch, the user said); a real model
+  turn signed out (the save path is the same `persistTurn`; stored in SQL in the tests instead).
+
 ## The site opens on the guide (ADR 0110) — on `main` 2026-12-03 (the user's go), no migration
 - `/` is the guide chat (same page as `/chat`, now in the middleware matcher); the portal home moved to `/home`, still static.
 - Header: Homes, Automations, Skills, Saved, Notifications (= `/account/meetings`; no inbox of its own yet), Ask the guide, Account (always shown).
@@ -38,6 +55,17 @@ Branches waiting for a PR and merge: `chore/dev-db-and-prod-guard` (production g
   Signed in as a DEV buyer: sign-in, `/alerts` redirect, all four sections render. The DEV database has no saved-search alerts, so a filled row was not seen.
 - Checked: web typecheck + build, web unit tests, the built site at 3 widths (screenshots), session marker on `/` and none on `/home`.
   NOT run: `pnpm smoke` (its `/`→`/home` checks are typechecked only, not broken on purpose), signed-in browser run, a chat sent from `/`.
+
+## Admin: visitors, five free guide questions, phone, credits, failed work, access log (ADR 0111) — in the same merge as ADR 0112 above
+- Migration **0113** (`site_visitor` incl. `user_id`, `site_activity.visitor_id`, `platform_view_log_created_idx`): **applied
+  on DEV** 2026-12-03; not on production. Public `/chat` signed out: 5 questions, then 403
+  `sign_up_required` with Sign up / Sign in; a password sign-in or sign-up claims the browser's anonymous activity.
+- Admin: Users → Not signed in (+ "signed in as"); Agencies show Phone and Plan; an agency shows AI cost (30 days), credits
+  left, and Controls → AI credits (admin grant, reason, recorded); Failed work (dead jobs + workflow events, Replay);
+  Access log (every admin page view); Agents indented under Agencies. Privacy policy updated (for the owner to review).
+- Browser: `packages/e2e/tests/admin-visitors.spec.ts` (Chromium, DEV) passes — DH1–DH5 and DH8–DH12 (no model called:
+  the questions are spent in SQL and the web server had an invalid AI key). NOT run: smoke, DH6 (needs a live model), DH7. Shortcuts: a cookie-less client is a new visitor each time (`apps/web/lib/visitor.ts`);
+  the emailed sign-in link does not claim the browser (`apps/web/app/(auth)/actions.ts`).
 
 ## Nearby AI and the homes on screen (ADR 0109) — on `main` 2026-12-03 (the user's go), no migration
 - The public guide remembers the homes in its results panel: the browser sends their ids (`onScreen`), the server reads

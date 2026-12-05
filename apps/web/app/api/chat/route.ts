@@ -7,7 +7,7 @@ import {
   type ChatTurnResult,
   type ToolContext,
 } from '@repo/ai/chat';
-import { appendTurn } from '@repo/core/chat';
+import { appendTurn, type ChatOwner } from '@repo/core/chat';
 import { loadProfile, profileLine } from '@repo/core/profile';
 import { buildPlan, planToolResult } from '@repo/core/inspections';
 import { discoverToolResult, forYou, similarHomes, SIGNED_OUT_DISCOVERY } from '@repo/core/discovery';
@@ -26,7 +26,9 @@ import {
 import { aiBudgetAllows } from '@repo/core/ai-budget';
 import { nearbyPlacesFinder } from '@repo/core/geo';
 import { publicListingAddresses } from '@repo/core/listings';
+import { GUIDE_FREE_QUESTIONS, takeGuideQuestion } from '@repo/core/activity';
 import { getWebDb } from '../../../lib/db';
+import { requestVisitor, visitorCookie, type RequestVisitor } from '../../../lib/visitor';
 import { ensureConsumerAccount } from '../../../lib/account';
 import { currentWebUser } from '../../../lib/session';
 import {
@@ -310,6 +312,8 @@ function toolContext(userId: string | null, skillBlocks: ReadonlyMap<ConsumerSki
  */
 async function persistTurn(input: {
   userId: string | null;
+  /** Signed out: the visitor's cookie id (ADR 0112), whose row `takeGuideQuestion` already made. */
+  visitorId: string | null;
   threadId: string | null;
   userMessage: string;
   answer: string;
@@ -318,7 +322,8 @@ async function persistTurn(input: {
   salesFrame: unknown;
   deepLink: string | null;
 }): Promise<string | null> {
-  if (!input.userId) return null;
+  const owner: ChatOwner | null = input.userId ? { userId: input.userId } : input.visitorId ? { visitorId: input.visitorId } : null;
+  if (!owner) return null;
   if (!input.threadId && !input.answer.trim()) return null;
 
   try {
@@ -330,19 +335,18 @@ async function persistTurn(input: {
      * otherwise fail the foreign key and lose the transcript silently —
      * which is exactly how this was found.
      */
-    await ensureConsumerAccount();
+    if (input.userId) await ensureConsumerAccount();
 
     const db = getWebDb();
-    const actor = { userId: input.userId };
 
     return await db.transaction(async (tx) => {
-      const { threadId } = await appendTurn(tx, actor, {
+      const { threadId } = await appendTurn(tx, owner, {
         threadId: input.threadId,
         role: 'user',
         text: input.userMessage,
       });
 
-      await appendTurn(tx, actor, {
+      await appendTurn(tx, owner, {
         threadId,
         role: 'assistant',
         text: input.answer,
@@ -474,6 +478,23 @@ export async function POST(request: NextRequest) {
 
   const db = tools.db;
 
+  // ADR 0111: signed out, the guide answers GUIDE_FREE_QUESTIONS times, then asks them to sign up — before a model is paid for.
+  let visitor: RequestVisitor | null = null;
+  if (!sessionUserId) {
+    visitor = requestVisitor(request);
+    const taken = await takeGuideQuestion(db, visitor).catch(() => null);
+    if (!taken) {
+      return errorResponse({ type: 'error', code: 'upstream', message: 'The property database could not be reached. Please try again shortly.' }, 503);
+    }
+    if (!taken.allowed) {
+      return errorResponse(
+        { type: 'error', code: 'sign_up_required', message: `You have used your ${GUIDE_FREE_QUESTIONS} free questions. Create a free account, or sign in, to keep asking.` },
+        403,
+      );
+    }
+  }
+  const setCookie = visitorCookie(visitor);
+
   /**
    * The thread to append to, as a header rather than a body field.
    *
@@ -574,7 +595,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    return NextResponse.json(collected, { headers: { 'cache-control': 'no-store' } });
+    return NextResponse.json(collected, { headers: { 'cache-control': 'no-store', ...(setCookie ? { 'set-cookie': setCookie } : {}) } });
   }
 
   const encoder = new TextEncoder();
@@ -583,10 +604,8 @@ export async function POST(request: NextRequest) {
       /**
        * Collected as the stream goes out, and written once at the end.
        *
-       * Only for a signed-in visitor — see persistTurn. An anonymous
-       * conversation is not stored at all, which is both the smaller privacy
-       * surface and the honest behaviour for somebody who has not said who
-       * they are.
+       * For an account, or signed out for the browser's visitor cookie
+       * (ADR 0112) — see persistTurn.
        */
       let answer = '';
       const citations: { query: unknown; matched: number; shown: number }[] = [];
@@ -618,6 +637,7 @@ export async function POST(request: NextRequest) {
 
         const savedId = await persistTurn({
           userId: sessionUserId,
+          visitorId: visitor?.id ?? null,
           threadId,
           userMessage: parsed.data.message,
           answer,
@@ -664,6 +684,7 @@ export async function POST(request: NextRequest) {
       // buffering the whole body and handing the browser a fake stream.
       'cache-control': 'no-store, no-transform',
       'x-accel-buffering': 'no',
+      ...(setCookie ? { 'set-cookie': setCookie } : {}),
     },
   });
 }

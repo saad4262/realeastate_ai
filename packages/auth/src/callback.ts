@@ -32,7 +32,22 @@ function originOf(request: NextRequest): string {
   return `${proto}://${host}`;
 }
 
-export async function handleAuthCallback(request: NextRequest): Promise<NextResponse> {
+/**
+ * `onSignedIn` runs once the link has made a session, before the redirect, with the user it is for (web: join the
+ * browser's signed-out history to the account, ADR 0112). It must not throw; a failure there never fails the sign-in.
+ */
+export type AuthCallbackOptions = { onSignedIn?: (user: { id: string; email?: string | null }) => Promise<void> };
+
+/** The GET handler, with `options`. One parameter: Next passes a route's context as the second. */
+export function authCallback(options: AuthCallbackOptions): (request: NextRequest) => Promise<NextResponse> {
+  return (request) => callback(request, options);
+}
+
+export function handleAuthCallback(request: NextRequest): Promise<NextResponse> {
+  return callback(request, {});
+}
+
+async function callback(request: NextRequest, options: AuthCallbackOptions): Promise<NextResponse> {
   const { searchParams } = request.nextUrl;
   const origin = originOf(request);
 
@@ -59,20 +74,24 @@ export async function handleAuthCallback(request: NextRequest): Promise<NextResp
   }
 
   const supabase = await createServerSupabaseClient();
+  const signedIn = async (user: { id: string; email?: string | null } | null) => {
+    if (user && options.onSignedIn) await options.onSignedIn(user).catch(() => undefined);
+    return NextResponse.redirect(`${origin}${next}`);
+  };
 
   if (code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(`${origin}${next}`);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error) return signedIn(data.user);
     return fail(error.message);
   }
 
   // Older templates send {{ .TokenHash }} instead of a code.
   if (tokenHash && type) {
-    const { error } = await supabase.auth.verifyOtp({
+    const { data, error } = await supabase.auth.verifyOtp({
       type: type as 'recovery' | 'email' | 'invite' | 'magiclink' | 'signup',
       token_hash: tokenHash,
     });
-    if (!error) return NextResponse.redirect(`${origin}${next}`);
+    if (!error) return signedIn(data.user);
     return fail(error.message);
   }
 

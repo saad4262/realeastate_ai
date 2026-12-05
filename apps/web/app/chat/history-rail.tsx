@@ -234,12 +234,12 @@ export const HistoryRail = memo(function HistoryRail({
         ) : null}
 
         <div className={styles.railList}>
-          {!signedIn ? (
+          {!signedIn && threads.length === 0 ? (
             <div className={styles.railNote}>
-              <p className={styles.railNoteTitle}>Chats are not being saved</p>
+              <p className={styles.railNoteTitle}>Chats are kept on this browser</p>
               <p className={styles.railNoteBody}>
-                An anonymous conversation stays in this tab only. Sign in and it is kept
-                for 90 days, on any device.
+                Ask the guide something and it will show up here for 90 days. Sign in to keep
+                your chats on any device.
               </p>
               <Link
                 href={`/login?next=${encodeURIComponent('/chat')}`}

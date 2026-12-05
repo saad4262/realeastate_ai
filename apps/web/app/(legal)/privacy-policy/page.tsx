@@ -34,13 +34,28 @@ export default function PrivacyPolicyPage() {
         <ul>
           <li>Account details: your name, email address and password (passwords are handled by our sign-in provider and never stored by us in readable form).</li>
           <li>What you send us: enquiries and offers about a property, messages to an agency, saved searches and email alert preferences.</li>
-          <li>Conversations with the AI property guide, so you can return to them.</li>
+          <li>Conversations with the AI property guide, so you can return to them, whether or not you are signed in (see “If you are not signed in” below).</li>
           <li>
-            What you search for and which listings you open. If you are signed in, we keep this with your account
-            (including your search filters) to understand what our users look for and to improve the service. If you
-            are not signed in, we only count it — the suburb and the listing — without anything that identifies you.
+            What you search for (including your search filters) and which listings you open, to understand what
+            people look for and to improve the service. If you are signed in, we keep this with your account.
           </li>
           <li>Basic technical information, such as your IP address, used to keep the service secure and to limit abuse.</li>
+        </ul>
+        <h3>If you are not signed in</h3>
+        <p>
+          The first time you use the website, we store a cookie on your browser that holds a random visitor number.
+          It does not contain your name, email address or anything else about you. Against that number we keep
+          your searches (with their filters), the listings you open, your conversations with the AI property guide,
+          and when you were last on the site. That is how your searches and conversations are still there when
+          you come back on the same browser. The same number counts your questions to the guide: after five, we ask
+          you to create a free account or sign in.
+        </p>
+        <ul>
+          <li>We do not store your IP address for this. We keep only a one-way scrambled form of it, to tell whether several visitors share a connection.</li>
+          <li>The number belongs to one browser. Your phone and your laptop are two visitors, and a private window, or clearing your cookies, starts a new one.</li>
+          <li>If you sign in or create an account on that browser, what it recorded, including your conversations with the guide, is joined to your account.</li>
+          <li>Signing out removes the cookie, so the next person to use that browser does not see your conversations.</li>
+          <li>Our staff can see a visitor’s searches and the listings they opened, and how many conversations they had, but not what was said in a conversation until it is joined to an account.</li>
         </ul>
         <h3>If you work for an agency that uses our software</h3>
         <ul>
@@ -124,7 +139,9 @@ export default function PrivacyPolicyPage() {
 
         <h2>How long we keep it, and deletion</h2>
         <ul>
-          <li>Account information is kept while your account is open. You can ask us to delete your account at any time.</li>
+          <li>Account information is kept while your account is open. You can ask us to delete your account at any time. Deleting it also deletes the visitor records of the browsers you signed in on.</li>
+          <li>Conversations with the AI property guide are deleted 90 days after their last message, signed in or not.</li>
+          <li>Searches and listing views are deleted after 13 months. A visitor record that never became an account is deleted 13 months after its last visit.</li>
           <li>Files uploaded for a listing import are deleted 30 days after the import.</li>
           <li>Connected-account tokens are deleted when you disconnect, or when you remove our app from your Zoom account.</li>
           <li>Agency records are kept for as long as the agency uses the service and then deleted or returned as agreed with the agency, unless the law requires us to keep them longer.</li>

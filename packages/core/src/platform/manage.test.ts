@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Db } from '@repo/db';
 import type { Actor } from '../permissions';
 import { accessBlock } from './access';
-import { blockMember, makeOwner, reactivateAgency, setAgencyPlan, suspendAgency, unblockMember } from './manage';
+import { blockMember, grantAdminCredits, makeOwner, reactivateAgency, setAgencyPlan, suspendAgency, unblockMember } from './manage';
 
 /**
  * The admin console's controls (ADR 0050). What has to hold:
@@ -29,7 +29,7 @@ function scriptedDb(results: unknown[][]) {
   let statements = 0;
   const writes: { kind: 'set' | 'values'; value: Record<string, unknown> }[] = [];
   const chain: Record<string, unknown> = {};
-  for (const m of ['select', 'from', 'innerJoin', 'leftJoin', 'where', 'orderBy', 'limit', 'for', 'update', 'insert', 'returning']) {
+  for (const m of ['select', 'from', 'innerJoin', 'leftJoin', 'where', 'orderBy', 'limit', 'for', 'update', 'insert', 'returning', 'onConflictDoNothing']) {
     chain[m] = () => chain;
   }
   chain.set = (v: Record<string, unknown>) => {
@@ -58,6 +58,7 @@ describe('who may change anything', () => {
     ['blockMember', (db, who) => blockMember(db, who, A, U, 'abuse reported')],
     ['unblockMember', (db, who) => unblockMember(db, who, A, U)],
     ['makeOwner', (db, who) => makeOwner(db, who, A, U, { demoteOthers: true })],
+    ['grantAdminCredits', (db, who) => grantAdminCredits(db, who, A, { credits: 500, days: 30, reason: 'goodwill' })],
   ];
   for (const [name, call] of calls) {
     it(`${name} refuses an agency owner and a platform view, asking the database nothing`, async () => {
@@ -103,6 +104,30 @@ describe('the agency', () => {
     await setAgencyPlan(t.db, admin, A, { plan: 'Trial', status: 'trial', trialEndsAt: end });
     expect(t.writes[0]!.value).toMatchObject({ plan: 'Trial', status: 'trial', trialEndsAt: end });
     expect(t.writes[1]!.value).toMatchObject({ action: 'plan_changed' });
+  });
+
+  it('admin credits: a grant in force from now for the days given, recorded with the reason, in one transaction', async () => {
+    const now = new Date('2026-12-03T00:00:00Z');
+    const { db, writes, count } = scriptedDb([[{ id: A, status: 'active', plan: 'pro', trialEndsAt: null }], [{ id: 'g' }], []]);
+    await grantAdminCredits(db, admin, A, { credits: 500, days: 30, reason: ' outage refund ' }, now);
+    expect(count()).toBe(3);
+    expect(writes[0]!.value).toMatchObject({ agencyId: A, credits: 500, source: 'admin', validFrom: now, expiresAt: new Date('2027-01-02T00:00:00Z') });
+    expect(writes[1]!.value).toMatchObject({ action: 'credits_granted', agencyId: A, detail: { credits: 500, reason: 'outage refund' } });
+  });
+
+  it('admin credits: whole credits within the cap, 1–366 days, and a reason; refused before the database is asked', async () => {
+    for (const input of [
+      { credits: 0, days: 30, reason: 'x y z' },
+      { credits: 1.5, days: 30, reason: 'x y z' },
+      { credits: 1_000_001, days: 30, reason: 'x y z' },
+      { credits: 10, days: 0, reason: 'x y z' },
+      { credits: 10, days: 367, reason: 'x y z' },
+      { credits: 10, days: 30, reason: ' ' },
+    ]) {
+      const { db, count } = scriptedDb([]);
+      expect(await code(grantAdminCredits(db, admin, A, input))).toBe('invalid');
+      expect(count()).toBe(0);
+    }
   });
 
   it('a missing agency or a bad id is not found', async () => {

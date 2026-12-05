@@ -13,8 +13,10 @@ export function AgencyTable({ rows }: { rows: PlatformAgencyRow[] }) {
         <thead>
           <tr>
             <th>Agency</th>
+            <th>Phone</th>
             <th>Owner</th>
             <th>Status</th>
+            <th>Plan</th>
             <th className={styles.num}>Members</th>
             <th className={styles.num}>Live listings</th>
             <th className={styles.num}>Leads (30 d)</th>
@@ -29,8 +31,10 @@ export function AgencyTable({ rows }: { rows: PlatformAgencyRow[] }) {
                 <Link className={styles.name} href={`/agencies/${a.id}`}>{a.name}</Link>
                 <div className={styles.muted}>{a.slug}</div>
               </td>
+              <td data-label="Phone">{a.phone ? <a href={`tel:${a.phone.replace(/[^\d+]/g, '')}`}>{a.phone}</a> : <span className={styles.muted}>—</span>}</td>
               <td data-label="Owner">{a.owner ? <>{a.owner.name}<div className={styles.muted}>{a.owner.email}</div></> : <span className={styles.muted}>—</span>}</td>
               <td data-label="Status"><StatusBadge status={a.status} /></td>
+              <td data-label="Plan">{a.plan ?? <span className={styles.muted}>—</span>}</td>
               <td data-label="Members" className={styles.num}>{a.members}</td>
               <td data-label="Live listings" className={styles.num}>{a.liveListings}</td>
               <td data-label="Leads (30 d)" className={styles.num}>{a.leads30d}</td>

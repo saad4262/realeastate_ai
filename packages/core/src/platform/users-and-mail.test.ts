@@ -4,19 +4,20 @@ import type { Actor } from '../permissions';
 import { recordSiteActivity } from '../activity/site-activity';
 import { platformAttention } from './attention';
 import { emailActivity } from './email-activity';
-import { getSiteUser, getSiteUserChat, listSiteUsers, siteInsights, siteTrend } from './site-users';
+import { getSiteUser, getSiteUserChat, getSiteVisitor, listSiteUsers, listSiteVisitors, siteInsights, siteTrend } from './site-users';
 
 /**
  * ADR 0051: the Users section, site activity, email activity and the admin home's panels.
  *  - an agency owner (and a view, where the read is platform-wide) is refused, asking nothing;
  *  - each read is a fixed number of statements, whatever the row count;
- *  - recording: the browser's body is validated, an anonymous search keeps no filters, a signed-in
- *    one does, and a listing view's agency comes from the database (one statement, no write if the
+ *  - recording: the browser's body is validated, a search with no account and no visitor cookie keeps no
+ *    filters, an account's or a cookie visitor's does (ADR 0112), and a listing view's agency comes from the database (one statement, no write if the
  *    listing is not public).
  */
 
 const A = '11111111-1111-1111-1111-111111111111';
 const U = '33333333-3333-3333-3333-333333333333';
+const V = '44444444-4444-4444-4444-444444444444';
 const admin: Actor = { userId: '99999999-9999-9999-9999-999999999999', platformAdmin: true };
 const owner: Actor = { userId: 'u', agencyId: A, membershipRole: 'owner' };
 const view: Actor = { userId: admin.userId, agencyId: A, membershipRole: 'owner', via: 'platform', viewerId: admin.userId };
@@ -48,6 +49,8 @@ const USER = { id: U, name: 'Ann', email: 'ann@x', phone: null, created_at: '202
 describe('platform-wide reads refuse anyone but the platform admin', () => {
   const calls: [string, (db: Db, who: Actor) => Promise<unknown>][] = [
     ['listSiteUsers', (db, who) => listSiteUsers(db, who)],
+    ['listSiteVisitors', (db, who) => listSiteVisitors(db, who)],
+    ['getSiteVisitor', (db, who) => getSiteVisitor(db, who, V)],
     ['getSiteUser', (db, who) => getSiteUser(db, who, U)],
     ['getSiteUserChat', (db, who) => getSiteUserChat(db, who, U, A)],
     ['siteInsights', (db, who) => siteInsights(db, who)],
@@ -74,9 +77,11 @@ describe('platform-wide reads refuse anyone but the platform admin', () => {
 });
 
 describe('fixed statement counts (no N+1)', () => {
-  it('users list 1, a user 8, a chat 2, insights 4, trend 1, the home panels 3', async () => {
+  it('users list 1, visitors 1, a visitor 3, a user 8, a chat 2, insights 4, trend 1, the home panels 3', async () => {
     const cases: [number, (db: Db) => Promise<unknown>][] = [
       [1, (db) => listSiteUsers(db, admin, { q: 'ann' })],
+      [1, (db) => listSiteVisitors(db, admin, { ipHash: 'ab12' })],
+      [3, (db) => getSiteVisitor(db, admin, V)],
       [8, (db) => getSiteUser(db, admin, U)],
       [2, (db) => getSiteUserChat(db, admin, U, A)],
       [4, (db) => siteInsights(db, admin, 7)],
@@ -100,6 +105,13 @@ describe('fixed statement counts (no N+1)', () => {
     expect(r.byMember).toEqual([]);
   });
 
+  it('a visitor not on record (or a bad id) is not found', async () => {
+    expect(await code(getSiteVisitor(countingDb([]).db, admin, V))).toBe('not_found');
+    const { db, count } = countingDb([USER]);
+    expect(await code(getSiteVisitor(db, admin, 'nope'))).toBe('not_found');
+    expect(count()).toBe(0);
+  });
+
   it('a user that is not a site user (or a bad id) is not found', async () => {
     expect(await code(getSiteUser(countingDb([]).db, admin, U))).toBe('not_found');
     const { db, count } = countingDb([USER]);
@@ -112,7 +124,16 @@ describe('recordSiteActivity', () => {
   it('an anonymous search is counted with its place only — no filters, no id', async () => {
     const { db, inserted } = countingDb([]);
     expect(await recordSiteActivity(db, { userId: null }, { kind: 'search', query: { suburb: 'Bondi', state: 'NSW', channel: 'sale', bedrooms: 3 } })).toBe(true);
-    expect(inserted[0]).toEqual({ userId: null, kind: 'search', suburb: 'Bondi', state: 'NSW', channel: 'sale', query: null });
+    expect(inserted[0]).toEqual({ userId: null, visitorId: null, kind: 'search', suburb: 'Bondi', state: 'NSW', channel: 'sale', query: null });
+  });
+
+  it('ADR 0111/0112: an anonymous search names the visitor and keeps its filters; a signed-in one never names a visitor', async () => {
+    const anon = countingDb([]);
+    await recordSiteActivity(anon.db, { userId: null, visitorId: V }, { kind: 'search', query: { suburb: 'Bondi', bedrooms: 3 } });
+    expect(anon.inserted[0]).toMatchObject({ userId: null, visitorId: V, query: { suburb: 'Bondi', bedrooms: 3 } });
+    const signedIn = countingDb([]);
+    await recordSiteActivity(signedIn.db, { userId: U, visitorId: V }, { kind: 'search', query: { suburb: 'Bondi' } });
+    expect(signedIn.inserted[0]).toMatchObject({ userId: U, visitorId: null });
   });
 
   it('a signed-in search keeps its filters, and drops anything not in the contract', async () => {

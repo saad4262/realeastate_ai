@@ -20,5 +20,10 @@ export default defineConfig({
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
   globalSetup: './global-setup.ts',
   globalTeardown: './global-teardown.ts',
-  use: { navigationTimeout: 120_000, trace: 'retain-on-failure' },
+  use: {
+    navigationTimeout: 120_000,
+    trace: 'retain-on-failure',
+    // The cookie notice (ADR 0112) is fixed over the page until dismissed; every browser here has dismissed it.
+    storageState: { cookies: [], origins: [{ origin: urls.web, localStorage: [{ name: 'lah_cookie_notice', value: '1' }] }] },
+  },
 });
