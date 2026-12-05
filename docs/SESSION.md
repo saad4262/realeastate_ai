@@ -11,7 +11,8 @@ passes ~10 entries, move the older ones to a new archive file.
   alone (aborted stream rounds unmetered; fallback answers recorded under the requested model; unpriced = silent $0, now logged).
 - Verified: typecheck 11/11 after each step; AI unit 480 → 502, all green. Core has 10 failures on Windows before any change
   (repo-scanning tests expect `/` paths; viewer build check) — not touched. Smoke not run: no DATABASE_URL here.
-- Not committed: no git user on this machine; per-step patches handed to the user.
+- Committed as four atomic commits (C1 05029cd .. C4 2f68899) on `refactor/ai-client-seam` once the user set their git identity;
+  local only, not pushed or merged.
 
 ## 2026-12-04 — Claude Code (Mac) — AI cost: assistant cache breakpoint; Haiku 5.5 priced, not switched on
 

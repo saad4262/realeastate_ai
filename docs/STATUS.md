@@ -3,7 +3,7 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
-## Provider seam, Phase 0–2 (2026-12-05): branch `refactor/ai-client-seam`, staged, NOT committed (no git identity on this machine)
+## Provider seam, Phase 0–2 (2026-12-05): branch `refactor/ai-client-seam`, four commits (05029cd..2f68899), local only, not pushed or merged
 Groundwork so a second LLM provider is a contained job later. No request payload changed; Anthropic only.
 - C1 `packages/ai/src/client.ts` `anthropicClient()` replaces 22 `new Anthropic({ apiKey })` (SDK defaults kept: 2 retries, 10 min).
 - C2 one `usageOf()` there for every response. property-chat and assistant now write null, not 0, when the API omits a cache count.
