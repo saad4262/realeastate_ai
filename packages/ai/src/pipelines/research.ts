@@ -1,10 +1,10 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { anthropicClient } from '../client';
+import { anthropicClient, usageOf } from '../client';
 import { z } from 'zod';
 import type { Db } from '@repo/db';
 import { RESEARCH_FEATURE, type ResearchWriter } from '@repo/core/research';
 import type { AssistRecord } from '@repo/core/due-diligence';
-import { getModel, type TokenUsage } from '../models';
+import { getModel } from '../models';
 import { trackAiRunQuietly } from '../usage';
 import { RESEARCH_PROMPT_VERSION, RESEARCH_SYSTEM } from '../prompts/research-v1';
 
@@ -32,12 +32,7 @@ export function createResearchWriter(deps: ResearchDeps): ResearchWriter {
       system: [{ type: 'text', text: RESEARCH_SYSTEM, cache_control: { type: 'ephemeral' } }],
       messages: [{ role: 'user', content: `KIND: ${input.kind}\nABOUT: ${input.subject}\n\nRECORDS:\n${recordsBlock(input.records)}` }],
     });
-    const usage: TokenUsage = {
-      inputTokens: response.usage.input_tokens,
-      outputTokens: response.usage.output_tokens,
-      ...(response.usage.cache_creation_input_tokens != null ? { cacheCreationInputTokens: response.usage.cache_creation_input_tokens } : {}),
-      ...(response.usage.cache_read_input_tokens != null ? { cacheReadInputTokens: response.usage.cache_read_input_tokens } : {}),
-    };
+    const usage = usageOf(response.usage);
     await trackAiRunQuietly(deps.db, { feature: RESEARCH_FEATURE, model: model.id, usage, latencyMs: Date.now() - startedAt, promptVersion: RESEARCH_PROMPT_VERSION });
     if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') throw new Error('The model did not answer');
     const text = response.content

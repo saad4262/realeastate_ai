@@ -1,8 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { anthropicClient } from '../client';
+import { anthropicClient, usageOf } from '../client';
 import type { Db } from '@repo/db';
 import type { SkillWriter } from '@repo/core/skills';
-import { getModel, type AiFeature, type TokenUsage } from '../models';
+import { getModel, type AiFeature } from '../models';
 import { trackAiRunQuietly } from '../usage';
 import { IMPORTANT_EMAILS_SYSTEM, MORNING_BRIEF_SYSTEM, SKILL_PROMPT_VERSION } from '../prompts/skills-v1';
 
@@ -51,12 +51,7 @@ export function createSkillWriter(deps: SkillWriterDeps): SkillWriter {
       messages: [{ role: 'user', content: user }],
     });
 
-    const usage: TokenUsage = {
-      inputTokens: response.usage.input_tokens,
-      outputTokens: response.usage.output_tokens,
-      ...(response.usage.cache_creation_input_tokens != null ? { cacheCreationInputTokens: response.usage.cache_creation_input_tokens } : {}),
-      ...(response.usage.cache_read_input_tokens != null ? { cacheReadInputTokens: response.usage.cache_read_input_tokens } : {}),
-    };
+    const usage = usageOf(response.usage);
     // Metered whatever happens to the text (#3).
     await trackAiRunQuietly(deps.db, {
       feature: `skill:${input.handler}`,

@@ -1,9 +1,9 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { anthropicClient } from '../client';
+import { anthropicClient, usageOf } from '../client';
 import { z } from 'zod';
 import type { Db } from '@repo/db';
 import { INBOX_DRAFT_FEATURE, INBOX_SUMMARY_FEATURE, type AssistMessage, type ReplyDrafter, type ThreadSummarizer } from '@repo/core/mail/reply-assist';
-import { getModel, type TokenUsage } from '../models';
+import { getModel } from '../models';
 import { trackAiRunQuietly } from '../usage';
 import { REPLY_ASSIST_PROMPT_VERSION, REPLY_DRAFT_SYSTEM, THREAD_SUMMARY_SYSTEM } from '../prompts/reply-assist-v1';
 
@@ -42,12 +42,7 @@ async function ask(
     system: [{ type: 'text', text: input.system, cache_control: { type: 'ephemeral' } }],
     messages: [{ role: 'user', content: input.user }],
   });
-  const usage: TokenUsage = {
-    inputTokens: response.usage.input_tokens,
-    outputTokens: response.usage.output_tokens,
-    ...(response.usage.cache_creation_input_tokens != null ? { cacheCreationInputTokens: response.usage.cache_creation_input_tokens } : {}),
-    ...(response.usage.cache_read_input_tokens != null ? { cacheReadInputTokens: response.usage.cache_read_input_tokens } : {}),
-  };
+  const usage = usageOf(response.usage);
   await trackAiRunQuietly(deps.db, {
     feature: input.feature,
     model: model.id,

@@ -1,8 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { anthropicClient } from '../client';
+import { anthropicClient, usageOf } from '../client';
 import type { Db } from '@repo/db';
 import { CONTACT_SUMMARY_FEATURE, type ContactSummarizer } from '@repo/core/contacts';
-import { getModel, type TokenUsage } from '../models';
+import { getModel } from '../models';
 import { trackAiRunQuietly } from '../usage';
 import { CONTACT_SUMMARY_PROMPT_VERSION, CONTACT_SUMMARY_V1 } from '../prompts/contact-summary-v1';
 import { findFigures, findOffBrief } from './alert-summary';
@@ -33,12 +33,7 @@ export function createContactSummarizer(deps: ContactSummaryDeps): ContactSummar
       system: [{ type: 'text', text: CONTACT_SUMMARY_V1, cache_control: { type: 'ephemeral' } }],
       messages: [{ role: 'user', content: `HISTORY:\n${lines.join('\n')}` }],
     });
-    const usage: TokenUsage = {
-      inputTokens: response.usage.input_tokens,
-      outputTokens: response.usage.output_tokens,
-      ...(response.usage.cache_creation_input_tokens != null ? { cacheCreationInputTokens: response.usage.cache_creation_input_tokens } : {}),
-      ...(response.usage.cache_read_input_tokens != null ? { cacheReadInputTokens: response.usage.cache_read_input_tokens } : {}),
-    };
+    const usage = usageOf(response.usage);
     await trackAiRunQuietly(deps.db, {
       feature: CONTACT_SUMMARY_FEATURE,
       model: model.id,

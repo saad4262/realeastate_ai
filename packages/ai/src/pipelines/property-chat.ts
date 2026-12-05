@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { anthropicClient } from '../client';
+import { anthropicClient, usageOf } from '../client';
 import type { PublicSearchQuery } from '@repo/core/listings';
 import { searchQueryToPath } from '@repo/core/listings';
 import { pausedConsumerSkills } from '@repo/core/consumer-skills/catalog';
@@ -196,15 +196,6 @@ function missingSlots(slots: PublicSearchQuery): string[] {
   if (slots.priceTo === undefined) missing.push('priceTo');
   if (slots.bedrooms === undefined) missing.push('bedrooms');
   return missing;
-}
-
-function usageOf(usage: Anthropic.Usage) {
-  return {
-    inputTokens: usage.input_tokens,
-    outputTokens: usage.output_tokens,
-    cacheCreationInputTokens: usage.cache_creation_input_tokens ?? 0,
-    cacheReadInputTokens: usage.cache_read_input_tokens ?? 0,
-  };
 }
 
 /**

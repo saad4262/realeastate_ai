@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { anthropicClient } from '../client';
+import { anthropicClient, usageOf } from '../client';
 import type { Db } from '@repo/db';
 import { DOCUMENT_READ_FEATURE, type DocumentReader } from '@repo/core/documents';
 import { getModel, SERVER_FALLBACK_MODELS, type TokenUsage } from '../models';
@@ -66,12 +66,7 @@ export function createDocumentReader(deps: DocumentReaderDeps): DocumentReader {
             messages: [{ role: 'user', content: [file, { type: 'text', text: DOCUMENT_READ_INSTRUCTION }] }],
           })
           .finalMessage();
-        usage = {
-          inputTokens: message.usage.input_tokens,
-          outputTokens: message.usage.output_tokens,
-          ...(message.usage.cache_creation_input_tokens != null ? { cacheCreationInputTokens: message.usage.cache_creation_input_tokens } : {}),
-          ...(message.usage.cache_read_input_tokens != null ? { cacheReadInputTokens: message.usage.cache_read_input_tokens } : {}),
-        };
+        usage = usageOf(message.usage);
         if (message.stop_reason === 'refusal') throw new Error('The model declined to read this file');
         // A transcript cut off mid-page would be stored as if it were the whole document.
         if (message.stop_reason === 'max_tokens') throw new Error('The file was too long to read in one pass');

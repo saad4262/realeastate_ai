@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { anthropicClient } from '../client';
+import { anthropicClient, usageOf } from '../client';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import * as z from 'zod/v4';
 import type { Db } from '@repo/db';
@@ -65,14 +65,6 @@ export type ImportAssistDeps = {
 
 type Call = { feature: string; system: string; payload: unknown; entityId: string; agencyId: string; userId: string | null };
 
-function usageOf(u: Anthropic.Beta.BetaUsage): TokenUsage {
-  return {
-    inputTokens: u.input_tokens,
-    outputTokens: u.output_tokens,
-    ...(u.cache_creation_input_tokens != null ? { cacheCreationInputTokens: u.cache_creation_input_tokens } : {}),
-    ...(u.cache_read_input_tokens != null ? { cacheReadInputTokens: u.cache_read_input_tokens } : {}),
-  };
-}
 
 /** One parsed request: refusal, a cut-off answer or an unparseable one all throw — and are metered. */
 async function ask<T>(deps: ImportAssistDeps, client: Anthropic, model: ModelChoice, call: Call, schema: z.ZodType<T>): Promise<T> {

@@ -1,8 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { anthropicClient } from '../client';
+import { anthropicClient, usageOf } from '../client';
 import type { Db } from '@repo/db';
 import { SEARCH_UNDERSTAND_FEATURE, type SearchUnderstander } from '@repo/core/listings/url';
-import { getModel, type TokenUsage } from '../models';
+import { getModel } from '../models';
 import { trackAiRunQuietly } from '../usage';
 import { SEARCH_UNDERSTAND_PROMPT_VERSION, SEARCH_UNDERSTAND_SYSTEM } from '../prompts/search-understand-v2';
 
@@ -25,12 +25,7 @@ export function createSearchUnderstander(deps: SearchUnderstanderDeps): SearchUn
       system: [{ type: 'text', text: SEARCH_UNDERSTAND_SYSTEM, cache_control: { type: 'ephemeral' } }],
       messages: [{ role: 'user', content: `TEXT:\n${text}` }],
     });
-    const usage: TokenUsage = {
-      inputTokens: response.usage.input_tokens,
-      outputTokens: response.usage.output_tokens,
-      ...(response.usage.cache_creation_input_tokens != null ? { cacheCreationInputTokens: response.usage.cache_creation_input_tokens } : {}),
-      ...(response.usage.cache_read_input_tokens != null ? { cacheReadInputTokens: response.usage.cache_read_input_tokens } : {}),
-    };
+    const usage = usageOf(response.usage);
     // Public and anonymous: no user or agency on the row, so it counts against the public share of the budget.
     await trackAiRunQuietly(deps.db, {
       feature: SEARCH_UNDERSTAND_FEATURE,

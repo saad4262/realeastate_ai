@@ -1,9 +1,9 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { anthropicClient } from '../client';
+import { anthropicClient, usageOf } from '../client';
 import { z } from 'zod';
 import type { Db } from '@repo/db';
 import { INSPECTION_SUMMARY_FEATURE, type InspectionSummaryWriter } from '@repo/core/inspections';
-import { getModel, type TokenUsage } from '../models';
+import { getModel } from '../models';
 import { trackAiRunQuietly } from '../usage';
 import { INSPECTION_SUMMARY_PROMPT_VERSION, INSPECTION_SUMMARY_SYSTEM } from '../prompts/inspection-summary-v1';
 import { recordsBlock } from './research';
@@ -29,12 +29,7 @@ export function createInspectionSummaryWriter(deps: InspectionSummaryDeps): Insp
       system: [{ type: 'text', text: INSPECTION_SUMMARY_SYSTEM, cache_control: { type: 'ephemeral' } }],
       messages: [{ role: 'user', content: `RECORDS:\n${recordsBlock(input.records)}` }],
     });
-    const usage: TokenUsage = {
-      inputTokens: response.usage.input_tokens,
-      outputTokens: response.usage.output_tokens,
-      ...(response.usage.cache_creation_input_tokens != null ? { cacheCreationInputTokens: response.usage.cache_creation_input_tokens } : {}),
-      ...(response.usage.cache_read_input_tokens != null ? { cacheReadInputTokens: response.usage.cache_read_input_tokens } : {}),
-    };
+    const usage = usageOf(response.usage);
     await trackAiRunQuietly(deps.db, { feature: INSPECTION_SUMMARY_FEATURE, model: model.id, usage, latencyMs: Date.now() - startedAt, promptVersion: INSPECTION_SUMMARY_PROMPT_VERSION });
     if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') throw new Error('The model did not answer');
     const text = response.content
