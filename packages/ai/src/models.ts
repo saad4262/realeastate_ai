@@ -113,7 +113,7 @@ type Capabilities = {
   midConversationSystem: boolean;
 };
 
-const CAPABILITIES: Readonly<Record<string, Capabilities>> = Object.freeze({
+export const CAPABILITIES: Readonly<Record<string, Capabilities>> = Object.freeze({
   'claude-opus-5': { effort: true, adaptiveThinking: true, midConversationSystem: true },
   // Sonnet 5 takes effort and adaptive thinking but NOT a system role in
   // messages. The three capabilities do not travel together, which is the
@@ -181,8 +181,16 @@ export type AiFeature =
   | 'import-map'
   | 'import-clean';
 
+/**
+ * Who serves a model. One value today; it is here so the day a second provider
+ * arrives, every route already says which one it is on and the compiler finds
+ * every place that has to choose.
+ */
+export type Provider = 'anthropic';
+
 export type ModelChoice = {
   id: string;
+  provider: Provider;
   /**
    * Adaptive thinking spends this budget too, so it is headroom rather than a
    * cost ceiling — an under-sized max_tokens truncates an answer mid-thought,
@@ -264,6 +272,7 @@ export function getModel(feature: AiFeature, env: NodeJS.ProcessEnv = process.en
       const can = CAPABILITIES[id] ?? NO_CAPABILITIES;
       return {
         id,
+        provider: 'anthropic',
         maxTokens: 4096,
         // Spread rather than `effort: can.effort ? CHAT_EFFORT : undefined`, so
         // the key is genuinely absent. `exactOptionalPropertyTypes` aside, an
@@ -278,6 +287,7 @@ export function getModel(feature: AiFeature, env: NodeJS.ProcessEnv = process.en
       const id = env.ANTHROPIC_ALERT_MODEL?.trim() || DEFAULT_CHAT_MODEL;
       return {
         id,
+        provider: 'anthropic',
         /**
          * Three sentences. An answer longer than this is a bug rather than a
          * feature — the email has one paragraph and the figures around it
@@ -312,6 +322,7 @@ export function getModel(feature: AiFeature, env: NodeJS.ProcessEnv = process.en
       const can = CAPABILITIES[id] ?? NO_CAPABILITIES;
       return {
         id,
+        provider: 'anthropic',
         // A brief or a ranked list of ten: short by design.
         maxTokens: 1500,
         // Low effort where accepted: these are small, well-specified writing
@@ -326,6 +337,7 @@ export function getModel(feature: AiFeature, env: NodeJS.ProcessEnv = process.en
       const can = CAPABILITIES[id] ?? NO_CAPABILITIES;
       return {
         id,
+        provider: 'anthropic',
         // Streamed, and adaptive thinking spends from this too: headroom, not a cost ceiling.
         maxTokens: 8000,
         // Low: choosing a read tool and summarising a short list is chat-shaped
@@ -341,6 +353,7 @@ export function getModel(feature: AiFeature, env: NodeJS.ProcessEnv = process.en
       const can = CAPABILITIES[id] ?? NO_CAPABILITIES;
       return {
         id,
+        provider: 'anthropic',
         // A 100-page scan written out word for word: streamed, so headroom is safe.
         maxTokens: 64000,
         // Low: copying words off a page is not reasoning. Raise only on a measurement.
@@ -355,6 +368,7 @@ export function getModel(feature: AiFeature, env: NodeJS.ProcessEnv = process.en
       const can = CAPABILITIES[id] ?? NO_CAPABILITIES;
       return {
         id,
+        provider: 'anthropic',
         // A dozen field → column pairs, or up to a chunk (100 rows) of short fixes. Adaptive thinking
         // spends from this too, so it is headroom; non-streaming stays well inside the SDK timeout.
         maxTokens: feature === 'import-map' ? 4000 : 16000,
