@@ -335,7 +335,9 @@ Sending stays on the verified `alerts@quotemydecking.com.au`; only RECEIVING get
                                             text files are still read; scans are marked
                                             "reading is not switched on".
        ANTHROPIC_DOCUMENT_MODEL (web)       Default claude-opus-5-5. Must be a model priced in
-                                            packages/ai/src/models.ts.
+                                            packages/ai/src/models.ts. Not claude-haiku-5-5: a
+                                            long scan can pass its 100K-token price tier, which
+                                            the price table does not model (under-counted).
        DOCUMENTS_VISION (web)               `off` switches scan reading off.
        DOCUMENTS_VISION_DAILY_BUDGET_USD_PER_AGENCY (web)   Default 1. Trailing 24 h.
        EMBEDDINGS_PROVIDER / VOYAGE_API_KEY (web)            As for search (ADR 0031); unset
@@ -704,7 +706,9 @@ either answers or 503s with a readable reason rather than a stack trace.
        ANTHROPIC_API_KEY                    Already set. Unset: imports work exactly as before
                                             (header synonyms only, no "AI fixes" box).
        ANTHROPIC_IMPORT_MODEL               Default claude-opus-5-5 (low effort). Must be a model
-                                            priced in packages/ai/src/models.ts.
+                                            priced in packages/ai/src/models.ts. Not
+                                            claude-haiku-5-5: a large chunk can pass its
+                                            100K-token price tier, which is not modelled.
        IMPORT_AI                            `off` switches both steps off.
        IMPORT_AI_DAILY_BUDGET_USD_PER_AGENCY  Default 1. Trailing 24 h, both steps together; over it,
                                             the synonyms stand and failing rows say so.

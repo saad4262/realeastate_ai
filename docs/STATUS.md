@@ -3,6 +3,15 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
+## Provider seam, Phase 0–2 (2026-12-05): branch `refactor/ai-client-seam`, staged, NOT committed (no git identity on this machine)
+Groundwork so a second LLM provider is a contained job later. No request payload changed; Anthropic only.
+- C1 `packages/ai/src/client.ts` `anthropicClient()` replaces 22 `new Anthropic({ apiKey })` (SDK defaults kept: 2 retries, 10 min).
+- C2 one `usageOf()` there for every response. property-chat and assistant now write null, not 0, when the API omits a cache count.
+- C3 `ModelChoice.provider` ('anthropic'), `Provider` exported; tests: every feature names it, every CAPABILITIES id is priced.
+- C4 `trackAiRun` warns once per model when an unpriced model spends tokens (row still written at $0). DEPLOY.md: no Haiku 5.5 on
+  document-read / import (100K price tier not modelled).
+- Next phases (adapter, then a second provider) only when one is actually needed.
+
 ## AI cost (2026-12-04): on `main` and pushed on the user's go; `ANTHROPIC_CHAT_MODEL=claude-haiku-5-5` on `realestate-ai-users` Production
 One commit, put on top of `origin/main` (local `main` was 158 behind). Only this section is new.
 - **Step 1, done:** the console assistant (agents.* and agency.*, one pipeline) now puts a cache breakpoint on its last system
