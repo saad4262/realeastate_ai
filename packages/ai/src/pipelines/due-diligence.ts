@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient } from '../client';
 import { z } from 'zod';
 import type { Db } from '@repo/db';
 import { DUE_DILIGENCE_FEATURE, type AssistRecord, type DueDiligenceWriter } from '@repo/core/due-diligence';
@@ -28,7 +29,7 @@ export function recordsBlock(records: readonly AssistRecord[]): string {
 }
 
 export function createDueDiligenceWriter(deps: DueDiligenceDeps): DueDiligenceWriter {
-  const client = deps.client ?? new Anthropic({ apiKey: deps.apiKey });
+  const client = deps.client ?? anthropicClient(deps.apiKey);
   return async (input) => {
     const model = getModel('skill-summary', deps.env);
     const startedAt = Date.now();

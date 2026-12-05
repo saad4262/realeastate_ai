@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient } from '../client';
 import type { Db } from '@repo/db';
 import { FLOORPLAN_FEATURE, type FloorplanReader } from '@repo/core/media';
 import { getModel, type TokenUsage } from '../models';
@@ -12,7 +13,7 @@ import { FLOORPLAN_PROMPT_VERSION, FLOORPLAN_SYSTEM } from '../prompts/floorplan
 export type FloorplanDeps = { apiKey: string; db: Db; client?: Anthropic; env?: NodeJS.ProcessEnv };
 
 export function createFloorplanReader(deps: FloorplanDeps): FloorplanReader {
-  const client = deps.client ?? new Anthropic({ apiKey: deps.apiKey });
+  const client = deps.client ?? anthropicClient(deps.apiKey);
   return async ({ imageUrl, agencyId }) => {
     const model = getModel('skill-summary', deps.env);
     const startedAt = Date.now();

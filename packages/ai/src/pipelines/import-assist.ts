@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient } from '../client';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import * as z from 'zod/v4';
 import type { Db } from '@repo/db';
@@ -111,7 +112,7 @@ async function ask<T>(deps: ImportAssistDeps, client: Anthropic, model: ModelCho
 }
 
 export function createColumnMapper(deps: ImportAssistDeps): ColumnMapper {
-  const client = deps.client ?? new Anthropic({ apiKey: deps.apiKey });
+  const client = deps.client ?? anthropicClient(deps.apiKey);
   const model = getModel('import-map', deps.env);
   return {
     model: model.id,
@@ -143,7 +144,7 @@ export function createColumnMapper(deps: ImportAssistDeps): ColumnMapper {
 }
 
 export function createRowCleaner(deps: ImportAssistDeps): RowCleaner {
-  const client = deps.client ?? new Anthropic({ apiKey: deps.apiKey });
+  const client = deps.client ?? anthropicClient(deps.apiKey);
   const model = getModel('import-clean', deps.env);
   return {
     model: model.id,

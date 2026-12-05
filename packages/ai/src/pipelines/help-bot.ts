@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient } from '../client';
 import type { Db } from '@repo/db';
 import { HELP_FEATURE, type HelpPageContext, type HelpRequest } from '@repo/core/help';
 import { getModel, type TokenUsage } from '../models';
@@ -33,7 +34,7 @@ function where(page: HelpPageContext | null): string {
 }
 
 export async function answerHelp(deps: HelpBotDeps, ask: HelpAsk): Promise<string | null> {
-  const client = deps.client ?? new Anthropic({ apiKey: deps.apiKey });
+  const client = deps.client ?? anthropicClient(deps.apiKey);
   const model = getModel('skill-summary', deps.env);
   const startedAt = Date.now();
   const last = ask.messages.length - 1;

@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient } from '../client';
 import type { Db } from '@repo/db';
 import { LEAD_UNDERSTAND_FEATURE, rawUnderstandingSchema, type LeadUnderstander } from '@repo/core/leads';
 import { getModel, type TokenUsage } from '../models';
@@ -13,7 +14,7 @@ import { LEAD_UNDERSTAND_PROMPT_VERSION, LEAD_UNDERSTAND_SYSTEM } from '../promp
 export type LeadUnderstanderDeps = { apiKey: string; db: Db; client?: Anthropic; env?: NodeJS.ProcessEnv };
 
 export function createLeadUnderstander(deps: LeadUnderstanderDeps): LeadUnderstander {
-  const client = deps.client ?? new Anthropic({ apiKey: deps.apiKey });
+  const client = deps.client ?? anthropicClient(deps.apiKey);
   return async (input) => {
     const model = getModel('skill-agent', deps.env);
     const startedAt = Date.now();

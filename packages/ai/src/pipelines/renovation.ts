@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient } from '../client';
 import type { Db } from '@repo/db';
 import { planDraftSchema, RENOVATION_FEATURE, RENOVATION_ROOMS_FEATURE, type RenovationPlanner, type RoomReader } from '@repo/core/renovation';
 import { getModel, type TokenUsage } from '../models';
@@ -44,7 +45,7 @@ function jsonOf(response: Anthropic.Message): unknown {
 }
 
 export function createRenovationPlanner(deps: RenovationDeps): RenovationPlanner {
-  const client = deps.client ?? new Anthropic({ apiKey: deps.apiKey });
+  const client = deps.client ?? anthropicClient(deps.apiKey);
   return async (input) => {
     const model = getModel('skill-summary', deps.env);
     const startedAt = Date.now();
@@ -64,7 +65,7 @@ export function createRenovationPlanner(deps: RenovationDeps): RenovationPlanner
 
 /** Returns the model's answer unparsed: core applies the strict room schema, so a word about condition refuses it whole. */
 export function createRoomReader(deps: RenovationDeps): RoomReader {
-  const client = deps.client ?? new Anthropic({ apiKey: deps.apiKey });
+  const client = deps.client ?? anthropicClient(deps.apiKey);
   return async (input) => {
     const model = getModel('skill-summary', deps.env);
     const startedAt = Date.now();

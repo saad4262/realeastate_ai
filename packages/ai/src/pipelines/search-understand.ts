@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient } from '../client';
 import type { Db } from '@repo/db';
 import { SEARCH_UNDERSTAND_FEATURE, type SearchUnderstander } from '@repo/core/listings/url';
 import { getModel, type TokenUsage } from '../models';
@@ -13,7 +14,7 @@ import { SEARCH_UNDERSTAND_PROMPT_VERSION, SEARCH_UNDERSTAND_SYSTEM } from '../p
 export type SearchUnderstanderDeps = { apiKey: string; db: Db; client?: Anthropic; env?: NodeJS.ProcessEnv };
 
 export function createSearchUnderstander(deps: SearchUnderstanderDeps): SearchUnderstander {
-  const client = deps.client ?? new Anthropic({ apiKey: deps.apiKey });
+  const client = deps.client ?? anthropicClient(deps.apiKey);
   return async ({ text }) => {
     // The summary tier: reading a sentence into fields is classification, not reasoning.
     const model = getModel('skill-summary', deps.env);

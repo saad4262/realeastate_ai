@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient } from '../client';
 import { z } from 'zod';
 import type { Db } from '@repo/db';
 import { PROPERTY_SUMMARY_FEATURE, type PropertyRecord, type PropertySummarizer } from '@repo/core/properties';
@@ -28,7 +29,7 @@ export function recordsBlock(records: PropertyRecord[]): string {
 }
 
 export function createPropertySummarizer(deps: PropertySummaryDeps): PropertySummarizer {
-  const client = deps.client ?? new Anthropic({ apiKey: deps.apiKey });
+  const client = deps.client ?? anthropicClient(deps.apiKey);
   return async (input) => {
     const model = getModel('skill-agent', deps.env);
     const startedAt = Date.now();

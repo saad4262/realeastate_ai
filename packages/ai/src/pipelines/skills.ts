@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient } from '../client';
 import type { Db } from '@repo/db';
 import type { SkillWriter } from '@repo/core/skills';
 import { getModel, type AiFeature, type TokenUsage } from '../models';
@@ -27,7 +28,7 @@ export type SkillWriterDeps = {
 };
 
 export function createSkillWriter(deps: SkillWriterDeps): SkillWriter {
-  const client = deps.client ?? new Anthropic({ apiKey: deps.apiKey });
+  const client = deps.client ?? anthropicClient(deps.apiKey);
   return async (input) => {
     const model = getModel(TIER_FEATURE[input.tier], deps.env);
     const system = input.handler === 'morning_brief' ? MORNING_BRIEF_SYSTEM : IMPORTANT_EMAILS_SYSTEM;

@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient } from '../client';
 import { z } from 'zod';
 import type { Db } from '@repo/db';
 import { INSPECTION_SUMMARY_FEATURE, type InspectionSummaryWriter } from '@repo/core/inspections';
@@ -18,7 +19,7 @@ const answerSchema = z.object({ lines: z.array(line).max(12) }).strict();
 export type InspectionSummaryDeps = { apiKey: string; db: Db; client?: Anthropic; env?: NodeJS.ProcessEnv };
 
 export function createInspectionSummaryWriter(deps: InspectionSummaryDeps): InspectionSummaryWriter {
-  const client = deps.client ?? new Anthropic({ apiKey: deps.apiKey });
+  const client = deps.client ?? anthropicClient(deps.apiKey);
   return async (input) => {
     const model = getModel('skill-summary', deps.env);
     const startedAt = Date.now();

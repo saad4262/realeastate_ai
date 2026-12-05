@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient } from '../client';
 import type { Db } from '@repo/db';
 import { AGENT_MESSAGE_FEATURE, type AgentDraftWriter } from '@repo/core/agent-messages';
 import type { TaskDeps, TaskSummaryFacts } from '@repo/core/tasks';
@@ -17,7 +18,7 @@ export const TASK_SUMMARY_FEATURE = 'consumer:task_summary';
 export type ActingDeps = { apiKey: string; db: Db; client?: Anthropic; env?: NodeJS.ProcessEnv };
 
 async function ask(deps: ActingDeps, input: { system: string; user: string; maxTokens: number; feature: string; promptVersion: string; userId?: string }): Promise<string> {
-  const client = deps.client ?? new Anthropic({ apiKey: deps.apiKey });
+  const client = deps.client ?? anthropicClient(deps.apiKey);
   const model = getModel('skill-summary', deps.env);
   const startedAt = Date.now();
   const response = await client.messages.create({

@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient } from '../client';
 import type { Db } from '@repo/db';
 import { CONTACT_SUMMARY_FEATURE, type ContactSummarizer } from '@repo/core/contacts';
 import { getModel, type TokenUsage } from '../models';
@@ -22,7 +23,7 @@ export type ContactSummaryDeps = {
 const MAX_TOKENS = 300;
 
 export function createContactSummarizer(deps: ContactSummaryDeps): ContactSummarizer {
-  const client = deps.client ?? new Anthropic({ apiKey: deps.apiKey });
+  const client = deps.client ?? anthropicClient(deps.apiKey);
   return async ({ lines, agencyId, userId }) => {
     const model = getModel('skill-agent', deps.env);
     const startedAt = Date.now();

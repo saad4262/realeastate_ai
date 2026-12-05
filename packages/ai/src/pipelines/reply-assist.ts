@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient } from '../client';
 import { z } from 'zod';
 import type { Db } from '@repo/db';
 import { INBOX_DRAFT_FEATURE, INBOX_SUMMARY_FEATURE, type AssistMessage, type ReplyDrafter, type ThreadSummarizer } from '@repo/core/mail/reply-assist';
@@ -71,7 +72,7 @@ async function ask(
 }
 
 export function createReplyAssist(deps: ReplyAssistDeps): { summarizer: ThreadSummarizer; drafter: ReplyDrafter } {
-  const client = deps.client ?? new Anthropic({ apiKey: deps.apiKey });
+  const client = deps.client ?? anthropicClient(deps.apiKey);
   return {
     summarizer: async (input) => {
       const raw = await ask(deps, client, {

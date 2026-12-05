@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient } from '../client';
 import type { Db } from '@repo/db';
 import type { Actor } from '@repo/core/permissions';
 import {
@@ -146,7 +147,7 @@ export async function* runAssistantTurn(input: AssistantTurnInput): AsyncGenerat
   const env = input.env ?? process.env;
   const now = input.now ?? new Date();
   const model = getModel('assistant', env);
-  const client = input.client ?? new Anthropic({ apiKey: input.apiKey });
+  const client = input.client ?? anthropicClient(input.apiKey);
 
   let claim: ClaimedTurn;
   try {

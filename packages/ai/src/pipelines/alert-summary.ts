@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient } from '../client';
 import { getModel, type TokenUsage } from '../models';
 import { ALERT_SUMMARY_PROMPT_VERSION, ALERT_SUMMARY_V1 } from '../prompts/alert-summary-v1';
 
@@ -147,7 +148,7 @@ export async function writeAlertSummary(
   input: WriteAlertSummaryInput,
 ): Promise<AlertSummaryResult> {
   const model = getModel('alert-summary', input.env);
-  const client = input.client ?? new Anthropic({ apiKey: input.apiKey });
+  const client = input.client ?? anthropicClient(input.apiKey);
 
   const startedAt = Date.now();
 

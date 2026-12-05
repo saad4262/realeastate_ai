@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient } from '../client';
 import type { Db } from '@repo/db';
 import { DOCUMENT_READ_FEATURE, type DocumentReader } from '@repo/core/documents';
 import { getModel, SERVER_FALLBACK_MODELS, type TokenUsage } from '../models';
@@ -40,7 +41,7 @@ function toBase64(bytes: Uint8Array): string {
 }
 
 export function createDocumentReader(deps: DocumentReaderDeps): DocumentReader {
-  const client = deps.client ?? new Anthropic({ apiKey: deps.apiKey });
+  const client = deps.client ?? anthropicClient(deps.apiKey);
   const model = getModel('document-read', deps.env);
   return {
     model: model.id,
