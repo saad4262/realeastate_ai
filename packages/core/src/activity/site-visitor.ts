@@ -27,11 +27,15 @@ export function hashVisitorIp(ip: string | null | undefined, secret: string | nu
 
 export type SiteVisitor = { id: string; ipHash: string | null };
 
-/** The visit: the row made or its last visit moved on. One statement. */
+/**
+ * The visit: the row made or its last visit moved on. One statement; an existing row is written at most once a
+ * minute, since the presence ping (ADR 0112) calls this every minute from every open tab.
+ */
 export async function touchSiteVisitor(db: DbOrTx, v: SiteVisitor): Promise<void> {
   await db.execute(sql`
     insert into site_visitor (id, ip_hash) values (${v.id}, ${v.ipHash})
-    on conflict (id) do update set last_seen_at = now(), ip_hash = coalesce(excluded.ip_hash, site_visitor.ip_hash)`);
+    on conflict (id) do update set last_seen_at = now(), ip_hash = coalesce(excluded.ip_hash, site_visitor.ip_hash)
+    where site_visitor.last_seen_at < now() - interval '60 seconds'`);
 }
 
 /**
@@ -50,13 +54,20 @@ export async function takeGuideQuestion(db: DbOrTx, v: SiteVisitor): Promise<{ a
 }
 
 /**
- * Someone signed in on this browser: the visitor becomes theirs, and so does its anonymous activity. One statement.
- * A browser already claimed by someone else (a shared computer) stays theirs; nothing of it moves.
+ * Someone signed in on this browser: the visitor becomes theirs, and so do its anonymous activity and its guide
+ * chats (ADR 0112) with their messages. One statement. A browser already claimed by someone else stays theirs;
+ * nothing of it moves (sign-out deletes the cookie, so that is a browser kept from before ADR 0112).
  */
 export async function claimSiteVisitor(db: DbOrTx, visitorId: string, userId: string): Promise<void> {
   await db.execute(sql`
     with v as (
       update site_visitor set user_id = ${userId} where id = ${visitorId} and (user_id is null or user_id = ${userId}) returning id
+    ),
+    a as (
+      update site_activity a set user_id = ${userId} from v where a.visitor_id = v.id and a.user_id is null
+    ),
+    t as (
+      update chat_thread t set user_id = ${userId} from v where t.visitor_id = v.id and t.user_id is null returning t.id
     )
-    update site_activity a set user_id = ${userId} from v where a.visitor_id = v.id and a.user_id is null`);
+    update chat_message m set user_id = ${userId} from t where m.thread_id = t.id and m.user_id is null`);
 }

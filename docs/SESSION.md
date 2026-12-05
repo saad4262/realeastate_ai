@@ -3,6 +3,19 @@
 Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`. Keep this file short: when it
 passes ~10 entries, move the older ones to a new archive file.
 
+## 2026-12-05 — Claude Code (Mac) — ADR 0112 a signed-out visitor's chats and searches are kept and join their account
+
+- The user relayed the client's go ("Do it and we will check it later with them") on remembering signed-out visitors.
+  Most of the cookie side existed on `feat/admin-visitors` (ADR 0111, unmerged), so this branches from it: worktree
+  `../realestate_ai-visitors`, branch `feat/visitor-history`.
+- Decisions taken without asking (in ADR 0112): chats owned by the cookie until claimed; sign-out deletes the cookie (shared
+  computers); the admin sees a visitor's chat count, not the text; retention unchanged (90 days chats, 13 months visitors);
+  the ping never creates a visitor. Told the user "12 months" earlier; the code keeps 13, matching site activity and ADR 0111.
+- Found while building: account deletion left the visitor rows, so pre-sign-up history would turn anonymous again (fixed);
+  the cookie notice was 34px wide on desktop (e2e caught it); a first-visit ping raced the view beacon and minted two
+  visitors (the ping now only touches a known visitor); the ADR 0111 e2e checked the old policy wording.
+- Verified as in STATUS. Migration 0114 on dev only. Nothing committed: the user has not asked for a commit.
+
 ## 2026-12-03 (later) — Claude Code (Mac) — ADR 0110 the site opens on the guide
 
 - The user (screenshot of the home page): the plain address should always open the chat; Buy/Rent/Sold/New homes/Find agents only

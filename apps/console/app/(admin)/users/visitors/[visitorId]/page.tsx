@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { LocalTime } from '@repo/ui';
-import { GUIDE_FREE_QUESTIONS } from '@repo/core/activity';
+import { GUIDE_FREE_QUESTIONS, searchWords } from '@repo/core/activity';
 import { getSiteVisitor, PlatformError } from '@repo/core/platform';
 import { BarList, Stat } from '@/components/admin/tables';
 import styles from '@/components/admin/admin.module.css';
@@ -10,7 +10,10 @@ import { recordPlatformView, requirePlatformAdmin } from '@/lib/require-platform
 
 const CHANNEL: Record<string, string> = { sale: 'buy', rent: 'rent', sold: 'sold', leased: 'leased' };
 
-/** One visitor who is not signed in (ADR 0111): where they look and what they opened. Their guide questions are counted, never kept. */
+/**
+ * One visitor who is not signed in (ADR 0111): where they look and what they opened. Their guide chats are counted
+ * here, never shown (ADR 0112): once they sign up, a chat is the user's, on the user's page.
+ */
 export default async function VisitorPage({ params }: { params: Promise<{ visitorId: string }> }) {
   const { visitorId } = await params;
   const { admin } = await requirePlatformAdmin();
@@ -42,6 +45,8 @@ export default async function VisitorPage({ params }: { params: Promise<{ visito
         <Stat label="Searches" value={v.searches} />
         <Stat label="Listings opened" value={v.views} />
         <Stat label={`Guide questions (of ${GUIDE_FREE_QUESTIONS} free)`} value={v.guideQuestions} />
+        <Stat label="Guide chats" value={v.chats} />
+        <Stat label="Searches by the guide" value={v.guideSearches} />
       </div>
 
       <section className={styles.card}>
@@ -64,7 +69,7 @@ export default async function VisitorPage({ params }: { params: Promise<{ visito
       <section className={styles.card}>
         <div className={styles.cardBody}>
           <h2 className={styles.h2}>Recent activity</h2>
-          <p className={styles.sub}>Searches and listings opened, newest first. Search filters are kept only for signed-in users.</p>
+          <p className={styles.sub}>Searches and listings opened, newest first. A visitor’s older searches may show no filters: those were not kept at the time.</p>
         </div>
         {v.activity.length === 0 ? (
           <p className={styles.empty}>Nothing recorded yet.</p>
@@ -76,7 +81,10 @@ export default async function VisitorPage({ params }: { params: Promise<{ visito
                   <td><LocalTime iso={a.at.toISOString()} /></td>
                   <td data-label="What">
                     {a.kind === 'search' ? (
-                      <>Searched {a.channel ? `to ${CHANNEL[a.channel] ?? a.channel} ` : ''}in <strong>{a.suburb ?? 'anywhere'}</strong></>
+                      <>
+                        Searched {a.channel ? `to ${CHANNEL[a.channel] ?? a.channel} ` : ''}in <strong>{a.suburb ?? 'anywhere'}</strong>
+                        {searchWords(a.query) ? <div className={styles.muted}>{searchWords(a.query)}</div> : null}
+                      </>
                     ) : (
                       <>
                         Opened <strong>{a.address ?? 'a listing'}</strong>

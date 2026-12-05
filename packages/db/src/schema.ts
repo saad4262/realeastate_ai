@@ -1739,18 +1739,17 @@ export const chatRoleEnum = pgEnum('chat_role', ['user', 'assistant']);
 /**
  * One saved conversation with the property guide.
  *
- * Only ever written for a signed-in visitor. `/chat` is public and stays
- * public: an anonymous conversation is not stored at all, which is both the
- * smaller privacy surface and the honest behaviour for somebody who has not
- * told us who they are.
+ * Owned by an account (`user_id`) or, signed out, by the browser's visitor
+ * cookie (`visitor_id`, ADR 0112): a visitor's thread has `user_id` null until
+ * they sign in on that browser, when it becomes theirs.
  */
 export const chatThread = pgTable(
   'chat_thread',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    userId: uuid('user_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').references(() => user.id, { onDelete: 'cascade' }),
+    /** The signed-out visitor who started it (ADR 0112); kept after they sign in, for the admin's visitor counts. */
+    visitorId: uuid('visitor_id').references(() => siteVisitor.id, { onDelete: 'set null' }),
     /** Derived from the first message. A person renames it by never seeing it. */
     title: text('title').notNull(),
     /**
@@ -1760,7 +1759,10 @@ export const chatThread = pgTable(
     lastMessageAt: timestamp('last_message_at', { withTimezone: true }).notNull().defaultNow(),
     ...timestamps,
   },
-  (t) => [index('chat_thread_user_idx').on(t.userId, t.lastMessageAt)],
+  (t) => [
+    index('chat_thread_user_idx').on(t.userId, t.lastMessageAt),
+    index('chat_thread_visitor_idx').on(t.visitorId, t.lastMessageAt).where(sql`${t.visitorId} is not null`),
+  ],
 );
 
 /**
@@ -1785,10 +1787,8 @@ export const chatMessage = pgTable(
     threadId: uuid('thread_id')
       .notNull()
       .references(() => chatThread.id, { onDelete: 'cascade' }),
-    /** Denormalised so the RLS policy is readable without a join. */
-    userId: uuid('user_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+    /** Denormalised so the RLS policy is readable without a join. Null while the thread is a visitor's (ADR 0112). */
+    userId: uuid('user_id').references(() => user.id, { onDelete: 'cascade' }),
     role: chatRoleEnum('role').notNull(),
     text: text('text').notNull(),
     /** The citation shape chatRequestSchema accepts: query, matched, shown. */

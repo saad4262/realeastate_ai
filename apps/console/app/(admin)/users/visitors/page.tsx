@@ -48,6 +48,7 @@ export default async function VisitorsPage({ searchParams }: { searchParams: Pro
                   <th className={styles.num}>Searches</th>
                   <th className={styles.num}>Listings opened</th>
                   <th className={styles.num}>Guide questions</th>
+                  <th className={styles.num}>Guide chats</th>
                   <th>Same address</th>
                   <th>First seen</th>
                   <th>Last seen</th>
@@ -66,6 +67,7 @@ export default async function VisitorsPage({ searchParams }: { searchParams: Pro
                       {v.guideQuestions}
                       {v.guideQuestions >= GUIDE_FREE_QUESTIONS ? <> <span className={styles.badgeWarn}>asked to sign up</span></> : null}
                     </td>
+                    <td data-label="Guide chats" className={styles.num}>{v.chats}</td>
                     <td data-label="Same address">
                       {v.ipHash && v.ipGroup > 1 ? <Link href={`/users/visitors?ip=${v.ipHash}`}>{v.ipGroup} visitors</Link> : <span className={styles.muted}>—</span>}
                     </td>

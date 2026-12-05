@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { can, type Actor } from '../permissions';
-import { CHAT_RETENTION_DAYS, titleFrom, toModelTurns, type StoredTurn } from './threads';
+import { CHAT_RETENTION_DAYS, ownsThread, titleFrom, toModelTurns, type StoredTurn } from './threads';
 
 const me: Actor = { userId: 'buyer-1' };
 const someoneElse: Actor = { userId: 'buyer-2' };
@@ -39,6 +39,35 @@ describe('chat permissions', () => {
   it('does not let an ownerless thread match an actorless request', () => {
     expect(can({ userId: '' }, 'chat:read', { type: 'chat' })).toBe(false);
     expect(can(me, 'chat:read', { type: 'chat' })).toBe(false);
+  });
+});
+
+/**
+ * ADR 0112: signed out, the browser's visitor cookie owns the chats it started, until an account claims them.
+ * The cookie is the visitor's only credential, so these are the tests that keep one browser out of another's chats.
+ */
+describe('visitor chat ownership', () => {
+  const V1 = '11111111-1111-4111-8111-111111111111';
+  const V2 = '22222222-2222-4222-8222-222222222222';
+  const visitorThread = { id: 'thread-v', userId: null, visitorId: V1 };
+  const claimed = { id: 'thread-c', userId: 'buyer-1', visitorId: V1 };
+
+  it('the browser that started it may read and write it, and no other browser', () => {
+    expect(ownsThread({ visitorId: V1 }, visitorThread, 'chat:read')).toBe(true);
+    expect(ownsThread({ visitorId: V1 }, visitorThread, 'chat:write')).toBe(true);
+    expect(ownsThread({ visitorId: V2 }, visitorThread, 'chat:read')).toBe(false);
+    expect(ownsThread({ visitorId: '' }, { ...visitorThread, visitorId: '' }, 'chat:read')).toBe(false);
+  });
+
+  it('once an account claims it, the cookie alone no longer opens it (the next person on a shared browser)', () => {
+    expect(ownsThread({ visitorId: V1 }, claimed, 'chat:read')).toBe(false);
+    expect(ownsThread(me, claimed, 'chat:read')).toBe(true);
+    expect(ownsThread(someoneElse, claimed, 'chat:read')).toBe(false);
+  });
+
+  it('no account owns a thread that is still a visitor\'s', () => {
+    expect(ownsThread(me, visitorThread, 'chat:read')).toBe(false);
+    expect(ownsThread({ userId: '' }, visitorThread, 'chat:write')).toBe(false);
   });
 });
 

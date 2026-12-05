@@ -48,7 +48,7 @@ test('visitors, the sixth question, sign-in joining, admin credits, failed work 
 
     // DH8: the privacy policy says so.
     await page.goto(`${urls.web}/privacy-policy`);
-    await expect(page.getByText('what it recorded is joined to your account')).toBeVisible();
+    await expect(page.getByText('is joined to your account')).toBeVisible();
     await web.close();
 
     const ctx = await browser.newContext();

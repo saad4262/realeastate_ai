@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { AppShell } from '@repo/ui';
+import { CookieNotice } from './cookie-notice';
 import { PresencePing } from './presence-ping';
 import { SavedToast } from './saved-toast';
 
@@ -42,9 +43,10 @@ export function WebShell({
 }) {
   return (
     <AppShell surface="web" wide={wide} linkAs={Link} account={account}>
-      {/* Online for the admin console (ADR 0052) — signed-in visitors only. */}
-      {account?.signedIn ? <PresencePing /> : null}
+      {/* Online for the admin console (ADR 0052), signed out too (ADR 0112); not on a page that did not look. */}
+      {account ? <PresencePing /> : null}
       {children}
+      <CookieNotice />
       {/* Says what a heart did (ADR 0100). Reads no session, so `/` stays static. */}
       <SavedToast />
     </AppShell>

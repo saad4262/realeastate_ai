@@ -1,6 +1,6 @@
 # ADR 0111 — Anonymous visitors: a cookie id, a hashed IP, and five free guide questions
 
-**Status:** ACCEPTED, 2026-12-03 (the user, Roman Urdu: an Agencies tab with phone, an Agents sub-tab under it,
+**Status:** ACCEPTED, 2026-12-03; amended by ADR 0112 (chats kept, filters kept, sign-out forgets the browser) (the user, Roman Urdu: an Agencies tab with phone, an Agents sub-tab under it,
 and a Users tab that also keeps a record of people who are not signed in, "IP address or some identifier", with a
 prompt to register after a few prompts). Chosen with the user: a cookie id plus a hashed IP; 5 free questions;
 then the server refuses until they sign in; the admin sees activity and a question count, never chat text.

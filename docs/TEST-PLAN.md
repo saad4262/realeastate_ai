@@ -2623,3 +2623,20 @@ Migration 0113 applied. Public site in a private window (signed out), admin cons
 | DH10 | Admin → an agency on a paid plan → Controls → AI credits: 500 for 30 days with a reason | "Credits granted"; AI cost page lists an Admin grant to that day; "AI credits given" under Changes by the platform |
 | DH11 | Admin → Failed work (DEV: mark one job `status = 'dead'` by hand first) | The job shows with its agency and error; Replay asks, then it leaves the list and the agency's changes show "Failed job replayed" |
 | DH12 | Admin → Access log; click an admin's name | Every page just opened is listed newest first, with agency and person; the name narrows to that admin |
+
+## DI — A signed-out visitor's chats and searches are kept and join their account (ADR 0112)
+Migration 0114 applied. Public site in a private window (signed out), admin console as the platform admin. The database half is in smoke ("Visitor history (ADR 0112)").
+
+| # | Do | Expect |
+|---|---|---|
+| DI1 | First visit to any page | The cookie notice at the bottom; OK hides it, and it stays hidden on the next page and after a reload |
+| DI2 | `/chat`, signed out: ask one question | The answer; the URL becomes `/chat?thread=…`; the rail lists the chat |
+| DI3 | Close the tab, open the site again in the same window | The rail and History list DI2's chat; opening it shows both turns and its results panel |
+| DI4 | A second private window (a different browser profile), `/chat` | No chats listed; DI2's `?thread=` URL there shows "This page isn’t here" |
+| DI5 | DI2's window: `/search` with suburb, 3 beds, price to | Admin → Users → Not signed in → the visitor: 1 search with "3 beds…" under it, 1 guide chat, guide searches ≥ 0 |
+| DI6 | Admin home | A "Visitors (not signed in)" card: total, online (DI2's window counts within 5 minutes), "became users" |
+| DI7 | DI2's window: create an account (or sign in) | `/chat` still lists DI2's chat; Admin → the user's page lists the chat and DI5's search with its filters; the visitor page says "signed in on this browser as …"; "became users" went up by 1 |
+| DI8 | Sign out in DI7's window, then `/chat` | No chats listed; DevTools shows a new `lah_vid` after the next search or question |
+| DI9 | A fresh private window: ask one question, then Forgot password and open the emailed link in that window (or confirm a sign-up by email, if confirmation is on) | After the link, that question's chat is in the account |
+| DI10 | Account → Delete account (DI7's account) | Admin: the visitor from DI2 is gone from Not signed in |
+| DI11 | Privacy policy | "If you are not signed in" section: cookie, chats kept, joined on sign-in, removed on sign-out; 90 days for chats, 13 months for visitors |

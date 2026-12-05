@@ -10,8 +10,8 @@ import { getSiteUser, getSiteUserChat, getSiteVisitor, listSiteUsers, listSiteVi
  * ADR 0051: the Users section, site activity, email activity and the admin home's panels.
  *  - an agency owner (and a view, where the read is platform-wide) is refused, asking nothing;
  *  - each read is a fixed number of statements, whatever the row count;
- *  - recording: the browser's body is validated, an anonymous search keeps no filters, a signed-in
- *    one does, and a listing view's agency comes from the database (one statement, no write if the
+ *  - recording: the browser's body is validated, a search with no account and no visitor cookie keeps no
+ *    filters, an account's or a cookie visitor's does (ADR 0112), and a listing view's agency comes from the database (one statement, no write if the
  *    listing is not public).
  */
 
@@ -127,10 +127,10 @@ describe('recordSiteActivity', () => {
     expect(inserted[0]).toEqual({ userId: null, visitorId: null, kind: 'search', suburb: 'Bondi', state: 'NSW', channel: 'sale', query: null });
   });
 
-  it('ADR 0111: an anonymous search names the visitor; a signed-in one never does', async () => {
+  it('ADR 0111/0112: an anonymous search names the visitor and keeps its filters; a signed-in one never names a visitor', async () => {
     const anon = countingDb([]);
     await recordSiteActivity(anon.db, { userId: null, visitorId: V }, { kind: 'search', query: { suburb: 'Bondi', bedrooms: 3 } });
-    expect(anon.inserted[0]).toMatchObject({ userId: null, visitorId: V, query: null });
+    expect(anon.inserted[0]).toMatchObject({ userId: null, visitorId: V, query: { suburb: 'Bondi', bedrooms: 3 } });
     const signedIn = countingDb([]);
     await recordSiteActivity(signedIn.db, { userId: U, visitorId: V }, { kind: 'search', query: { suburb: 'Bondi' } });
     expect(signedIn.inserted[0]).toMatchObject({ userId: U, visitorId: null });

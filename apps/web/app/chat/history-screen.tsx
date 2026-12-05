@@ -32,21 +32,19 @@ export function HistoryScreen({
       <header className={styles.historyHead}>
         <h1 className={styles.historyTitle}>History</h1>
         <p className={styles.historySub}>
-          {signedIn
-            ? 'Open a chat to pick it up where you left it. Each one is kept for 90 days.'
-            : 'Sign in and every conversation here is kept for 90 days, on any device.'}
+          {signedIn ? (
+            'Open a chat to pick it up where you left it. Each one is kept for 90 days.'
+          ) : (
+            <>
+              Kept on this browser for 90 days.{' '}
+              <Link href={`/login?next=${encodeURIComponent('/chat?history=1')}`}>Sign in</Link> to keep
+              them on your account, on any device.
+            </>
+          )}
         </p>
       </header>
 
-      {!signedIn ? (
-        <div className={styles.historyEmpty}>
-          <p className={styles.historyEmptyTitle}>Your chats are not being saved</p>
-          <p>An anonymous conversation stays in this tab only. Sign in and it is kept.</p>
-          <Link href={`/login?next=${encodeURIComponent('/chat?history=1')}`} className={styles.historyPrimary}>
-            Sign in
-          </Link>
-        </div>
-      ) : threads.length === 0 ? (
+      {threads.length === 0 ? (
         <div className={styles.historyEmpty}>
           <p className={styles.historyEmptyTitle}>Nothing here yet</p>
           <p>Ask the guide something and the conversation will show up in this list.</p>

@@ -82,6 +82,12 @@ async function PeopleSection({ admin }: { admin: Actor }) {
           <span className={styles.statOnline}>{people.users.online} online</span>
           <span className={styles.muted}>{people.users.blocked} blocked</span>
         </Link>
+        <Link href="/users/visitors" className={styles.peopleCard}>
+          <span className={styles.statLabel}>Visitors (not signed in)</span>
+          <span className={styles.statValue}>{people.visitors.total.toLocaleString('en-AU')}</span>
+          <span className={styles.statOnline}>{people.visitors.online} online</span>
+          <span className={styles.muted}>{people.visitors.joined} became users</span>
+        </Link>
         <Link href="/emails" className={styles.peopleCard}>
           <span className={styles.statLabel}>Email</span>
           <span className={styles.h2}>Write to everyone →</span>

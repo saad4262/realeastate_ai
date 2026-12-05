@@ -1,13 +1,13 @@
 'use server';
 
-import { cookies, headers } from 'next/headers';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { safeLocalPath } from '@repo/auth/safe-path';
 import { createServerSupabaseClient } from '@repo/auth/server';
-import { claimSiteVisitor, VISITOR_COOKIE, visitorIdFrom } from '@repo/core/activity';
 import { ensureAppUser } from '@repo/core/identity';
 import { getWebDb } from '../../lib/db';
 import { MIN_PASSWORD } from './constants';
+import { claimBrowser, cookieVisitorId } from '../../lib/visitor';
 
 /**
  * Email, password and a name.
@@ -84,19 +84,9 @@ async function mirrorAppUser(user: { id: string; email?: string | null }, name?:
   }
 }
 
-/**
- * ADR 0111: what this browser did signed out becomes the account's. Only with a session (a sign-up awaiting its email
- * link proves nothing yet) and after the mirror, whose row it points at. Swallowed like the mirror.
- * shortcut: a sign-in through the emailed link (auth/callback) does not claim; the next password sign-in here does.
- */
+/** ADR 0111/0112: what this browser did signed out becomes the account's. Only with a session, after the mirror. */
 async function claimVisitor(userId: string) {
-  const visitorId = visitorIdFrom((await cookies()).get(VISITOR_COOKIE)?.value);
-  if (!visitorId) return;
-  try {
-    await claimSiteVisitor(getWebDb(), visitorId, userId);
-  } catch (err) {
-    console.error('[auth] could not join the visitor to the account', err instanceof Error ? err.message : err);
-  }
+  await claimBrowser(await cookieVisitorId(), userId);
 }
 
 /** Enough of an address to match a log line to a report, and no more. */

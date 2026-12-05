@@ -799,6 +799,13 @@
       "when": 1796300516061,
       "tag": "0113_site_visitor",
       "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1796450831412,
+      "tag": "0114_visitor_history",
+      "breakpoints": true
     }
   ]
 }

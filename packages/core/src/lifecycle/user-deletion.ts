@@ -1,5 +1,5 @@
 import { eq, sql } from 'drizzle-orm';
-import { inspectionPhoto, user, type Db } from '@repo/db';
+import { inspectionPhoto, type Db } from '@repo/db';
 
 /**
  * PLATFORM-PLAN 5.12: a public user deletes their own account. Their own data goes with the row (shortlist, watches,
@@ -31,8 +31,11 @@ export async function deleteOwnAccount(db: Db, who: { userId: string }, deps: Ac
   if (row.admin) throw new AccountDeletionError('platform_admin', 'A platform admin account is removed by another admin first');
   const keys = (await db.select({ key: inspectionPhoto.storageKey }).from(inspectionPhoto).where(eq(inspectionPhoto.userId, who.userId))).map((r) => r.key);
   await deps.deleteAuthUser(who.userId);
-  // One statement: the cascades are the database's, all or nothing.
-  await db.delete(user).where(eq(user.id, who.userId));
+  // One statement: the cascades are the database's, all or nothing. The browsers they signed in on go too (ADR
+  // 0112), so what those did before sign-up does not turn back into an anonymous visitor's history.
+  await db.execute(sql`
+    with v as (delete from site_visitor where user_id = ${who.userId})
+    delete from "user" where id = ${who.userId}`);
   const photosDeleted = keys.length ? await deps.deletePhotos(keys).catch(() => false) : true;
   return { photos: keys.length, photosDeleted };
 }

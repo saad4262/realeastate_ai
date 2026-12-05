@@ -34,6 +34,8 @@ export type PlatformPeople = {
   agencies: { total: number; online: number; suspended: number };
   agents: { total: number; online: number; blocked: number };
   users: { total: number; online: number; blocked: number };
+  /** Browsers on the public site by their visitor cookie (ADR 0112); `joined` = signed in or up on it. */
+  visitors: { total: number; online: number; joined: number };
   onlineNow: { userId: string; name: string; email: string; kind: 'member' | 'user'; agencyId: string | null; agencyName: string | null; role: string | null; lastSeenAt: Date }[];
   recentAgencies: { id: string; name: string; status: string; createdAt: Date; owner: string | null }[];
   recentMembers: { userId: string; name: string; email: string; role: string; agencyId: string; agencyName: string; joinedAt: Date; lastSeenAt: Date | null }[];
@@ -58,7 +60,10 @@ export async function platformPeople(db: Db, admin: Actor): Promise<PlatformPeop
         (select count(*)::int from membership m where m.status = 'suspended' and m.removed_at is null) as agents_blocked,
         (select count(*)::int from "user" u where ${SITE_USER}) as users,
         (select count(*)::int from "user" u where ${SITE_USER} and ${ONLINE}) as users_online,
-        (select count(*)::int from "user" u where ${SITE_USER} and u.blocked_at is not null) as users_blocked`),
+        (select count(*)::int from "user" u where ${SITE_USER} and u.blocked_at is not null) as users_blocked,
+        (select count(*)::int from site_visitor) as visitors,
+        (select count(*)::int from site_visitor v where v.last_seen_at > now() - interval '${sql.raw(String(ONLINE_MINUTES))} minutes') as visitors_online,
+        (select count(*)::int from site_visitor v where v.user_id is not null) as visitors_joined`),
     db.execute<Record<string, unknown>>(sql`
       select u.id, coalesce(nullif(u.name, ''), u.email) as name, u.email, u.last_seen_at,
         m.agency_id, a.name as agency_name, m.role
@@ -86,6 +91,7 @@ export async function platformPeople(db: Db, admin: Actor): Promise<PlatformPeop
     agencies: { total: n(t?.agencies), online: n(t?.agencies_online), suspended: n(t?.suspended) },
     agents: { total: n(t?.agents), online: n(t?.agents_online), blocked: n(t?.agents_blocked) },
     users: { total: n(t?.users), online: n(t?.users_online), blocked: n(t?.users_blocked) },
+    visitors: { total: n(t?.visitors), online: n(t?.visitors_online), joined: n(t?.visitors_joined) },
     onlineNow: [...online].map((r) => ({
       userId: r.id as string,
       name: String(r.name),

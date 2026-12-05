@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Db } from '@repo/db';
-import { claimSiteVisitor, GUIDE_FREE_QUESTIONS, hashVisitorIp, takeGuideQuestion, visitorIdFrom } from './site-visitor';
+import { claimSiteVisitor, GUIDE_FREE_QUESTIONS, hashVisitorIp, takeGuideQuestion, touchSiteVisitor, visitorIdFrom } from './site-visitor';
 
 /** ADR 0111: the cookie is checked, the IP is never stored as itself, and a used-up visitor is refused. */
 
@@ -39,5 +39,15 @@ describe('site visitor', () => {
     await claimSiteVisitor(d.db, V, '55555555-5555-5555-5555-555555555555');
     expect(d.sql()).toContain('user_id is null or user_id =');
     expect(d.sql()).toContain('a.user_id is null');
+    // ADR 0112: its guide chats and their messages go with it, only those no account holds yet.
+    expect(d.sql()).toContain('update chat_thread t');
+    expect(d.sql()).toContain('t.user_id is null');
+    expect(d.sql()).toContain('update chat_message m');
+  });
+
+  it('a visit writes an existing visitor at most once a minute (the presence ping calls it every minute)', async () => {
+    const d = dbAnswering([]);
+    await touchSiteVisitor(d.db, { id: V, ipHash: null });
+    expect(d.sql()).toContain("last_seen_at < now() - interval '60 seconds'");
   });
 });

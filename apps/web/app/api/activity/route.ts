@@ -54,16 +54,20 @@ async function record(request: NextRequest) {
   }
   try {
     const user = await currentWebUser();
-    // A presence ping (ADR 0052): last seen for a signed-in visitor, nothing for anyone else.
-    if ((body as { kind?: unknown } | null)?.kind === 'ping') {
-      if (user) await touchLastSeen(getWebDb(), user.id);
-      return DONE();
-    }
+    const ping = (body as { kind?: unknown } | null)?.kind === 'ping';
     if (user) {
-      await recordSiteActivity(getWebDb(), { userId: user.id }, body);
+      // A presence ping (ADR 0052) marks them as here; anything else is a search or a view.
+      if (ping) await touchLastSeen(getWebDb(), user.id);
+      else await recordSiteActivity(getWebDb(), { userId: user.id }, body);
       return DONE();
     }
     const visitor = requestVisitor(request);
+    if (ping) {
+      // Signed out, the ping marks a known visitor as here (ADR 0112). It never makes one: on a first visit it races
+      // the page's search or view beacon, and two cookie-less requests would each mint a visitor.
+      if (!visitor.isNew) await touchSiteVisitor(getWebDb(), visitor);
+      return DONE();
+    }
     await getWebDb().transaction(async (tx) => {
       await touchSiteVisitor(tx, visitor);
       await recordSiteActivity(tx, { userId: null, visitorId: visitor.id }, body);

@@ -10,4 +10,4 @@ export {
   type SessionIdentity,
   type SessionResult,
 } from './middleware';
-export { handleAuthCallback } from './callback';
+export { authCallback, handleAuthCallback } from './callback';

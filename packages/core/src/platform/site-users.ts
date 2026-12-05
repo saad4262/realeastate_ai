@@ -216,6 +216,9 @@ export type SiteVisitorRow = {
   userName: string | null;
   searches: number;
   views: number;
+  /** Conversations with the guide started on this browser (ADR 0112), and the searches it ran in them. Never their text. */
+  chats: number;
+  guideSearches: number;
   firstSeenAt: Date;
   lastSeenAt: Date;
 };
@@ -225,6 +228,9 @@ const VISITOR_COLUMNS = sql.raw(`
   (select coalesce(nullif(u.name, ''), u.email) from "user" u where u.id = v.user_id) as user_name,
   (select count(*)::int from site_activity a where a.visitor_id = v.id and a.kind = 'search') as searches,
   (select count(*)::int from site_activity a where a.visitor_id = v.id and a.kind = 'listing_view') as views,
+  (select count(*)::int from chat_thread c where c.visitor_id = v.id) as chats,
+  (select coalesce(sum(jsonb_array_length(m.searches)), 0)::int from chat_thread c join chat_message m on m.thread_id = c.id
+    where c.visitor_id = v.id and m.role = 'assistant' and jsonb_typeof(m.searches) = 'array') as guide_searches,
   case when v.ip_hash is null then 1 else (select count(*)::int from site_visitor o where o.ip_hash = v.ip_hash) end as ip_group`);
 
 function visitorRow(r: Record<string, unknown>): SiteVisitorRow {
@@ -237,6 +243,8 @@ function visitorRow(r: Record<string, unknown>): SiteVisitorRow {
     userName: (r.user_name as string | null) ?? null,
     searches: n(r.searches),
     views: n(r.views),
+    chats: n(r.chats),
+    guideSearches: n(r.guide_searches),
     firstSeenAt: new Date(r.first_seen_at as string),
     lastSeenAt: new Date(r.last_seen_at as string),
   };
@@ -260,7 +268,8 @@ export async function listSiteVisitors(
 
 export type SiteVisitorProfile = SiteVisitorRow & {
   topSuburbs: SiteUserProfile['topSuburbs'];
-  activity: Omit<SiteUserProfile['activity'][number], 'query'>[];
+  /** With each search's filters (ADR 0112). */
+  activity: SiteUserProfile['activity'];
 };
 
 /** One anonymous visitor: where they look and what they opened. Three statements, started together. */
@@ -276,7 +285,7 @@ export async function getSiteVisitor(db: Db, admin: Actor, visitorId: string): P
       from site_activity a where a.visitor_id = ${visitorId} and a.suburb is not null
       group by lower(a.suburb) order by count(*) desc limit 10`),
     db.execute<Record<string, unknown>>(sql`
-      select a.created_at, a.kind, a.suburb, a.channel, a.listing_id, ${ADDRESS} as address, ag.name as agency_name
+      select a.created_at, a.kind, a.suburb, a.channel, a.listing_id, a.query, ${ADDRESS} as address, ag.name as agency_name
       from site_activity a
       left join listing li on li.id = a.listing_id
       left join property p on p.id = li.property_id
@@ -296,6 +305,7 @@ export async function getSiteVisitor(db: Db, admin: Actor, visitorId: string): P
       listingId: (r.listing_id as string | null) ?? null,
       address: (r.address as string | null) ?? null,
       agencyName: (r.agency_name as string | null) ?? null,
+      query: (r.query as Record<string, unknown> | null) ?? null,
     })),
   };
 }
@@ -325,7 +335,7 @@ const sinceFor = (period: SitePeriod) =>
 
 /**
  * Searches made through the property guide (`/chat`): the assistant turn records each search it ran.
- * Saved only for signed-in visitors — an anonymous chat is never stored — so this undercounts them.
+ * Signed in or, since ADR 0112, signed out with a visitor cookie; before that an anonymous chat was not stored.
  */
 const GUIDE_SEARCHES = sql.raw(`
   select m.created_at, q->'query'->>'suburb' as suburb, q->'query'->>'state' as state
@@ -348,7 +358,7 @@ export type SiteInsights = {
   totals: {
     searches: number;
     signedInSearches: number;
-    /** Searches the property guide ran for signed-in visitors. */
+    /** Searches the property guide ran: for accounts, and for cookie visitors since ADR 0112. */
     guideSearches: number;
     views: number;
     signedInViews: number;

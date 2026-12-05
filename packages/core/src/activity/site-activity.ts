@@ -11,8 +11,8 @@ import { SUSPENDED_AGENCY_IDS } from '../platform/access';
  * decides WHO (the verified session, or nobody) and, for a listing, which
  * suburb and agency — from the listing itself, never from the request.
  *
- * Signed in: the row names them and keeps the search's filters. Anonymous: the
- * visitor's cookie id (ADR 0111) — place and channel only, no filters.
+ * Signed in: the row names them. Signed out: the visitor's cookie id (ADR 0111).
+ * Either way a search keeps its filters (ADR 0112).
  */
 
 const text = (max: number) => z.string().trim().min(1).max(max);
@@ -62,7 +62,8 @@ export async function recordSiteActivity(db: DbOrTx, who: { userId: string | nul
       suburb,
       state: q.state ?? null,
       channel: q.channel ?? null,
-      query: userId ? q : null,
+      // The filters, for an account or a cookie visitor (ADR 0112); a visit with neither is a count only.
+      query: userId || visitorId ? q : null,
     });
     return true;
   }

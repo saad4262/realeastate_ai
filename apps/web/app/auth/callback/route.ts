@@ -1,4 +1,7 @@
-import { handleAuthCallback } from '@repo/auth/callback';
+import { authCallback } from '@repo/auth/callback';
+import { ensureAppUser } from '@repo/core/identity';
+import { getWebDb } from '../../../lib/db';
+import { claimBrowser, cookieVisitorId } from '../../../lib/visitor';
 
 /**
  * Where a magic link lands.
@@ -10,8 +13,15 @@ import { handleAuthCallback } from '@repo/auth/callback';
  * `nextUrl.origin`, which is what keeps `web.lvh.me` from redirecting to
  * `localhost`.
  *
- * Nothing web-specific belongs here. The `user` row is created on the first
- * account page instead — see apps/web/lib/account.ts for why it cannot be
- * done in this request.
+ * Signed in by the link, the browser's signed-out chats and activity join the
+ * account (ADR 0112). The trade hands back the user, so the `user` row is made
+ * here first (an idempotent upsert, as on the account page; apps/web/lib/account.ts).
  */
-export { handleAuthCallback as GET };
+export const GET = authCallback({
+  onSignedIn: async (user) => {
+    const visitorId = await cookieVisitorId();
+    if (!visitorId) return;
+    await ensureAppUser(getWebDb(), { id: user.id, email: user.email ?? '' });
+    await claimBrowser(visitorId, user.id);
+  },
+});

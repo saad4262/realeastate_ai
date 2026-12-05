@@ -1,4 +1,4 @@
-# Status — 2026-11-29 (Claude Code, Mac)
+# Status — 2026-12-05 (Claude Code, Mac)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
@@ -7,6 +7,21 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
 `main` = `e9745e0`: everything through ADR 0090 (hybrid Twilio) and ADR 0091 part A (control centre), live since 2026-11-16.
 V1 production-readiness: about 12% (PLATFORM-PLAN 14). Steps 0–2 nearly done; step 3 (backups) next.
 Branches waiting for a PR and merge: `chore/dev-db-and-prod-guard` (production guard + 0001 extensions fix), `docs/platform-plan` (this).
+
+## Visitor history (ADR 0112) — branch `feat/visitor-history` (on top of `feat/admin-visitors`), uncommitted, not merged
+- The client (through the user): remember signed-out visitors by cookie, keep their chats and searches, join them on sign-up,
+  and show the admin unique visitors and conversions. "Do it, we will check it later with them" (their lawyer).
+- Migration **0114** (`chat_thread.visitor_id`, `user_id` nullable on `chat_thread` and `chat_message`): **applied on DEV**
+  2026-12-05; not on production. Needs 0113 first (same order as the branches).
+- Built: signed-out guide chats saved and listed on that browser; searches keep filters; claim on sign-in/up and through the
+  emailed link (`authCallback({ onSignedIn })`); sign-out deletes `lah_vid`; account deletion deletes its visitors; the ping
+  marks known visitors online; admin home "Visitors" card (total, online, became users); visitor page chats, guide searches,
+  filters; cookie notice under the header; privacy policy section "If you are not signed in".
+- Checked: core 2712 / auth 43 / AI 477 / web 7, typecheck (core, auth, web, console, smoke, e2e), lint, web + console builds;
+  smoke group "Visitor history (ADR 0112)" green on dev; e2e `visitor-history.spec.ts` and `admin-visitors.spec.ts` green on
+  dev servers 3011/3012; 6 guards broken (DB check) + 1 (smoke) + 2 (e2e), each red, then restored. No model called.
+- NOT done: production migration and merge (the user's go); legal review of the policy text (client's lawyer); a real model
+  turn signed out (the save path is the same `persistTurn`; stored in SQL in the tests instead).
 
 ## The site opens on the guide (ADR 0110) — on `main` 2026-12-03 (the user's go), no migration
 - `/` is the guide chat (same page as `/chat`, now in the middleware matcher); the portal home moved to `/home`, still static.

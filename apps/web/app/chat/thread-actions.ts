@@ -2,9 +2,10 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { ChatError, deleteThread } from '@repo/core/chat';
+import { ChatError, deleteThread, type ChatOwner } from '@repo/core/chat';
 import { getWebDb } from '../../lib/db';
 import { currentWebUser } from '../../lib/session';
+import { cookieVisitorId } from '../../lib/visitor';
 
 /**
  * Delete one saved conversation.
@@ -15,10 +16,13 @@ import { currentWebUser } from '../../lib/session';
  */
 export async function deleteThreadAction(threadId: string): Promise<{ ok: boolean }> {
   const user = await currentWebUser();
-  if (!user) return { ok: false };
+  // Signed out, the browser's visitor cookie owns its chats (ADR 0112).
+  const visitorId = user ? null : await cookieVisitorId();
+  const owner: ChatOwner | null = user ? { userId: user.id } : visitorId ? { visitorId } : null;
+  if (!owner) return { ok: false };
 
   try {
-    await deleteThread(getWebDb(), { userId: user.id }, threadId);
+    await deleteThread(getWebDb(), owner, threadId);
   } catch (err) {
     if (err instanceof ChatError) return { ok: false };
     throw err;

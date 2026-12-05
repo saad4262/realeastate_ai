@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { signOutResponse } from '@repo/auth/sign-out';
+import { FORGET_VISITOR } from '../../lib/visitor';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,5 +37,8 @@ export async function POST(request: NextRequest) {
   // This browser only, as the account page promises; `scope=global` is "Sign out of all devices" (PLATFORM-PLAN
   // 1.22). Back to the public site, not to /login: signing out is not a prelude to signing in. Both copies of the
   // session cookie go (host-only and COOKIE_DOMAIN): see @repo/auth/sign-out.
-  return signOutResponse(request, form?.get('scope') === 'global' ? 'global' : 'local', `${originOf(request)}/`);
+  const res = await signOutResponse(request, form?.get('scope') === 'global' ? 'global' : 'local', `${originOf(request)}/`);
+  // ADR 0112: forget the browser too, so the next person on it is a new visitor (lib/visitor.ts).
+  res.headers.append('set-cookie', FORGET_VISITOR);
+  return res;
 }
