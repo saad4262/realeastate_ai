@@ -1,5 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk';
-import { anthropicClient, usageOf } from '../client';
+import type Anthropic from '@anthropic-ai/sdk';
+import { createLlm } from '../llm';
 import { z } from 'zod';
 import type { Db } from '@repo/db';
 import { RESEARCH_FEATURE, type ResearchWriter } from '@repo/core/research';
@@ -22,23 +22,20 @@ export function recordsBlock(records: readonly AssistRecord[]): string {
 }
 
 export function createResearchWriter(deps: ResearchDeps): ResearchWriter {
-  const client = deps.client ?? anthropicClient(deps.apiKey);
+  const llm = createLlm(deps);
   return async (input) => {
     const model = getModel('skill-summary', deps.env);
     const startedAt = Date.now();
-    const response = await client.messages.create({
-      model: model.id,
-      max_tokens: Math.min(model.maxTokens, 800),
-      system: [{ type: 'text', text: RESEARCH_SYSTEM, cache_control: { type: 'ephemeral' } }],
+    const response = await llm.complete({
+      model,
+      maxTokens: Math.min(model.maxTokens, 800),
+      system: [{ text: RESEARCH_SYSTEM, cache: true }],
       messages: [{ role: 'user', content: `KIND: ${input.kind}\nABOUT: ${input.subject}\n\nRECORDS:\n${recordsBlock(input.records)}` }],
     });
-    const usage = usageOf(response.usage);
+    const usage = response.usage;
     await trackAiRunQuietly(deps.db, { feature: RESEARCH_FEATURE, model: model.id, usage, latencyMs: Date.now() - startedAt, promptVersion: RESEARCH_PROMPT_VERSION });
-    if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') throw new Error('The model did not answer');
-    const text = response.content
-      .filter((b): b is Anthropic.TextBlock => b.type === 'text')
-      .map((b) => b.text)
-      .join('')
+    if (response.stop === 'refusal' || response.stop === 'max_tokens') throw new Error('The model did not answer');
+    const text = response.text
       .trim()
       .replace(/^```(?:json)?\s*|\s*```$/g, '');
     let raw: unknown;

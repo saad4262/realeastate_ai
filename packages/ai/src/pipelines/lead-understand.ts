@@ -1,5 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk';
-import { anthropicClient, usageOf } from '../client';
+import type Anthropic from '@anthropic-ai/sdk';
+import { createLlm } from '../llm';
 import type { Db } from '@repo/db';
 import { LEAD_UNDERSTAND_FEATURE, rawUnderstandingSchema, type LeadUnderstander } from '@repo/core/leads';
 import { getModel } from '../models';
@@ -14,17 +14,17 @@ import { LEAD_UNDERSTAND_PROMPT_VERSION, LEAD_UNDERSTAND_SYSTEM } from '../promp
 export type LeadUnderstanderDeps = { apiKey: string; db: Db; client?: Anthropic; env?: NodeJS.ProcessEnv };
 
 export function createLeadUnderstander(deps: LeadUnderstanderDeps): LeadUnderstander {
-  const client = deps.client ?? anthropicClient(deps.apiKey);
+  const llm = createLlm(deps);
   return async (input) => {
     const model = getModel('skill-agent', deps.env);
     const startedAt = Date.now();
-    const response = await client.messages.create({
-      model: model.id,
-      max_tokens: Math.min(model.maxTokens, 700),
-      system: [{ type: 'text', text: LEAD_UNDERSTAND_SYSTEM, cache_control: { type: 'ephemeral' } }],
+    const response = await llm.complete({
+      model,
+      maxTokens: Math.min(model.maxTokens, 700),
+      system: [{ text: LEAD_UNDERSTAND_SYSTEM, cache: true }],
       messages: [{ role: 'user', content: `TEXT:\n${input.text}` }],
     });
-    const usage = usageOf(response.usage);
+    const usage = response.usage;
     await trackAiRunQuietly(deps.db, {
       feature: LEAD_UNDERSTAND_FEATURE,
       model: model.id,
@@ -34,11 +34,8 @@ export function createLeadUnderstander(deps: LeadUnderstanderDeps): LeadUndersta
       agencyId: input.agencyId,
       promptVersion: LEAD_UNDERSTAND_PROMPT_VERSION,
     });
-    if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') throw new Error('The model did not answer');
-    const text = response.content
-      .filter((b): b is Anthropic.TextBlock => b.type === 'text')
-      .map((b) => b.text)
-      .join('')
+    if (response.stop === 'refusal' || response.stop === 'max_tokens') throw new Error('The model did not answer');
+    const text = response.text
       .trim()
       .replace(/^```(?:json)?\s*|\s*```$/g, '');
     let raw: unknown;

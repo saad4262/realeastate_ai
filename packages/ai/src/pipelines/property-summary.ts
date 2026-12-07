@@ -1,5 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk';
-import { anthropicClient, usageOf } from '../client';
+import type Anthropic from '@anthropic-ai/sdk';
+import { createLlm } from '../llm';
 import { z } from 'zod';
 import type { Db } from '@repo/db';
 import { PROPERTY_SUMMARY_FEATURE, type PropertyRecord, type PropertySummarizer } from '@repo/core/properties';
@@ -29,17 +29,17 @@ export function recordsBlock(records: PropertyRecord[]): string {
 }
 
 export function createPropertySummarizer(deps: PropertySummaryDeps): PropertySummarizer {
-  const client = deps.client ?? anthropicClient(deps.apiKey);
+  const llm = createLlm(deps);
   return async (input) => {
     const model = getModel('skill-agent', deps.env);
     const startedAt = Date.now();
-    const response = await client.messages.create({
-      model: model.id,
-      max_tokens: Math.min(model.maxTokens, 1200),
-      system: [{ type: 'text', text: PROPERTY_SUMMARY_SYSTEM, cache_control: { type: 'ephemeral' } }],
+    const response = await llm.complete({
+      model,
+      maxTokens: Math.min(model.maxTokens, 1200),
+      system: [{ text: PROPERTY_SUMMARY_SYSTEM, cache: true }],
       messages: [{ role: 'user', content: `RECORDS:\n${recordsBlock(input.records)}` }],
     });
-    const usage = usageOf(response.usage);
+    const usage = response.usage;
     await trackAiRunQuietly(deps.db, {
       feature: PROPERTY_SUMMARY_FEATURE,
       model: model.id,
@@ -49,11 +49,8 @@ export function createPropertySummarizer(deps: PropertySummaryDeps): PropertySum
       agencyId: input.agencyId,
       promptVersion: PROPERTY_SUMMARY_PROMPT_VERSION,
     });
-    if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') throw new Error('The model did not answer');
-    const text = response.content
-      .filter((b): b is Anthropic.TextBlock => b.type === 'text')
-      .map((b) => b.text)
-      .join('')
+    if (response.stop === 'refusal' || response.stop === 'max_tokens') throw new Error('The model did not answer');
+    const text = response.text
       .trim()
       .replace(/^```(?:json)?\s*|\s*```$/g, '');
     let raw: unknown;
