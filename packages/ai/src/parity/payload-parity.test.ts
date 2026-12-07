@@ -23,7 +23,7 @@ import type { ResolvedPlace } from '@repo/core/geo/schema';
 import type { PublicListing } from '@repo/core/listings';
 import { issueHandle, type HandleMap, type ToolOutcome } from '@repo/core/assistant';
 import { runPropertyChat, runPropertyChatLegacy } from '../pipelines/property-chat';
-import { runAssistantTurn, type AssistantDeps } from '../pipelines/assistant';
+import { runAssistantTurn, runAssistantTurnLegacy, type AssistantDeps } from '../pipelines/assistant';
 import { ASSISTANT_TOOLS } from '../tools/assistant-tools';
 import type { ToolContext } from '../tools';
 
@@ -384,11 +384,11 @@ function assistantDeps(over: Partial<AssistantDeps> = {}) {
 }
 
 function assistantCase(name: string, script: () => ScriptedMessage[], over: Partial<AssistantDeps> = {}) {
-  const run = async (env: NodeJS.ProcessEnv) => {
+  const run = async (env: NodeJS.ProcessEnv, loop = runAssistantTurn) => {
     const rec = recordingClient(script());
     const { deps, finished, tracked, ran } = assistantDeps(over);
     const events: unknown[] = [];
-    for await (const e of runAssistantTurn({
+    for await (const e of loop({
       apiKey: 'parity',
       client: rec.client,
       deps,
@@ -404,6 +404,7 @@ function assistantCase(name: string, script: () => ScriptedMessage[], over: Part
   it.each(ENV_PROFILES)(`assistant: ${name} — %s`, async (_profile, env) => {
     const adapter = await run(env);
     expect(adapter).toMatchSnapshot();
+    expect(await run(env, runAssistantTurnLegacy)).toEqual(adapter);
     expect(await run({ ...env, LLM_AGENT_LOOP: 'legacy' })).toEqual(adapter);
   });
 }

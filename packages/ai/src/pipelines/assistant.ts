@@ -1,6 +1,15 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { anthropicClient, usageOf } from '../client';
-import { anthropicTools, type ToolDefinition } from '../llm';
+import {
+  anthropicMessages,
+  anthropicTools,
+  createLlm,
+  fromAnthropicMessages,
+  type LlmMessage,
+  type SystemBlock,
+  type ToolDefinition,
+  type ToolResultPart,
+} from '../llm';
 import type { Db } from '@repo/db';
 import type { Actor } from '@repo/core/permissions';
 import {
@@ -126,15 +135,250 @@ export function contextBlock(opts: {
 }
 
 /** The system prompt, and in a skill chat what keeps it to that chat. A chat with no scope sends exactly what it always did. */
-export function assistantSystemBlocks(scope: ChatScope | null): { type: 'text'; text: string; cache_control?: { type: 'ephemeral' } }[] {
+export function assistantSystemBlocks(scope: ChatScope | null): SystemBlock[] {
   // A breakpoint on the last block caches tools + system for every new chat of this scope; the top-level one only caches a conversation.
-  const cached = { cache_control: { type: 'ephemeral' as const } };
-  return scope
-    ? [{ type: 'text', text: ASSISTANT_SYSTEM }, { type: 'text', text: chatScopeBrief(scope), ...cached }]
-    : [{ type: 'text', text: ASSISTANT_SYSTEM, ...cached }];
+  return scope ? [{ text: ASSISTANT_SYSTEM }, { text: chatScopeBrief(scope), cache: true }] : [{ text: ASSISTANT_SYSTEM, cache: true }];
 }
 
 export async function* runAssistantTurn(input: AssistantTurnInput): AsyncGenerator<AssistantEvent, void, void> {
+  const { deps, request, signal } = input;
+  const env = input.env ?? process.env;
+  const now = input.now ?? new Date();
+  if (env.LLM_AGENT_LOOP === 'legacy') {
+    yield* runAssistantTurnLegacy(input);
+    return;
+  }
+  const model = getModel('assistant', env);
+  const llm = createLlm({ apiKey: input.apiKey, client: input.client });
+
+  let claim: ClaimedTurn;
+  try {
+    claim = await deps.claim();
+  } catch (err) {
+    if (err instanceof AssistantError) {
+      const code = err.code === 'busy' || err.code === 'limit' ? err.code : 'forbidden';
+      yield { type: 'error', code, message: err.message };
+    } else {
+      console.error('[assistant] claim failed', err instanceof Error ? err.message : err);
+      yield { type: 'error', code: 'upstream', message: 'The assistant could not start. Please try again.' };
+    }
+    yield { type: 'done' };
+    return;
+  }
+
+  const turnId = crypto.randomUUID();
+  yield { type: 'turn', conversationId: claim.conversationId, turnId };
+
+  const handles: HandleMap = { ...claim.handles };
+  const frames: AssistantFrame[] = [];
+  let answer = '';
+  let toolCalls = 0;
+  // ADR 0042 Part D: a turn that works through the data (describe_data, query_data) may take more steps.
+  let callLimit: number = ASSISTANT_LIMITS.toolCallsPerTurn;
+  let status: 'done' | 'failed' = 'done';
+  let error: string | null = null;
+  let finished = false;
+  let reported: string[] = [];
+
+  try {
+    const selected = await deps.selection(handles);
+    const cards = await deps.cardUpdates(claim.conversationId);
+    reported = cards.ids;
+    // This turn's messages, exactly as sent — stored for the next turn's replay.
+    const turnMessages: LlmMessage[] = [
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: contextBlock({ now, timeZone: request.timeZone, surface: input.surface, selected }) },
+          // How the person decided the cards — the console's record, written by the server, never the model.
+          ...(cards.block ? [{ type: 'text' as const, text: cards.block }] : []),
+          { type: 'text', text: request.message },
+        ],
+      },
+    ];
+    // Stored as Anthropic wrote it; decoded so every block (thinking and its signature included) goes back exactly so.
+    const history = fromAnthropicMessages(claim.history);
+
+    let mustAnswer = false;
+    // Shared by every write tool in this turn: at most three cards per answer.
+    const made = { count: 0 };
+    for (let round = 0; ; round++) {
+      if (signal?.aborted) {
+        status = 'failed';
+        error = 'Stopped.';
+        break;
+      }
+      const budget = await deps.budget();
+      if (!budget.allowed) {
+        status = 'failed';
+        error = budget.message ?? 'The assistant has reached its limit for today.';
+        yield { type: 'error', code: 'budget', message: error };
+        break;
+      }
+
+      const startedAt = Date.now();
+      const stream = llm.stream(
+        {
+          model,
+          // ADR 0044 E: once the turn works through data, a round may carry a dashboard of many queries.
+          maxTokens: callLimit === ASSISTANT_LIMITS.toolCallsPerAnalysisTurn ? Math.max(model.maxTokens, ASSISTANT_LIMITS.outputTokensPerAnalysisRound) : model.maxTokens,
+          // On a classifier decline the API re-runs the request on Anthropic's
+          // recommended model for that category, inside this call (where the model has it).
+          serverFallback: true,
+          ...(model.adaptiveThinking ? { thinking: 'adaptive' as const } : {}),
+          ...(model.effort ? { effort: model.effort } : {}),
+          // Tools and system are frozen and render first; the automatic
+          // breakpoint caches the growing conversation behind them.
+          cacheConversation: true,
+          system: assistantSystemBlocks(claim.chatScope),
+          tools: deps.tools(claim.chatScope),
+          ...(mustAnswer ? { toolChoice: 'none' as const } : {}),
+          messages: [...history, ...turnMessages],
+          providerOptions: {
+            anthropic: {
+              // The beta endpoint and its betas list, empty or not, as this loop has always sent them.
+              beta: true,
+              emptyBetas: true,
+              // History is append-only, so nothing should ever fail the check; if
+              // something does, drop that block rather than fail the person's turn.
+              thinkingBinding: 'drop_block',
+            },
+          },
+        },
+        { signal },
+      );
+
+      // Rounds are separate thoughts, and the client appends every delta to one
+      // string: a blank line between them, written lazily so a round that only
+      // calls a tool leaves no gap.
+      let wroteThisRound = false;
+      for await (const event of stream) {
+        if (event.type === 'text_delta') {
+          if (!wroteThisRound) {
+            wroteThisRound = true;
+            if (round > 0 && answer.trim()) {
+              answer += '\n\n';
+              yield { type: 'text', delta: '\n\n' };
+            }
+          }
+          answer += event.text;
+          yield { type: 'text', delta: event.text };
+        }
+      }
+      const message = await stream.final();
+      await deps.track({ model: message.model, usage: message.usage, latencyMs: Date.now() - startedAt, entityId: turnId, chatScope: claim.chatScope });
+
+      // Check the stop reason before using the content.
+      if (message.stop === 'refusal') {
+        status = 'failed';
+        error = 'The assistant could not help with that one.';
+        yield { type: 'error', code: 'refusal', message: error };
+        break;
+      }
+      turnMessages.push({ role: 'assistant', content: message.content });
+
+      if (message.stop === 'max_tokens') {
+        // A cut-off answer may end inside a tool call, which could never be replayed.
+        status = 'failed';
+        error = 'The answer was cut off. Try asking for less at once.';
+        yield { type: 'error', code: 'upstream', message: error };
+        break;
+      }
+      if (message.stop !== 'tool_use') break;
+
+      const uses = message.toolCalls;
+      if (!uses.length) break;
+
+      const results: ToolResultPart[] = [];
+      for (const use of uses) {
+        if ((ASSISTANT_ANALYSIS_TOOLS as readonly string[]).includes(use.name)) callLimit = ASSISTANT_LIMITS.toolCallsPerAnalysisTurn;
+        if (toolCalls >= callLimit) {
+          // Every tool_use still gets its result; the next request answers in words.
+          results.push({
+            type: 'tool_result',
+            toolCallId: use.id,
+            isError: true,
+            content: JSON.stringify({ error: 'The lookup limit for this question is reached. Answer with what you have.' }),
+          });
+          mustAnswer = true;
+          continue;
+        }
+        toolCalls += 1;
+        const outcome = await deps.runTool(handles, use.name, use.input, {
+          conversationId: claim.conversationId,
+          turnId,
+          toolUseId: use.id,
+          made,
+        }, claim.chatScope);
+        yield { type: 'status', label: outcome.label };
+        if (outcome.frame) {
+          frames.push(outcome.frame);
+          yield { type: 'results', frame: outcome.frame };
+        }
+        results.push({
+          type: 'tool_result',
+          toolCallId: use.id,
+          content: JSON.stringify(outcome.result),
+          ...(outcome.isError ? { isError: true } : {}),
+        });
+      }
+      if (toolCalls >= callLimit) mustAnswer = true;
+      // Every tool_result in ONE user message (parallel calls stay parallel).
+      turnMessages.push({ role: 'user', content: results });
+    }
+
+    await deps.finish(claim, {
+      id: turnId,
+      status,
+      userText: request.message,
+      answer,
+      frames,
+      // Stored as Anthropic takes them, the form every earlier turn was stored in.
+      apiMessages: status === 'done' ? anthropicMessages(turnMessages) : null,
+      error,
+      model: model.id,
+      toolCalls,
+      handles,
+    });
+    finished = true;
+  } catch (err) {
+    status = 'failed';
+    if (!signal?.aborted) {
+      console.error('[assistant] turn failed', err instanceof Error ? err.message : err);
+      yield { type: 'error', code: 'upstream', message: 'Something went wrong reaching the assistant. Please try again.' };
+    }
+    try {
+      await deps.finish(claim, {
+        id: turnId,
+        status: 'failed',
+        userText: request.message,
+        answer,
+        frames,
+        apiMessages: null,
+        error: signal?.aborted ? 'Stopped.' : 'Something went wrong reaching the assistant.',
+        model: model.id,
+        toolCalls,
+        handles,
+      });
+      finished = true;
+    } catch (finishErr) {
+      console.error('[assistant] could not record the failed turn', finishErr);
+    }
+  } finally {
+    if (!finished) await deps.release(claim.conversationId).catch(() => undefined);
+    // A turn that is not replayed never told the model: the next turn tells it again.
+    if (status !== 'done' || !finished) await deps.unreport(reported).catch(() => undefined);
+  }
+  yield { type: 'done' };
+}
+
+/**
+ * shortcut: the turn loop as it was before it moved onto llm.ts, kept word for word (only the system blocks are
+ * written out from their neutral form) as a switch-back, LLM_AGENT_LOOP=legacy, for one release. The parity suite
+ * runs both on the same scenarios and requires the same requests, frames, metering and stored messages. Delete it,
+ * its two BETAS_ constants and the switch once the adapter loop has run a release in production.
+ */
+export async function* runAssistantTurnLegacy(input: AssistantTurnInput): AsyncGenerator<AssistantEvent, void, void> {
   const { deps, request, signal } = input;
   const env = input.env ?? process.env;
   const now = input.now ?? new Date();
@@ -225,7 +469,7 @@ export async function* runAssistantTurn(input: AssistantTurnInput): AsyncGenerat
           // Tools and system are frozen and render first; the automatic
           // breakpoint caches the growing conversation behind them.
           cache_control: { type: 'ephemeral' },
-          system: assistantSystemBlocks(claim.chatScope),
+          system: assistantSystemBlocks(claim.chatScope).map((b) => ({ type: 'text' as const, text: b.text, ...(b.cache ? { cache_control: { type: 'ephemeral' as const } } : {}) })),
           tools: anthropicTools(deps.tools(claim.chatScope)) as Anthropic.Beta.BetaTool[],
           ...(mustAnswer ? { tool_choice: { type: 'none' as const } } : {}),
           messages: [...history, ...turnMessages],

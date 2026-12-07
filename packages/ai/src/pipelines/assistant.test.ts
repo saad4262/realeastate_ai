@@ -647,15 +647,15 @@ describe('a chat keeps to its job (ADR 0088)', () => {
   });
 
   it('a chat with no scope sends exactly the system prompt it always did', () => {
-    expect(assistantSystemBlocks(null)).toEqual([{ type: 'text', text: ASSISTANT_SYSTEM, cache_control: { type: 'ephemeral' } }]);
+    expect(assistantSystemBlocks(null)).toEqual([{ text: ASSISTANT_SYSTEM, cache: true }]);
   });
 
   it('the last system block carries the cache breakpoint, so a new chat reads tools + system from the cache', async () => {
     for (const scope of [null, ...CHAT_SCOPES]) {
       const blocks = assistantSystemBlocks(scope);
-      expect(blocks.at(-1)!.cache_control, String(scope)).toEqual({ type: 'ephemeral' });
+      expect(blocks.at(-1)!.cache, String(scope)).toBe(true);
       // Only the last: a breakpoint on an earlier block adds a cache write and caches less.
-      expect(blocks.filter((b) => b.cache_control).length, String(scope)).toBe(1);
+      expect(blocks.filter((b) => b.cache).length, String(scope)).toBe(1);
     }
     const { deps } = fakeDeps({ claim: async () => ({ conversationId: 'c', seq: 1, handles: {}, chatScope: 'email', history: [] }) });
     const { client, requests } = fakeClient([msg([text('ok')], 'end_turn')]);
