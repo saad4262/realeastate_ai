@@ -1,6 +1,8 @@
 import type Anthropic from '@anthropic-ai/sdk';
+import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
+import type * as z from 'zod/v4';
 import { anthropicClient, usageOf } from './client';
-import type { Effort, ModelChoice, Provider, TokenUsage } from './models';
+import { SERVER_FALLBACK_MODELS, type Effort, type ModelChoice, type Provider, type TokenUsage } from './models';
 
 /**
  * The one door to a language model. Pipelines say what they want in neutral terms; the provider named by
@@ -24,9 +26,13 @@ import type { Effort, ModelChoice, Provider, TokenUsage } from './models';
 export type Native = { provider: Provider; block: unknown };
 
 export type TextPart = { type: 'text'; text: string; native?: Native };
+export type ImageMediaType = 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif';
+export type ImagePart = { type: 'image'; source: { kind: 'url'; url: string } | { kind: 'base64'; mediaType: ImageMediaType; data: string }; native?: Native };
+/** A PDF, read page by page by the model. */
+export type DocumentPart = { type: 'document'; source: { kind: 'base64'; mediaType: 'application/pdf'; data: string }; native?: Native };
 /** A block this layer does not model (thinking, for one): opaque, and only ever sent back to its own provider. */
 export type NativePart = { type: 'native'; native: Native };
-export type Part = TextPart | NativePart;
+export type Part = TextPart | ImagePart | DocumentPart | NativePart;
 
 export type LlmMessage = { role: 'user' | 'assistant'; content: string | Part[] };
 
@@ -41,6 +47,18 @@ export type LlmRequest = {
   /** Sent only when set — a model without it rejects the request, so the route decides, never this layer. */
   effort?: Effort;
   thinking?: 'adaptive';
+  /**
+   * On a decline, let the provider re-run the request on the model it recommends, inside the same call —
+   * where the model supports it (Anthropic: SERVER_FALLBACK_MODELS). A model without it is sent nothing.
+   */
+  serverFallback?: boolean;
+  /** Knobs only one provider has, passed to that provider and ignored by any other. */
+  providerOptions?: { anthropic?: AnthropicOptions };
+};
+
+export type AnthropicOptions = {
+  /** Use the beta Messages endpoint even when no beta feature is asked for. */
+  beta?: boolean;
 };
 
 /** Per-request transport options, passed through as given (same names as the SDK's). */
@@ -60,42 +78,64 @@ export type LlmResult = {
   model: string;
 };
 
+export type LlmStreamEvent =
+  | { type: 'text_delta'; text: string }
+  | { type: 'usage'; usage: TokenUsage }
+  | { type: 'stop'; stop: StopReason; rawStop: string | null };
+
+/** Iterate for events as they arrive; `final()` is the whole answer, and may be awaited without iterating. */
+export type LlmStream = AsyncIterable<LlmStreamEvent> & { final(): Promise<LlmResult> };
+
+export type LlmParsed<T> = LlmResult & { parsed: T | null };
+
 export interface Llm {
   complete(request: LlmRequest, options?: RequestOptions): Promise<LlmResult>;
+  /** The same request, streamed: for answers too long for one response, and for showing words as they come. */
+  stream(request: LlmRequest, options?: RequestOptions): LlmStream;
+  /** An answer that must match `schema`, enforced by the provider (structured output); `parsed` is null when it did not. */
+  parse<T>(request: LlmRequest, schema: z.ZodType<T>, options?: RequestOptions): Promise<LlmParsed<T>>;
 }
 
 /** `client` is the test seam: a stand-in Anthropic client never reaches the network. */
 export type LlmDeps = { apiKey: string; client?: Anthropic };
 
 export function createLlm(deps: LlmDeps): Llm {
-  const client = deps.client ?? anthropicClient(deps.apiKey);
-  return {
-    async complete(request, options) {
-      const provider = request.model.provider;
-      switch (provider) {
-        case 'anthropic': {
-          const params = anthropicParams(request) as unknown as Anthropic.MessageCreateParamsNonStreaming;
-          const message = await (options === undefined ? client.messages.create(params) : client.messages.create(params, options));
-          return anthropicResult(message, request);
-        }
-        default: {
-          const never: never = provider;
-          throw new Error(`No provider for ${String(never)}`);
-        }
+  const anthropic = anthropicLlm(deps.client ?? anthropicClient(deps.apiKey));
+  const route = (request: LlmRequest): Llm => {
+    const provider = request.model.provider;
+    switch (provider) {
+      case 'anthropic':
+        return anthropic;
+      default: {
+        const never: never = provider;
+        throw new Error(`No provider for ${String(never)}`);
       }
-    },
+    }
+  };
+  return {
+    complete: (request, options) => route(request).complete(request, options),
+    stream: (request, options) => route(request).stream(request, options),
+    parse: (request, schema, options) => route(request).parse(request, schema, options),
   };
 }
 
 // ── Anthropic ──────────────────────────────────────────────────────────────────────────────────────
 
 const EPHEMERAL = { cache_control: { type: 'ephemeral' as const } };
+const BETA_SERVER_FALLBACK = 'server-side-fallback-2026-07-01';
 
 function anthropicPart(part: Part): unknown {
   if (part.native?.provider === 'anthropic') return part.native.block;
   switch (part.type) {
     case 'text':
       return { type: 'text', text: part.text };
+    case 'image':
+      return {
+        type: 'image',
+        source: part.source.kind === 'url' ? { type: 'url', url: part.source.url } : { type: 'base64', media_type: part.source.mediaType, data: part.source.data },
+      };
+    case 'document':
+      return { type: 'document', source: { type: 'base64', media_type: part.source.mediaType, data: part.source.data } };
     case 'native':
       throw new Error(`A ${part.native.provider} block cannot be sent to anthropic`);
   }
@@ -105,14 +145,22 @@ export function anthropicMessages(messages: readonly LlmMessage[]): unknown[] {
   return messages.map((m) => ({ role: m.role, content: typeof m.content === 'string' ? m.content : m.content.map(anthropicPart) }));
 }
 
-function anthropicParams(request: LlmRequest): Record<string, unknown> {
+/** The request as Anthropic takes it, and which endpoint takes it. */
+function anthropicRequest(request: LlmRequest): { beta: boolean; params: Record<string, unknown> } {
+  const fallback = request.serverFallback === true && SERVER_FALLBACK_MODELS.has(request.model.id);
+  const betas = fallback ? [BETA_SERVER_FALLBACK] : [];
   return {
-    model: request.model.id,
-    max_tokens: request.maxTokens,
-    ...(request.system ? { system: request.system.map((b) => ({ type: 'text', text: b.text, ...(b.cache ? EPHEMERAL : {}) })) } : {}),
-    ...(request.thinking ? { thinking: { type: request.thinking } } : {}),
-    ...(request.effort ? { output_config: { effort: request.effort } } : {}),
-    messages: anthropicMessages(request.messages),
+    beta: request.providerOptions?.anthropic?.beta === true || betas.length > 0,
+    params: {
+      model: request.model.id,
+      max_tokens: request.maxTokens,
+      ...(betas.length ? { betas } : {}),
+      ...(fallback ? { fallbacks: 'default' } : {}),
+      ...(request.system ? { system: request.system.map((b) => ({ type: 'text', text: b.text, ...(b.cache ? EPHEMERAL : {}) })) } : {}),
+      ...(request.thinking ? { thinking: { type: request.thinking } } : {}),
+      ...(request.effort ? { output_config: { effort: request.effort } } : {}),
+      messages: anthropicMessages(request.messages),
+    },
   };
 }
 
@@ -149,5 +197,61 @@ function anthropicResult(message: AnthropicAnswer, request: LlmRequest): LlmResu
     rawStop: message.stop_reason ?? null,
     usage: usageOf(message.usage),
     model: message.model ?? request.model.id,
+  };
+}
+
+type SdkStream = AsyncIterable<unknown> & { finalMessage(): Promise<AnthropicAnswer> };
+
+function anthropicLlm(client: Anthropic): Llm {
+  // The SDK's methods need their resource as `this`, and a request with no options is sent with none.
+  // Params are assembled above from typed parts; `never` lets one value meet each method's overloads.
+  type Params = never;
+  return {
+    async complete(request, options) {
+      const { beta, params } = anthropicRequest(request);
+      const p = params as Params;
+      const message = beta
+        ? await (options === undefined ? client.beta.messages.create(p) : client.beta.messages.create(p, options))
+        : await (options === undefined ? client.messages.create(p) : client.messages.create(p, options));
+      return anthropicResult(message as AnthropicAnswer, request);
+    },
+
+    stream(request, options) {
+      const { beta, params } = anthropicRequest(request);
+      const p = params as Params;
+      const sdk = (
+        beta
+          ? options === undefined
+            ? client.beta.messages.stream(p)
+            : client.beta.messages.stream(p, options)
+          : options === undefined
+            ? client.messages.stream(p)
+            : client.messages.stream(p, options)
+      ) as unknown as SdkStream;
+      let result: Promise<LlmResult> | undefined;
+      const final = () => (result ??= sdk.finalMessage().then((m) => anthropicResult(m, request)));
+      return {
+        final,
+        async *[Symbol.asyncIterator]() {
+          for await (const event of sdk) {
+            const e = event as { type?: string; delta?: { type?: string; text?: string } };
+            if (e.type === 'content_block_delta' && e.delta?.type === 'text_delta') yield { type: 'text_delta', text: e.delta.text ?? '' };
+          }
+          const r = await final();
+          yield { type: 'usage', usage: r.usage };
+          yield { type: 'stop', stop: r.stop, rawStop: r.rawStop };
+        },
+      };
+    },
+
+    async parse(request, schema, options) {
+      const { params } = anthropicRequest(request);
+      // Structured output lives on the beta endpoint; the format rides in output_config beside any effort.
+      const p = { ...params, output_config: { ...(request.effort ? { effort: request.effort } : {}), format: betaZodOutputFormat(schema) } } as Params;
+      const message = (await (options === undefined ? client.beta.messages.parse(p) : client.beta.messages.parse(p, options))) as AnthropicAnswer & {
+        parsed_output?: unknown;
+      };
+      return { ...anthropicResult(message, request), parsed: (message.parsed_output ?? null) as never };
+    },
   };
 }

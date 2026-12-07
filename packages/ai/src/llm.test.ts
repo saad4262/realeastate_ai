@@ -95,3 +95,94 @@ describe('llm.complete over anthropic', () => {
     ]);
   });
 });
+
+describe('images, documents, fallback and the beta endpoint', () => {
+  const opus = getModel('document-read', {} as NodeJS.ProcessEnv);
+
+  it('sends image and PDF parts in Anthropic’s own shape', async () => {
+    const rec = recordingClient();
+    await createLlm({ apiKey: 'x', client: rec.client }).complete({
+      ...base,
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'image', source: { kind: 'url', url: 'https://cdn.test/a.jpg' } },
+            { type: 'image', source: { kind: 'base64', mediaType: 'image/png', data: 'AAA' } },
+            { type: 'document', source: { kind: 'base64', mediaType: 'application/pdf', data: 'JVBE' } },
+            { type: 'text', text: 'Read it.' },
+          ],
+        },
+      ],
+    });
+    expect((rec.calls[0]!.args[0] as { messages: { content: unknown }[] }).messages[0]!.content).toEqual([
+      { type: 'image', source: { type: 'url', url: 'https://cdn.test/a.jpg' } },
+      { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'AAA' } },
+      { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: 'JVBE' } },
+      { type: 'text', text: 'Read it.' },
+    ]);
+  });
+
+  it('asks for the server fallback only on a model that has one, and that moves it to the beta endpoint', async () => {
+    const rec = recordingClient();
+    const llm = createLlm({ apiKey: 'x', client: rec.client });
+    await llm.complete({ ...base, model: opus, serverFallback: true });
+    await llm.complete({ ...base, serverFallback: true });
+    expect(rec.calls[0]).toMatchObject({ method: 'beta.messages.create', args: [{ betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' }] });
+    expect(rec.calls[1]!.method).toBe('messages.create');
+    expect(rec.calls[1]!.args[0]).not.toHaveProperty('betas');
+    expect(rec.calls[1]!.args[0]).not.toHaveProperty('fallbacks');
+  });
+
+  it('uses the beta endpoint when told to, with no betas list when there are none', async () => {
+    const rec = recordingClient();
+    await createLlm({ apiKey: 'x', client: rec.client }).complete({ ...base, providerOptions: { anthropic: { beta: true } } });
+    expect(rec.calls[0]!.method).toBe('beta.messages.create');
+    expect(rec.calls[0]!.args[0]).not.toHaveProperty('betas');
+  });
+});
+
+describe('llm.stream', () => {
+  it('yields text as it comes, then usage and stop; final() is the whole answer, once', async () => {
+    const rec = recordingClient([{ content: [{ type: 'text', text: 'Hel' }, { type: 'text', text: 'lo' }], stop_reason: 'end_turn' }]);
+    const s = createLlm({ apiKey: 'x', client: rec.client }).stream(base, { signal: new AbortController().signal });
+    const events: string[] = [];
+    for await (const e of s) events.push(e.type === 'text_delta' ? `text:${e.text}` : e.type);
+    expect(events).toEqual(['text:Hel', 'text:lo', 'usage', 'stop']);
+    const out = await s.final();
+    expect(out.text).toBe('Hello');
+    expect(out.rawStop).toBe('end_turn');
+    expect(await s.final()).toBe(out);
+    expect(rec.calls[0]).toMatchObject({ method: 'messages.stream', args: [{}, { signal: '[AbortSignal]' }] });
+  });
+
+  it('can be awaited without iterating', async () => {
+    const rec = recordingClient([{ content: [{ type: 'text', text: 'all of it' }] }]);
+    const out = await createLlm({ apiKey: 'x', client: rec.client }).stream({ ...base, providerOptions: { anthropic: { beta: true } } }).final();
+    expect(out.text).toBe('all of it');
+    expect(rec.calls[0]!.method).toBe('beta.messages.stream');
+    expect(rec.calls[0]!.args).toHaveLength(1);
+  });
+});
+
+describe('llm.parse', () => {
+  it('puts the schema in output_config beside any effort, on the beta endpoint, and returns what matched', async () => {
+    const { z } = await import('zod/v4');
+    const schema = z.object({ ok: z.boolean() });
+    const rec = recordingClient([{ content: [{ type: 'text', text: '{"ok":true}' }], parsed_output: { ok: true } }]);
+    const out = await createLlm({ apiKey: 'x', client: rec.client }).parse({ ...base, effort: 'low' }, schema, { timeout: 30_000, maxRetries: 1 });
+    expect(out.parsed).toEqual({ ok: true });
+    expect(rec.calls[0]).toMatchObject({
+      method: 'beta.messages.parse',
+      args: [{ output_config: { effort: 'low', format: { type: 'json_schema' } } }, { timeout: 30_000, maxRetries: 1 }],
+    });
+  });
+
+  it('says null when nothing matched', async () => {
+    const { z } = await import('zod/v4');
+    const rec = recordingClient([{ content: [{ type: 'text', text: 'nope' }] }]);
+    const out = await createLlm({ apiKey: 'x', client: rec.client }).parse(base, z.object({ ok: z.boolean() }));
+    expect(out.parsed).toBeNull();
+    expect((rec.calls[0]!.args[0] as { output_config: Record<string, unknown> }).output_config).not.toHaveProperty('effort');
+  });
+});
