@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anthropicStop, createLlm, type LlmRequest } from './llm';
+import { anthropicMessages, anthropicStop, createLlm, fromAnthropicMessages, type LlmRequest, type ToolDefinition } from './llm';
 import { getModel } from './models';
 import { recordingClient } from './parity/recording-client';
 
@@ -184,5 +184,120 @@ describe('llm.parse', () => {
     const out = await createLlm({ apiKey: 'x', client: rec.client }).parse(base, z.object({ ok: z.boolean() }));
     expect(out.parsed).toBeNull();
     expect((rec.calls[0]!.args[0] as { output_config: Record<string, unknown> }).output_config).not.toHaveProperty('effort');
+  });
+});
+
+describe('tools and the agent loop', () => {
+  const opus = getModel('assistant', { ANTHROPIC_CHAT_MODEL: 'claude-opus-5-5' } as NodeJS.ProcessEnv);
+  const TOOLS: readonly ToolDefinition[] = Object.freeze([
+    { name: 'find', description: 'Find things.', inputSchema: { type: 'object', properties: { q: { type: 'string' } }, additionalProperties: false } },
+  ]);
+
+  it('sends tools in Anthropic’s shape, the same array every round, and tool_choice none only when asked', async () => {
+    const rec = recordingClient();
+    const llm = createLlm({ apiKey: 'x', client: rec.client });
+    await llm.complete({ ...base, tools: TOOLS });
+    await llm.complete({ ...base, tools: TOOLS, toolChoice: 'none' });
+    const [first, second] = rec.calls.map((c) => c.args[0] as Record<string, unknown>);
+    expect(first!.tools).toEqual([{ name: 'find', description: 'Find things.', input_schema: TOOLS[0]!.inputSchema }]);
+    expect(Object.keys((first!.tools as object[])[0]!)).toEqual(['name', 'description', 'input_schema']);
+    expect(first).not.toHaveProperty('tool_choice');
+    expect(second!.tool_choice).toEqual({ type: 'none' });
+    await llm.complete(base);
+    expect(rec.calls[2]!.args[0]).not.toHaveProperty('tools');
+  });
+
+  it('decodes tool calls, and sends calls and results back as Anthropic wrote and takes them', async () => {
+    const use = { type: 'tool_use', id: 't1', name: 'find', input: { q: 'x' }, caller: { type: 'direct' } };
+    const rec = recordingClient([{ content: [{ type: 'text', text: 'Looking.', citations: null }, use], stop_reason: 'tool_use' }]);
+    const llm = createLlm({ apiKey: 'x', client: rec.client });
+    const out = await llm.complete({ ...base, tools: TOOLS });
+    expect(out.stop).toBe('tool_use');
+    expect(out.toolCalls).toEqual([{ type: 'tool_call', id: 't1', name: 'find', input: { q: 'x' }, native: { provider: 'anthropic', block: use } }]);
+    await llm.complete({
+      ...base,
+      messages: [
+        { role: 'user', content: 'find x' },
+        { role: 'assistant', content: out.content },
+        {
+          role: 'user',
+          content: [
+            { type: 'tool_result', toolCallId: 't1', content: '{"n":1}' },
+            { type: 'tool_result', toolCallId: 't2', content: '{"error":"no"}', isError: true },
+          ],
+        },
+        { role: 'assistant', content: [{ type: 'tool_call', id: 't3', name: 'find', input: {} }] },
+      ],
+    });
+    expect((rec.calls[1]!.args[0] as { messages: unknown[] }).messages.slice(1)).toEqual([
+      { role: 'assistant', content: [{ type: 'text', text: 'Looking.', citations: null }, use] },
+      {
+        role: 'user',
+        content: [
+          { type: 'tool_result', tool_use_id: 't1', content: '{"n":1}' },
+          { type: 'tool_result', tool_use_id: 't2', content: '{"error":"no"}', is_error: true },
+        ],
+      },
+      { role: 'assistant', content: [{ type: 'tool_use', id: 't3', name: 'find', input: {} }] },
+    ]);
+  });
+
+  it('sends a mid-conversation system message where the route puts one', async () => {
+    const rec = recordingClient();
+    await createLlm({ apiKey: 'x', client: rec.client }).complete({
+      ...base,
+      messages: [{ role: 'user', content: 'hi' }, { role: 'system', content: 'operator line' }],
+    });
+    expect((rec.calls[0]!.args[0] as { messages: unknown[] }).messages).toEqual([
+      { role: 'user', content: 'hi' },
+      { role: 'system', content: 'operator line' },
+    ]);
+  });
+
+  it('caches the conversation, binds thinking and always sends betas — each only when asked', async () => {
+    const rec = recordingClient();
+    const llm = createLlm({ apiKey: 'x', client: rec.client });
+    const anthropic = { beta: true, emptyBetas: true, thinkingBinding: 'drop_block' } as const;
+    await llm.complete({ ...base, model: opus, serverFallback: true, thinking: 'adaptive', cacheConversation: true, providerOptions: { anthropic } });
+    await llm.complete({ ...base, cacheConversation: true, providerOptions: { anthropic } });
+    await llm.complete({ ...base, thinking: 'adaptive' });
+    const [all, none, plain] = rec.calls;
+    expect(all).toMatchObject({
+      method: 'beta.messages.create',
+      args: [
+        {
+          betas: ['server-side-fallback-2026-07-01', 'thinking-binding-controls-2026-08-01'],
+          fallbacks: 'default',
+          thinking: { type: 'adaptive', block_binding: { prefix_mismatch_behavior: 'drop_block' } },
+          cache_control: { type: 'ephemeral' },
+        },
+      ],
+    });
+    // No thinking asked for: no binding and no binding beta, but the (empty) list still goes.
+    expect(none).toMatchObject({ method: 'beta.messages.create', args: [{ betas: [], cache_control: { type: 'ephemeral' } }] });
+    expect(none!.args[0]).not.toHaveProperty('thinking');
+    expect(plain!.args[0]).toEqual({ model: 'claude-haiku-4-5', max_tokens: 100, thinking: { type: 'adaptive' }, messages: [{ role: 'user', content: 'hi' }] });
+  });
+
+  it('streams each tool call once the answer is whole, before usage and stop', async () => {
+    const rec = recordingClient([{ content: [{ type: 'text', text: 'On it.' }, { type: 'tool_use', id: 't1', name: 'find', input: {} }], stop_reason: 'tool_use' }]);
+    const events: string[] = [];
+    for await (const e of createLlm({ apiKey: 'x', client: rec.client }).stream({ ...base, tools: TOOLS })) {
+      events.push(e.type === 'tool_use' ? `tool_use:${e.call.name}` : e.type === 'stop' ? `stop:${e.stop}` : e.type);
+    }
+    expect(events).toEqual(['text_delta', 'tool_use:find', 'usage', 'stop:tool_use']);
+  });
+
+  it('round-trips stored Anthropic messages exactly', () => {
+    const stored = [
+      { role: 'user', content: [{ type: 'text', text: 'q' }] },
+      { role: 'assistant', content: [{ type: 'thinking', thinking: 't', signature: 's' }, { type: 'text', text: 'a', citations: null }, { type: 'tool_use', id: 't0', name: 'find', input: {}, caller: { type: 'direct' } }] },
+      { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't0', content: '{}' }, { type: 'tool_result', tool_use_id: 't9', content: [{ type: 'text', text: 'x' }] }] },
+      { role: 'assistant', content: 'plain' },
+    ];
+    const decoded = fromAnthropicMessages(stored);
+    expect(decoded[2]!.content[0]).toMatchObject({ type: 'tool_result', toolCallId: 't0', content: '{}' });
+    expect(decoded[2]!.content[1]).toMatchObject({ type: 'native' });
+    expect(anthropicMessages(decoded)).toEqual(stored);
   });
 });

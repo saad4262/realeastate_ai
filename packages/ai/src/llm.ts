@@ -30,11 +30,19 @@ export type ImageMediaType = 'image/jpeg' | 'image/png' | 'image/webp' | 'image/
 export type ImagePart = { type: 'image'; source: { kind: 'url'; url: string } | { kind: 'base64'; mediaType: ImageMediaType; data: string }; native?: Native };
 /** A PDF, read page by page by the model. */
 export type DocumentPart = { type: 'document'; source: { kind: 'base64'; mediaType: 'application/pdf'; data: string }; native?: Native };
+/** The model asking for a tool to run. `input` is whatever it sent: check it before use. */
+export type ToolCallPart = { type: 'tool_call'; id: string; name: string; input: unknown; native?: Native };
+/** A tool's answer to one call, by the call's id. */
+export type ToolResultPart = { type: 'tool_result'; toolCallId: string; content: string; isError?: boolean; native?: Native };
 /** A block this layer does not model (thinking, for one): opaque, and only ever sent back to its own provider. */
 export type NativePart = { type: 'native'; native: Native };
-export type Part = TextPart | ImagePart | DocumentPart | NativePart;
+export type Part = TextPart | ImagePart | DocumentPart | ToolCallPart | ToolResultPart | NativePart;
 
-export type LlmMessage = { role: 'user' | 'assistant'; content: string | Part[] };
+/**
+ * `system` inside the conversation is an operator line read where it stands — only where the model has it
+ * (ModelCapabilities.midConversationSystem); a model without it rejects the request, so the route decides.
+ */
+export type LlmMessage = { role: 'user' | 'assistant'; content: string | Part[] } | { role: 'system'; content: string };
 
 /**
  * A tool the model may call. `inputSchema` is JSON Schema (an object at the top); whatever the model sends is
@@ -57,6 +65,12 @@ export type LlmRequest = {
   /** Sent only when set — a model without it rejects the request, so the route decides, never this layer. */
   effort?: Effort;
   thinking?: 'adaptive';
+  /** Tools the model may call this request. */
+  tools?: readonly ToolDefinition[];
+  /** `none`: the model must answer in words this request, tools or not. */
+  toolChoice?: 'none';
+  /** A cache breakpoint that follows the conversation as it grows (on top of any on system blocks). */
+  cacheConversation?: boolean;
   /**
    * On a decline, let the provider re-run the request on the model it recommends, inside the same call —
    * where the model supports it (Anthropic: SERVER_FALLBACK_MODELS). A model without it is sent nothing.
@@ -69,6 +83,13 @@ export type LlmRequest = {
 export type AnthropicOptions = {
   /** Use the beta Messages endpoint even when no beta feature is asked for. */
   beta?: boolean;
+  /**
+   * With thinking: what the API does when a replayed thinking block no longer matches its prefix. `drop_block`
+   * drops that block rather than fail the request. Sent only when the request asks for thinking.
+   */
+  thinkingBinding?: 'drop_block';
+  /** Send the `betas` list even when it is empty, as the assistant always has (an empty anthropic-beta header). */
+  emptyBetas?: boolean;
 };
 
 /** Per-request transport options, passed through as given (same names as the SDK's). */
@@ -86,10 +107,14 @@ export type LlmResult = {
   usage: TokenUsage;
   /** The model that answered, as the provider reports it. */
   model: string;
+  /** The tool calls in `content`, in order. */
+  toolCalls: ToolCallPart[];
 };
 
+/** Text as it arrives; then, once the answer is whole, each tool call, the usage and why it stopped. */
 export type LlmStreamEvent =
   | { type: 'text_delta'; text: string }
+  | { type: 'tool_use'; call: ToolCallPart }
   | { type: 'usage'; usage: TokenUsage }
   | { type: 'stop'; stop: StopReason; rawStop: string | null };
 
@@ -133,6 +158,7 @@ export function createLlm(deps: LlmDeps): Llm {
 
 const EPHEMERAL = { cache_control: { type: 'ephemeral' as const } };
 const BETA_SERVER_FALLBACK = 'server-side-fallback-2026-07-01';
+const BETA_THINKING_BINDING = 'thinking-binding-controls-2026-08-01';
 
 function anthropicPart(part: Part): unknown {
   if (part.native?.provider === 'anthropic') return part.native.block;
@@ -146,29 +172,50 @@ function anthropicPart(part: Part): unknown {
       };
     case 'document':
       return { type: 'document', source: { type: 'base64', media_type: part.source.mediaType, data: part.source.data } };
+    case 'tool_call':
+      return { type: 'tool_use', id: part.id, name: part.name, input: part.input };
+    case 'tool_result':
+      return { type: 'tool_result', tool_use_id: part.toolCallId, content: part.content, ...(part.isError ? { is_error: true } : {}) };
     case 'native':
       throw new Error(`A ${part.native.provider} block cannot be sent to anthropic`);
   }
 }
 
+/** Messages as Anthropic takes them — also the form the assistant stores a turn in, for the next turn's replay. */
 export function anthropicMessages(messages: readonly LlmMessage[]): unknown[] {
   return messages.map((m) => ({ role: m.role, content: typeof m.content === 'string' ? m.content : m.content.map(anthropicPart) }));
 }
 
+/** Messages Anthropic wrote (or that were stored as it takes them), decoded so each block is sent back exactly as it was. */
+export function fromAnthropicMessages(messages: readonly unknown[]): LlmMessage[] {
+  return messages.map((raw): LlmMessage => {
+    const m = raw as { role: LlmMessage['role']; content: string | readonly unknown[] };
+    if (typeof m.content === 'string') return { role: m.role, content: m.content } as LlmMessage;
+    return { role: m.role as 'user' | 'assistant', content: anthropicParts(m.content) };
+  });
+}
+
 /** The request as Anthropic takes it, and which endpoint takes it. */
 function anthropicRequest(request: LlmRequest): { beta: boolean; params: Record<string, unknown> } {
+  const options = request.providerOptions?.anthropic;
   const fallback = request.serverFallback === true && SERVER_FALLBACK_MODELS.has(request.model.id);
-  const betas = fallback ? [BETA_SERVER_FALLBACK] : [];
+  const binding = request.thinking && options?.thinkingBinding ? options.thinkingBinding : null;
+  const betas = [...(fallback ? [BETA_SERVER_FALLBACK] : []), ...(binding ? [BETA_THINKING_BINDING] : [])];
   return {
-    beta: request.providerOptions?.anthropic?.beta === true || betas.length > 0,
+    beta: options?.beta === true || betas.length > 0,
     params: {
       model: request.model.id,
       max_tokens: request.maxTokens,
-      ...(betas.length ? { betas } : {}),
+      ...(betas.length || options?.emptyBetas ? { betas } : {}),
       ...(fallback ? { fallbacks: 'default' } : {}),
-      ...(request.system ? { system: request.system.map((b) => ({ type: 'text', text: b.text, ...(b.cache ? EPHEMERAL : {}) })) } : {}),
-      ...(request.thinking ? { thinking: { type: request.thinking } } : {}),
+      ...(request.thinking
+        ? { thinking: { type: request.thinking, ...(binding ? { block_binding: { prefix_mismatch_behavior: binding } } : {}) } }
+        : {}),
       ...(request.effort ? { output_config: { effort: request.effort } } : {}),
+      ...(request.cacheConversation ? EPHEMERAL : {}),
+      ...(request.system ? { system: request.system.map((b) => ({ type: 'text', text: b.text, ...(b.cache ? EPHEMERAL : {}) })) } : {}),
+      ...(request.tools ? { tools: anthropicTools(request.tools) } : {}),
+      ...(request.toolChoice ? { tool_choice: { type: request.toolChoice } } : {}),
       messages: anthropicMessages(request.messages),
     },
   };
@@ -177,8 +224,20 @@ function anthropicRequest(request: LlmRequest): { beta: boolean; params: Record<
 export function anthropicParts(blocks: readonly unknown[]): Part[] {
   return blocks.map((block): Part => {
     const native: Native = { provider: 'anthropic', block };
-    const b = block as { type?: string; text?: string };
-    return b.type === 'text' ? { type: 'text', text: b.text ?? '', native } : { type: 'native', native };
+    const b = block as { type?: string; text?: string; id?: string; name?: string; input?: unknown; tool_use_id?: string; content?: unknown; is_error?: boolean };
+    switch (b.type) {
+      case 'text':
+        return { type: 'text', text: b.text ?? '', native };
+      case 'tool_use':
+        return { type: 'tool_call', id: b.id ?? '', name: b.name ?? '', input: b.input, native };
+      case 'tool_result':
+        if (typeof b.content === 'string') {
+          return { type: 'tool_result', toolCallId: b.tool_use_id ?? '', content: b.content, ...(b.is_error ? { isError: true } : {}), native };
+        }
+        return { type: 'native', native };
+      default:
+        return { type: 'native', native };
+    }
   });
 }
 
@@ -208,6 +267,7 @@ function anthropicResult(message: AnthropicAnswer, request: LlmRequest): LlmResu
     rawStop: message.stop_reason ?? null,
     usage: usageOf(message.usage),
     model: message.model ?? request.model.id,
+    toolCalls: content.filter((p): p is ToolCallPart => p.type === 'tool_call'),
   };
 }
 
@@ -249,6 +309,7 @@ function anthropicLlm(client: Anthropic): Llm {
             if (e.type === 'content_block_delta' && e.delta?.type === 'text_delta') yield { type: 'text_delta', text: e.delta.text ?? '' };
           }
           const r = await final();
+          for (const call of r.toolCalls) yield { type: 'tool_use', call };
           yield { type: 'usage', usage: r.usage };
           yield { type: 'stop', stop: r.stop, rawStop: r.rawStop };
         },
