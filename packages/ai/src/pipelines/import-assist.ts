@@ -1,6 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk';
-import { anthropicClient, usageOf } from '../client';
-import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
+import type Anthropic from '@anthropic-ai/sdk';
+import { createLlm, type Llm } from '../llm';
 import * as z from 'zod/v4';
 import type { Db } from '@repo/db';
 import {
@@ -15,7 +14,7 @@ import {
   type RowCleaner,
   type RowFix,
 } from '@repo/core/imports';
-import { getModel, SERVER_FALLBACK_MODELS, type ModelChoice, type TokenUsage } from '../models';
+import { getModel, type ModelChoice, type TokenUsage } from '../models';
 import { trackAiRunQuietly } from '../usage';
 import { IMPORT_ASSIST_PROMPT_VERSION, IMPORT_CLEAN_SYSTEM, IMPORT_MAP_SYSTEM } from '../prompts/import-assist-v1';
 
@@ -26,7 +25,6 @@ import { IMPORT_ASSIST_PROMPT_VERSION, IMPORT_CLEAN_SYSTEM, IMPORT_MAP_SYSTEM } 
  * Metered to `ai_run` (#3) under the import's agency, whatever happens.
  */
 
-const BETAS_FALLBACK = 'server-side-fallback-2026-07-01';
 /** An upload waits on the mapping; a slow model must not hold it. Core falls back to the synonyms. */
 const REQUEST = { timeout: 30_000, maxRetries: 1 };
 
@@ -67,28 +65,28 @@ type Call = { feature: string; system: string; payload: unknown; entityId: strin
 
 
 /** One parsed request: refusal, a cut-off answer or an unparseable one all throw — and are metered. */
-async function ask<T>(deps: ImportAssistDeps, client: Anthropic, model: ModelChoice, call: Call, schema: z.ZodType<T>): Promise<T> {
-  const fallback = SERVER_FALLBACK_MODELS.has(model.id);
+async function ask<T>(deps: ImportAssistDeps, llm: Llm, model: ModelChoice, call: Call, schema: z.ZodType<T>): Promise<T> {
   const startedAt = Date.now();
   let usage: TokenUsage = { inputTokens: 0, outputTokens: 0 };
   try {
-    const message = await client.beta.messages.parse(
+    const message = await llm.parse(
       {
-        model: model.id,
-        max_tokens: model.maxTokens,
-        ...(fallback ? { betas: [BETAS_FALLBACK], fallbacks: 'default' as const } : {}),
-        ...(model.adaptiveThinking ? { thinking: { type: 'adaptive' as const } } : {}),
-        output_config: { ...(model.effort ? { effort: model.effort } : {}), format: betaZodOutputFormat(schema) },
-        system: [{ type: 'text', text: call.system, cache_control: { type: 'ephemeral' } }],
+        model,
+        maxTokens: model.maxTokens,
+        serverFallback: true,
+        ...(model.adaptiveThinking ? { thinking: 'adaptive' as const } : {}),
+        ...(model.effort ? { effort: model.effort } : {}),
+        system: [{ text: call.system, cache: true }],
         messages: [{ role: 'user', content: JSON.stringify(call.payload) }],
       },
+      schema,
       REQUEST,
     );
-    usage = usageOf(message.usage);
-    if (message.stop_reason === 'refusal') throw new Error('The model declined');
-    if (message.stop_reason === 'max_tokens') throw new Error('The answer was cut off');
-    if (!message.parsed_output) throw new Error('The answer did not match the schema');
-    return message.parsed_output;
+    usage = message.usage;
+    if (message.stop === 'refusal') throw new Error('The model declined');
+    if (message.stop === 'max_tokens') throw new Error('The answer was cut off');
+    if (!message.parsed) throw new Error('The answer did not match the schema');
+    return message.parsed;
   } finally {
     await trackAiRunQuietly(deps.db, {
       feature: call.feature,
@@ -104,14 +102,14 @@ async function ask<T>(deps: ImportAssistDeps, client: Anthropic, model: ModelCho
 }
 
 export function createColumnMapper(deps: ImportAssistDeps): ColumnMapper {
-  const client = deps.client ?? anthropicClient(deps.apiKey);
+  const llm = createLlm(deps);
   const model = getModel('import-map', deps.env);
   return {
     model: model.id,
     async suggest(input) {
       const out = await ask(
         deps,
-        client,
+        llm,
         model,
         {
           feature: IMPORT_MAP_FEATURE,
@@ -136,14 +134,14 @@ export function createColumnMapper(deps: ImportAssistDeps): ColumnMapper {
 }
 
 export function createRowCleaner(deps: ImportAssistDeps): RowCleaner {
-  const client = deps.client ?? anthropicClient(deps.apiKey);
+  const llm = createLlm(deps);
   const model = getModel('import-clean', deps.env);
   return {
     model: model.id,
     async clean(input) {
       const out = await ask(
         deps,
-        client,
+        llm,
         model,
         {
           feature: IMPORT_CLEAN_FEATURE,

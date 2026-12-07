@@ -186,10 +186,11 @@ export function anthropicStop(raw: string | null | undefined): StopReason {
   }
 }
 
-type AnthropicAnswer = { content: readonly unknown[]; stop_reason?: string | null; usage: Parameters<typeof usageOf>[0]; model?: string };
+/** `content` is optional here only so a parsed answer with no blocks decodes to none rather than throwing. */
+type AnthropicAnswer = { content?: readonly unknown[]; stop_reason?: string | null; usage: Parameters<typeof usageOf>[0]; model?: string };
 
 function anthropicResult(message: AnthropicAnswer, request: LlmRequest): LlmResult {
-  const content = anthropicParts(message.content);
+  const content = anthropicParts(message.content ?? []);
   return {
     content,
     text: content.map((p) => (p.type === 'text' ? p.text : '')).join(''),
