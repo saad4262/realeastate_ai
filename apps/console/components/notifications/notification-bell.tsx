@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { NotificationList, NotificationView } from '@repo/core/notifications';
+import { notificationLinkLabel } from '@repo/core/notifications/link-label';
 import { useToast } from '@/components/toast';
 import { markNotificationsReadAction } from '@/lib/notification-actions';
 import styles from './notification-bell.module.css';
@@ -188,7 +189,7 @@ function Item({ n, onRead, onNavigate }: { n: NotificationView; onRead: () => vo
               onNavigate();
             }}
           >
-            Open calendar
+            {notificationLinkLabel(n.href)}
           </Link>
         ) : null}
         {!n.readAt ? (
