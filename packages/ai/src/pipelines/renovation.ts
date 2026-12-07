@@ -1,5 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk';
-import { anthropicClient, usageOf } from '../client';
+import type Anthropic from '@anthropic-ai/sdk';
+import { createLlm, type LlmResult, type Part } from '../llm';
 import type { Db } from '@repo/db';
 import { planDraftSchema, RENOVATION_FEATURE, RENOVATION_ROOMS_FEATURE, type RenovationPlanner, type RoomReader } from '@repo/core/renovation';
 import { getModel } from '../models';
@@ -20,12 +20,9 @@ export type RenovationDeps = {
   env?: NodeJS.ProcessEnv;
 };
 
-function jsonOf(response: Anthropic.Message): unknown {
-  if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') throw new Error('The model did not answer');
-  const text = response.content
-    .filter((b): b is Anthropic.TextBlock => b.type === 'text')
-    .map((b) => b.text)
-    .join('')
+function jsonOf(response: LlmResult): unknown {
+  if (response.stop === 'refusal' || response.stop === 'max_tokens') throw new Error('The model did not answer');
+  const text = response.text
     .trim()
     .replace(/^```(?:json)?\s*|\s*```$/g, '');
   try {
@@ -36,18 +33,18 @@ function jsonOf(response: Anthropic.Message): unknown {
 }
 
 export function createRenovationPlanner(deps: RenovationDeps): RenovationPlanner {
-  const client = deps.client ?? anthropicClient(deps.apiKey);
+  const llm = createLlm(deps);
   return async (input) => {
     const model = getModel('skill-summary', deps.env);
     const startedAt = Date.now();
     const rooms = input.rooms.length ? `ROOMS IN THE PHOTOS: ${input.rooms.join(', ')}\n\n` : '';
-    const response = await client.messages.create({
-      model: model.id,
-      max_tokens: Math.min(model.maxTokens, 800),
-      system: [{ type: 'text', text: RENOVATION_PLAN_SYSTEM, cache_control: { type: 'ephemeral' } }],
+    const response = await llm.complete({
+      model,
+      maxTokens: Math.min(model.maxTokens, 800),
+      system: [{ text: RENOVATION_PLAN_SYSTEM, cache: true }],
       messages: [{ role: 'user', content: `${rooms}WHAT THEY WOULD CHANGE:\n${input.request}` }],
     });
-    await trackAiRunQuietly(deps.db, { feature: RENOVATION_FEATURE, model: model.id, usage: usageOf(response.usage), latencyMs: Date.now() - startedAt, promptVersion: RENOVATION_PROMPT_VERSION });
+    await trackAiRunQuietly(deps.db, { feature: RENOVATION_FEATURE, model: model.id, usage: response.usage, latencyMs: Date.now() - startedAt, promptVersion: RENOVATION_PROMPT_VERSION });
     const out = planDraftSchema.safeParse(jsonOf(response));
     if (!out.success) throw new Error('The plan was not in the expected shape');
     return out.data;
@@ -56,21 +53,21 @@ export function createRenovationPlanner(deps: RenovationDeps): RenovationPlanner
 
 /** Returns the model's answer unparsed: core applies the strict room schema, so a word about condition refuses it whole. */
 export function createRoomReader(deps: RenovationDeps): RoomReader {
-  const client = deps.client ?? anthropicClient(deps.apiKey);
+  const llm = createLlm(deps);
   return async (input) => {
     const model = getModel('skill-summary', deps.env);
     const startedAt = Date.now();
-    const content: Anthropic.ContentBlockParam[] = input.photoUrls.flatMap((url, i) => [
-      { type: 'text' as const, text: `Photo ${i + 1}:` },
-      { type: 'image' as const, source: { type: 'url' as const, url } },
+    const content: Part[] = input.photoUrls.flatMap((url, i): Part[] => [
+      { type: 'text', text: `Photo ${i + 1}:` },
+      { type: 'image', source: { kind: 'url', url } },
     ]);
-    const response = await client.messages.create({
-      model: model.id,
-      max_tokens: Math.min(model.maxTokens, 500),
-      system: [{ type: 'text', text: RENOVATION_ROOMS_SYSTEM, cache_control: { type: 'ephemeral' } }],
+    const response = await llm.complete({
+      model,
+      maxTokens: Math.min(model.maxTokens, 500),
+      system: [{ text: RENOVATION_ROOMS_SYSTEM, cache: true }],
       messages: [{ role: 'user', content }],
     });
-    await trackAiRunQuietly(deps.db, { feature: RENOVATION_ROOMS_FEATURE, model: model.id, usage: usageOf(response.usage), latencyMs: Date.now() - startedAt, promptVersion: RENOVATION_PROMPT_VERSION });
+    await trackAiRunQuietly(deps.db, { feature: RENOVATION_ROOMS_FEATURE, model: model.id, usage: response.usage, latencyMs: Date.now() - startedAt, promptVersion: RENOVATION_PROMPT_VERSION });
     return jsonOf(response) as ReturnType<RoomReader> extends Promise<infer T> ? T : never;
   };
 }

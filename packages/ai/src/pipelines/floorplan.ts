@@ -1,5 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk';
-import { anthropicClient, usageOf } from '../client';
+import type Anthropic from '@anthropic-ai/sdk';
+import { createLlm } from '../llm';
 import type { Db } from '@repo/db';
 import { FLOORPLAN_FEATURE, type FloorplanReader } from '@repo/core/media';
 import { getModel } from '../models';
@@ -13,23 +13,20 @@ import { FLOORPLAN_PROMPT_VERSION, FLOORPLAN_SYSTEM } from '../prompts/floorplan
 export type FloorplanDeps = { apiKey: string; db: Db; client?: Anthropic; env?: NodeJS.ProcessEnv };
 
 export function createFloorplanReader(deps: FloorplanDeps): FloorplanReader {
-  const client = deps.client ?? anthropicClient(deps.apiKey);
+  const llm = createLlm(deps);
   return async ({ imageUrl, agencyId }) => {
     const model = getModel('skill-summary', deps.env);
     const startedAt = Date.now();
-    const response = await client.messages.create({
-      model: model.id,
-      max_tokens: Math.min(model.maxTokens, 300),
-      system: [{ type: 'text', text: FLOORPLAN_SYSTEM, cache_control: { type: 'ephemeral' } }],
-      messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'url', url: imageUrl } }, { type: 'text', text: 'The floorplan.' }] }],
+    const response = await llm.complete({
+      model,
+      maxTokens: Math.min(model.maxTokens, 300),
+      system: [{ text: FLOORPLAN_SYSTEM, cache: true }],
+      messages: [{ role: 'user', content: [{ type: 'image', source: { kind: 'url', url: imageUrl } }, { type: 'text', text: 'The floorplan.' }] }],
     });
-    const usage = usageOf(response.usage);
+    const usage = response.usage;
     await trackAiRunQuietly(deps.db, { feature: FLOORPLAN_FEATURE, model: model.id, usage, latencyMs: Date.now() - startedAt, agencyId, promptVersion: FLOORPLAN_PROMPT_VERSION });
-    if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') throw new Error('The model did not answer');
-    const text = response.content
-      .filter((b): b is Anthropic.TextBlock => b.type === 'text')
-      .map((b) => b.text)
-      .join('')
+    if (response.stop === 'refusal' || response.stop === 'max_tokens') throw new Error('The model did not answer');
+    const text = response.text
       .trim()
       .replace(/^```(?:json)?\s*|\s*```$/g, '');
     try {
