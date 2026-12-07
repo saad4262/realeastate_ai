@@ -1,6 +1,6 @@
-import Anthropic from '@anthropic-ai/sdk';
+import type Anthropic from '@anthropic-ai/sdk';
 import { anthropicClient, usageOf } from '../client';
-import { anthropicTools } from '../llm';
+import { anthropicTools, createLlm, type LlmMessage, type SystemBlock } from '../llm';
 import type { PublicSearchQuery } from '@repo/core/listings';
 import { searchQueryToPath } from '@repo/core/listings';
 import { pausedConsumerSkills } from '@repo/core/consumer-skills/catalog';
@@ -125,7 +125,7 @@ export function reconstructMessages(
    * HTTP 400 on all but the Opus and Fable families.
    */
   opts: { midConversationSystem?: boolean } = {},
-): Anthropic.MessageParam[] {
+): LlmMessage[] {
   const kept: ChatTurn[] = [];
   let chars = request.message.length;
 
@@ -139,7 +139,7 @@ export function reconstructMessages(
     kept.unshift(turn);
   }
 
-  const messages: Anthropic.MessageParam[] = [];
+  const messages: LlmMessage[] = [];
 
   for (const turn of kept) {
     const citations = (turn.searches ?? [])
@@ -209,7 +209,11 @@ export async function* runPropertyChat(
   input: PropertyChatInput,
 ): AsyncGenerator<ChatEvent, void, void> {
   const { request, catalogue, tools, track, signal, env } = input;
-  const client = input.client ?? anthropicClient(input.apiKey);
+  if ((env ?? process.env).LLM_AGENT_LOOP === 'legacy') {
+    yield* runPropertyChatLegacy(input);
+    return;
+  }
+  const llm = createLlm({ apiKey: input.apiKey, client: input.client });
   const model = getModel(FEATURE, env ?? process.env);
   const turnId = crypto.randomUUID();
   const nearby = nearbyOn(env ?? process.env);
@@ -238,6 +242,292 @@ export async function* runPropertyChat(
   const messages = reconstructMessages(request, {
     midConversationSystem: model.midConversationSystem,
   });
+
+  const system: SystemBlock[] = [
+    { text: nearby ? PROPERTY_CHAT_V22_NEARBY : PROPERTY_CHAT_V22, cache: true },
+    { text: catalogueBlock(catalogue.suburbs, catalogue.propertyTypes), cache: true },
+  ];
+
+  /**
+   * The fallback carrier, for a model with no system role in messages.
+   *
+   * A third system block, AFTER the two cached ones and deliberately without
+   * `cache_control` of its own. Caching is a prefix match, so a block appended
+   * past the last breakpoint changes every turn without invalidating anything
+   * in front of it — the frozen prompt and the catalogue still come from the
+   * cache. Putting the requirements in front of them, or adding a breakpoint
+   * here, would rewrite the prefix on every turn and cache nothing.
+   *
+   * It loses one property the message carrier has: the requirements are read
+   * before the conversation rather than after it. That is the cost of a model
+   * that cannot take the better carrier, and it is a smaller cost than a 400.
+   */
+  const requirements = model.midConversationSystem
+    ? null
+    : requirementsBlock(request.slots as PublicSearchQuery | undefined);
+  if (requirements) {
+    system.push({ text: requirements });
+  }
+  // Same place and the same reasoning as the requirements: after the cached blocks, uncached, so nothing in front
+  // of it is rewritten. Every model accepts a system block.
+  const profile = profileBlock(input.profile);
+  if (profile) system.push({ text: profile });
+  const onScreen = onScreenBlock(input.onScreen);
+  if (onScreen) system.push({ text: onScreen });
+
+  let slots: PublicSearchQuery = { ...(request.slots as PublicSearchQuery | undefined) };
+  /**
+   * What the tools established, for the chips at the end of the turn.
+   *
+   * Accumulated beside `slots` rather than inside it: slots are the brief and
+   * go back to the client to be echoed on the next request, while these are
+   * facts about THIS turn only and are thrown away after the chips are built.
+   */
+  let facts: TurnFacts = {};
+  /** A confirmation card went on screen. The chips must not offer a second. */
+  let scheduleOffered = false;
+  /** The turn ended in an error frame, so there is nothing to offer next. */
+  let failed = false;
+  let rounds = 0;
+  /** Whether any round has produced prose yet — see the separator below. */
+  let spokenSoFar = false;
+  let stopReason: string | null = null;
+
+  try {
+    for (;;) {
+      if (signal?.aborted) break;
+
+      const startedAt = Date.now();
+      const stream = llm.stream(
+        {
+          model,
+          maxTokens: model.maxTokens,
+          /*
+           * Both of these are conditional because a model that does not
+           * implement one rejects the entire request with HTTP 400 — there is no
+           * "ignored if unsupported". Haiku 4.5 implements neither, so on the
+           * current default both keys are absent. getModel owns which; this
+           * file must not supply a fallback, because a fallback here is exactly
+           * the 400 the capability table exists to prevent.
+           */
+          ...(model.adaptiveThinking ? { thinking: 'adaptive' as const } : {}),
+          ...(model.effort ? { effort: model.effort } : {}),
+          system,
+          tools: nearby ? PROPERTY_CHAT_TOOLS : PROPERTY_CHAT_TOOLS_WITHOUT_NEARBY,
+          // On the last permitted round the model is made to answer in words.
+          ...(rounds >= MAX_TOOL_ROUNDS ? { toolChoice: 'none' as const } : {}),
+          messages,
+        },
+        { signal },
+      );
+
+      /**
+       * Rounds run together unless something separates them.
+       *
+       * A turn that searches writes text, calls a tool, then writes more — and
+       * the client appends every delta to one string. With nothing between
+       * them the visitor read
+       *
+       *   "…within 30 km of Pakenham.Within 30 km of Pakenham there are 3…"
+       *
+       * A blank line rather than a space, because the two halves are two
+       * thoughts: one said what it was about to do, the other reports what it
+       * found. The renderer turns it into a paragraph break.
+       *
+       * Emitted lazily — on the first delta of a later round, not at the top
+       * of it — so a round that produces only a tool call and no prose does
+       * not leave a trailing gap.
+       */
+      let wroteThisRound = false;
+
+      for await (const event of stream) {
+        if (event.type === 'text_delta') {
+          if (!wroteThisRound) {
+            wroteThisRound = true;
+            if (rounds > 0 && spokenSoFar) yield { type: 'text', delta: '\n\n' };
+          }
+          spokenSoFar = true;
+          yield { type: 'text', delta: event.text };
+        }
+      }
+
+      const message = await stream.final();
+      await track({
+        model: model.id,
+        usage: message.usage,
+        latencyMs: Date.now() - startedAt,
+        entityId: turnId,
+        promptVersion,
+      });
+
+      stopReason = message.rawStop;
+
+      if (message.stop === 'refusal') {
+        failed = true;
+        yield {
+          type: 'error',
+          code: 'refusal',
+          message: 'I cannot help with that one. Ask me about finding a property instead.',
+        };
+        break;
+      }
+
+      messages.push({ role: 'assistant', content: message.content });
+
+      if (message.stop !== 'tool_use') break;
+
+      const uses = message.toolCalls;
+      if (uses.length === 0) break;
+
+      const outcomes = await Promise.all(
+        uses.map(async (use) => {
+          const outcome = await dispatchTool(use.name, use.input, tools);
+          return { use, outcome };
+        }),
+      );
+
+      // Emitted after dispatch rather than before: a tool that answers from
+      // place_cache finishes in a millisecond, and a "running" flash for
+      // something already done is noise.
+      for (const { use, outcome } of outcomes) {
+        yield {
+          type: 'tool',
+          toolUseId: use.id,
+          name: use.name,
+          status: 'running',
+          label: outcome.label ?? 'Working…',
+        };
+      }
+
+      for (const { use, outcome } of outcomes) {
+        if (outcome.slots) slots = { ...slots, ...outcome.slots };
+        if (outcome.facts) facts = { ...facts, ...outcome.facts };
+        if (outcome.scheduleDraft) {
+          /**
+           * The confirmation card.
+           *
+           * Yielded as its own frame rather than folded into the answer
+           * text, because the person is about to agree to it: what they
+           * press Accept on has to be the server's description of what
+           * will be stored, not the model's account of what it did.
+           */
+          scheduleOffered = true;
+          yield { type: 'schedule_draft', toolUseId: use.id, ...outcome.scheduleDraft };
+        }
+        // ADR 0080, C8: the same reasoning — the card is the server's description of what the visitor agrees to.
+        if (outcome.actingDraft) yield { type: 'acting_draft', toolUseId: use.id, ...outcome.actingDraft };
+
+        if (outcome.resultsFrame) {
+          yield { type: 'results', toolUseId: use.id, ...outcome.resultsFrame };
+        }
+
+        // Sales go to the panel too, as their own frame — see SalesEvent for
+        // why they are not rendered through the listing cards.
+        if (outcome.salesFrame) {
+          yield { type: 'sales', toolUseId: use.id, ...outcome.salesFrame };
+        }
+      }
+
+      /**
+       * Every tool_result in ONE user message. Splitting them across several
+       * messages silently teaches the model to stop making parallel calls.
+       */
+      messages.push({
+        role: 'user',
+        content: outcomes.map(({ use, outcome }) => ({
+          type: 'tool_result' as const,
+          toolCallId: use.id,
+          content: JSON.stringify(outcome.result),
+          ...(outcome.isError ? { isError: true } : {}),
+        })),
+      });
+
+      rounds += 1;
+      if (rounds > MAX_TOOL_ROUNDS) break;
+    }
+  } catch (err) {
+    if (signal?.aborted) {
+      // The visitor closed the tab. Not an error, and the ai_run rows for the
+      // requests that did run were already written above.
+      return;
+    }
+    console.error('[ai] property chat failed', err instanceof Error ? err.message : err);
+    failed = true;
+    yield {
+      type: 'error',
+      code: 'upstream',
+      message: 'Something went wrong reaching the assistant. Please try again.',
+    };
+  }
+
+  const hasQuery = Boolean(slots.channel && slots.suburb);
+  yield {
+    type: 'state',
+    slots: toClientSlots(slots),
+    missing: missingSlots(slots),
+    deepLink: hasQuery ? searchQueryToPath(slots) : null,
+  };
+  /**
+   * The chips, after `state` and before `done`.
+   *
+   * After `state` because a chip and the slot panel describe the same brief
+   * and the client should not paint them a frame apart. Before `done` because
+   * a client is entitled to treat `done` as the end of the turn.
+   *
+   * Nothing is yielded when there is nothing to offer — an empty frame would
+   * make the browser clear chips it never drew.
+   */
+  const suggestions = buildSuggestions({
+    facts,
+    slots,
+    scheduling: tools.scheduling.state,
+    alertsOff: ['switched_off', 'paused'].includes(tools.skillBlocks.get('smart_alerts') ?? ''),
+    scheduleOffered,
+    failed,
+  });
+  if (suggestions.length > 0) yield { type: 'suggestions', items: suggestions };
+
+  yield { type: 'done', stopReason, rounds };
+}
+
+/**
+ * shortcut: the turn loop as it was before it moved onto llm.ts, kept word for word as a switch-back
+ * (LLM_AGENT_LOOP=legacy) for one release. The parity suite runs both on the same scenarios and requires the
+ * same requests, frames and metering. Delete it, and the switch, once the adapter loop has run a release in production.
+ */
+export async function* runPropertyChatLegacy(
+  input: PropertyChatInput,
+): AsyncGenerator<ChatEvent, void, void> {
+  const { request, catalogue, tools, track, signal, env } = input;
+  const client = input.client ?? anthropicClient(input.apiKey);
+  const model = getModel(FEATURE, env ?? process.env);
+  const turnId = crypto.randomUUID();
+  const nearby = nearbyOn(env ?? process.env);
+  const promptVersion = nearby ? PROMPT_VERSION_NEARBY : PROMPT_VERSION;
+
+  /**
+   * Seed the schedulable search from the brief the client carries.
+   *
+   * `tools` is built per HTTP request, so `lastSearch` starts empty on
+   * every turn. Without this, "schedule that" on the turn after a search
+   * made `draft_schedule` report that nothing had been searched, the model
+   * re-ran the search to satisfy it, and the turn ran out of tool rounds
+   * mid-sentence with no card on screen. Seen live.
+   *
+   * A real `search_listings` call still overwrites this with the query it
+   * actually ran — this is only the floor, for the turn where the person
+   * asks to schedule something they were shown a moment ago.
+   */
+  if (!tools.lastSearch && request.slots) {
+    const carried = slotsToQuery(request.slots);
+    if (carried) tools.lastSearch = carried as PublicSearchQuery;
+  }
+
+  yield { type: 'turn', id: turnId };
+
+  const messages = reconstructMessages(request, {
+    midConversationSystem: model.midConversationSystem,
+  }) as Anthropic.MessageParam[];
 
   const system: Anthropic.TextBlockParam[] = [
     { type: 'text', text: nearby ? PROPERTY_CHAT_V22_NEARBY : PROPERTY_CHAT_V22, cache_control: { type: 'ephemeral' } },
@@ -491,6 +781,7 @@ export async function* runPropertyChat(
 
   yield { type: 'done', stopReason, rounds };
 }
+
 
 /**
  * One import for the route handler.

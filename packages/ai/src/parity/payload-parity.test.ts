@@ -22,7 +22,7 @@ import { ENV_PROFILES, recordingClient, type ScriptedMessage } from './recording
 import type { ResolvedPlace } from '@repo/core/geo/schema';
 import type { PublicListing } from '@repo/core/listings';
 import { issueHandle, type HandleMap, type ToolOutcome } from '@repo/core/assistant';
-import { runPropertyChat } from '../pipelines/property-chat';
+import { runPropertyChat, runPropertyChatLegacy } from '../pipelines/property-chat';
 import { runAssistantTurn, type AssistantDeps } from '../pipelines/assistant';
 import { ASSISTANT_TOOLS } from '../tools/assistant-tools';
 import type { ToolContext } from '../tools';
@@ -290,11 +290,11 @@ function chatTools(): ToolContext {
 const SEARCH = called('toolu_1', 'search_listings', { channel: 'sale', suburb: 'Pakenham', priceTo: 900_000, bedrooms: 3 });
 
 function chatCase(name: string, script: () => ScriptedMessage[], request: Parameters<typeof runPropertyChat>[0]['request'], extra: Partial<Parameters<typeof runPropertyChat>[0]> = {}) {
-  it.each(ENV_PROFILES)(`property-chat: ${name} — %s`, async (_profile, env) => {
+  const run = async (env: NodeJS.ProcessEnv, loop = runPropertyChat) => {
     const rec = recordingClient(script());
     const tracked: unknown[] = [];
     const events: unknown[] = [];
-    for await (const e of runPropertyChat({
+    for await (const e of loop({
       apiKey: 'parity',
       client: rec.client,
       env,
@@ -306,7 +306,14 @@ function chatCase(name: string, script: () => ScriptedMessage[], request: Parame
     })) {
       events.push(e);
     }
-    expect(stable({ requests: rec.canonicalCalls(), events, tracked })).toMatchSnapshot();
+    return stable({ requests: rec.canonicalCalls(), events, tracked });
+  };
+  it.each(ENV_PROFILES)(`property-chat: ${name} — %s`, async (_profile, env) => {
+    const adapter = await run(env);
+    expect(adapter).toMatchSnapshot();
+    // The switch-back loop (LLM_AGENT_LOOP=legacy) must do exactly what the adapter loop does — and the switch must reach it.
+    expect(await run(env, runPropertyChatLegacy)).toEqual(adapter);
+    expect(await run({ ...env, LLM_AGENT_LOOP: 'legacy' })).toEqual(adapter);
   });
 }
 
@@ -377,7 +384,7 @@ function assistantDeps(over: Partial<AssistantDeps> = {}) {
 }
 
 function assistantCase(name: string, script: () => ScriptedMessage[], over: Partial<AssistantDeps> = {}) {
-  it.each(ENV_PROFILES)(`assistant: ${name} — %s`, async (_profile, env) => {
+  const run = async (env: NodeJS.ProcessEnv) => {
     const rec = recordingClient(script());
     const { deps, finished, tracked, ran } = assistantDeps(over);
     const events: unknown[] = [];
@@ -392,7 +399,12 @@ function assistantCase(name: string, script: () => ScriptedMessage[], over: Part
     })) {
       events.push(e);
     }
-    expect(stable({ requests: rec.canonicalCalls(), events, tracked, ran, finished })).toMatchSnapshot();
+    return stable({ requests: rec.canonicalCalls(), events, tracked, ran, finished });
+  };
+  it.each(ENV_PROFILES)(`assistant: ${name} — %s`, async (_profile, env) => {
+    const adapter = await run(env);
+    expect(adapter).toMatchSnapshot();
+    expect(await run({ ...env, LLM_AGENT_LOOP: 'legacy' })).toEqual(adapter);
   });
 }
 
