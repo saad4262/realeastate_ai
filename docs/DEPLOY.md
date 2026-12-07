@@ -224,6 +224,9 @@ Generate the two secrets with `openssl rand -hex 32`.
                                          reason. Every other page is unaffected.
     ANTHROPIC_CHAT_MODEL                 Unset: DEFAULT_CHAT_MODEL in
     ANTHROPIC_ALERT_MODEL                packages/ai/src/models.ts (claude-haiku-4-5).
+    LLM_AGENT_LOOP                       Unset. `legacy` (web and console) runs /chat and the
+                                         assistant on their pre-llm.ts loops, which send the same
+                                         requests: a switch-back for one release only.
     AI_CHAT_DAILY_TURN_CAP               Default 2000. A cost ceiling, NOT a
                                          security control. Set a hard spend cap
                                          in the Anthropic console as well.

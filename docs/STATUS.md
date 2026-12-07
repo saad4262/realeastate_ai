@@ -1,16 +1,22 @@
-# Status — 2026-12-05 (Claude Code, Mac)
+# Status — 2026-12-07 (Claude Code, Windows)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
-## Provider seam, Phase 0–2 (2026-12-05): branch `refactor/ai-client-seam`, four commits (05029cd..2f68899), local only, not pushed or merged
-Groundwork so a second LLM provider is a contained job later. No request payload changed; Anthropic only.
-- C1 `packages/ai/src/client.ts` `anthropicClient()` replaces 22 `new Anthropic({ apiKey })` (SDK defaults kept: 2 retries, 10 min).
-- C2 one `usageOf()` there for every response. property-chat and assistant now write null, not 0, when the API omits a cache count.
-- C3 `ModelChoice.provider` ('anthropic'), `Provider` exported; tests: every feature names it, every CAPABILITIES id is priced.
-- C4 `trackAiRun` warns once per model when an unpriced model spends tokens (row still written at $0). DEPLOY.md: no Haiku 5.5 on
-  document-read / import (100K price tier not modelled).
-- Next phases (adapter, then a second provider) only when one is actually needed.
+## Provider adapter, Phase 3–5 (2026-12-07): branch `refactor/llm-adapter`, 15 commits (5cd309c..the docs commit) on main e01309c, local only, not pushed
+Every model call in packages/ai now goes through `packages/ai/src/llm.ts` (`createLlm` → `complete` / `stream` / `parse`, routed by
+`model.provider`; Anthropic only). Phase 0–2 (client.ts, usageOf, ModelChoice.provider, unpriced warning) is on `main` already.
+- Neutral: messages and parts (text, image, PDF, tool call, tool result), system blocks with `cache`, tools as `ToolDefinition`
+  (`inputSchema`), effort, thinking, toolChoice, cacheConversation, serverFallback; stream events text_delta / tool_use / usage / stop.
+- Not lowest-common-denominator: Anthropic-only knobs are `providerOptions.anthropic` (beta endpoint, thinkingBinding, emptyBetas);
+  every decoded block keeps its original under `native` and is sent back untouched (thinking + signature, caller, citations: null).
+- Proof: `packages/ai/src/parity/` records every SDK call (params + options) for all 20 pipelines (22 entry points) under three model profiles,
+  recorded BEFORE each group moved; no snapshot changed after any move. Agent loops: every round, frame, ai_run row, stored message.
+- Switch-back: `LLM_AGENT_LOOP=legacy` runs property-chat and the assistant on their old loops (kept word for word, `shortcut:`
+  markers); parity requires both loops to give identical output. Delete after one release in production.
+- Verified: typecheck 11/11; AI unit 502 → 608, all green. Smoke not run (no DATABASE_URL, and no paid calls).
+- Still Anthropic-shaped, on purpose: the assistant's stored `api_messages` (decoded/encoded at the edge). A second provider needs
+  its own section in llm.ts and a decision on those stored conversations.
 
 ## AI cost (2026-12-04): on `main` and pushed on the user's go; `ANTHROPIC_CHAT_MODEL=claude-haiku-5-5` on `realestate-ai-users` Production
 One commit, put on top of `origin/main` (local `main` was 158 behind). Only this section is new.

@@ -3,6 +3,20 @@
 Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`. Keep this file short: when it
 passes ~10 entries, move the older ones to a new archive file.
 
+## 2026-12-07 — Claude Code (Windows) — provider adapter, Phase 3–5 (llm.ts)
+
+- The user asked for Phase 3–5 end to end without stopping: every pipeline through a provider-neutral `llm.ts`, with no
+  lowest-common-denominator loss (cache_control, thinking/effort, mid-conversation system, block_binding, fallbacks, PDF blocks,
+  beta parse all kept), commits on a local branch only, docs updated at the end.
+- How: a recording fake client snapshots every SDK call per group BEFORE the group moves (three env profiles), then the move must
+  leave the snapshot untouched. Groups: A 14 one-request pipelines → complete(); B floorplan/renovation/document-read; C import-assist
+  → parse(); D property-chat and assistant → stream() with neutral tools, tool calls and results.
+- Found: import-assist's fake parse answer has no `content` (decoder made tolerant, test untouched); the assistant always sent a
+  `betas` list even when empty (kept via `emptyBetas`); tool_result key order for the lookup-limit case differs (JSON key order,
+  same request); recorded tool lists made the snapshot ~180k lines (now names + hash).
+- Kept the old agent loops behind `LLM_AGENT_LOOP=legacy` for one release (env.ts, DEPLOY.md), parity-checked against the new ones.
+- Verified: typecheck 11/11 after each commit; AI unit 502 → 608, all green. Core's 10 Windows-only failures untouched. Not pushed.
+
 ## 2026-12-05 — Claude Code (Mac) — ADR 0112 a signed-out visitor's chats and searches are kept and join their account
 
 - The user relayed the client's go ("Do it and we will check it later with them") on remembering signed-out visitors.
