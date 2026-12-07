@@ -1484,3 +1484,1190 @@ exports[`group A — one request > workflow-draft > sonnet-5 (effort, thinking; 
   },
 ]
 `;
+
+exports[`group B — images and documents > document-read: pdf > defaults 1`] = `
+[
+  {
+    "args": [
+      {
+        "betas": [
+          "server-side-fallback-2026-07-01",
+        ],
+        "fallbacks": "default",
+        "max_tokens": 64000,
+        "messages": [
+          {
+            "content": [
+              {
+                "source": {
+                  "data": "JVBERg==",
+                  "media_type": "application/pdf",
+                  "type": "base64",
+                },
+                "type": "document",
+              },
+              {
+                "text": "Transcribe this file.",
+                "type": "text",
+              },
+            ],
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "output_config": {
+          "effort": "low",
+        },
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:73371ecd3100ff98 len:870»",
+            "type": "text",
+          },
+        ],
+        "thinking": {
+          "type": "adaptive",
+        },
+      },
+    ],
+    "method": "beta.messages.stream",
+  },
+]
+`;
+
+exports[`group B — images and documents > document-read: pdf > opus-5-5 (effort, thinking, mid-conversation system, server fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "betas": [
+          "server-side-fallback-2026-07-01",
+        ],
+        "fallbacks": "default",
+        "max_tokens": 64000,
+        "messages": [
+          {
+            "content": [
+              {
+                "source": {
+                  "data": "JVBERg==",
+                  "media_type": "application/pdf",
+                  "type": "base64",
+                },
+                "type": "document",
+              },
+              {
+                "text": "Transcribe this file.",
+                "type": "text",
+              },
+            ],
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "output_config": {
+          "effort": "low",
+        },
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:73371ecd3100ff98 len:870»",
+            "type": "text",
+          },
+        ],
+        "thinking": {
+          "type": "adaptive",
+        },
+      },
+    ],
+    "method": "beta.messages.stream",
+  },
+]
+`;
+
+exports[`group B — images and documents > document-read: pdf > sonnet-5 (effort, thinking; no mid-conversation system, no fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 64000,
+        "messages": [
+          {
+            "content": [
+              {
+                "source": {
+                  "data": "JVBERg==",
+                  "media_type": "application/pdf",
+                  "type": "base64",
+                },
+                "type": "document",
+              },
+              {
+                "text": "Transcribe this file.",
+                "type": "text",
+              },
+            ],
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5",
+        "output_config": {
+          "effort": "low",
+        },
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:73371ecd3100ff98 len:870»",
+            "type": "text",
+          },
+        ],
+        "thinking": {
+          "type": "adaptive",
+        },
+      },
+    ],
+    "method": "beta.messages.stream",
+  },
+]
+`;
+
+exports[`group B — images and documents > document-read: photo > defaults 1`] = `
+[
+  {
+    "args": [
+      {
+        "betas": [
+          "server-side-fallback-2026-07-01",
+        ],
+        "fallbacks": "default",
+        "max_tokens": 64000,
+        "messages": [
+          {
+            "content": [
+              {
+                "source": {
+                  "data": "JVBERg==",
+                  "media_type": "image/jpeg",
+                  "type": "base64",
+                },
+                "type": "image",
+              },
+              {
+                "text": "Transcribe this file.",
+                "type": "text",
+              },
+            ],
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "output_config": {
+          "effort": "low",
+        },
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:73371ecd3100ff98 len:870»",
+            "type": "text",
+          },
+        ],
+        "thinking": {
+          "type": "adaptive",
+        },
+      },
+    ],
+    "method": "beta.messages.stream",
+  },
+]
+`;
+
+exports[`group B — images and documents > document-read: photo > opus-5-5 (effort, thinking, mid-conversation system, server fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "betas": [
+          "server-side-fallback-2026-07-01",
+        ],
+        "fallbacks": "default",
+        "max_tokens": 64000,
+        "messages": [
+          {
+            "content": [
+              {
+                "source": {
+                  "data": "JVBERg==",
+                  "media_type": "image/jpeg",
+                  "type": "base64",
+                },
+                "type": "image",
+              },
+              {
+                "text": "Transcribe this file.",
+                "type": "text",
+              },
+            ],
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "output_config": {
+          "effort": "low",
+        },
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:73371ecd3100ff98 len:870»",
+            "type": "text",
+          },
+        ],
+        "thinking": {
+          "type": "adaptive",
+        },
+      },
+    ],
+    "method": "beta.messages.stream",
+  },
+]
+`;
+
+exports[`group B — images and documents > document-read: photo > sonnet-5 (effort, thinking; no mid-conversation system, no fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 64000,
+        "messages": [
+          {
+            "content": [
+              {
+                "source": {
+                  "data": "JVBERg==",
+                  "media_type": "image/jpeg",
+                  "type": "base64",
+                },
+                "type": "image",
+              },
+              {
+                "text": "Transcribe this file.",
+                "type": "text",
+              },
+            ],
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5",
+        "output_config": {
+          "effort": "low",
+        },
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:73371ecd3100ff98 len:870»",
+            "type": "text",
+          },
+        ],
+        "thinking": {
+          "type": "adaptive",
+        },
+      },
+    ],
+    "method": "beta.messages.stream",
+  },
+]
+`;
+
+exports[`group B — images and documents > floorplan > defaults 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 300,
+        "messages": [
+          {
+            "content": [
+              {
+                "source": {
+                  "type": "url",
+                  "url": "https://cdn.test/plan.png",
+                },
+                "type": "image",
+              },
+              {
+                "text": "The floorplan.",
+                "type": "text",
+              },
+            ],
+            "role": "user",
+          },
+        ],
+        "model": "claude-haiku-4-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:e27b35ea8892fee0 len:733»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group B — images and documents > floorplan > opus-5-5 (effort, thinking, mid-conversation system, server fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 300,
+        "messages": [
+          {
+            "content": [
+              {
+                "source": {
+                  "type": "url",
+                  "url": "https://cdn.test/plan.png",
+                },
+                "type": "image",
+              },
+              {
+                "text": "The floorplan.",
+                "type": "text",
+              },
+            ],
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:e27b35ea8892fee0 len:733»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group B — images and documents > floorplan > sonnet-5 (effort, thinking; no mid-conversation system, no fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 300,
+        "messages": [
+          {
+            "content": [
+              {
+                "source": {
+                  "type": "url",
+                  "url": "https://cdn.test/plan.png",
+                },
+                "type": "image",
+              },
+              {
+                "text": "The floorplan.",
+                "type": "text",
+              },
+            ],
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:e27b35ea8892fee0 len:733»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group B — images and documents > renovation: planner > defaults 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 800,
+        "messages": [
+          {
+            "content": "ROOMS IN THE PHOTOS: kitchen, deck
+
+WHAT THEY WOULD CHANGE:
+new kitchen",
+            "role": "user",
+          },
+        ],
+        "model": "claude-haiku-4-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:9c63a09099b221d9 len:2864»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group B — images and documents > renovation: planner > opus-5-5 (effort, thinking, mid-conversation system, server fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 800,
+        "messages": [
+          {
+            "content": "ROOMS IN THE PHOTOS: kitchen, deck
+
+WHAT THEY WOULD CHANGE:
+new kitchen",
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:9c63a09099b221d9 len:2864»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group B — images and documents > renovation: planner > sonnet-5 (effort, thinking; no mid-conversation system, no fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 800,
+        "messages": [
+          {
+            "content": "ROOMS IN THE PHOTOS: kitchen, deck
+
+WHAT THEY WOULD CHANGE:
+new kitchen",
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:9c63a09099b221d9 len:2864»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group B — images and documents > renovation: rooms > defaults 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 500,
+        "messages": [
+          {
+            "content": [
+              {
+                "text": "Photo 1:",
+                "type": "text",
+              },
+              {
+                "source": {
+                  "type": "url",
+                  "url": "https://cdn.test/a.jpg",
+                },
+                "type": "image",
+              },
+              {
+                "text": "Photo 2:",
+                "type": "text",
+              },
+              {
+                "source": {
+                  "type": "url",
+                  "url": "https://cdn.test/b.jpg",
+                },
+                "type": "image",
+              },
+            ],
+            "role": "user",
+          },
+        ],
+        "model": "claude-haiku-4-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:cf8bfbaa22b78245 len:566»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group B — images and documents > renovation: rooms > opus-5-5 (effort, thinking, mid-conversation system, server fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 500,
+        "messages": [
+          {
+            "content": [
+              {
+                "text": "Photo 1:",
+                "type": "text",
+              },
+              {
+                "source": {
+                  "type": "url",
+                  "url": "https://cdn.test/a.jpg",
+                },
+                "type": "image",
+              },
+              {
+                "text": "Photo 2:",
+                "type": "text",
+              },
+              {
+                "source": {
+                  "type": "url",
+                  "url": "https://cdn.test/b.jpg",
+                },
+                "type": "image",
+              },
+            ],
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:cf8bfbaa22b78245 len:566»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group B — images and documents > renovation: rooms > sonnet-5 (effort, thinking; no mid-conversation system, no fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 500,
+        "messages": [
+          {
+            "content": [
+              {
+                "text": "Photo 1:",
+                "type": "text",
+              },
+              {
+                "source": {
+                  "type": "url",
+                  "url": "https://cdn.test/a.jpg",
+                },
+                "type": "image",
+              },
+              {
+                "text": "Photo 2:",
+                "type": "text",
+              },
+              {
+                "source": {
+                  "type": "url",
+                  "url": "https://cdn.test/b.jpg",
+                },
+                "type": "image",
+              },
+            ],
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:cf8bfbaa22b78245 len:566»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group C — structured output > import-assist: column mapper > defaults 1`] = `
+[
+  {
+    "args": [
+      {
+        "betas": [
+          "server-side-fallback-2026-07-01",
+        ],
+        "fallbacks": "default",
+        "max_tokens": 4000,
+        "messages": [
+          {
+            "content": "«sha256:ec9261daf3d637f6 len:640»",
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "output_config": {
+          "effort": "low",
+          "format": {
+            "parse": "[function]",
+            "schema": {
+              "additionalProperties": false,
+              "description": "{$schema: "https://json-schema.org/draft/2020-12/schema"}",
+              "properties": {
+                "columns": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "column": {
+                        "description": "{minimum: -9007199254740991, maximum: 9007199254740991}",
+                        "type": "integer",
+                      },
+                      "field": {
+                        "description": "«sha256:c363afe8f764dca5 len:143»",
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "field",
+                      "column",
+                    ],
+                    "type": "object",
+                  },
+                  "type": "array",
+                },
+              },
+              "required": [
+                "columns",
+              ],
+              "type": "object",
+            },
+            "type": "json_schema",
+          },
+        },
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:406a2bc6db9d2ae1 len:1183»",
+            "type": "text",
+          },
+        ],
+        "thinking": {
+          "type": "adaptive",
+        },
+      },
+      {
+        "maxRetries": 1,
+        "timeout": 30000,
+      },
+    ],
+    "method": "beta.messages.parse",
+  },
+]
+`;
+
+exports[`group C — structured output > import-assist: column mapper > opus-5-5 (effort, thinking, mid-conversation system, server fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "betas": [
+          "server-side-fallback-2026-07-01",
+        ],
+        "fallbacks": "default",
+        "max_tokens": 4000,
+        "messages": [
+          {
+            "content": "«sha256:ec9261daf3d637f6 len:640»",
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "output_config": {
+          "effort": "low",
+          "format": {
+            "parse": "[function]",
+            "schema": {
+              "additionalProperties": false,
+              "description": "{$schema: "https://json-schema.org/draft/2020-12/schema"}",
+              "properties": {
+                "columns": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "column": {
+                        "description": "{minimum: -9007199254740991, maximum: 9007199254740991}",
+                        "type": "integer",
+                      },
+                      "field": {
+                        "description": "«sha256:c363afe8f764dca5 len:143»",
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "field",
+                      "column",
+                    ],
+                    "type": "object",
+                  },
+                  "type": "array",
+                },
+              },
+              "required": [
+                "columns",
+              ],
+              "type": "object",
+            },
+            "type": "json_schema",
+          },
+        },
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:406a2bc6db9d2ae1 len:1183»",
+            "type": "text",
+          },
+        ],
+        "thinking": {
+          "type": "adaptive",
+        },
+      },
+      {
+        "maxRetries": 1,
+        "timeout": 30000,
+      },
+    ],
+    "method": "beta.messages.parse",
+  },
+]
+`;
+
+exports[`group C — structured output > import-assist: column mapper > sonnet-5 (effort, thinking; no mid-conversation system, no fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 4000,
+        "messages": [
+          {
+            "content": "«sha256:ec9261daf3d637f6 len:640»",
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5",
+        "output_config": {
+          "effort": "low",
+          "format": {
+            "parse": "[function]",
+            "schema": {
+              "additionalProperties": false,
+              "description": "{$schema: "https://json-schema.org/draft/2020-12/schema"}",
+              "properties": {
+                "columns": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "column": {
+                        "description": "{minimum: -9007199254740991, maximum: 9007199254740991}",
+                        "type": "integer",
+                      },
+                      "field": {
+                        "description": "«sha256:c363afe8f764dca5 len:143»",
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "field",
+                      "column",
+                    ],
+                    "type": "object",
+                  },
+                  "type": "array",
+                },
+              },
+              "required": [
+                "columns",
+              ],
+              "type": "object",
+            },
+            "type": "json_schema",
+          },
+        },
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:406a2bc6db9d2ae1 len:1183»",
+            "type": "text",
+          },
+        ],
+        "thinking": {
+          "type": "adaptive",
+        },
+      },
+      {
+        "maxRetries": 1,
+        "timeout": 30000,
+      },
+    ],
+    "method": "beta.messages.parse",
+  },
+]
+`;
+
+exports[`group C — structured output > import-assist: row cleaner > defaults 1`] = `
+[
+  {
+    "args": [
+      {
+        "betas": [
+          "server-side-fallback-2026-07-01",
+        ],
+        "fallbacks": "default",
+        "max_tokens": 16000,
+        "messages": [
+          {
+            "content": "{"rows":[{"rowNumber":7,"values":{"email":"jane @ x.com"},"problems":[]}]}",
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "output_config": {
+          "effort": "low",
+          "format": {
+            "parse": "[function]",
+            "schema": {
+              "additionalProperties": false,
+              "description": "{$schema: "https://json-schema.org/draft/2020-12/schema"}",
+              "properties": {
+                "rows": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "fixes": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "field": {
+                              "description": "One of: name, first_name, last_name, email, phone, roles, assigned_email, next_action_date",
+                              "type": "string",
+                            },
+                            "value": {
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "field",
+                            "value",
+                          ],
+                          "type": "object",
+                        },
+                        "type": "array",
+                      },
+                      "rowNumber": {
+                        "description": "{minimum: -9007199254740991, maximum: 9007199254740991}",
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "rowNumber",
+                      "fixes",
+                    ],
+                    "type": "object",
+                  },
+                  "type": "array",
+                },
+              },
+              "required": [
+                "rows",
+              ],
+              "type": "object",
+            },
+            "type": "json_schema",
+          },
+        },
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:d57c9e1d35e13d11 len:1321»",
+            "type": "text",
+          },
+        ],
+        "thinking": {
+          "type": "adaptive",
+        },
+      },
+      {
+        "maxRetries": 1,
+        "timeout": 30000,
+      },
+    ],
+    "method": "beta.messages.parse",
+  },
+]
+`;
+
+exports[`group C — structured output > import-assist: row cleaner > opus-5-5 (effort, thinking, mid-conversation system, server fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "betas": [
+          "server-side-fallback-2026-07-01",
+        ],
+        "fallbacks": "default",
+        "max_tokens": 16000,
+        "messages": [
+          {
+            "content": "{"rows":[{"rowNumber":7,"values":{"email":"jane @ x.com"},"problems":[]}]}",
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "output_config": {
+          "effort": "low",
+          "format": {
+            "parse": "[function]",
+            "schema": {
+              "additionalProperties": false,
+              "description": "{$schema: "https://json-schema.org/draft/2020-12/schema"}",
+              "properties": {
+                "rows": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "fixes": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "field": {
+                              "description": "One of: name, first_name, last_name, email, phone, roles, assigned_email, next_action_date",
+                              "type": "string",
+                            },
+                            "value": {
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "field",
+                            "value",
+                          ],
+                          "type": "object",
+                        },
+                        "type": "array",
+                      },
+                      "rowNumber": {
+                        "description": "{minimum: -9007199254740991, maximum: 9007199254740991}",
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "rowNumber",
+                      "fixes",
+                    ],
+                    "type": "object",
+                  },
+                  "type": "array",
+                },
+              },
+              "required": [
+                "rows",
+              ],
+              "type": "object",
+            },
+            "type": "json_schema",
+          },
+        },
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:d57c9e1d35e13d11 len:1321»",
+            "type": "text",
+          },
+        ],
+        "thinking": {
+          "type": "adaptive",
+        },
+      },
+      {
+        "maxRetries": 1,
+        "timeout": 30000,
+      },
+    ],
+    "method": "beta.messages.parse",
+  },
+]
+`;
+
+exports[`group C — structured output > import-assist: row cleaner > sonnet-5 (effort, thinking; no mid-conversation system, no fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 16000,
+        "messages": [
+          {
+            "content": "{"rows":[{"rowNumber":7,"values":{"email":"jane @ x.com"},"problems":[]}]}",
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5",
+        "output_config": {
+          "effort": "low",
+          "format": {
+            "parse": "[function]",
+            "schema": {
+              "additionalProperties": false,
+              "description": "{$schema: "https://json-schema.org/draft/2020-12/schema"}",
+              "properties": {
+                "rows": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "fixes": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "field": {
+                              "description": "One of: name, first_name, last_name, email, phone, roles, assigned_email, next_action_date",
+                              "type": "string",
+                            },
+                            "value": {
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "field",
+                            "value",
+                          ],
+                          "type": "object",
+                        },
+                        "type": "array",
+                      },
+                      "rowNumber": {
+                        "description": "{minimum: -9007199254740991, maximum: 9007199254740991}",
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "rowNumber",
+                      "fixes",
+                    ],
+                    "type": "object",
+                  },
+                  "type": "array",
+                },
+              },
+              "required": [
+                "rows",
+              ],
+              "type": "object",
+            },
+            "type": "json_schema",
+          },
+        },
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:d57c9e1d35e13d11 len:1321»",
+            "type": "text",
+          },
+        ],
+        "thinking": {
+          "type": "adaptive",
+        },
+      },
+      {
+        "maxRetries": 1,
+        "timeout": 30000,
+      },
+    ],
+    "method": "beta.messages.parse",
+  },
+]
+`;

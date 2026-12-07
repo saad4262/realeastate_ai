@@ -14,6 +14,10 @@ import { createSearchUnderstander } from '../pipelines/search-understand';
 import { createSkillWriter } from '../pipelines/skills';
 import { createWorkflowDecider } from '../pipelines/workflow-decide';
 import { createWorkflowDraftWriter } from '../pipelines/workflow-draft';
+import { createDocumentReader } from '../pipelines/document-read';
+import { createFloorplanReader } from '../pipelines/floorplan';
+import { createColumnMapper, createRowCleaner } from '../pipelines/import-assist';
+import { createRenovationPlanner, createRoomReader } from '../pipelines/renovation';
 import { ENV_PROFILES, recordingClient, type ScriptedMessage } from './recording-client';
 
 /**
@@ -159,3 +163,30 @@ function suite(group: string, cases: Case[]) {
 }
 
 suite('group A — one request', GROUP_A);
+
+const PDF = { bytes: new Uint8Array([37, 80, 68, 70]), mimeType: 'application/pdf' as const, documentId: 'doc-1', agencyId: 'a1', userId: 'u1' };
+const who = { importId: 'imp-1', agencyId: 'a1', userId: 'u1' };
+
+/** Group B: images and documents. */
+const GROUP_B: Case[] = [
+  { name: 'floorplan', run: (client, env) => createFloorplanReader(deps(client, env))({ imageUrl: 'https://cdn.test/plan.png', agencyId: 'a1' }) },
+  { name: 'renovation: planner', run: (client, env) => createRenovationPlanner(deps(client, env))({ request: 'new kitchen', rooms: ['kitchen', 'deck'] }) },
+  { name: 'renovation: rooms', run: (client, env) => createRoomReader(deps(client, env))({ photoUrls: ['https://cdn.test/a.jpg', 'https://cdn.test/b.jpg'] }) },
+  { name: 'document-read: pdf', run: (client, env) => createDocumentReader(deps(client, env)).read(PDF) },
+  { name: 'document-read: photo', run: (client, env) => createDocumentReader(deps(client, env)).read({ ...PDF, mimeType: 'image/jpeg' }) },
+];
+
+/** Group C: structured output. */
+const GROUP_C: Case[] = [
+  {
+    name: 'import-assist: column mapper',
+    run: (client, env) => createColumnMapper(deps(client, env)).suggest({ headers: ['Name', 'Email', 'Mob'], samples: [['Xxxx', 'x@x.xxx', '9999 999 999']], ...who }),
+  },
+  {
+    name: 'import-assist: row cleaner',
+    run: (client, env) => createRowCleaner(deps(client, env)).clean({ rows: [{ rowNumber: 7, values: { email: 'jane @ x.com' }, problems: [] }], ...who }),
+  },
+];
+
+suite('group B — images and documents', GROUP_B);
+suite('group C — structured output', GROUP_C);
