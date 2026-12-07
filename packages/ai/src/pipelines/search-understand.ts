@@ -1,5 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk';
-import { anthropicClient, usageOf } from '../client';
+import type Anthropic from '@anthropic-ai/sdk';
+import { createLlm } from '../llm';
 import type { Db } from '@repo/db';
 import { SEARCH_UNDERSTAND_FEATURE, type SearchUnderstander } from '@repo/core/listings/url';
 import { getModel } from '../models';
@@ -14,18 +14,18 @@ import { SEARCH_UNDERSTAND_PROMPT_VERSION, SEARCH_UNDERSTAND_SYSTEM } from '../p
 export type SearchUnderstanderDeps = { apiKey: string; db: Db; client?: Anthropic; env?: NodeJS.ProcessEnv };
 
 export function createSearchUnderstander(deps: SearchUnderstanderDeps): SearchUnderstander {
-  const client = deps.client ?? anthropicClient(deps.apiKey);
+  const llm = createLlm(deps);
   return async ({ text }) => {
     // The summary tier: reading a sentence into fields is classification, not reasoning.
     const model = getModel('skill-summary', deps.env);
     const startedAt = Date.now();
-    const response = await client.messages.create({
-      model: model.id,
-      max_tokens: Math.min(model.maxTokens, 400),
-      system: [{ type: 'text', text: SEARCH_UNDERSTAND_SYSTEM, cache_control: { type: 'ephemeral' } }],
+    const response = await llm.complete({
+      model,
+      maxTokens: Math.min(model.maxTokens, 400),
+      system: [{ text: SEARCH_UNDERSTAND_SYSTEM, cache: true }],
       messages: [{ role: 'user', content: `TEXT:\n${text}` }],
     });
-    const usage = usageOf(response.usage);
+    const usage = response.usage;
     // Public and anonymous: no user or agency on the row, so it counts against the public share of the budget.
     await trackAiRunQuietly(deps.db, {
       feature: SEARCH_UNDERSTAND_FEATURE,
@@ -34,11 +34,8 @@ export function createSearchUnderstander(deps: SearchUnderstanderDeps): SearchUn
       latencyMs: Date.now() - startedAt,
       promptVersion: SEARCH_UNDERSTAND_PROMPT_VERSION,
     });
-    if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') throw new Error('The model did not answer');
-    const answer = response.content
-      .filter((b): b is Anthropic.TextBlock => b.type === 'text')
-      .map((b) => b.text)
-      .join('')
+    if (response.stop === 'refusal' || response.stop === 'max_tokens') throw new Error('The model did not answer');
+    const answer = response.text
       .trim()
       .replace(/^```(?:json)?\s*|\s*```$/g, '');
     try {

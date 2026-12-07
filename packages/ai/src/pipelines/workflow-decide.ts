@@ -1,5 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk';
-import { anthropicClient, usageOf } from '../client';
+import type Anthropic from '@anthropic-ai/sdk';
+import { createLlm } from '../llm';
 import { z } from 'zod';
 import type { Db } from '@repo/db';
 import { WORKFLOW_DECIDE_FEATURE, type WorkflowDecider } from '@repo/core/workflows';
@@ -17,17 +17,17 @@ const answerSchema = z.object({ choice: z.string().trim().min(1).max(60).nullabl
 export type WorkflowDeciderDeps = { apiKey: string; db: Db; client?: Anthropic; env?: NodeJS.ProcessEnv };
 
 export function createWorkflowDecider(deps: WorkflowDeciderDeps): WorkflowDecider {
-  const client = deps.client ?? anthropicClient(deps.apiKey);
+  const llm = createLlm(deps);
   return async (input) => {
     const model = getModel('skill-agent', deps.env);
     const startedAt = Date.now();
-    const response = await client.messages.create({
-      model: model.id,
-      max_tokens: Math.min(model.maxTokens, 300),
-      system: [{ type: 'text', text: WORKFLOW_DECIDE_SYSTEM, cache_control: { type: 'ephemeral' } }],
+    const response = await llm.complete({
+      model,
+      maxTokens: Math.min(model.maxTokens, 300),
+      system: [{ text: WORKFLOW_DECIDE_SYSTEM, cache: true }],
       messages: [{ role: 'user', content: `QUESTION: ${input.question}\n\nCHOICES: ${JSON.stringify(input.choices)}\n\nTEXT:\n${input.text}` }],
     });
-    const usage = usageOf(response.usage);
+    const usage = response.usage;
     await trackAiRunQuietly(deps.db, {
       feature: WORKFLOW_DECIDE_FEATURE,
       model: model.id,
@@ -37,11 +37,8 @@ export function createWorkflowDecider(deps: WorkflowDeciderDeps): WorkflowDecide
       agencyId: input.agencyId,
       promptVersion: WORKFLOW_DECIDE_PROMPT_VERSION,
     });
-    if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') throw new Error('The model did not answer');
-    const text = response.content
-      .filter((b): b is Anthropic.TextBlock => b.type === 'text')
-      .map((b) => b.text)
-      .join('')
+    if (response.stop === 'refusal' || response.stop === 'max_tokens') throw new Error('The model did not answer');
+    const text = response.text
       .trim()
       .replace(/^```(?:json)?\s*|\s*```$/g, '');
     let raw: unknown;

@@ -1,5 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk';
-import { anthropicClient, usageOf } from '../client';
+import type Anthropic from '@anthropic-ai/sdk';
+import { createLlm, type Llm } from '../llm';
 import { z } from 'zod';
 import type { Db } from '@repo/db';
 import { INBOX_DRAFT_FEATURE, INBOX_SUMMARY_FEATURE, type AssistMessage, type ReplyDrafter, type ThreadSummarizer } from '@repo/core/mail/reply-assist';
@@ -31,18 +31,18 @@ function messagesBlock(messages: AssistMessage[]): string {
 
 async function ask(
   deps: ReplyAssistDeps,
-  client: Anthropic,
+  llm: Llm,
   input: { system: string; user: string; feature: string; agencyId: string; userId: string; maxTokens: number },
 ): Promise<unknown> {
   const model = getModel('skill-agent', deps.env);
   const startedAt = Date.now();
-  const response = await client.messages.create({
-    model: model.id,
-    max_tokens: Math.min(model.maxTokens, input.maxTokens),
-    system: [{ type: 'text', text: input.system, cache_control: { type: 'ephemeral' } }],
+  const response = await llm.complete({
+    model,
+    maxTokens: Math.min(model.maxTokens, input.maxTokens),
+    system: [{ text: input.system, cache: true }],
     messages: [{ role: 'user', content: input.user }],
   });
-  const usage = usageOf(response.usage);
+  const usage = response.usage;
   await trackAiRunQuietly(deps.db, {
     feature: input.feature,
     model: model.id,
@@ -52,11 +52,8 @@ async function ask(
     agencyId: input.agencyId,
     promptVersion: REPLY_ASSIST_PROMPT_VERSION,
   });
-  if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') throw new Error('The model did not answer');
-  const text = response.content
-    .filter((b): b is Anthropic.TextBlock => b.type === 'text')
-    .map((b) => b.text)
-    .join('')
+  if (response.stop === 'refusal' || response.stop === 'max_tokens') throw new Error('The model did not answer');
+  const text = response.text
     .trim()
     .replace(/^```(?:json)?\s*|\s*```$/g, '');
   try {
@@ -67,10 +64,10 @@ async function ask(
 }
 
 export function createReplyAssist(deps: ReplyAssistDeps): { summarizer: ThreadSummarizer; drafter: ReplyDrafter } {
-  const client = deps.client ?? anthropicClient(deps.apiKey);
+  const llm = createLlm(deps);
   return {
     summarizer: async (input) => {
-      const raw = await ask(deps, client, {
+      const raw = await ask(deps, llm, {
         system: THREAD_SUMMARY_SYSTEM,
         user: `MESSAGES:\n${messagesBlock(input.messages)}`,
         feature: INBOX_SUMMARY_FEATURE,
@@ -89,7 +86,7 @@ export function createReplyAssist(deps: ReplyAssistDeps): { summarizer: ThreadSu
         `AGENT_SAYS: ${input.instruction ?? '(nothing given)'}`,
         `NAMES: ${JSON.stringify({ client_first_name: input.contactFirstName || null, agent_name: input.agentName || null })}`,
       ].join('\n\n');
-      const raw = await ask(deps, client, { system: REPLY_DRAFT_SYSTEM, user, feature: INBOX_DRAFT_FEATURE, agencyId: input.agencyId, userId: input.userId, maxTokens: 1500 });
+      const raw = await ask(deps, llm, { system: REPLY_DRAFT_SYSTEM, user, feature: INBOX_DRAFT_FEATURE, agencyId: input.agencyId, userId: input.userId, maxTokens: 1500 });
       const out = draftSchema.safeParse(raw);
       if (!out.success) throw new Error('The draft was not in the expected shape');
       return out.data;
