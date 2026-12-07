@@ -1,0 +1,1486 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`group A — one request > acting: agent message > defaults 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 600,
+        "messages": [
+          {
+            "content": "LISTING (Harbour Realty):
+3 bed
+2 bath
+
+BUYER SAID:
+Is it near a school?
+
+LATEST:
+Open Saturday",
+            "role": "user",
+          },
+        ],
+        "model": "claude-haiku-4-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:6c4e7880b056a896 len:1360»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > acting: agent message > opus-5-5 (effort, thinking, mid-conversation system, server fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 600,
+        "messages": [
+          {
+            "content": "LISTING (Harbour Realty):
+3 bed
+2 bath
+
+BUYER SAID:
+Is it near a school?
+
+LATEST:
+Open Saturday",
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:6c4e7880b056a896 len:1360»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > acting: agent message > sonnet-5 (effort, thinking; no mid-conversation system, no fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 600,
+        "messages": [
+          {
+            "content": "LISTING (Harbour Realty):
+3 bed
+2 bath
+
+BUYER SAID:
+Is it near a school?
+
+LATEST:
+Open Saturday",
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:6c4e7880b056a896 len:1360»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > acting: task summary > defaults 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 200,
+        "messages": [
+          {
+            "content": "{"report":"Suburb watch","suburb":"Pakenham","sections":[{"section":"New listings","hasSomething":true}]}",
+            "role": "user",
+          },
+        ],
+        "model": "claude-haiku-4-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:d74c8120e76db6fb len:920»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > acting: task summary > opus-5-5 (effort, thinking, mid-conversation system, server fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 200,
+        "messages": [
+          {
+            "content": "{"report":"Suburb watch","suburb":"Pakenham","sections":[{"section":"New listings","hasSomething":true}]}",
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:d74c8120e76db6fb len:920»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > acting: task summary > sonnet-5 (effort, thinking; no mid-conversation system, no fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 200,
+        "messages": [
+          {
+            "content": "{"report":"Suburb watch","suburb":"Pakenham","sections":[{"section":"New listings","hasSomething":true}]}",
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:d74c8120e76db6fb len:920»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > alert-summary > defaults 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 400,
+        "messages": [
+          {
+            "content": "«sha256:0be4f3229ecf8720 len:185»",
+            "role": "user",
+          },
+        ],
+        "model": "claude-haiku-4-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:58d097b8d12f7761 len:1450»",
+            "type": "text",
+          },
+        ],
+      },
+      {},
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > alert-summary > opus-5-5 (effort, thinking, mid-conversation system, server fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 400,
+        "messages": [
+          {
+            "content": "«sha256:0be4f3229ecf8720 len:185»",
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:58d097b8d12f7761 len:1450»",
+            "type": "text",
+          },
+        ],
+      },
+      {},
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > alert-summary > sonnet-5 (effort, thinking; no mid-conversation system, no fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 400,
+        "messages": [
+          {
+            "content": "«sha256:0be4f3229ecf8720 len:185»",
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:58d097b8d12f7761 len:1450»",
+            "type": "text",
+          },
+        ],
+      },
+      {},
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > contact-summary > defaults 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 300,
+        "messages": [
+          {
+            "content": "HISTORY:
+TEXT FROM THEM: Is Saturday still on?",
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:3094a22822cd9d15 len:1057»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > contact-summary > opus-5-5 (effort, thinking, mid-conversation system, server fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 300,
+        "messages": [
+          {
+            "content": "HISTORY:
+TEXT FROM THEM: Is Saturday still on?",
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:3094a22822cd9d15 len:1057»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > contact-summary > sonnet-5 (effort, thinking; no mid-conversation system, no fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 300,
+        "messages": [
+          {
+            "content": "HISTORY:
+TEXT FROM THEM: Is Saturday still on?",
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:3094a22822cd9d15 len:1057»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > due-diligence > defaults 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 1000,
+        "messages": [
+          {
+            "content": "«sha256:619be6c83a1b449e len:163»",
+            "role": "user",
+          },
+        ],
+        "model": "claude-haiku-4-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:8db8e65a1df6eb40 len:1934»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > due-diligence > opus-5-5 (effort, thinking, mid-conversation system, server fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 1000,
+        "messages": [
+          {
+            "content": "«sha256:619be6c83a1b449e len:163»",
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:8db8e65a1df6eb40 len:1934»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > due-diligence > sonnet-5 (effort, thinking; no mid-conversation system, no fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 1000,
+        "messages": [
+          {
+            "content": "«sha256:619be6c83a1b449e len:163»",
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:8db8e65a1df6eb40 len:1934»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > help-bot > defaults 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 500,
+        "messages": [
+          {
+            "content": "one",
+            "role": "user",
+          },
+          {
+            "content": "two",
+            "role": "assistant",
+          },
+          {
+            "content": "«sha256:7cfa7545e743ae76 len:138»",
+            "role": "user",
+          },
+        ],
+        "model": "claude-haiku-4-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:f33b8abe6fcc1907 len:1699»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > help-bot > opus-5-5 (effort, thinking, mid-conversation system, server fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 500,
+        "messages": [
+          {
+            "content": "one",
+            "role": "user",
+          },
+          {
+            "content": "two",
+            "role": "assistant",
+          },
+          {
+            "content": "«sha256:7cfa7545e743ae76 len:138»",
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:f33b8abe6fcc1907 len:1699»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > help-bot > sonnet-5 (effort, thinking; no mid-conversation system, no fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 500,
+        "messages": [
+          {
+            "content": "one",
+            "role": "user",
+          },
+          {
+            "content": "two",
+            "role": "assistant",
+          },
+          {
+            "content": "«sha256:7cfa7545e743ae76 len:138»",
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:f33b8abe6fcc1907 len:1699»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > inspection-summary > defaults 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 900,
+        "messages": [
+          {
+            "content": "RECORDS:
+[N1] 7 Test Road. Marked Issue: Cracks.",
+            "role": "user",
+          },
+        ],
+        "model": "claude-haiku-4-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:85bb0c8e836b5481 len:1658»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > inspection-summary > opus-5-5 (effort, thinking, mid-conversation system, server fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 900,
+        "messages": [
+          {
+            "content": "RECORDS:
+[N1] 7 Test Road. Marked Issue: Cracks.",
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:85bb0c8e836b5481 len:1658»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > inspection-summary > sonnet-5 (effort, thinking; no mid-conversation system, no fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 900,
+        "messages": [
+          {
+            "content": "RECORDS:
+[N1] 7 Test Road. Marked Issue: Cracks.",
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:85bb0c8e836b5481 len:1658»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > lead-understand > defaults 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 700,
+        "messages": [
+          {
+            "content": "TEXT:
+We want to buy a 3 bed in Berwick under 800k",
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:4fbbbc23bce3136a len:1967»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > lead-understand > opus-5-5 (effort, thinking, mid-conversation system, server fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 700,
+        "messages": [
+          {
+            "content": "TEXT:
+We want to buy a 3 bed in Berwick under 800k",
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:4fbbbc23bce3136a len:1967»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > lead-understand > sonnet-5 (effort, thinking; no mid-conversation system, no fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 700,
+        "messages": [
+          {
+            "content": "TEXT:
+We want to buy a 3 bed in Berwick under 800k",
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:4fbbbc23bce3136a len:1967»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > property-summary > defaults 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 1200,
+        "messages": [
+          {
+            "content": "RECORDS:
+[P] The property: 12/1A Rogers Street.",
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:9996d61bd76f94e0 len:1468»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > property-summary > opus-5-5 (effort, thinking, mid-conversation system, server fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 1200,
+        "messages": [
+          {
+            "content": "RECORDS:
+[P] The property: 12/1A Rogers Street.",
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:9996d61bd76f94e0 len:1468»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > property-summary > sonnet-5 (effort, thinking; no mid-conversation system, no fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 1200,
+        "messages": [
+          {
+            "content": "RECORDS:
+[P] The property: 12/1A Rogers Street.",
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:9996d61bd76f94e0 len:1468»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > reply-assist: drafter > defaults 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 1500,
+        "messages": [
+          {
+            "content": "«sha256:7e5c24e8f988d85c len:178»",
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:6274f0d9f1a1a9fd len:1665»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > reply-assist: drafter > opus-5-5 (effort, thinking, mid-conversation system, server fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 1500,
+        "messages": [
+          {
+            "content": "«sha256:7e5c24e8f988d85c len:178»",
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:6274f0d9f1a1a9fd len:1665»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > reply-assist: drafter > sonnet-5 (effort, thinking; no mid-conversation system, no fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 1500,
+        "messages": [
+          {
+            "content": "«sha256:7e5c24e8f988d85c len:178»",
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:6274f0d9f1a1a9fd len:1665»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > reply-assist: summarizer > defaults 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 1200,
+        "messages": [
+          {
+            "content": "MESSAGES:
+[1] CONTACT (Priya, 2026-10-27T21:05:00Z):
+Could we see it Saturday?",
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:fb6c90969ccd1e7d len:1038»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > reply-assist: summarizer > opus-5-5 (effort, thinking, mid-conversation system, server fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 1200,
+        "messages": [
+          {
+            "content": "MESSAGES:
+[1] CONTACT (Priya, 2026-10-27T21:05:00Z):
+Could we see it Saturday?",
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:fb6c90969ccd1e7d len:1038»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > reply-assist: summarizer > sonnet-5 (effort, thinking; no mid-conversation system, no fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 1200,
+        "messages": [
+          {
+            "content": "MESSAGES:
+[1] CONTACT (Priya, 2026-10-27T21:05:00Z):
+Could we see it Saturday?",
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:fb6c90969ccd1e7d len:1038»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > research > defaults 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 800,
+        "messages": [
+          {
+            "content": "«sha256:a15702ca349392d1 len:156»",
+            "role": "user",
+          },
+        ],
+        "model": "claude-haiku-4-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:c2f4f00fc7cecf60 len:1708»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > research > opus-5-5 (effort, thinking, mid-conversation system, server fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 800,
+        "messages": [
+          {
+            "content": "«sha256:a15702ca349392d1 len:156»",
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:c2f4f00fc7cecf60 len:1708»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > research > sonnet-5 (effort, thinking; no mid-conversation system, no fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 800,
+        "messages": [
+          {
+            "content": "«sha256:a15702ca349392d1 len:156»",
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:c2f4f00fc7cecf60 len:1708»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > search-understand > defaults 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 400,
+        "messages": [
+          {
+            "content": "TEXT:
+family home with a pool in berwick",
+            "role": "user",
+          },
+        ],
+        "model": "claude-haiku-4-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:ee19e187da240435 len:2107»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > search-understand > opus-5-5 (effort, thinking, mid-conversation system, server fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 400,
+        "messages": [
+          {
+            "content": "TEXT:
+family home with a pool in berwick",
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:ee19e187da240435 len:2107»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > search-understand > sonnet-5 (effort, thinking; no mid-conversation system, no fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 400,
+        "messages": [
+          {
+            "content": "TEXT:
+family home with a pool in berwick",
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:ee19e187da240435 len:2107»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > skills > defaults 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 1500,
+        "messages": [
+          {
+            "content": "«sha256:6fb1a090054b7398 len:130»",
+            "role": "user",
+          },
+        ],
+        "model": "claude-haiku-4-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:64657db04642dd90 len:1025»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > skills > opus-5-5 (effort, thinking, mid-conversation system, server fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 1500,
+        "messages": [
+          {
+            "content": "«sha256:6fb1a090054b7398 len:130»",
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "output_config": {
+          "effort": "low",
+        },
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:64657db04642dd90 len:1025»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > skills > sonnet-5 (effort, thinking; no mid-conversation system, no fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 1500,
+        "messages": [
+          {
+            "content": "«sha256:6fb1a090054b7398 len:130»",
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5",
+        "output_config": {
+          "effort": "low",
+        },
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:64657db04642dd90 len:1025»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > workflow-decide > defaults 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 300,
+        "messages": [
+          {
+            "content": "QUESTION: Sell, buy or rent?
+
+CHOICES: ["Sell","Buy","Rent"]
+
+TEXT:
+We want to sell our 3-bed.",
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:1aa73adcd25c0a4e len:969»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > workflow-decide > opus-5-5 (effort, thinking, mid-conversation system, server fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 300,
+        "messages": [
+          {
+            "content": "QUESTION: Sell, buy or rent?
+
+CHOICES: ["Sell","Buy","Rent"]
+
+TEXT:
+We want to sell our 3-bed.",
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:1aa73adcd25c0a4e len:969»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > workflow-decide > sonnet-5 (effort, thinking; no mid-conversation system, no fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 300,
+        "messages": [
+          {
+            "content": "QUESTION: Sell, buy or rent?
+
+CHOICES: ["Sell","Buy","Rent"]
+
+TEXT:
+We want to sell our 3-bed.",
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:1aa73adcd25c0a4e len:969»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > workflow-draft > defaults 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 1500,
+        "messages": [
+          {
+            "content": "«sha256:b480cacdb847b9b3 len:211»",
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:4741405d69ab4d57 len:1190»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > workflow-draft > opus-5-5 (effort, thinking, mid-conversation system, server fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 1500,
+        "messages": [
+          {
+            "content": "«sha256:b480cacdb847b9b3 len:211»",
+            "role": "user",
+          },
+        ],
+        "model": "claude-opus-5-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:4741405d69ab4d57 len:1190»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
+
+exports[`group A — one request > workflow-draft > sonnet-5 (effort, thinking; no mid-conversation system, no fallback) 1`] = `
+[
+  {
+    "args": [
+      {
+        "max_tokens": 1500,
+        "messages": [
+          {
+            "content": "«sha256:b480cacdb847b9b3 len:211»",
+            "role": "user",
+          },
+        ],
+        "model": "claude-sonnet-5",
+        "system": [
+          {
+            "cache_control": {
+              "type": "ephemeral",
+            },
+            "text": "«sha256:4741405d69ab4d57 len:1190»",
+            "type": "text",
+          },
+        ],
+      },
+    ],
+    "method": "messages.create",
+  },
+]
+`;
