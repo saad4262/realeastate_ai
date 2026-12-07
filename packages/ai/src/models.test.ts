@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { costUsd, getModel, isPricedModel } from './models';
+import { CAPABILITIES, costUsd, getModel, isPricedModel, type AiFeature } from './models';
 
 /**
  * The guard that makes a model swap safe.
@@ -164,5 +164,31 @@ describe('prices match the published table', () => {
     expect(costUsd(id, { inputTokens: 0, outputTokens: 0, cacheCreationInputTokens: M })).toBeCloseTo(p.write, 6);
     expect(costUsd(id, { inputTokens: 0, outputTokens: 0, cacheReadInputTokens: M })).toBeCloseTo(p.read, 6);
     expect(costUsd(id, { inputTokens: 0, outputTokens: M })).toBeCloseTo(p.output, 6);
+  });
+});
+
+/**
+ * Every route names its provider, and every model a route may be switched to has a price. A Record over
+ * AiFeature, so a new feature that is not listed here is a compile error rather than an untested route.
+ */
+describe('provider and price coverage', () => {
+  const FEATURES: Record<AiFeature, true> = {
+    'property-chat': true,
+    'alert-summary': true,
+    'skill-summary': true,
+    'skill-agent': true,
+    'skill-hard': true,
+    assistant: true,
+    'document-read': true,
+    'import-map': true,
+    'import-clean': true,
+  };
+
+  it.each(Object.keys(FEATURES) as AiFeature[])('%s is served by anthropic', (feature) => {
+    expect(getModel(feature, {} as NodeJS.ProcessEnv).provider).toBe('anthropic');
+  });
+
+  it.each(Object.keys(CAPABILITIES))('%s, a model with known capabilities, is priced', (id) => {
+    expect(isPricedModel(id)).toBe(true);
   });
 });

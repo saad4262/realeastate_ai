@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient, usageOf } from '../client';
 import { getModel, type TokenUsage } from '../models';
 import { ALERT_SUMMARY_PROMPT_VERSION, ALERT_SUMMARY_V1 } from '../prompts/alert-summary-v1';
 
@@ -147,7 +148,7 @@ export async function writeAlertSummary(
   input: WriteAlertSummaryInput,
 ): Promise<AlertSummaryResult> {
   const model = getModel('alert-summary', input.env);
-  const client = input.client ?? new Anthropic({ apiKey: input.apiKey });
+  const client = input.client ?? anthropicClient(input.apiKey);
 
   const startedAt = Date.now();
 
@@ -168,16 +169,7 @@ export async function writeAlertSummary(
     input.signal ? { signal: input.signal } : {},
   );
 
-  const usage: TokenUsage = {
-    inputTokens: response.usage.input_tokens,
-    outputTokens: response.usage.output_tokens,
-    ...(response.usage.cache_creation_input_tokens != null
-      ? { cacheCreationInputTokens: response.usage.cache_creation_input_tokens }
-      : {}),
-    ...(response.usage.cache_read_input_tokens != null
-      ? { cacheReadInputTokens: response.usage.cache_read_input_tokens }
-      : {}),
-  };
+  const usage = usageOf(response.usage);
 
   // Metered whatever happens to the text below. #3 — the call was made and
   // it cost money, so there is a row for it even when the answer is thrown

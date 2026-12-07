@@ -1,8 +1,9 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient, usageOf } from '../client';
 import type { Db } from '@repo/db';
 import { AGENT_MESSAGE_FEATURE, type AgentDraftWriter } from '@repo/core/agent-messages';
 import type { TaskDeps, TaskSummaryFacts } from '@repo/core/tasks';
-import { getModel, type TokenUsage } from '../models';
+import { getModel } from '../models';
 import { trackAiRunQuietly } from '../usage';
 import { AGENT_MESSAGE_PROMPT_VERSION, AGENT_MESSAGE_SYSTEM } from '../prompts/agent-message-v1';
 import { TASK_SUMMARY_PROMPT_VERSION, TASK_SUMMARY_SYSTEM } from '../prompts/task-summary-v1';
@@ -17,7 +18,7 @@ export const TASK_SUMMARY_FEATURE = 'consumer:task_summary';
 export type ActingDeps = { apiKey: string; db: Db; client?: Anthropic; env?: NodeJS.ProcessEnv };
 
 async function ask(deps: ActingDeps, input: { system: string; user: string; maxTokens: number; feature: string; promptVersion: string; userId?: string }): Promise<string> {
-  const client = deps.client ?? new Anthropic({ apiKey: deps.apiKey });
+  const client = deps.client ?? anthropicClient(deps.apiKey);
   const model = getModel('skill-summary', deps.env);
   const startedAt = Date.now();
   const response = await client.messages.create({
@@ -26,12 +27,7 @@ async function ask(deps: ActingDeps, input: { system: string; user: string; maxT
     system: [{ type: 'text', text: input.system, cache_control: { type: 'ephemeral' } }],
     messages: [{ role: 'user', content: input.user }],
   });
-  const usage: TokenUsage = {
-    inputTokens: response.usage.input_tokens,
-    outputTokens: response.usage.output_tokens,
-    ...(response.usage.cache_creation_input_tokens != null ? { cacheCreationInputTokens: response.usage.cache_creation_input_tokens } : {}),
-    ...(response.usage.cache_read_input_tokens != null ? { cacheReadInputTokens: response.usage.cache_read_input_tokens } : {}),
-  };
+  const usage = usageOf(response.usage);
   await trackAiRunQuietly(deps.db, { feature: input.feature, model: model.id, usage, latencyMs: Date.now() - startedAt, promptVersion: input.promptVersion, ...(input.userId ? { userId: input.userId } : {}) });
   if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') throw new Error('The model did not answer');
   return response.content

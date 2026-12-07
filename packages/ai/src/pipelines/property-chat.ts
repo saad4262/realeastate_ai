@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient, usageOf } from '../client';
 import type { PublicSearchQuery } from '@repo/core/listings';
 import { searchQueryToPath } from '@repo/core/listings';
 import { pausedConsumerSkills } from '@repo/core/consumer-skills/catalog';
@@ -197,15 +198,6 @@ function missingSlots(slots: PublicSearchQuery): string[] {
   return missing;
 }
 
-function usageOf(usage: Anthropic.Usage) {
-  return {
-    inputTokens: usage.input_tokens,
-    outputTokens: usage.output_tokens,
-    cacheCreationInputTokens: usage.cache_creation_input_tokens ?? 0,
-    cacheReadInputTokens: usage.cache_read_input_tokens ?? 0,
-  };
-}
-
 /**
  * One conversational turn, as a stream of events.
  *
@@ -216,7 +208,7 @@ export async function* runPropertyChat(
   input: PropertyChatInput,
 ): AsyncGenerator<ChatEvent, void, void> {
   const { request, catalogue, tools, track, signal, env } = input;
-  const client = input.client ?? new Anthropic({ apiKey: input.apiKey });
+  const client = input.client ?? anthropicClient(input.apiKey);
   const model = getModel(FEATURE, env ?? process.env);
   const turnId = crypto.randomUUID();
   const nearby = nearbyOn(env ?? process.env);

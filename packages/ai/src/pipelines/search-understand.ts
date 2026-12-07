@@ -1,7 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient, usageOf } from '../client';
 import type { Db } from '@repo/db';
 import { SEARCH_UNDERSTAND_FEATURE, type SearchUnderstander } from '@repo/core/listings/url';
-import { getModel, type TokenUsage } from '../models';
+import { getModel } from '../models';
 import { trackAiRunQuietly } from '../usage';
 import { SEARCH_UNDERSTAND_PROMPT_VERSION, SEARCH_UNDERSTAND_SYSTEM } from '../prompts/search-understand-v2';
 
@@ -13,7 +14,7 @@ import { SEARCH_UNDERSTAND_PROMPT_VERSION, SEARCH_UNDERSTAND_SYSTEM } from '../p
 export type SearchUnderstanderDeps = { apiKey: string; db: Db; client?: Anthropic; env?: NodeJS.ProcessEnv };
 
 export function createSearchUnderstander(deps: SearchUnderstanderDeps): SearchUnderstander {
-  const client = deps.client ?? new Anthropic({ apiKey: deps.apiKey });
+  const client = deps.client ?? anthropicClient(deps.apiKey);
   return async ({ text }) => {
     // The summary tier: reading a sentence into fields is classification, not reasoning.
     const model = getModel('skill-summary', deps.env);
@@ -24,12 +25,7 @@ export function createSearchUnderstander(deps: SearchUnderstanderDeps): SearchUn
       system: [{ type: 'text', text: SEARCH_UNDERSTAND_SYSTEM, cache_control: { type: 'ephemeral' } }],
       messages: [{ role: 'user', content: `TEXT:\n${text}` }],
     });
-    const usage: TokenUsage = {
-      inputTokens: response.usage.input_tokens,
-      outputTokens: response.usage.output_tokens,
-      ...(response.usage.cache_creation_input_tokens != null ? { cacheCreationInputTokens: response.usage.cache_creation_input_tokens } : {}),
-      ...(response.usage.cache_read_input_tokens != null ? { cacheReadInputTokens: response.usage.cache_read_input_tokens } : {}),
-    };
+    const usage = usageOf(response.usage);
     // Public and anonymous: no user or agency on the row, so it counts against the public share of the budget.
     await trackAiRunQuietly(deps.db, {
       feature: SEARCH_UNDERSTAND_FEATURE,

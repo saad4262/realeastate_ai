@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient, usageOf } from '../client';
 import type { Db } from '@repo/db';
 import type { Actor } from '@repo/core/permissions';
 import {
@@ -86,15 +87,6 @@ export type AssistantTurnInput = {
 const BETAS_FALLBACK = 'server-side-fallback-2026-07-01';
 const BETAS_BINDING = 'thinking-binding-controls-2026-08-01';
 
-function usageOf(u: Anthropic.Beta.BetaUsage): TokenUsage {
-  return {
-    inputTokens: u.input_tokens,
-    outputTokens: u.output_tokens,
-    cacheCreationInputTokens: u.cache_creation_input_tokens ?? 0,
-    cacheReadInputTokens: u.cache_read_input_tokens ?? 0,
-  };
-}
-
 /**
  * The server's own lines at the top of the turn: the date in the person's
  * zone (never in the system prompt — #5), which console they are in, and what
@@ -146,7 +138,7 @@ export async function* runAssistantTurn(input: AssistantTurnInput): AsyncGenerat
   const env = input.env ?? process.env;
   const now = input.now ?? new Date();
   const model = getModel('assistant', env);
-  const client = input.client ?? new Anthropic({ apiKey: input.apiKey });
+  const client = input.client ?? anthropicClient(input.apiKey);
 
   let claim: ClaimedTurn;
   try {

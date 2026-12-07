@@ -1,8 +1,9 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient, usageOf } from '../client';
 import { z } from 'zod';
 import type { Db } from '@repo/db';
 import { WORKFLOW_DECIDE_FEATURE, type WorkflowDecider } from '@repo/core/workflows';
-import { getModel, type TokenUsage } from '../models';
+import { getModel } from '../models';
 import { trackAiRunQuietly } from '../usage';
 import { WORKFLOW_DECIDE_PROMPT_VERSION, WORKFLOW_DECIDE_SYSTEM } from '../prompts/workflow-decide-v1';
 
@@ -16,7 +17,7 @@ const answerSchema = z.object({ choice: z.string().trim().min(1).max(60).nullabl
 export type WorkflowDeciderDeps = { apiKey: string; db: Db; client?: Anthropic; env?: NodeJS.ProcessEnv };
 
 export function createWorkflowDecider(deps: WorkflowDeciderDeps): WorkflowDecider {
-  const client = deps.client ?? new Anthropic({ apiKey: deps.apiKey });
+  const client = deps.client ?? anthropicClient(deps.apiKey);
   return async (input) => {
     const model = getModel('skill-agent', deps.env);
     const startedAt = Date.now();
@@ -26,12 +27,7 @@ export function createWorkflowDecider(deps: WorkflowDeciderDeps): WorkflowDecide
       system: [{ type: 'text', text: WORKFLOW_DECIDE_SYSTEM, cache_control: { type: 'ephemeral' } }],
       messages: [{ role: 'user', content: `QUESTION: ${input.question}\n\nCHOICES: ${JSON.stringify(input.choices)}\n\nTEXT:\n${input.text}` }],
     });
-    const usage: TokenUsage = {
-      inputTokens: response.usage.input_tokens,
-      outputTokens: response.usage.output_tokens,
-      ...(response.usage.cache_creation_input_tokens != null ? { cacheCreationInputTokens: response.usage.cache_creation_input_tokens } : {}),
-      ...(response.usage.cache_read_input_tokens != null ? { cacheReadInputTokens: response.usage.cache_read_input_tokens } : {}),
-    };
+    const usage = usageOf(response.usage);
     await trackAiRunQuietly(deps.db, {
       feature: WORKFLOW_DECIDE_FEATURE,
       model: model.id,

@@ -1,7 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient, usageOf } from '../client';
 import type { Db } from '@repo/db';
 import { LEAD_UNDERSTAND_FEATURE, rawUnderstandingSchema, type LeadUnderstander } from '@repo/core/leads';
-import { getModel, type TokenUsage } from '../models';
+import { getModel } from '../models';
 import { trackAiRunQuietly } from '../usage';
 import { LEAD_UNDERSTAND_PROMPT_VERSION, LEAD_UNDERSTAND_SYSTEM } from '../prompts/lead-understand-v1';
 
@@ -13,7 +14,7 @@ import { LEAD_UNDERSTAND_PROMPT_VERSION, LEAD_UNDERSTAND_SYSTEM } from '../promp
 export type LeadUnderstanderDeps = { apiKey: string; db: Db; client?: Anthropic; env?: NodeJS.ProcessEnv };
 
 export function createLeadUnderstander(deps: LeadUnderstanderDeps): LeadUnderstander {
-  const client = deps.client ?? new Anthropic({ apiKey: deps.apiKey });
+  const client = deps.client ?? anthropicClient(deps.apiKey);
   return async (input) => {
     const model = getModel('skill-agent', deps.env);
     const startedAt = Date.now();
@@ -23,12 +24,7 @@ export function createLeadUnderstander(deps: LeadUnderstanderDeps): LeadUndersta
       system: [{ type: 'text', text: LEAD_UNDERSTAND_SYSTEM, cache_control: { type: 'ephemeral' } }],
       messages: [{ role: 'user', content: `TEXT:\n${input.text}` }],
     });
-    const usage: TokenUsage = {
-      inputTokens: response.usage.input_tokens,
-      outputTokens: response.usage.output_tokens,
-      ...(response.usage.cache_creation_input_tokens != null ? { cacheCreationInputTokens: response.usage.cache_creation_input_tokens } : {}),
-      ...(response.usage.cache_read_input_tokens != null ? { cacheReadInputTokens: response.usage.cache_read_input_tokens } : {}),
-    };
+    const usage = usageOf(response.usage);
     await trackAiRunQuietly(deps.db, {
       feature: LEAD_UNDERSTAND_FEATURE,
       model: model.id,

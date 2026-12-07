@@ -16,6 +16,17 @@ passes ~10 entries, move the older ones to a new archive file.
   visitors (the ping now only touches a known visitor); the ADR 0111 e2e checked the old policy wording.
 - Verified as in STATUS. Migration 0114 on dev only. Committed b968a0b and pushed (feat/admin-visitors, feat/visitor-history); merged on `merge/visitor-history`, main waits for migrations 0113 + 0114 on production.
 
+## 2026-12-05 — Claude Code (Windows) — provider seam, Phase 0–2
+
+- The user asked what switching away from Anthropic would cost, then for a read-only audit, then to execute Phase 0–2 (C1–C4).
+- Found: the SDK is imported only in packages/ai; no pipeline catches SDK error classes (SDK retries do the work); the console
+  assistant stores Anthropic-shaped `api_messages` for replay (the real lock-in, untouched); three pre-existing metering gaps left
+  alone (aborted stream rounds unmetered; fallback answers recorded under the requested model; unpriced = silent $0, now logged).
+- Verified: typecheck 11/11 after each step; AI unit 480 → 502, all green. Core has 10 failures on Windows before any change
+  (repo-scanning tests expect `/` paths; viewer build check) — not touched. Smoke not run: no DATABASE_URL here.
+- Committed as four atomic commits (C1 05029cd .. C4 2f68899) on `refactor/ai-client-seam` once the user set their git identity;
+  local only, not pushed or merged.
+
 ## 2026-12-04 — Claude Code (Mac) — AI cost: assistant cache breakpoint; Haiku 5.5 priced, not switched on
 
 - The user asked how to cut AI cost on agent, agency and user side, then set a four-step plan: cache fix now, Haiku 5.5 entries now,

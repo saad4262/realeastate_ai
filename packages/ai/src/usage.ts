@@ -1,5 +1,5 @@
 import { aiRun, type DbOrTx } from '@repo/db';
-import { costUsd, type TokenUsage } from './models';
+import { costUsd, isPricedModel, type TokenUsage } from './models';
 
 /**
  * Every LLM call writes a row here. Non-negotiable #3.
@@ -31,7 +31,23 @@ export type AiRunInput = {
   chatScope?: string | null;
 };
 
+const warnedUnpriced = new Set<string>();
+
+/**
+ * costUsd answers 0 for a model with no price, on purpose, so a lagging price table cannot take a
+ * route down. The row is still written; this makes the $0 visible in the server log, once per model
+ * per process, rather than only on the ai-cost page.
+ */
+function warnIfUnpriced(model: string, usage: TokenUsage): void {
+  if (isPricedModel(model) || warnedUnpriced.has(model)) return;
+  const tokens = usage.inputTokens + usage.outputTokens + (usage.cacheCreationInputTokens ?? 0) + (usage.cacheReadInputTokens ?? 0);
+  if (tokens === 0) return;
+  warnedUnpriced.add(model);
+  console.warn(`[ai] model "${model}" has no price in packages/ai/src/models.ts: its ai_run rows record $0`);
+}
+
 export async function trackAiRun(db: DbOrTx, input: AiRunInput): Promise<void> {
+  warnIfUnpriced(input.model, input.usage);
   await db.insert(aiRun).values({
     feature: input.feature,
     model: input.model,

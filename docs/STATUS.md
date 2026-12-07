@@ -3,6 +3,15 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
+## Provider seam, Phase 0–2 (2026-12-05): branch `refactor/ai-client-seam`, four commits (05029cd..2f68899), local only, not pushed or merged
+Groundwork so a second LLM provider is a contained job later. No request payload changed; Anthropic only.
+- C1 `packages/ai/src/client.ts` `anthropicClient()` replaces 22 `new Anthropic({ apiKey })` (SDK defaults kept: 2 retries, 10 min).
+- C2 one `usageOf()` there for every response. property-chat and assistant now write null, not 0, when the API omits a cache count.
+- C3 `ModelChoice.provider` ('anthropic'), `Provider` exported; tests: every feature names it, every CAPABILITIES id is priced.
+- C4 `trackAiRun` warns once per model when an unpriced model spends tokens (row still written at $0). DEPLOY.md: no Haiku 5.5 on
+  document-read / import (100K price tier not modelled).
+- Next phases (adapter, then a second provider) only when one is actually needed.
+
 ## AI cost (2026-12-04): on `main` and pushed on the user's go; `ANTHROPIC_CHAT_MODEL=claude-haiku-5-5` on `realestate-ai-users` Production
 One commit, put on top of `origin/main` (local `main` was 158 behind). Only this section is new.
 - **Step 1, done:** the console assistant (agents.* and agency.*, one pipeline) now puts a cache breakpoint on its last system
@@ -30,7 +39,7 @@ One commit, put on top of `origin/main` (local `main` was 158 behind). Only this
 V1 production-readiness: about 12% (PLATFORM-PLAN 14). Steps 0–2 nearly done; step 3 (backups) next.
 Branches waiting for a PR and merge: `chore/dev-db-and-prod-guard` (production guard + 0001 extensions fix), `docs/platform-plan` (this).
 
-## Visitor history (ADR 0112) — merged with ADR 0111 on `merge/visitor-history` (2026-12-05, the user's go); main waits for production 0113 + 0114
+## Visitor history (ADR 0112) + ADR 0111 — on `main` 2026-12-07 (the user's go); migrations 0113 + 0114 on production (the user ran them, count 115)
 - The client (through the user): remember signed-out visitors by cookie, keep their chats and searches, join them on sign-up,
   and show the admin unique visitors and conversions. "Do it, we will check it later with them" (their lawyer).
 - Migration **0114** (`chat_thread.visitor_id`, `user_id` nullable on `chat_thread` and `chat_message`): **applied on DEV**
@@ -42,8 +51,8 @@ Branches waiting for a PR and merge: `chore/dev-db-and-prod-guard` (production g
 - Checked: core 2712 / auth 43 / AI 477 / web 7, typecheck (core, auth, web, console, smoke, e2e), lint, web + console builds;
   smoke group "Visitor history (ADR 0112)" green on dev; e2e `visitor-history.spec.ts` and `admin-visitors.spec.ts` green on
   dev servers 3011/3012; 6 guards broken (DB check) + 1 (smoke) + 2 (e2e), each red, then restored. No model called.
-- Pushed: `feat/admin-visitors` (e2fbf16), `feat/visitor-history` (b968a0b). Order: the user runs backup + 0113 + 0114 on
-  production, says done, then `merge/visitor-history` is pushed to `main`. Retention 13 months (user, 2026-12-05).
+- Pushed: `feat/admin-visitors` (e2fbf16), `feat/visitor-history` (b968a0b). The user ran backup + 0113 + 0114 on production
+  (count 115, 2026-12-07); then `merge/visitor-history` (with main's provider-seam commits merged in) pushed to `main`. Retention 13 months (user, 2026-12-05).
 - NOT done: legal review of the policy text (later, at the real launch, the user said); a real model
   turn signed out (the save path is the same `persistTurn`; stored in SQL in the tests instead).
 

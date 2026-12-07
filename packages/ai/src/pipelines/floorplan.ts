@@ -1,7 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient, usageOf } from '../client';
 import type { Db } from '@repo/db';
 import { FLOORPLAN_FEATURE, type FloorplanReader } from '@repo/core/media';
-import { getModel, type TokenUsage } from '../models';
+import { getModel } from '../models';
 import { trackAiRunQuietly } from '../usage';
 import { FLOORPLAN_PROMPT_VERSION, FLOORPLAN_SYSTEM } from '../prompts/floorplan-v1';
 
@@ -12,7 +13,7 @@ import { FLOORPLAN_PROMPT_VERSION, FLOORPLAN_SYSTEM } from '../prompts/floorplan
 export type FloorplanDeps = { apiKey: string; db: Db; client?: Anthropic; env?: NodeJS.ProcessEnv };
 
 export function createFloorplanReader(deps: FloorplanDeps): FloorplanReader {
-  const client = deps.client ?? new Anthropic({ apiKey: deps.apiKey });
+  const client = deps.client ?? anthropicClient(deps.apiKey);
   return async ({ imageUrl, agencyId }) => {
     const model = getModel('skill-summary', deps.env);
     const startedAt = Date.now();
@@ -22,12 +23,7 @@ export function createFloorplanReader(deps: FloorplanDeps): FloorplanReader {
       system: [{ type: 'text', text: FLOORPLAN_SYSTEM, cache_control: { type: 'ephemeral' } }],
       messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'url', url: imageUrl } }, { type: 'text', text: 'The floorplan.' }] }],
     });
-    const usage: TokenUsage = {
-      inputTokens: response.usage.input_tokens,
-      outputTokens: response.usage.output_tokens,
-      ...(response.usage.cache_creation_input_tokens != null ? { cacheCreationInputTokens: response.usage.cache_creation_input_tokens } : {}),
-      ...(response.usage.cache_read_input_tokens != null ? { cacheReadInputTokens: response.usage.cache_read_input_tokens } : {}),
-    };
+    const usage = usageOf(response.usage);
     await trackAiRunQuietly(deps.db, { feature: FLOORPLAN_FEATURE, model: model.id, usage, latencyMs: Date.now() - startedAt, agencyId, promptVersion: FLOORPLAN_PROMPT_VERSION });
     if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') throw new Error('The model did not answer');
     const text = response.content

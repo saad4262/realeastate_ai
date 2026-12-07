@@ -1,8 +1,9 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicClient, usageOf } from '../client';
 import { z } from 'zod';
 import type { Db } from '@repo/db';
 import type { DraftWriter } from '@repo/core/workflows';
-import { getModel, type TokenUsage } from '../models';
+import { getModel } from '../models';
 import { trackAiRunQuietly } from '../usage';
 import { WORKFLOW_DRAFT_PROMPT_VERSION, WORKFLOW_DRAFT_SYSTEM } from '../prompts/workflow-draft-v1';
 
@@ -23,7 +24,7 @@ export type WorkflowDraftDeps = {
 };
 
 export function createWorkflowDraftWriter(deps: WorkflowDraftDeps): DraftWriter {
-  const client = deps.client ?? new Anthropic({ apiKey: deps.apiKey });
+  const client = deps.client ?? anthropicClient(deps.apiKey);
   return async (input) => {
     // The skills' agent tier: a short piece of writing for a person to check.
     const model = getModel('skill-agent', deps.env);
@@ -47,12 +48,7 @@ export function createWorkflowDraftWriter(deps: WorkflowDraftDeps): DraftWriter 
       system: [{ type: 'text', text: WORKFLOW_DRAFT_SYSTEM, cache_control: { type: 'ephemeral' } }],
       messages: [{ role: 'user', content: user }],
     });
-    const usage: TokenUsage = {
-      inputTokens: response.usage.input_tokens,
-      outputTokens: response.usage.output_tokens,
-      ...(response.usage.cache_creation_input_tokens != null ? { cacheCreationInputTokens: response.usage.cache_creation_input_tokens } : {}),
-      ...(response.usage.cache_read_input_tokens != null ? { cacheReadInputTokens: response.usage.cache_read_input_tokens } : {}),
-    };
+    const usage = usageOf(response.usage);
     await trackAiRunQuietly(deps.db, {
       feature: 'workflow:draft_email',
       model: model.id,
