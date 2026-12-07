@@ -1,5 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk';
-import { anthropicClient, usageOf } from '../client';
+import type Anthropic from '@anthropic-ai/sdk';
+import { createLlm } from '../llm';
 import { getModel, type TokenUsage } from '../models';
 import { ALERT_SUMMARY_PROMPT_VERSION, ALERT_SUMMARY_V1 } from '../prompts/alert-summary-v1';
 
@@ -148,28 +148,22 @@ export async function writeAlertSummary(
   input: WriteAlertSummaryInput,
 ): Promise<AlertSummaryResult> {
   const model = getModel('alert-summary', input.env);
-  const client = input.client ?? anthropicClient(input.apiKey);
+  const llm = createLlm(input);
 
   const startedAt = Date.now();
 
-  const response = await client.messages.create(
+  const response = await llm.complete(
     {
-      model: model.id,
-      max_tokens: model.maxTokens,
-      system: [
-        {
-          type: 'text',
-          text: ALERT_SUMMARY_V1,
-          // Frozen and identical on every request, so it is worth caching.
-          cache_control: { type: 'ephemeral' },
-        },
-      ],
+      model,
+      maxTokens: model.maxTokens,
+      // Frozen and identical on every request, so it is worth caching.
+      system: [{ text: ALERT_SUMMARY_V1, cache: true }],
       messages: [{ role: 'user', content: factsMessage(input.facts) }],
     },
     input.signal ? { signal: input.signal } : {},
   );
 
-  const usage = usageOf(response.usage);
+  const usage = response.usage;
 
   // Metered whatever happens to the text below. #3 — the call was made and
   // it cost money, so there is a row for it even when the answer is thrown
@@ -182,11 +176,7 @@ export async function writeAlertSummary(
     userId: input.userId,
   });
 
-  const text = response.content
-    .filter((block): block is Anthropic.TextBlock => block.type === 'text')
-    .map((block) => block.text)
-    .join('')
-    .trim();
+  const text = response.text.trim();
 
   if (!text) return { source: 'template', text: null, rejected: 'empty' };
 

@@ -1,5 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk';
-import { anthropicClient, usageOf } from '../client';
+import type Anthropic from '@anthropic-ai/sdk';
+import { createLlm } from '../llm';
 import type { Db } from '@repo/db';
 import { AGENT_MESSAGE_FEATURE, type AgentDraftWriter } from '@repo/core/agent-messages';
 import type { TaskDeps, TaskSummaryFacts } from '@repo/core/tasks';
@@ -18,22 +18,19 @@ export const TASK_SUMMARY_FEATURE = 'consumer:task_summary';
 export type ActingDeps = { apiKey: string; db: Db; client?: Anthropic; env?: NodeJS.ProcessEnv };
 
 async function ask(deps: ActingDeps, input: { system: string; user: string; maxTokens: number; feature: string; promptVersion: string; userId?: string }): Promise<string> {
-  const client = deps.client ?? anthropicClient(deps.apiKey);
+  const llm = createLlm(deps);
   const model = getModel('skill-summary', deps.env);
   const startedAt = Date.now();
-  const response = await client.messages.create({
-    model: model.id,
-    max_tokens: Math.min(model.maxTokens, input.maxTokens),
-    system: [{ type: 'text', text: input.system, cache_control: { type: 'ephemeral' } }],
+  const response = await llm.complete({
+    model,
+    maxTokens: Math.min(model.maxTokens, input.maxTokens),
+    system: [{ text: input.system, cache: true }],
     messages: [{ role: 'user', content: input.user }],
   });
-  const usage = usageOf(response.usage);
+  const usage = response.usage;
   await trackAiRunQuietly(deps.db, { feature: input.feature, model: model.id, usage, latencyMs: Date.now() - startedAt, promptVersion: input.promptVersion, ...(input.userId ? { userId: input.userId } : {}) });
-  if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') throw new Error('The model did not answer');
-  return response.content
-    .filter((b): b is Anthropic.TextBlock => b.type === 'text')
-    .map((b) => b.text)
-    .join('')
+  if (response.stop === 'refusal' || response.stop === 'max_tokens') throw new Error('The model did not answer');
+  return response.text
     .trim()
     .replace(/^["“]|["”]$/g, '');
 }

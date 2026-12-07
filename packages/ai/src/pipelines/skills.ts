@@ -1,5 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk';
-import { anthropicClient, usageOf } from '../client';
+import type Anthropic from '@anthropic-ai/sdk';
+import { createLlm } from '../llm';
 import type { Db } from '@repo/db';
 import type { SkillWriter } from '@repo/core/skills';
 import { getModel, type AiFeature } from '../models';
@@ -28,7 +28,7 @@ export type SkillWriterDeps = {
 };
 
 export function createSkillWriter(deps: SkillWriterDeps): SkillWriter {
-  const client = deps.client ?? anthropicClient(deps.apiKey);
+  const llm = createLlm(deps);
   return async (input) => {
     const model = getModel(TIER_FEATURE[input.tier], deps.env);
     const system = input.handler === 'morning_brief' ? MORNING_BRIEF_SYSTEM : IMPORTANT_EMAILS_SYSTEM;
@@ -43,15 +43,15 @@ export function createSkillWriter(deps: SkillWriterDeps): SkillWriter {
     ].join('\n');
 
     const startedAt = Date.now();
-    const response = await client.messages.create({
-      model: model.id,
-      max_tokens: model.maxTokens,
-      system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
-      ...(model.effort ? { output_config: { effort: model.effort } } : {}),
+    const response = await llm.complete({
+      model,
+      maxTokens: model.maxTokens,
+      system: [{ text: system, cache: true }],
+      ...(model.effort ? { effort: model.effort } : {}),
       messages: [{ role: 'user', content: user }],
     });
 
-    const usage = usageOf(response.usage);
+    const usage = response.usage;
     // Metered whatever happens to the text (#3).
     await trackAiRunQuietly(deps.db, {
       feature: `skill:${input.handler}`,
@@ -65,13 +65,10 @@ export function createSkillWriter(deps: SkillWriterDeps): SkillWriter {
     });
 
     // A refusal or a cut-off answer is no answer: the template stands.
-    if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') {
+    if (response.stop === 'refusal' || response.stop === 'max_tokens') {
       return { text: null, model: model.id };
     }
-    const text = response.content
-      .filter((b): b is Anthropic.TextBlock => b.type === 'text')
-      .map((b) => b.text)
-      .join('')
+    const text = response.text
       .trim();
     return { text: text || null, model: model.id };
   };

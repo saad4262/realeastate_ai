@@ -1,5 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk';
-import { anthropicClient, usageOf } from '../client';
+import type Anthropic from '@anthropic-ai/sdk';
+import { createLlm } from '../llm';
 import type { Db } from '@repo/db';
 import { HELP_FEATURE, type HelpPageContext, type HelpRequest } from '@repo/core/help';
 import { getModel } from '../models';
@@ -34,26 +34,23 @@ function where(page: HelpPageContext | null): string {
 }
 
 export async function answerHelp(deps: HelpBotDeps, ask: HelpAsk): Promise<string | null> {
-  const client = deps.client ?? anthropicClient(deps.apiKey);
+  const llm = createLlm(deps);
   const model = getModel('skill-summary', deps.env);
   const startedAt = Date.now();
   const last = ask.messages.length - 1;
-  const response = await client.messages.create({
-    model: model.id,
-    max_tokens: Math.min(model.maxTokens, MAX_TOKENS),
-    system: [{ type: 'text', text: helpSystem(ask.guide), cache_control: { type: 'ephemeral' } }],
+  const response = await llm.complete({
+    model,
+    maxTokens: Math.min(model.maxTokens, MAX_TOKENS),
+    system: [{ text: helpSystem(ask.guide), cache: true }],
     messages: ask.messages.map((m, i) => ({
       role: m.role,
       content: i === last ? `<current_page>${where(ask.page)}</current_page>\n<person_role>${ask.role ?? 'unknown'}</person_role>\n${m.text}` : m.text,
     })),
   });
-  const usage = usageOf(response.usage);
+  const usage = response.usage;
   await trackAiRunQuietly(deps.db, { feature: HELP_FEATURE, model: model.id, usage, latencyMs: Date.now() - startedAt, userId: ask.userId, agencyId: ask.agencyId, promptVersion: HELP_PROMPT_VERSION });
-  if (response.stop_reason === 'refusal') return null;
-  const text = response.content
-    .filter((b): b is Anthropic.TextBlock => b.type === 'text')
-    .map((b) => b.text)
-    .join('')
+  if (response.stop === 'refusal') return null;
+  const text = response.text
     .trim();
   return text || null;
 }

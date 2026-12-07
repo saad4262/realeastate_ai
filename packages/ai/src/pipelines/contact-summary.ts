@@ -1,5 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk';
-import { anthropicClient, usageOf } from '../client';
+import type Anthropic from '@anthropic-ai/sdk';
+import { createLlm } from '../llm';
 import type { Db } from '@repo/db';
 import { CONTACT_SUMMARY_FEATURE, type ContactSummarizer } from '@repo/core/contacts';
 import { getModel } from '../models';
@@ -23,17 +23,17 @@ export type ContactSummaryDeps = {
 const MAX_TOKENS = 300;
 
 export function createContactSummarizer(deps: ContactSummaryDeps): ContactSummarizer {
-  const client = deps.client ?? anthropicClient(deps.apiKey);
+  const llm = createLlm(deps);
   return async ({ lines, agencyId, userId }) => {
     const model = getModel('skill-agent', deps.env);
     const startedAt = Date.now();
-    const response = await client.messages.create({
-      model: model.id,
-      max_tokens: Math.min(model.maxTokens, MAX_TOKENS),
-      system: [{ type: 'text', text: CONTACT_SUMMARY_V1, cache_control: { type: 'ephemeral' } }],
+    const response = await llm.complete({
+      model,
+      maxTokens: Math.min(model.maxTokens, MAX_TOKENS),
+      system: [{ text: CONTACT_SUMMARY_V1, cache: true }],
       messages: [{ role: 'user', content: `HISTORY:\n${lines.join('\n')}` }],
     });
-    const usage = usageOf(response.usage);
+    const usage = response.usage;
     await trackAiRunQuietly(deps.db, {
       feature: CONTACT_SUMMARY_FEATURE,
       model: model.id,
@@ -43,11 +43,8 @@ export function createContactSummarizer(deps: ContactSummaryDeps): ContactSummar
       agencyId,
       promptVersion: CONTACT_SUMMARY_PROMPT_VERSION,
     });
-    if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') return { text: null, rejected: String(response.stop_reason) };
-    const text = response.content
-      .filter((b): b is Anthropic.TextBlock => b.type === 'text')
-      .map((b) => b.text)
-      .join('')
+    if (response.stop === 'refusal' || response.stop === 'max_tokens') return { text: null, rejected: response.stop };
+    const text = response.text
       .trim();
     if (!text) return { text: null, rejected: 'empty' };
     const bad = findFigures(text) ?? findOffBrief(text) ?? (text.includes('[figure]') ? 'the mask' : null);
