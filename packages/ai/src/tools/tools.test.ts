@@ -48,7 +48,7 @@ const PAIRS = [
 function jsonSchemaOf(name: string) {
   const tool = PROPERTY_CHAT_TOOLS.find((t) => t.name === name);
   if (!tool) throw new Error(`No tool definition named ${name}`);
-  return tool.input_schema as {
+  return tool.inputSchema as {
     properties?: Record<string, unknown>;
     required?: string[] | null;
     additionalProperties?: boolean;
@@ -90,8 +90,8 @@ describe('tool definitions', () => {
     // nothing while the visitor saw only "no matches". It also makes the API
     // refuse minimum/maximum outright. zod is the guard; this is the contract.
     for (const tool of PROPERTY_CHAT_TOOLS) {
-      expect(tool.strict).toBeUndefined();
-      expect((tool.input_schema as { additionalProperties?: boolean }).additionalProperties).toBe(
+      expect((tool as { strict?: unknown }).strict).toBeUndefined();
+      expect((tool.inputSchema as { additionalProperties?: boolean }).additionalProperties).toBe(
         false,
       );
       expect(tool.description && tool.description.length).toBeGreaterThan(40);
@@ -104,7 +104,7 @@ describe('tool definitions', () => {
     const banned = ['minimum', 'maximum', 'minLength', 'maxLength', 'pattern'];
     for (const tool of PROPERTY_CHAT_TOOLS) {
       const props = Object.values(
-        (tool.input_schema as { properties?: Record<string, object> }).properties ?? {},
+        (tool.inputSchema as { properties?: Record<string, object> }).properties ?? {},
       );
       for (const prop of props) {
         for (const key of banned) expect(prop).not.toHaveProperty(key);

@@ -53,7 +53,7 @@ describe('draft_automation (C8 decisions 8–9)', () => {
     expect(automationInputSchema.safeParse(readProposal('automation', out.actingDraft!.token, z.unknown(), SECRET)).success).toBe(true);
   });
   it('has no way to reach an agent, and refuses a rule that does not fit', async () => {
-    const schema = PROPERTY_CHAT_TOOLS.find((t) => t.name === 'draft_automation')!.input_schema as { properties: { action: { enum: string[] } } };
+    const schema = PROPERTY_CHAT_TOOLS.find((t) => t.name === 'draft_automation')!.inputSchema as { properties: { action: { enum: string[] } } };
     expect(schema.properties.action.enum).toEqual(['tell', 'shortlist_add', 'shortlist_remove']);
     expect((await dispatchTool('draft_automation', { trigger: 'price_reduced', scope: 'shortlist', action: 'enquire' }, ctx())).isError).toBe(true);
     expect((await dispatchTool('draft_automation', { trigger: 'price_reduced', scope: 'shortlist', action: 'shortlist_remove' }, ctx())).isError).toBe(true);

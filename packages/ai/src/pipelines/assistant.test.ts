@@ -342,7 +342,7 @@ describe('the tool definitions the model sees match what core enforces', () => {
       // A refined schema (show_widget checks a custom spec) wraps the object: compare the object inside.
       const inner = (zod as unknown as { innerType?: () => unknown }).innerType?.() ?? zod;
       const shape = (inner as { shape: Record<string, { isOptional(): boolean }> }).shape;
-      const schema = tool.input_schema as { properties: Record<string, unknown>; required?: string[] };
+      const schema = tool.inputSchema as { properties: Record<string, unknown>; required?: string[] };
       expect(Object.keys(schema.properties).sort(), tool.name).toEqual(Object.keys(shape).sort());
       const required = Object.entries(shape).filter(([, v]) => !v.isOptional()).map(([k]) => k).sort();
       expect((schema.required ?? []).sort(), tool.name).toEqual(required);
@@ -377,7 +377,7 @@ describe('proposals (Phases B and C)', () => {
 
   it('the model is never offered a way to approve: no tool, no field, and its words build no card', () => {
     const writeFields = ASSISTANT_TOOLS.filter((t) => (ASSISTANT_WRITE_TOOLS as readonly string[]).includes(t.name)).flatMap((t) =>
-      Object.keys((t.input_schema as { properties: Record<string, unknown> }).properties),
+      Object.keys((t.inputSchema as { properties: Record<string, unknown> }).properties),
     );
     // Allowed by name, each because its schema takes only a server-issued reference:
     // the email's `recipients` (C/S references) and the assignment's `to` (an M reference).
@@ -393,19 +393,19 @@ describe('proposals (Phases B and C)', () => {
     // are inviting — exactly what the Agents & Team wizard takes. It is on the card before anything
     // is sent, the invite link goes to it only after THEY approve, and only owners/admins are shown
     // the tool (team:manage, asserted under "tools by role"). Never a contact, never a list.
-    expect(ASSISTANT_TOOLS.filter((t) => (ASSISTANT_WRITE_TOOLS as readonly string[]).includes(t.name) && 'email' in (t.input_schema as { properties: Record<string, unknown> }).properties).map((t) => t.name).sort()).toEqual(['create_contact', 'invite_agent', 'update_agent', 'update_contact']);
+    expect(ASSISTANT_TOOLS.filter((t) => (ASSISTANT_WRITE_TOOLS as readonly string[]).includes(t.name) && 'email' in (t.inputSchema as { properties: Record<string, unknown> }).properties).map((t) => t.name).sort()).toEqual(['create_contact', 'invite_agent', 'update_agent', 'update_contact']);
     const invite = ASSISTANT_TOOLS.find((t) => t.name === 'invite_agent')!;
     expect(invite.description).toMatch(/owners and admins only/);
     for (const email of ['Sara', 'C1', 'F1', 'everyone']) {
       expect(ASSISTANT_TOOL_INPUTS.invite_agent.safeParse({ first_name: 'S', last_name: 'K', email, phone: '0418 920 441', licence_number: '1', territory_suburbs: ['Ryde'] }).success, email).toBe(false);
     }
     const update = ASSISTANT_TOOLS.find((t) => t.name === 'update_contact')!;
-    expect(Object.keys((update.input_schema as { properties: Record<string, unknown> }).properties).sort()).toEqual(['contact', 'email', 'name', 'phone', 'roles']);
+    expect(Object.keys((update.inputSchema as { properties: Record<string, unknown> }).properties).sort()).toEqual(['contact', 'email', 'name', 'phone', 'roles']);
     expect(update.description).toMatch(/Nothing is sent|cannot change who the contact is assigned to/);
     // Among WRITE tools only (search_notes_and_emails, a read tool, has `to` as a date-range end).
     // message_colleagues' `to` (ADR 0035) is M references from find_colleagues — never an address.
     expect(
-      ASSISTANT_TOOLS.filter((t) => (ASSISTANT_WRITE_TOOLS as readonly string[]).includes(t.name) && 'to' in (t.input_schema as { properties: Record<string, unknown> }).properties).map((t) => t.name).sort(),
+      ASSISTANT_TOOLS.filter((t) => (ASSISTANT_WRITE_TOOLS as readonly string[]).includes(t.name) && 'to' in (t.inputSchema as { properties: Record<string, unknown> }).properties).map((t) => t.name).sort(),
     ).toEqual(['assign_contacts', 'assign_lead', 'message_colleagues']);
     for (const to of ['sara@example.com', 'Sara', 'C1', '55555555-5555-4555-8555-555555555555']) {
       expect(ASSISTANT_TOOL_INPUTS.assign_contacts.safeParse({ contacts: ['C1'], to }).success, to).toBe(false);
@@ -413,7 +413,7 @@ describe('proposals (Phases B and C)', () => {
     }
     // send_email (ADR 0035): one contact REFERENCE and the words — no address, recipient list or filter.
     const direct = ASSISTANT_TOOLS.find((t) => t.name === 'send_email')!;
-    expect(Object.keys((direct.input_schema as { properties: Record<string, unknown> }).properties).sort()).toEqual(['body', 'contact', 'subject']);
+    expect(Object.keys((direct.inputSchema as { properties: Record<string, unknown> }).properties).sort()).toEqual(['body', 'contact', 'subject']);
     for (const contact of ['sara@example.com', 'Sara', 'M1', '55555555-5555-4555-8555-555555555555']) {
       expect(ASSISTANT_TOOL_INPUTS.send_email.safeParse({ contact, subject: 's', body: 'b' }).success, contact).toBe(false);
     }
@@ -423,7 +423,7 @@ describe('proposals (Phases B and C)', () => {
     // or (ADR 0040 part 2 §2) `list`: ONE F reference to the person's OWN saved list, issued only by
     // find_saved_lists, resolved through the directory's own rule. Never a query, never a name, never both.
     const send = ASSISTANT_TOOLS.find((t) => t.name === 'send_template_email')!;
-    expect(Object.keys((send.input_schema as { properties: Record<string, unknown> }).properties).sort()).toEqual(['list', 'recipients', 'template']);
+    expect(Object.keys((send.inputSchema as { properties: Record<string, unknown> }).properties).sort()).toEqual(['list', 'recipients', 'template']);
     for (const list of ['Parramatta buyers', 'C1', 'S1', 'M1', '{"suburb":"Ryde"}', '55555555-5555-4555-8555-555555555555']) {
       expect(ASSISTANT_TOOL_INPUTS.send_template_email.safeParse({ template: 'T1', list }).success, list).toBe(false);
     }
@@ -433,7 +433,7 @@ describe('proposals (Phases B and C)', () => {
     // Listings (ADR 0040 part 2 §4): no tool publishes, and no field takes a status, an agent or an agency.
     expect(ASSISTANT_TOOLS.map((t) => t.name).filter((n) => /publish|live/.test(n))).toEqual([]);
     for (const name of ['create_listing_draft', 'update_listing']) {
-      const keys = Object.keys((ASSISTANT_TOOLS.find((t) => t.name === name)!.input_schema as { properties: Record<string, unknown> }).properties);
+      const keys = Object.keys((ASSISTANT_TOOLS.find((t) => t.name === name)!.inputSchema as { properties: Record<string, unknown> }).properties);
       expect(keys.filter((k) => /status|publish|agent|agency|owner|user|live/.test(k)), name).toEqual([]);
     }
     expect(ASSISTANT_TOOL_INPUTS.create_listing_draft.safeParse({ channel: 'sale', suburb: 'Ryde', state: 'NSW', postcode: '2112', headline: 'h', status: 'live' }).success).toBe(false);
@@ -447,7 +447,7 @@ describe('proposals (Phases B and C)', () => {
 
   it('workflows (ADR 0041): parts from the catalog only — no address, no free recipient, no code; a template by T reference; the AI writes drafts, never sends', () => {
     const t = ASSISTANT_TOOLS.find((x) => x.name === 'create_workflow')!;
-    const action = ((t.input_schema as { properties: { actions: { items: { properties: Record<string, unknown> } } } }).properties.actions.items.properties);
+    const action = ((t.inputSchema as { properties: { actions: { items: { properties: Record<string, unknown> } } } }).properties.actions.items.properties);
     expect(Object.keys(action).filter((k) => /email|address|recipient|^to$|url|sql|code|script/.test(k))).toEqual([]);
     const base = { name: 'W', trigger: { kind: 'lead.created' } };
     for (const a of [{ type: 'send_template_email', template: 'Welcome' }, { type: 'draft_email', instructions: 'x', to: 'a@b.co' }, { type: 'send_email', body: 'x' }, { type: 'assign_lead', member: 'ahmed@agency.com' }]) {
@@ -460,19 +460,19 @@ describe('proposals (Phases B and C)', () => {
 
   it('ADR 0048: a distance is a place NAME the server finds — the model can give no coordinate; a template card has no recipient', () => {
     const t = ASSISTANT_TOOLS.find((x) => x.name === 'create_workflow')!;
-    const cond = (t.input_schema as { properties: { conditions: { items: { properties: Record<string, unknown> } } } }).properties.conditions.items.properties;
+    const cond = (t.inputSchema as { properties: { conditions: { items: { properties: Record<string, unknown> } } } }).properties.conditions.items.properties;
     expect(Object.keys(cond).filter((k) => /lat|lng|lon|coord|point|geo/.test(k))).toEqual([]);
     const base = { name: 'W', trigger: { kind: 'lead.created' }, actions: [{ type: 'remind_owner', text: 'x' }] };
     expect(ASSISTANT_TOOL_INPUTS.create_workflow.safeParse({ ...base, conditions: [{ field: 'listing.near', op: 'within', km: 5, values: ['Bondi'], lat: -33.9, lng: 151.2 }] }).success).toBe(false);
     expect(ASSISTANT_TOOL_INPUTS.create_workflow.safeParse({ ...base, conditions: [{ field: 'listing.near', op: 'within', km: 5, values: ['Bondi'] }] }).success).toBe(true);
     const tpl = ASSISTANT_TOOLS.find((x) => x.name === 'create_template')!;
-    expect(Object.keys((tpl.input_schema as { properties: Record<string, unknown> }).properties).sort()).toEqual(['body', 'name', 'subject']);
+    expect(Object.keys((tpl.inputSchema as { properties: Record<string, unknown> }).properties).sort()).toEqual(['body', 'name', 'subject']);
     expect(ASSISTANT_SYSTEM).toMatch(/never give coordinates/);
   });
 
   it('skills (ADR 0041 Part A): the tools set when a skill runs and whether it is on — never what it reads, its handler or what it needs', () => {
     for (const name of ['set_up_skill', 'change_skill']) {
-      const keys = Object.keys((ASSISTANT_TOOLS.find((t) => t.name === name)!.input_schema as { properties: Record<string, unknown> }).properties);
+      const keys = Object.keys((ASSISTANT_TOOLS.find((t) => t.name === name)!.inputSchema as { properties: Record<string, unknown> }).properties);
       expect(keys.filter((k) => /handler|requires|model|body|scope|agency|user|owner|front/.test(k)), name).toEqual([]);
     }
     for (const skill of ['C1', 'M1', 'morning_brief', '55555555-5555-4555-8555-555555555555']) {
@@ -486,7 +486,7 @@ describe('proposals (Phases B and C)', () => {
   it('create_contact (ADR 0084): the model is told the four details are required, as the input requires them', () => {
     const t = ASSISTANT_TOOLS.find((x) => x.name === 'create_contact')!;
     const required = ['name', 'email', 'phone', 'address_line', 'suburb', 'state', 'postcode'];
-    expect([...(t.input_schema as { required: string[] }).required].sort()).toEqual([...required].sort());
+    expect([...(t.inputSchema as { required: string[] }).required].sort()).toEqual([...required].sort());
     const full = { name: 'S', email: 's@example.com', phone: '0412345678', address_line: '1 Hill St', suburb: 'Manly', state: 'NSW', postcode: '2095' };
     expect(ASSISTANT_TOOL_INPUTS.create_contact.safeParse(full).success).toBe(true);
     for (const f of required) expect(ASSISTANT_TOOL_INPUTS.create_contact.safeParse({ ...full, [f]: undefined }).success, f).toBe(false);
@@ -497,7 +497,7 @@ describe('proposals (Phases B and C)', () => {
   it('importing (ADR 0039 Phase 3): the tool only opens the import screens — it takes no file, link, row or text, and reads nothing', () => {
     const t = ASSISTANT_TOOLS.find((x) => x.name === 'start_import')!;
     expect(ASSISTANT_READ_TOOLS as readonly string[]).toContain('start_import');
-    expect(Object.keys((t.input_schema as { properties: Record<string, unknown> }).properties)).toEqual(['what']);
+    expect(Object.keys((t.inputSchema as { properties: Record<string, unknown> }).properties)).toEqual(['what']);
     for (const extra of [{ url: 'https://docs.google.com/x' }, { rows: [['a']] }, { csv: 'a,b' }, { spreadsheet_id: 'abc' }]) {
       expect(ASSISTANT_TOOL_INPUTS.start_import.safeParse({ what: 'contacts', ...extra }).success, JSON.stringify(extra)).toBe(false);
     }
@@ -522,7 +522,7 @@ describe('a booking card may carry the invitation (ADR 0032)', () => {
 
   it('the tool offers send_invitation as a boolean, not required', () => {
     const tool = ASSISTANT_TOOLS.find((t) => t.name === 'schedule_appointment')!;
-    const schema = tool.input_schema as { properties: Record<string, { type: string }>; required: string[] };
+    const schema = tool.inputSchema as { properties: Record<string, { type: string }>; required: string[] };
     expect(schema.properties.send_invitation?.type).toBe('boolean');
     expect(schema.required).not.toContain('send_invitation');
   });

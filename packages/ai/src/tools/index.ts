@@ -1,4 +1,4 @@
-import type Anthropic from '@anthropic-ai/sdk';
+import type { ToolDefinition } from '../llm';
 import { AU_STATES, PROPERTY_TYPES, SORT_OPTIONS } from '@repo/core/listings';
 import { CONSUMER_SKILL_OF_TOOL, consumerSkillOffMessage } from '@repo/core/consumer-skills/catalog';
 import { affordabilityInput, runAffordability } from './affordability-tool';
@@ -66,12 +66,12 @@ export { toPublicSearchQuery, type SearchListingsInput } from './search-listings
  * FROZEN AND MODULE-LEVEL. Rebuilding this per request changes nothing
  * visible and destroys the cache.
  */
-export const PROPERTY_CHAT_TOOLS: readonly Anthropic.Tool[] = Object.freeze([
+export const PROPERTY_CHAT_TOOLS: readonly ToolDefinition[] = Object.freeze([
   {
     name: 'resolve_location',
     description:
       'Turn a place the visitor named into a suburb the portal knows, with its state, postcode and a sensible default radius. Call this before searching whenever the visitor names a location. Returns no coordinates — you never need them.',
-    input_schema: {
+    inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -88,7 +88,7 @@ export const PROPERTY_CHAT_TOOLS: readonly Anthropic.Tool[] = Object.freeze([
     name: 'search_listings',
     description:
       "Search the portal's live listings. Requires both the channel (buying or renting) and a suburb — ask the visitor if you do not know either. Returns a match count and a few listings; the visitor sees the full results beside the conversation. If it comes back tooBroad, no listings were returned and you must ask for what `missing` names before searching again.",
-    input_schema: {
+    inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -148,7 +148,7 @@ export const PROPERTY_CHAT_TOOLS: readonly Anthropic.Tool[] = Object.freeze([
     name: 'cheapest_near',
     description:
       'Answer "where is the cheapest place near X" from one point — an office, a school, an address, a suburb. Returns the cheapest live listings inside a radius WITH each one\'s distance, and a per-suburb breakdown (how many, the cheapest, how far the nearest is). Use this instead of search_listings whenever the visitor ties price to a place they need to be near. Distances are straight-line, never drive time; say so if you mention minutes.',
-    input_schema: {
+    inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -186,7 +186,7 @@ export const PROPERTY_CHAT_TOOLS: readonly Anthropic.Tool[] = Object.freeze([
     name: 'recent_sales',
     description:
       "What has recently SOLD in a suburb, newest first, with what each one sold for, the date and the agency. Use this whenever the visitor asks about sold homes, past sales, or what the market has been doing — search_listings cannot see sold properties and never will. These are completed sales, NOT homes the visitor can buy: never offer an inspection for one. The portal only knows sales its own agencies recorded, so a small result is not evidence the suburb is quiet, and you must say so rather than implying nothing sold.",
-    input_schema: {
+    inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -224,7 +224,7 @@ export const PROPERTY_CHAT_TOOLS: readonly Anthropic.Tool[] = Object.freeze([
     name: 'get_listing',
     description:
       'Fetch one live listing in full by its id, including the price and the agency\'s own description. Use this whenever the visitor asks about a specific property — you cannot recall figures from earlier in the conversation and must not try.',
-    input_schema: {
+    inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -237,7 +237,7 @@ export const PROPERTY_CHAT_TOOLS: readonly Anthropic.Tool[] = Object.freeze([
     name: 'affordability_estimate',
     description:
       "Stamp (transfer) duty for a purchase, from the state's published rates, and monthly repayments when the visitor has given a deposit and an interest rate. Use it whenever they ask what a home would cost to buy or to pay off. Every figure in the result is to be copied exactly, never recalculated.",
-    input_schema: {
+    inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -260,7 +260,7 @@ export const PROPERTY_CHAT_TOOLS: readonly Anthropic.Tool[] = Object.freeze([
     name: 'due_diligence',
     description:
       "What to check before buying one live listing: what the portal's records show about the address (when it was listed, days on the market, price changes, earlier sales) and the state's checklist for buyers. Use it when the visitor asks what to check, what to watch out for, or about a home's history before buying. Copy every figure exactly; never value the home or say whether to buy.",
-    input_schema: {
+    inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -273,7 +273,7 @@ export const PROPERTY_CHAT_TOOLS: readonly Anthropic.Tool[] = Object.freeze([
     name: 'renovation_plan',
     description:
       "What a renovation involves: for the kinds of work the visitor describes, what drives the cost, the trades, and the state's permit notes from official sources. Pick the kinds of work yourself from the list. It gives NO prices — there is no reliable price list — so never give one.",
-    input_schema: {
+    inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -287,12 +287,12 @@ export const PROPERTY_CHAT_TOOLS: readonly Anthropic.Tool[] = Object.freeze([
   {
     name: 'suburb_profile',
     description: "What this portal's listings show about one suburb — for sale now, recent sales, medians when there are enough sales — and its ABS 2021 Census housing figures. The portal's figures are its own listings, not the whole market. Never a value or a prediction.",
-    input_schema: { type: 'object', additionalProperties: false, properties: { state: { type: 'string', enum: [...AU_STATES] }, suburb: { type: 'string', description: 'The suburb, as the visitor said it.' } }, required: ['state', 'suburb'] },
+    inputSchema: { type: 'object', additionalProperties: false, properties: { state: { type: 'string', enum: [...AU_STATES] }, suburb: { type: 'string', description: 'The suburb, as the visitor said it.' } }, required: ['state', 'suburb'] },
   },
   {
     name: 'compare_homes',
     description: 'Two to four live listings side by side, every figure from the portal: price, rooms, land, days on the market, price changes, last sale, a stamp duty estimate. Explain the trade-offs; never say which to choose.',
-    input_schema: {
+    inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -305,13 +305,13 @@ export const PROPERTY_CHAT_TOOLS: readonly Anthropic.Tool[] = Object.freeze([
   {
     name: 'explain_home',
     description: 'One live listing explained from the portal: its facts, its history, and comparable homes nearby (listed, never averaged). Never a value.',
-    input_schema: { type: 'object', additionalProperties: false, properties: { listingId: { type: 'string', description: 'The id from a search result.' } }, required: ['listingId'] },
+    inputSchema: { type: 'object', additionalProperties: false, properties: { listingId: { type: 'string', description: 'The id from a search result.' } }, required: ['listingId'] },
   },
   {
     name: 'plan_inspections',
     description:
       "Plan a day of open-home inspections for homes from a search or the visitor's shortlist: one open time for each, in order, with straight-line distances and any stop that is tight or cannot be reached, and a link to the plan page (calendar file, route). Times are the agents'. It never gives a driving time.",
-    input_schema: {
+    inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -325,13 +325,13 @@ export const PROPERTY_CHAT_TOOLS: readonly Anthropic.Tool[] = Object.freeze([
     name: 'discover_homes',
     description:
       "Homes the visitor may like: with a listingId, live homes similar to that one (suburb, kind, bedrooms, price); without one, from the visitor's own Personal Property AI profile when it is on, plus up to three homes NOT for sale that this site sold over a year ago. Each home says what it matches and its one difference. Copy them; never add, rank or value a home yourself. ALWAYS call it when they ask what else they might like or what would suit them — even when you were told nothing about them: only this tool knows whether they have a profile, and it says so when they do not.",
-    input_schema: { type: 'object', additionalProperties: false, properties: { listingId: { type: 'string', description: 'The id from a search result, for homes like that one. Leave it out for their profile.' } } },
+    inputSchema: { type: 'object', additionalProperties: false, properties: { listingId: { type: 'string', description: 'The id from a search result, for homes like that one. Leave it out for their profile.' } } },
   },
   {
     name: 'find_opportunities',
     description:
       "Live homes for sale in an area whose own records show a price reduction, a campaign of 60 days or more, or an asking price below this site's median sale for the same suburb, kind and bedrooms — each with its facts, what it can mean and questions to ask the agent. Facts, not a judgement: never call a home a bargain or good value.",
-    input_schema: {
+    inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -347,13 +347,13 @@ export const PROPERTY_CHAT_TOOLS: readonly Anthropic.Tool[] = Object.freeze([
   {
     name: 'floorplan_rooms',
     description: "One live listing's floorplan, video and 3D tour: the rooms on its floorplan by NAME, and whether it has a video or a tour, with the page to see them. It never gives a size; neither do you.",
-    input_schema: { type: 'object', additionalProperties: false, properties: { listingId: { type: 'string', description: 'The id from a search result.' } }, required: ['listingId'] },
+    inputSchema: { type: 'object', additionalProperties: false, properties: { listingId: { type: 'string', description: 'The id from a search result.' } }, required: ['listingId'] },
   },
   {
     name: 'land_and_zoning',
     description:
       "One property's zoning from its state's own planning data, the land size from its ad, where to see the overlays, and the questions to ask a town planner or the council. Use it for any question about zoning, subdividing, building a second dwelling or developing a site. Records only: never say whether the land can be subdivided or built on.",
-    input_schema: {
+    inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -366,7 +366,7 @@ export const PROPERTY_CHAT_TOOLS: readonly Anthropic.Tool[] = Object.freeze([
     name: 'homes_that_look_like',
     description:
       "Homes for sale or rent whose photos look like the visitor's words ('light-filled kitchen, timber floors') or like one photo on this site (its photoId), within any filters they gave. Ordered by how alike the photos look — never a judgement of condition or quality. Give words or a photoId, not both. Never for an image the visitor describes as their own.",
-    input_schema: {
+    inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -385,13 +385,13 @@ export const PROPERTY_CHAT_TOOLS: readonly Anthropic.Tool[] = Object.freeze([
     name: 'draft_message',
     description:
       "Draft a message from the visitor to the agency selling one live listing — questions, a request to inspect, anything they asked you to put to the agent — from their own words in this conversation and the listing's facts. It puts the draft in a card they edit and send themselves; it sends NOTHING. Never draft an offer or a price.",
-    input_schema: { type: 'object', additionalProperties: false, properties: { listingId: { type: 'string', description: 'The id from a search result.' } }, required: ['listingId'] },
+    inputSchema: { type: 'object', additionalProperties: false, properties: { listingId: { type: 'string', description: 'The id from a search result.' } }, required: ['listingId'] },
   },
   {
     name: 'draft_task',
     description:
       "Propose a task: research done once or on a schedule, with a report by email — e.g. 'every Monday, new 3-bed houses in Pakenham and what sold'. Choose up to four sections from the list. It saves NOTHING: the visitor presses Accept on a card.",
-    input_schema: {
+    inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -415,7 +415,7 @@ export const PROPERTY_CHAT_TOOLS: readonly Anthropic.Tool[] = Object.freeze([
     name: 'draft_automation',
     description:
       "Propose an automation about homes the visitor follows (their shortlist or watched addresses): when a price is reduced, an open home is added, it goes under offer, sells, is no longer advertised, or a watched address is listed — tell them, or add it to / take it off their own shortlist. It can NEVER contact an agent. It saves NOTHING: the visitor presses Accept on a card.",
-    input_schema: {
+    inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -432,7 +432,7 @@ export const PROPERTY_CHAT_TOOLS: readonly Anthropic.Tool[] = Object.freeze([
     name: 'draft_schedule',
     description:
       "Propose running the CURRENT search on a repeating schedule and emailing the visitor what is new. Call this when they ask to be sent results regularly — 'send me this daily', 'every two hours', 'each Saturday morning'. A search must already have run in this conversation; this uses that exact search, so do not describe the filters yourself. It SAVES NOTHING: it puts a confirmation card on screen and the visitor must press Accept. Never tell them it is running.",
-    input_schema: {
+    inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -474,7 +474,7 @@ export const PROPERTY_CHAT_TOOLS: readonly Anthropic.Tool[] = Object.freeze([
     name: 'cancel_schedule',
     description:
       "Stop a saved search the visitor asked to cancel. Pauses it rather than deleting it, so it can be turned back on. If the visitor has more than one and it is not clear which they mean, this returns the names instead of guessing — ask them which.",
-    input_schema: {
+    inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -491,7 +491,7 @@ export const PROPERTY_CHAT_TOOLS: readonly Anthropic.Tool[] = Object.freeze([
     name: 'nearby_places',
     description:
       "What is around one home: schools, banks, supermarkets, parks, hospitals, transport, cafes — any kind of place the visitor asks about. Returns each place's name and its straight-line distance from the home, nearest first, from Google Maps. Use it whenever they ask what is near a home, how far something is, or how many of something are close by. Never send them to Google Maps or another site for this.",
-    input_schema: {
+    inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -507,13 +507,13 @@ export const PROPERTY_CHAT_TOOLS: readonly Anthropic.Tool[] = Object.freeze([
       required: ['listingId', 'types'],
     },
   },
-] satisfies Anthropic.Tool[]);
+] satisfies ToolDefinition[]);
 
 /**
  * The list without `nearby_places`, for a deployment where Nearby AI is off (ADR 0109). Frozen and module-level
  * like the full one, so each deployment sends one unchanging list and keeps its cache.
  */
-export const PROPERTY_CHAT_TOOLS_WITHOUT_NEARBY: readonly Anthropic.Tool[] = Object.freeze(PROPERTY_CHAT_TOOLS.filter((t) => t.name !== 'nearby_places'));
+export const PROPERTY_CHAT_TOOLS_WITHOUT_NEARBY: readonly ToolDefinition[] = Object.freeze(PROPERTY_CHAT_TOOLS.filter((t) => t.name !== 'nearby_places'));
 
 export type ToolName =
   | 'resolve_location'

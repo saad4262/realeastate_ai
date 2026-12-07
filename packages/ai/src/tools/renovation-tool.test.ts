@@ -11,7 +11,7 @@ const ctx = (over: Partial<ToolContext> = {}): ToolContext =>
 describe('renovation_plan (ADR 0080, C3)', () => {
   it('the schema offers exactly the fixed kinds of work', () => {
     const tool = PROPERTY_CHAT_TOOLS.find((t) => t.name === 'renovation_plan')!;
-    const items = (tool.input_schema as { properties: { categories: { items: { enum: string[] } } } }).properties.categories.items.enum;
+    const items = (tool.inputSchema as { properties: { categories: { items: { enum: string[] } } } }).properties.categories.items.enum;
     expect(items).toEqual([...RENOVATION_CATEGORY_KEYS]);
   });
 

@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { anthropicClient, usageOf } from '../client';
+import { anthropicTools, type ToolDefinition } from '../llm';
 import type { Db } from '@repo/db';
 import type { Actor } from '@repo/core/permissions';
 import {
@@ -53,7 +54,7 @@ import { trackAiRunQuietly } from '../usage';
 
 export type AssistantDeps = {
   /** The tools this person is shown in this chat (`assistantToolsFor`): owners/admins see the assign tools, nobody else does. */
-  tools(scope: ChatScope | null): readonly Anthropic.Beta.BetaTool[];
+  tools(scope: ChatScope | null): readonly ToolDefinition[];
   claim(): Promise<ClaimedTurn>;
   /** `S` references for what the person selected — visible contacts only. */
   selection(handles: HandleMap): Promise<{ ref: string; name: string }[]>;
@@ -225,7 +226,7 @@ export async function* runAssistantTurn(input: AssistantTurnInput): AsyncGenerat
           // breakpoint caches the growing conversation behind them.
           cache_control: { type: 'ephemeral' },
           system: assistantSystemBlocks(claim.chatScope),
-          tools: [...deps.tools(claim.chatScope)],
+          tools: anthropicTools(deps.tools(claim.chatScope)) as Anthropic.Beta.BetaTool[],
           ...(mustAnswer ? { tool_choice: { type: 'none' as const } } : {}),
           messages: [...history, ...turnMessages],
         },

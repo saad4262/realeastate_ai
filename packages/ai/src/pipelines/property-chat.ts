@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { anthropicClient, usageOf } from '../client';
+import { anthropicTools } from '../llm';
 import type { PublicSearchQuery } from '@repo/core/listings';
 import { searchQueryToPath } from '@repo/core/listings';
 import { pausedConsumerSkills } from '@repo/core/consumer-skills/catalog';
@@ -312,7 +313,7 @@ export async function* runPropertyChat(
           ...(model.adaptiveThinking ? { thinking: { type: 'adaptive' as const } } : {}),
           ...(model.effort ? { output_config: { effort: model.effort } } : {}),
           system,
-          tools: [...(nearby ? PROPERTY_CHAT_TOOLS : PROPERTY_CHAT_TOOLS_WITHOUT_NEARBY)],
+          tools: anthropicTools(nearby ? PROPERTY_CHAT_TOOLS : PROPERTY_CHAT_TOOLS_WITHOUT_NEARBY),
           // On the last permitted round the model is made to answer in words.
           ...(rounds >= MAX_TOOL_ROUNDS ? { tool_choice: { type: 'none' as const } } : {}),
           messages,

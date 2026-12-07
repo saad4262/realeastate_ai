@@ -36,6 +36,16 @@ export type Part = TextPart | ImagePart | DocumentPart | NativePart;
 
 export type LlmMessage = { role: 'user' | 'assistant'; content: string | Part[] };
 
+/**
+ * A tool the model may call. `inputSchema` is JSON Schema (an object at the top); whatever the model sends is
+ * re-checked by the tool's own zod schema before it runs, so the schema guides the model and guards nothing.
+ */
+export type ToolDefinition = {
+  name: string;
+  description: string;
+  inputSchema: { type: 'object'; properties?: unknown; required?: string[]; [key: string]: unknown };
+};
+
 /** One system block. `cache` puts a cache breakpoint after it. */
 export type SystemBlock = { text: string; cache?: boolean };
 
@@ -255,4 +265,19 @@ function anthropicLlm(client: Anthropic): Llm {
       return { ...anthropicResult(message, request), parsed: (message.parsed_output ?? null) as never };
     },
   };
+}
+
+const ANTHROPIC_TOOLS = new WeakMap<readonly ToolDefinition[], Anthropic.Tool[]>();
+
+/**
+ * Tools as Anthropic takes them, keys in the order they were always written (name, description, input_schema), so
+ * the JSON — and with it the cached prompt prefix — is byte for byte what it was. Converted once per frozen list.
+ */
+export function anthropicTools(tools: readonly ToolDefinition[]): Anthropic.Tool[] {
+  let out = ANTHROPIC_TOOLS.get(tools);
+  if (!out) {
+    out = tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.inputSchema as Anthropic.Tool.InputSchema }));
+    ANTHROPIC_TOOLS.set(tools, out);
+  }
+  return out;
 }
