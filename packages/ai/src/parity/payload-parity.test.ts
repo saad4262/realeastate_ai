@@ -19,6 +19,13 @@ import { createFloorplanReader } from '../pipelines/floorplan';
 import { createColumnMapper, createRowCleaner } from '../pipelines/import-assist';
 import { createRenovationPlanner, createRoomReader } from '../pipelines/renovation';
 import { ENV_PROFILES, recordingClient, type ScriptedMessage } from './recording-client';
+import type { ResolvedPlace } from '@repo/core/geo/schema';
+import type { PublicListing } from '@repo/core/listings';
+import { issueHandle, type HandleMap, type ToolOutcome } from '@repo/core/assistant';
+import { runPropertyChat } from '../pipelines/property-chat';
+import { runAssistantTurn, type AssistantDeps } from '../pipelines/assistant';
+import { ASSISTANT_TOOLS } from '../tools/assistant-tools';
+import type { ToolContext } from '../tools';
 
 /**
  * Payload parity: every pipeline's requests, exactly as handed to the SDK, under each env profile.
@@ -190,3 +197,217 @@ const GROUP_C: Case[] = [
 
 suite('group B — images and documents', GROUP_B);
 suite('group C — structured output', GROUP_C);
+
+// ── Group D: the agent loops ───────────────────────────────────────────────────────────────────────
+// Here the snapshot holds every request of every round, every event the person's screen receives, what is
+// metered, and (for the assistant) the messages stored for the next turn's replay — so a move onto the adapter
+// must leave the conversation itself, not only the first request, exactly as it was.
+
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
+/** Random ids and timings vary run to run; nothing else may. */
+function stable(value: unknown): unknown {
+  if (typeof value === 'string') return value.replace(UUID, '<uuid>');
+  if (Array.isArray(value)) return value.map(stable);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).filter(([k, v]) => k !== 'latencyMs' && v !== undefined).map(([k, v]) => [k, stable(v)]));
+  }
+  return value;
+}
+
+const thinking = (t: string) => ({ type: 'thinking', thinking: t, signature: `sig-${t.length}` });
+const said = (t: string) => ({ type: 'text', text: t, citations: null });
+const called = (id: string, name: string, input: unknown) => ({ type: 'tool_use', id, name, input, caller: { type: 'direct' } });
+
+const LISTING = {
+  id: '00000000-0000-4000-8000-000000000001',
+  propertyId: '00000000-0000-4000-8000-000000000901',
+  address: '8 Henry St, Pakenham VIC 3810',
+  suburb: 'Pakenham',
+  state: 'VIC',
+  postcode: '3810',
+  channel: 'sale',
+  headline: null,
+  description: null,
+  priceDisplay: null,
+  priceFrom: 780_000,
+  priceTo: null,
+  rentPw: null,
+  bedrooms: 3,
+  bathrooms: 2,
+  carSpaces: 2,
+  propertyType: 'House',
+  landAreaSqm: 450,
+  latitude: -38.07,
+  longitude: 145.48,
+  distanceKm: null,
+  agencyName: 'Saadiii',
+  mainPhotoKey: null,
+  agents: [],
+  publishedAt: null,
+} as unknown as PublicListing;
+
+const PLACE = {
+  placeId: null,
+  formatted: 'Pakenham VIC 3810, Australia',
+  unit: null,
+  streetNumber: null,
+  street: null,
+  suburb: 'Pakenham',
+  state: 'VIC',
+  postcode: '3810',
+  latitude: -38.0709,
+  longitude: 145.4844,
+  kind: 'locality',
+} as unknown as ResolvedPlace;
+
+function chatTools(): ToolContext {
+  return {
+    db: {} as Db,
+    places: new Map(),
+    skillBlocks: new Map(),
+    dueDiligence: async () => null,
+    research: async () => null,
+    inspections: async () => null,
+    discover: async () => ({ found: false, reason: 'signed_out', note: '' }),
+    opportunities: async () => {
+      throw new Error('not in parity');
+    },
+    draftMessage: async () => ({ error: 'not in parity' }),
+    proposalSecret: null,
+    floorplan: async () => null,
+    development: async () => null,
+    visualSearch: async () => ({ found: false, note: 'not in parity', page: '/look' }),
+    scheduling: { state: 'signed_out' },
+    resolvePlace: async () => PLACE,
+    search: async () => [LISTING],
+    getListing: async () => LISTING,
+    recentSales: async () => ({ rows: [], total: 0 }),
+    nearbyMarket: async () => ({ listings: [], bySuburb: [], unpriced: 0 }),
+    nearbyPlaces: async () => ({ error: 'not in parity' }),
+  } as unknown as ToolContext;
+}
+
+const SEARCH = called('toolu_1', 'search_listings', { channel: 'sale', suburb: 'Pakenham', priceTo: 900_000, bedrooms: 3 });
+
+function chatCase(name: string, script: () => ScriptedMessage[], request: Parameters<typeof runPropertyChat>[0]['request'], extra: Partial<Parameters<typeof runPropertyChat>[0]> = {}) {
+  it.each(ENV_PROFILES)(`property-chat: ${name} — %s`, async (_profile, env) => {
+    const rec = recordingClient(script());
+    const tracked: unknown[] = [];
+    const events: unknown[] = [];
+    for await (const e of runPropertyChat({
+      apiKey: 'parity',
+      client: rec.client,
+      env,
+      request,
+      catalogue: { suburbs: ['Pakenham', 'Berwick'], propertyTypes: ['House', 'Unit'] },
+      tools: chatTools(),
+      track: async (row) => void tracked.push(row),
+      ...extra,
+    })) {
+      events.push(e);
+    }
+    expect(stable({ requests: rec.canonicalCalls(), events, tracked })).toMatchSnapshot();
+  });
+}
+
+describe('group D — property-chat', () => {
+  chatCase(
+    'a search round, with history, slots, profile and homes on screen',
+    () => [
+      { content: [said('Let me look.'), SEARCH], stop_reason: 'tool_use' },
+      { content: [said('One home fits.')], stop_reason: 'end_turn' },
+    ],
+    {
+      message: '3 bed under 900k in Pakenham',
+      turns: [
+        { role: 'user', text: 'I want to buy' },
+        { role: 'assistant', text: 'Where?', searches: [{ query: { channel: 'sale', suburb: 'Berwick' }, matched: 4, shown: 4 }] },
+      ],
+      slots: { channel: 'sale', suburb: 'Pakenham', bedrooms: 3 },
+    } as Parameters<typeof runPropertyChat>[0]['request'],
+    { profile: 'First home buyer, two kids.', onScreen: [{ id: LISTING.id, address: LISTING.address }] },
+  );
+  chatCase(
+    'tool rounds run out and the last is made to answer in words',
+    () => [1, 2, 3, 4, 5].map(() => ({ content: [SEARCH], stop_reason: 'tool_use' })),
+    { message: 'keep searching', turns: [] } as Parameters<typeof runPropertyChat>[0]['request'],
+  );
+});
+
+const CONTACT = 'aaaaaaaa-0000-4000-8000-000000000001';
+
+function assistantDeps(over: Partial<AssistantDeps> = {}) {
+  const finished: unknown[] = [];
+  const tracked: unknown[] = [];
+  const ran: unknown[] = [];
+  const deps: AssistantDeps = {
+    tools: () => ASSISTANT_TOOLS,
+    claim: async () => ({
+      conversationId: 'conv-1',
+      seq: 2,
+      handles: {},
+      chatScope: null,
+      // What an earlier turn stored, exactly as the API wrote it: thinking with its signature, citations: null, caller.
+      history: [
+        { role: 'user', content: [{ type: 'text', text: 'Earlier question' }] },
+        { role: 'assistant', content: [thinking('earlier'), said('Looking.'), called('t0', 'find_contacts', { role: 'seller' })] },
+        { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't0', content: '{"total":0}' }] },
+        { role: 'assistant', content: [said('None yet.')] },
+      ],
+    }),
+    selection: async () => [],
+    cardUpdates: async () => ({ block: '', ids: [] }),
+    unreport: async () => undefined,
+    budget: async () => ({ allowed: true, message: null }),
+    runTool: async (handles: HandleMap, name: string, input: unknown): Promise<ToolOutcome> => {
+      ran.push({ name, input });
+      const ref = issueHandle(handles, 'C', CONTACT);
+      return {
+        label: 'Looking up contacts…',
+        result: { total: 1, contacts: [{ ref, name: 'Jane Buyer' }] },
+        frame: { kind: 'contacts', total: 1, rows: [{ handle: ref, id: CONTACT, name: 'Jane Buyer', roles: [], assigneeName: 'you', archived: false }] },
+      };
+    },
+    track: async (row) => void tracked.push(row),
+    finish: async (_claim, turn) => void finished.push(turn),
+    release: async () => undefined,
+    ...over,
+  };
+  return { deps, finished, tracked, ran };
+}
+
+function assistantCase(name: string, script: () => ScriptedMessage[], over: Partial<AssistantDeps> = {}) {
+  it.each(ENV_PROFILES)(`assistant: ${name} — %s`, async (_profile, env) => {
+    const rec = recordingClient(script());
+    const { deps, finished, tracked, ran } = assistantDeps(over);
+    const events: unknown[] = [];
+    for await (const e of runAssistantTurn({
+      apiKey: 'parity',
+      client: rec.client,
+      deps,
+      request: { message: 'Who are my buyers?', timeZone: 'Australia/Melbourne' },
+      surface: 'agent',
+      env,
+      now: new Date('2026-10-06T03:00:00Z'),
+    })) {
+      events.push(e);
+    }
+    expect(stable({ requests: rec.canonicalCalls(), events, tracked, ran, finished })).toMatchSnapshot();
+  });
+}
+
+describe('group D — assistant', () => {
+  assistantCase('a read round over replayed history, thinking kept', () => [
+    { content: [thinking('which tool'), said('Let me look.'), called('t1', 'find_contacts', { role: 'buyer' })], stop_reason: 'tool_use', model: 'claude-sonnet-5-5' },
+    { content: [said('You have one buyer.')], stop_reason: 'end_turn', model: 'claude-sonnet-5-5' },
+  ]);
+  assistantCase('the lookup limit is reached and the next request must answer in words', () =>
+    Array.from({ length: 10 }, (_, i) => ({ content: [called(`t${i}`, 'find_contacts', { role: 'buyer' })], stop_reason: 'tool_use' })),
+  );
+  assistantCase(
+    'a scoped chat',
+    () => [{ content: [said('Here is a draft.')], stop_reason: 'end_turn' }],
+    { claim: async () => ({ conversationId: 'conv-2', seq: 1, handles: {}, chatScope: 'email', history: [] }) },
+  );
+  assistantCase('a refusal', () => [{ content: [], stop_reason: 'refusal' }]);
+});

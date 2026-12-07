@@ -57,18 +57,27 @@ function snapshot(value: unknown): unknown {
  */
 export function canonical(value: unknown): unknown {
   if (typeof value === 'string') {
-    return value.length > 120 ? `«sha256:${createHash('sha256').update(value).digest('hex').slice(0, 16)} len:${value.length}»` : value;
+    return value.length > 120 ? `«sha256:${sha(value)} len:${value.length}»` : value;
   }
   if (Array.isArray(value)) return value.map(canonical);
   if (value && typeof value === 'object') {
     return Object.fromEntries(
       Object.keys(value)
         .sort()
-        .map((k) => [k, canonical((value as Record<string, unknown>)[k])]),
+        .map((k) => {
+          const v = (value as Record<string, unknown>)[k];
+          // A tool list is dozens of JSON schemas resent every round: names to read, one hash of the whole to compare.
+          if (k === 'tools' && Array.isArray(v)) {
+            return [k, { names: v.map((t) => (t as { name?: string }).name), sha256: sha(JSON.stringify(canonical(v))) }];
+          }
+          return [k, canonical(v)];
+        }),
     );
   }
   return value;
 }
+
+const sha = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 16);
 
 export function recordingClient(script: ScriptedMessage[] = []) {
   const calls: RecordedCall[] = [];
