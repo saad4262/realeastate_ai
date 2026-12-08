@@ -114,6 +114,8 @@ export type SiteUserProfile = SiteUserRow & {
   enquiryRows: { id: string; kind: string; status: string; at: Date; address: string | null; agencyId: string; agencyName: string; message: string | null }[];
   saved: { listingId: string; address: string | null; agencyName: string; status: string; at: Date }[];
   chatRows: { id: string; title: string; lastMessageAt: Date; messages: number }[];
+  /** Their own model calls over the last 30 days (the guide, alert summaries, skills), in USD. */
+  aiCost30d: number;
 };
 
 /** One site user, everything about them. Eight statements, started together. */
@@ -121,7 +123,9 @@ export async function getSiteUser(db: Db, admin: Actor, userId: string): Promise
   requireAdmin(admin);
   if (!UUID.test(userId)) throw new PlatformError('not_found', 'That user was not found');
   const [base, suburbs, agencies, activity, schedules, leads, saved, chats] = await Promise.all([
-    db.execute<Record<string, unknown>>(sql`select ${USER_COLUMNS} from "user" u where u.id = ${userId} and ${IS_SITE_USER}`),
+    db.execute<Record<string, unknown>>(sql`select ${USER_COLUMNS},
+      (select coalesce(sum(r.cost_usd), 0) from ai_run r where r.user_id = u.id and r.created_at >= now() - interval '30 days') as ai_cost_30d
+      from "user" u where u.id = ${userId} and ${IS_SITE_USER}`),
     db.execute<Record<string, unknown>>(sql`
       select min(a.suburb) as suburb, max(a.state) as state,
         count(*) filter (where a.kind = 'search')::int as searches,
@@ -202,6 +206,7 @@ export async function getSiteUser(db: Db, admin: Actor, userId: string): Promise
       at: new Date(r.created_at as string),
     })),
     chatRows: [...chats].map((r) => ({ id: r.id as string, title: String(r.title), lastMessageAt: new Date(r.last_message_at as string), messages: n(r.messages) })),
+    aiCost30d: n(row.ai_cost_30d),
   };
 }
 

@@ -826,7 +826,7 @@ describe('Nearby AI and the homes on screen (ADR 0109)', () => {
     expect(promptText(calls[0])).toContain("I can't look up schools, shops or other places near a home here yet.");
     expect(promptText(calls[0])).toContain('Never name, suggest or recommend Google Maps, Street View');
     expect(promptText(calls[0])).not.toContain('nearby_places');
-    expect(track.mock.calls[0]![0].promptVersion).toBe('property-chat@v22');
+    expect(track.mock.calls[0]![0].promptVersion).toBe('property-chat@v23');
   });
 
   it('flag on: the tool, its rules and v21+nearby; paused for everyone wins over the flag', async () => {
@@ -837,7 +837,7 @@ describe('Nearby AI and the homes on screen (ADR 0109)', () => {
     expect(promptText(calls[0])).toContain('You have twenty-three tools.');
     expect(promptText(calls[0])).toContain('Never send the visitor to Google Maps, Street View or another website for this.');
     expect(promptText(calls[0])).toContain('Never name, suggest or recommend Google Maps');
-    expect(track.mock.calls[0]![0].promptVersion).toBe('property-chat@v22+nearby');
+    expect(track.mock.calls[0]![0].promptVersion).toBe('property-chat@v23+nearby');
 
     const paused = fakeClient([{ events: [], final: message({ content: [] }) }]);
     await collect(runPropertyChat({ apiKey: 'k', client: paused.client, env: { ...ON, CONSUMER_SKILLS_PAUSED: 'nearby_places' }, request: { message: 'hi', turns: [] }, catalogue: { suburbs: [], propertyTypes: [] }, tools: tools(), track: trackSpy() }));

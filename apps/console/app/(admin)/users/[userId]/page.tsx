@@ -101,6 +101,7 @@ export default async function SiteUserPage({
         <Stat label="Saved searches" value={u.savedSearches} />
         <Stat label="Shortlisted" value={u.shortlist} />
         <Stat label="Guide chats" value={u.chats} />
+        <Stat label="AI cost (30 days)" value={`US$${u.aiCost30d.toFixed(2)}`} />
       </div>
 
       <section className={styles.card}>

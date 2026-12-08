@@ -112,6 +112,12 @@ describe('fixed statement counts (no N+1)', () => {
     expect(count()).toBe(0);
   });
 
+  it('a user carries their 30-day AI cost from the first statement, as a number', async () => {
+    const { db, count } = countingDb([{ ...USER, ai_cost_30d: '0.022144' }]);
+    expect((await getSiteUser(db, admin, U)).aiCost30d).toBe(0.022144);
+    expect(count()).toBe(8);
+  });
+
   it('a user that is not a site user (or a bad id) is not found', async () => {
     expect(await code(getSiteUser(countingDb([]).db, admin, U))).toBe('not_found');
     const { db, count } = countingDb([USER]);

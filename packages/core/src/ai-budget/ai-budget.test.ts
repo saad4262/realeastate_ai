@@ -72,13 +72,14 @@ describe('checkAiBudget', () => {
     expect(statements[0]!.params).toEqual(expect.arrayContaining(['a1', 'inbox:summary', 'inbox:draft']));
   });
 
-  it('the skills’ per-person window: AI_DAILY_BUDGET_USD_PER_USER, everything but the assistant', async () => {
+  it('the skills’ per-person window: AI_DAILY_BUDGET_USD_PER_USER, everything but the assistant and the public guide', async () => {
     const { db, statements } = spendDb({ total: '1', person: '0.25' });
     const r = await checkAiBudget(db, { now: NOW, env: env(), userId: 'u1' });
     expect(r).toMatchObject({ allowed: false, reason: 'user_cap' });
     expect(r.user).toMatchObject({ spentUsd: 0.25, capUsd: 0.25 });
     expect(statements[0]!.sql).toMatch(/not in/);
-    expect(statements[0]!.params).toEqual(expect.arrayContaining(['u1', 'assistant']));
+    // The guide's rows carry user_id for the admin only: a buyer's chatting must not spend their alert summaries' cap.
+    expect(statements[0]!.params).toEqual(expect.arrayContaining(['u1', 'assistant', 'property-chat']));
   });
 
   it('a person window over named features (the assistant’s own)', async () => {

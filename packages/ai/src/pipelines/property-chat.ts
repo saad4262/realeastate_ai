@@ -6,7 +6,7 @@ import { searchQueryToPath } from '@repo/core/listings';
 import { pausedConsumerSkills } from '@repo/core/consumer-skills/catalog';
 import { getModel } from '../models';
 import { catalogueBlock } from '../prompts/v10';
-import { PROMPT_VERSION, PROMPT_VERSION_NEARBY, PROPERTY_CHAT_V22, PROPERTY_CHAT_V22_NEARBY } from '../prompts/v22';
+import { PROMPT_VERSION, PROMPT_VERSION_NEARBY, PROPERTY_CHAT_V23, PROPERTY_CHAT_V23_NEARBY } from '../prompts/v23';
 import { slotsToQuery } from '../schemas/chat-request';
 import type { ChatEvent } from '../schemas/chat-events';
 import { MAX_HISTORY_CHARS, toClientSlots, type ChatRequest, type ChatTurn } from '../schemas/chat-request';
@@ -244,7 +244,7 @@ export async function* runPropertyChat(
   });
 
   const system: SystemBlock[] = [
-    { text: nearby ? PROPERTY_CHAT_V22_NEARBY : PROPERTY_CHAT_V22, cache: true },
+    { text: nearby ? PROPERTY_CHAT_V23_NEARBY : PROPERTY_CHAT_V23, cache: true },
     { text: catalogueBlock(catalogue.suburbs, catalogue.propertyTypes), cache: true },
   ];
 
@@ -530,7 +530,7 @@ export async function* runPropertyChatLegacy(
   }) as Anthropic.MessageParam[];
 
   const system: Anthropic.TextBlockParam[] = [
-    { type: 'text', text: nearby ? PROPERTY_CHAT_V22_NEARBY : PROPERTY_CHAT_V22, cache_control: { type: 'ephemeral' } },
+    { type: 'text', text: nearby ? PROPERTY_CHAT_V23_NEARBY : PROPERTY_CHAT_V23, cache_control: { type: 'ephemeral' } },
     {
       type: 'text',
       text: catalogueBlock(catalogue.suburbs, catalogue.propertyTypes),

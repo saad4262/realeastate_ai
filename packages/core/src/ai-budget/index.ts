@@ -143,7 +143,8 @@ export async function checkAiBudget(db: DbOrTx, opts: CheckAiBudgetOptions = {})
   const since = new Date(now.getTime() - 24 * 3_600_000).toISOString();
 
   const user: UserWindow | undefined =
-    opts.user ?? (opts.userId ? { id: opts.userId, exceptFeatures: ['assistant'], capUsd: capUsd(env.AI_DAILY_BUDGET_USD_PER_USER, 0.25) } : undefined);
+    // The guide's rows carry the user for the admin's cost view only; its limits are the public pool and the per-IP rate.
+    opts.user ?? (opts.userId ? { id: opts.userId, exceptFeatures: ['assistant', 'property-chat'], capUsd: capUsd(env.AI_DAILY_BUDGET_USD_PER_USER, 0.25) } : undefined);
   const agency = opts.agency;
 
   const poolAgency = agency?.id ?? opts.agencyId ?? null;

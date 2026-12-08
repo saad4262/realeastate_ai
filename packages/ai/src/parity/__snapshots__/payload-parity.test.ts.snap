@@ -17982,7 +17982,7 @@ exports[`group D — property-chat > property-chat: a search round, with history
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e75eae02f4d0f1d5 len:27676»",
+              "text": "«sha256:6aaf83b8f951e03b len:27989»",
               "type": "text",
             },
             {
@@ -18097,7 +18097,7 @@ exports[`group D — property-chat > property-chat: a search round, with history
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e75eae02f4d0f1d5 len:27676»",
+              "text": "«sha256:6aaf83b8f951e03b len:27989»",
               "type": "text",
             },
             {
@@ -18157,7 +18157,7 @@ exports[`group D — property-chat > property-chat: a search round, with history
     {
       "entityId": "<uuid>",
       "model": "claude-haiku-4-5",
-      "promptVersion": "property-chat@v22",
+      "promptVersion": "property-chat@v23",
       "usage": {
         "cacheCreationInputTokens": 0,
         "cacheReadInputTokens": 0,
@@ -18168,7 +18168,7 @@ exports[`group D — property-chat > property-chat: a search round, with history
     {
       "entityId": "<uuid>",
       "model": "claude-haiku-4-5",
-      "promptVersion": "property-chat@v22",
+      "promptVersion": "property-chat@v23",
       "usage": {
         "cacheCreationInputTokens": 0,
         "cacheReadInputTokens": 0,
@@ -18311,7 +18311,7 @@ exports[`group D — property-chat > property-chat: a search round, with history
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e75eae02f4d0f1d5 len:27676»",
+              "text": "«sha256:6aaf83b8f951e03b len:27989»",
               "type": "text",
             },
             {
@@ -18432,7 +18432,7 @@ exports[`group D — property-chat > property-chat: a search round, with history
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e75eae02f4d0f1d5 len:27676»",
+              "text": "«sha256:6aaf83b8f951e03b len:27989»",
               "type": "text",
             },
             {
@@ -18491,7 +18491,7 @@ exports[`group D — property-chat > property-chat: a search round, with history
     {
       "entityId": "<uuid>",
       "model": "claude-opus-5-5",
-      "promptVersion": "property-chat@v22",
+      "promptVersion": "property-chat@v23",
       "usage": {
         "cacheCreationInputTokens": 0,
         "cacheReadInputTokens": 0,
@@ -18502,7 +18502,7 @@ exports[`group D — property-chat > property-chat: a search round, with history
     {
       "entityId": "<uuid>",
       "model": "claude-opus-5-5",
-      "promptVersion": "property-chat@v22",
+      "promptVersion": "property-chat@v23",
       "usage": {
         "cacheCreationInputTokens": 0,
         "cacheReadInputTokens": 0,
@@ -18641,7 +18641,7 @@ exports[`group D — property-chat > property-chat: a search round, with history
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e75eae02f4d0f1d5 len:27676»",
+              "text": "«sha256:6aaf83b8f951e03b len:27989»",
               "type": "text",
             },
             {
@@ -18762,7 +18762,7 @@ exports[`group D — property-chat > property-chat: a search round, with history
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e75eae02f4d0f1d5 len:27676»",
+              "text": "«sha256:6aaf83b8f951e03b len:27989»",
               "type": "text",
             },
             {
@@ -18825,7 +18825,7 @@ exports[`group D — property-chat > property-chat: a search round, with history
     {
       "entityId": "<uuid>",
       "model": "claude-sonnet-5",
-      "promptVersion": "property-chat@v22",
+      "promptVersion": "property-chat@v23",
       "usage": {
         "cacheCreationInputTokens": 0,
         "cacheReadInputTokens": 0,
@@ -18836,7 +18836,7 @@ exports[`group D — property-chat > property-chat: a search round, with history
     {
       "entityId": "<uuid>",
       "model": "claude-sonnet-5",
-      "promptVersion": "property-chat@v22",
+      "promptVersion": "property-chat@v23",
       "usage": {
         "cacheCreationInputTokens": 0,
         "cacheReadInputTokens": 0,
@@ -19095,7 +19095,7 @@ exports[`group D — property-chat > property-chat: tool rounds run out and the 
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e75eae02f4d0f1d5 len:27676»",
+              "text": "«sha256:6aaf83b8f951e03b len:27989»",
               "type": "text",
             },
             {
@@ -19183,124 +19183,7 @@ exports[`group D — property-chat > property-chat: tool rounds run out and the 
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e75eae02f4d0f1d5 len:27676»",
-              "type": "text",
-            },
-            {
-              "cache_control": {
-                "type": "ephemeral",
-              },
-              "text": "«sha256:abf2d04b0a4d2c14 len:319»",
-              "type": "text",
-            },
-          ],
-          "tools": {
-            "names": [
-              "resolve_location",
-              "search_listings",
-              "cheapest_near",
-              "recent_sales",
-              "get_listing",
-              "affordability_estimate",
-              "due_diligence",
-              "renovation_plan",
-              "suburb_profile",
-              "compare_homes",
-              "explain_home",
-              "plan_inspections",
-              "discover_homes",
-              "find_opportunities",
-              "floorplan_rooms",
-              "land_and_zoning",
-              "homes_that_look_like",
-              "draft_message",
-              "draft_task",
-              "draft_automation",
-              "draft_schedule",
-              "cancel_schedule",
-            ],
-            "sha256": "f148f07fca33bebe",
-          },
-        },
-        {},
-      ],
-      "method": "messages.stream",
-    },
-    {
-      "args": [
-        {
-          "max_tokens": 4096,
-          "messages": [
-            {
-              "content": "keep searching",
-              "role": "user",
-            },
-            {
-              "content": [
-                {
-                  "caller": {
-                    "type": "direct",
-                  },
-                  "id": "toolu_1",
-                  "input": {
-                    "bedrooms": 3,
-                    "channel": "sale",
-                    "priceTo": 900000,
-                    "suburb": "Pakenham",
-                  },
-                  "name": "search_listings",
-                  "type": "tool_use",
-                },
-              ],
-              "role": "assistant",
-            },
-            {
-              "content": [
-                {
-                  "content": "«sha256:d580576d7e6ca123 len:542»",
-                  "tool_use_id": "toolu_1",
-                  "type": "tool_result",
-                },
-              ],
-              "role": "user",
-            },
-            {
-              "content": [
-                {
-                  "caller": {
-                    "type": "direct",
-                  },
-                  "id": "toolu_1",
-                  "input": {
-                    "bedrooms": 3,
-                    "channel": "sale",
-                    "priceTo": 900000,
-                    "suburb": "Pakenham",
-                  },
-                  "name": "search_listings",
-                  "type": "tool_use",
-                },
-              ],
-              "role": "assistant",
-            },
-            {
-              "content": [
-                {
-                  "content": "«sha256:d580576d7e6ca123 len:542»",
-                  "tool_use_id": "toolu_1",
-                  "type": "tool_result",
-                },
-              ],
-              "role": "user",
-            },
-          ],
-          "model": "claude-haiku-4-5",
-          "system": [
-            {
-              "cache_control": {
-                "type": "ephemeral",
-              },
-              "text": "«sha256:e75eae02f4d0f1d5 len:27676»",
+              "text": "«sha256:6aaf83b8f951e03b len:27989»",
               "type": "text",
             },
             {
@@ -19410,6 +19293,123 @@ exports[`group D — property-chat > property-chat: tool rounds run out and the 
               ],
               "role": "user",
             },
+          ],
+          "model": "claude-haiku-4-5",
+          "system": [
+            {
+              "cache_control": {
+                "type": "ephemeral",
+              },
+              "text": "«sha256:6aaf83b8f951e03b len:27989»",
+              "type": "text",
+            },
+            {
+              "cache_control": {
+                "type": "ephemeral",
+              },
+              "text": "«sha256:abf2d04b0a4d2c14 len:319»",
+              "type": "text",
+            },
+          ],
+          "tools": {
+            "names": [
+              "resolve_location",
+              "search_listings",
+              "cheapest_near",
+              "recent_sales",
+              "get_listing",
+              "affordability_estimate",
+              "due_diligence",
+              "renovation_plan",
+              "suburb_profile",
+              "compare_homes",
+              "explain_home",
+              "plan_inspections",
+              "discover_homes",
+              "find_opportunities",
+              "floorplan_rooms",
+              "land_and_zoning",
+              "homes_that_look_like",
+              "draft_message",
+              "draft_task",
+              "draft_automation",
+              "draft_schedule",
+              "cancel_schedule",
+            ],
+            "sha256": "f148f07fca33bebe",
+          },
+        },
+        {},
+      ],
+      "method": "messages.stream",
+    },
+    {
+      "args": [
+        {
+          "max_tokens": 4096,
+          "messages": [
+            {
+              "content": "keep searching",
+              "role": "user",
+            },
+            {
+              "content": [
+                {
+                  "caller": {
+                    "type": "direct",
+                  },
+                  "id": "toolu_1",
+                  "input": {
+                    "bedrooms": 3,
+                    "channel": "sale",
+                    "priceTo": 900000,
+                    "suburb": "Pakenham",
+                  },
+                  "name": "search_listings",
+                  "type": "tool_use",
+                },
+              ],
+              "role": "assistant",
+            },
+            {
+              "content": [
+                {
+                  "content": "«sha256:d580576d7e6ca123 len:542»",
+                  "tool_use_id": "toolu_1",
+                  "type": "tool_result",
+                },
+              ],
+              "role": "user",
+            },
+            {
+              "content": [
+                {
+                  "caller": {
+                    "type": "direct",
+                  },
+                  "id": "toolu_1",
+                  "input": {
+                    "bedrooms": 3,
+                    "channel": "sale",
+                    "priceTo": 900000,
+                    "suburb": "Pakenham",
+                  },
+                  "name": "search_listings",
+                  "type": "tool_use",
+                },
+              ],
+              "role": "assistant",
+            },
+            {
+              "content": [
+                {
+                  "content": "«sha256:d580576d7e6ca123 len:542»",
+                  "tool_use_id": "toolu_1",
+                  "type": "tool_result",
+                },
+              ],
+              "role": "user",
+            },
             {
               "content": [
                 {
@@ -19446,7 +19446,7 @@ exports[`group D — property-chat > property-chat: tool rounds run out and the 
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e75eae02f4d0f1d5 len:27676»",
+              "text": "«sha256:6aaf83b8f951e03b len:27989»",
               "type": "text",
             },
             {
@@ -19497,7 +19497,7 @@ exports[`group D — property-chat > property-chat: tool rounds run out and the 
     {
       "entityId": "<uuid>",
       "model": "claude-haiku-4-5",
-      "promptVersion": "property-chat@v22",
+      "promptVersion": "property-chat@v23",
       "usage": {
         "cacheCreationInputTokens": 0,
         "cacheReadInputTokens": 0,
@@ -19508,7 +19508,7 @@ exports[`group D — property-chat > property-chat: tool rounds run out and the 
     {
       "entityId": "<uuid>",
       "model": "claude-haiku-4-5",
-      "promptVersion": "property-chat@v22",
+      "promptVersion": "property-chat@v23",
       "usage": {
         "cacheCreationInputTokens": 0,
         "cacheReadInputTokens": 0,
@@ -19519,7 +19519,7 @@ exports[`group D — property-chat > property-chat: tool rounds run out and the 
     {
       "entityId": "<uuid>",
       "model": "claude-haiku-4-5",
-      "promptVersion": "property-chat@v22",
+      "promptVersion": "property-chat@v23",
       "usage": {
         "cacheCreationInputTokens": 0,
         "cacheReadInputTokens": 0,
@@ -19530,7 +19530,7 @@ exports[`group D — property-chat > property-chat: tool rounds run out and the 
     {
       "entityId": "<uuid>",
       "model": "claude-haiku-4-5",
-      "promptVersion": "property-chat@v22",
+      "promptVersion": "property-chat@v23",
       "usage": {
         "cacheCreationInputTokens": 0,
         "cacheReadInputTokens": 0,
@@ -19792,7 +19792,7 @@ exports[`group D — property-chat > property-chat: tool rounds run out and the 
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e75eae02f4d0f1d5 len:27676»",
+              "text": "«sha256:6aaf83b8f951e03b len:27989»",
               "type": "text",
             },
             {
@@ -19886,130 +19886,7 @@ exports[`group D — property-chat > property-chat: tool rounds run out and the 
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e75eae02f4d0f1d5 len:27676»",
-              "type": "text",
-            },
-            {
-              "cache_control": {
-                "type": "ephemeral",
-              },
-              "text": "«sha256:abf2d04b0a4d2c14 len:319»",
-              "type": "text",
-            },
-          ],
-          "thinking": {
-            "type": "adaptive",
-          },
-          "tools": {
-            "names": [
-              "resolve_location",
-              "search_listings",
-              "cheapest_near",
-              "recent_sales",
-              "get_listing",
-              "affordability_estimate",
-              "due_diligence",
-              "renovation_plan",
-              "suburb_profile",
-              "compare_homes",
-              "explain_home",
-              "plan_inspections",
-              "discover_homes",
-              "find_opportunities",
-              "floorplan_rooms",
-              "land_and_zoning",
-              "homes_that_look_like",
-              "draft_message",
-              "draft_task",
-              "draft_automation",
-              "draft_schedule",
-              "cancel_schedule",
-            ],
-            "sha256": "f148f07fca33bebe",
-          },
-        },
-        {},
-      ],
-      "method": "messages.stream",
-    },
-    {
-      "args": [
-        {
-          "max_tokens": 4096,
-          "messages": [
-            {
-              "content": "keep searching",
-              "role": "user",
-            },
-            {
-              "content": [
-                {
-                  "caller": {
-                    "type": "direct",
-                  },
-                  "id": "toolu_1",
-                  "input": {
-                    "bedrooms": 3,
-                    "channel": "sale",
-                    "priceTo": 900000,
-                    "suburb": "Pakenham",
-                  },
-                  "name": "search_listings",
-                  "type": "tool_use",
-                },
-              ],
-              "role": "assistant",
-            },
-            {
-              "content": [
-                {
-                  "content": "«sha256:d580576d7e6ca123 len:542»",
-                  "tool_use_id": "toolu_1",
-                  "type": "tool_result",
-                },
-              ],
-              "role": "user",
-            },
-            {
-              "content": [
-                {
-                  "caller": {
-                    "type": "direct",
-                  },
-                  "id": "toolu_1",
-                  "input": {
-                    "bedrooms": 3,
-                    "channel": "sale",
-                    "priceTo": 900000,
-                    "suburb": "Pakenham",
-                  },
-                  "name": "search_listings",
-                  "type": "tool_use",
-                },
-              ],
-              "role": "assistant",
-            },
-            {
-              "content": [
-                {
-                  "content": "«sha256:d580576d7e6ca123 len:542»",
-                  "tool_use_id": "toolu_1",
-                  "type": "tool_result",
-                },
-              ],
-              "role": "user",
-            },
-          ],
-          "model": "claude-opus-5-5",
-          "output_config": {
-            "effort": "low",
-          },
-          "system": [
-            {
-              "cache_control": {
-                "type": "ephemeral",
-              },
-              "text": "«sha256:e75eae02f4d0f1d5 len:27676»",
+              "text": "«sha256:6aaf83b8f951e03b len:27989»",
               "type": "text",
             },
             {
@@ -20122,6 +19999,129 @@ exports[`group D — property-chat > property-chat: tool rounds run out and the 
               ],
               "role": "user",
             },
+          ],
+          "model": "claude-opus-5-5",
+          "output_config": {
+            "effort": "low",
+          },
+          "system": [
+            {
+              "cache_control": {
+                "type": "ephemeral",
+              },
+              "text": "«sha256:6aaf83b8f951e03b len:27989»",
+              "type": "text",
+            },
+            {
+              "cache_control": {
+                "type": "ephemeral",
+              },
+              "text": "«sha256:abf2d04b0a4d2c14 len:319»",
+              "type": "text",
+            },
+          ],
+          "thinking": {
+            "type": "adaptive",
+          },
+          "tools": {
+            "names": [
+              "resolve_location",
+              "search_listings",
+              "cheapest_near",
+              "recent_sales",
+              "get_listing",
+              "affordability_estimate",
+              "due_diligence",
+              "renovation_plan",
+              "suburb_profile",
+              "compare_homes",
+              "explain_home",
+              "plan_inspections",
+              "discover_homes",
+              "find_opportunities",
+              "floorplan_rooms",
+              "land_and_zoning",
+              "homes_that_look_like",
+              "draft_message",
+              "draft_task",
+              "draft_automation",
+              "draft_schedule",
+              "cancel_schedule",
+            ],
+            "sha256": "f148f07fca33bebe",
+          },
+        },
+        {},
+      ],
+      "method": "messages.stream",
+    },
+    {
+      "args": [
+        {
+          "max_tokens": 4096,
+          "messages": [
+            {
+              "content": "keep searching",
+              "role": "user",
+            },
+            {
+              "content": [
+                {
+                  "caller": {
+                    "type": "direct",
+                  },
+                  "id": "toolu_1",
+                  "input": {
+                    "bedrooms": 3,
+                    "channel": "sale",
+                    "priceTo": 900000,
+                    "suburb": "Pakenham",
+                  },
+                  "name": "search_listings",
+                  "type": "tool_use",
+                },
+              ],
+              "role": "assistant",
+            },
+            {
+              "content": [
+                {
+                  "content": "«sha256:d580576d7e6ca123 len:542»",
+                  "tool_use_id": "toolu_1",
+                  "type": "tool_result",
+                },
+              ],
+              "role": "user",
+            },
+            {
+              "content": [
+                {
+                  "caller": {
+                    "type": "direct",
+                  },
+                  "id": "toolu_1",
+                  "input": {
+                    "bedrooms": 3,
+                    "channel": "sale",
+                    "priceTo": 900000,
+                    "suburb": "Pakenham",
+                  },
+                  "name": "search_listings",
+                  "type": "tool_use",
+                },
+              ],
+              "role": "assistant",
+            },
+            {
+              "content": [
+                {
+                  "content": "«sha256:d580576d7e6ca123 len:542»",
+                  "tool_use_id": "toolu_1",
+                  "type": "tool_result",
+                },
+              ],
+              "role": "user",
+            },
             {
               "content": [
                 {
@@ -20161,7 +20161,7 @@ exports[`group D — property-chat > property-chat: tool rounds run out and the 
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e75eae02f4d0f1d5 len:27676»",
+              "text": "«sha256:6aaf83b8f951e03b len:27989»",
               "type": "text",
             },
             {
@@ -20215,7 +20215,7 @@ exports[`group D — property-chat > property-chat: tool rounds run out and the 
     {
       "entityId": "<uuid>",
       "model": "claude-opus-5-5",
-      "promptVersion": "property-chat@v22",
+      "promptVersion": "property-chat@v23",
       "usage": {
         "cacheCreationInputTokens": 0,
         "cacheReadInputTokens": 0,
@@ -20226,7 +20226,7 @@ exports[`group D — property-chat > property-chat: tool rounds run out and the 
     {
       "entityId": "<uuid>",
       "model": "claude-opus-5-5",
-      "promptVersion": "property-chat@v22",
+      "promptVersion": "property-chat@v23",
       "usage": {
         "cacheCreationInputTokens": 0,
         "cacheReadInputTokens": 0,
@@ -20237,7 +20237,7 @@ exports[`group D — property-chat > property-chat: tool rounds run out and the 
     {
       "entityId": "<uuid>",
       "model": "claude-opus-5-5",
-      "promptVersion": "property-chat@v22",
+      "promptVersion": "property-chat@v23",
       "usage": {
         "cacheCreationInputTokens": 0,
         "cacheReadInputTokens": 0,
@@ -20248,7 +20248,7 @@ exports[`group D — property-chat > property-chat: tool rounds run out and the 
     {
       "entityId": "<uuid>",
       "model": "claude-opus-5-5",
-      "promptVersion": "property-chat@v22",
+      "promptVersion": "property-chat@v23",
       "usage": {
         "cacheCreationInputTokens": 0,
         "cacheReadInputTokens": 0,
@@ -20510,7 +20510,7 @@ exports[`group D — property-chat > property-chat: tool rounds run out and the 
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e75eae02f4d0f1d5 len:27676»",
+              "text": "«sha256:6aaf83b8f951e03b len:27989»",
               "type": "text",
             },
             {
@@ -20604,130 +20604,7 @@ exports[`group D — property-chat > property-chat: tool rounds run out and the 
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e75eae02f4d0f1d5 len:27676»",
-              "type": "text",
-            },
-            {
-              "cache_control": {
-                "type": "ephemeral",
-              },
-              "text": "«sha256:abf2d04b0a4d2c14 len:319»",
-              "type": "text",
-            },
-          ],
-          "thinking": {
-            "type": "adaptive",
-          },
-          "tools": {
-            "names": [
-              "resolve_location",
-              "search_listings",
-              "cheapest_near",
-              "recent_sales",
-              "get_listing",
-              "affordability_estimate",
-              "due_diligence",
-              "renovation_plan",
-              "suburb_profile",
-              "compare_homes",
-              "explain_home",
-              "plan_inspections",
-              "discover_homes",
-              "find_opportunities",
-              "floorplan_rooms",
-              "land_and_zoning",
-              "homes_that_look_like",
-              "draft_message",
-              "draft_task",
-              "draft_automation",
-              "draft_schedule",
-              "cancel_schedule",
-            ],
-            "sha256": "f148f07fca33bebe",
-          },
-        },
-        {},
-      ],
-      "method": "messages.stream",
-    },
-    {
-      "args": [
-        {
-          "max_tokens": 4096,
-          "messages": [
-            {
-              "content": "keep searching",
-              "role": "user",
-            },
-            {
-              "content": [
-                {
-                  "caller": {
-                    "type": "direct",
-                  },
-                  "id": "toolu_1",
-                  "input": {
-                    "bedrooms": 3,
-                    "channel": "sale",
-                    "priceTo": 900000,
-                    "suburb": "Pakenham",
-                  },
-                  "name": "search_listings",
-                  "type": "tool_use",
-                },
-              ],
-              "role": "assistant",
-            },
-            {
-              "content": [
-                {
-                  "content": "«sha256:d580576d7e6ca123 len:542»",
-                  "tool_use_id": "toolu_1",
-                  "type": "tool_result",
-                },
-              ],
-              "role": "user",
-            },
-            {
-              "content": [
-                {
-                  "caller": {
-                    "type": "direct",
-                  },
-                  "id": "toolu_1",
-                  "input": {
-                    "bedrooms": 3,
-                    "channel": "sale",
-                    "priceTo": 900000,
-                    "suburb": "Pakenham",
-                  },
-                  "name": "search_listings",
-                  "type": "tool_use",
-                },
-              ],
-              "role": "assistant",
-            },
-            {
-              "content": [
-                {
-                  "content": "«sha256:d580576d7e6ca123 len:542»",
-                  "tool_use_id": "toolu_1",
-                  "type": "tool_result",
-                },
-              ],
-              "role": "user",
-            },
-          ],
-          "model": "claude-sonnet-5",
-          "output_config": {
-            "effort": "low",
-          },
-          "system": [
-            {
-              "cache_control": {
-                "type": "ephemeral",
-              },
-              "text": "«sha256:e75eae02f4d0f1d5 len:27676»",
+              "text": "«sha256:6aaf83b8f951e03b len:27989»",
               "type": "text",
             },
             {
@@ -20840,6 +20717,129 @@ exports[`group D — property-chat > property-chat: tool rounds run out and the 
               ],
               "role": "user",
             },
+          ],
+          "model": "claude-sonnet-5",
+          "output_config": {
+            "effort": "low",
+          },
+          "system": [
+            {
+              "cache_control": {
+                "type": "ephemeral",
+              },
+              "text": "«sha256:6aaf83b8f951e03b len:27989»",
+              "type": "text",
+            },
+            {
+              "cache_control": {
+                "type": "ephemeral",
+              },
+              "text": "«sha256:abf2d04b0a4d2c14 len:319»",
+              "type": "text",
+            },
+          ],
+          "thinking": {
+            "type": "adaptive",
+          },
+          "tools": {
+            "names": [
+              "resolve_location",
+              "search_listings",
+              "cheapest_near",
+              "recent_sales",
+              "get_listing",
+              "affordability_estimate",
+              "due_diligence",
+              "renovation_plan",
+              "suburb_profile",
+              "compare_homes",
+              "explain_home",
+              "plan_inspections",
+              "discover_homes",
+              "find_opportunities",
+              "floorplan_rooms",
+              "land_and_zoning",
+              "homes_that_look_like",
+              "draft_message",
+              "draft_task",
+              "draft_automation",
+              "draft_schedule",
+              "cancel_schedule",
+            ],
+            "sha256": "f148f07fca33bebe",
+          },
+        },
+        {},
+      ],
+      "method": "messages.stream",
+    },
+    {
+      "args": [
+        {
+          "max_tokens": 4096,
+          "messages": [
+            {
+              "content": "keep searching",
+              "role": "user",
+            },
+            {
+              "content": [
+                {
+                  "caller": {
+                    "type": "direct",
+                  },
+                  "id": "toolu_1",
+                  "input": {
+                    "bedrooms": 3,
+                    "channel": "sale",
+                    "priceTo": 900000,
+                    "suburb": "Pakenham",
+                  },
+                  "name": "search_listings",
+                  "type": "tool_use",
+                },
+              ],
+              "role": "assistant",
+            },
+            {
+              "content": [
+                {
+                  "content": "«sha256:d580576d7e6ca123 len:542»",
+                  "tool_use_id": "toolu_1",
+                  "type": "tool_result",
+                },
+              ],
+              "role": "user",
+            },
+            {
+              "content": [
+                {
+                  "caller": {
+                    "type": "direct",
+                  },
+                  "id": "toolu_1",
+                  "input": {
+                    "bedrooms": 3,
+                    "channel": "sale",
+                    "priceTo": 900000,
+                    "suburb": "Pakenham",
+                  },
+                  "name": "search_listings",
+                  "type": "tool_use",
+                },
+              ],
+              "role": "assistant",
+            },
+            {
+              "content": [
+                {
+                  "content": "«sha256:d580576d7e6ca123 len:542»",
+                  "tool_use_id": "toolu_1",
+                  "type": "tool_result",
+                },
+              ],
+              "role": "user",
+            },
             {
               "content": [
                 {
@@ -20879,7 +20879,7 @@ exports[`group D — property-chat > property-chat: tool rounds run out and the 
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e75eae02f4d0f1d5 len:27676»",
+              "text": "«sha256:6aaf83b8f951e03b len:27989»",
               "type": "text",
             },
             {
@@ -20933,7 +20933,7 @@ exports[`group D — property-chat > property-chat: tool rounds run out and the 
     {
       "entityId": "<uuid>",
       "model": "claude-sonnet-5",
-      "promptVersion": "property-chat@v22",
+      "promptVersion": "property-chat@v23",
       "usage": {
         "cacheCreationInputTokens": 0,
         "cacheReadInputTokens": 0,
@@ -20944,7 +20944,7 @@ exports[`group D — property-chat > property-chat: tool rounds run out and the 
     {
       "entityId": "<uuid>",
       "model": "claude-sonnet-5",
-      "promptVersion": "property-chat@v22",
+      "promptVersion": "property-chat@v23",
       "usage": {
         "cacheCreationInputTokens": 0,
         "cacheReadInputTokens": 0,
@@ -20955,7 +20955,7 @@ exports[`group D — property-chat > property-chat: tool rounds run out and the 
     {
       "entityId": "<uuid>",
       "model": "claude-sonnet-5",
-      "promptVersion": "property-chat@v22",
+      "promptVersion": "property-chat@v23",
       "usage": {
         "cacheCreationInputTokens": 0,
         "cacheReadInputTokens": 0,
@@ -20966,7 +20966,7 @@ exports[`group D — property-chat > property-chat: tool rounds run out and the 
     {
       "entityId": "<uuid>",
       "model": "claude-sonnet-5",
-      "promptVersion": "property-chat@v22",
+      "promptVersion": "property-chat@v23",
       "usage": {
         "cacheCreationInputTokens": 0,
         "cacheReadInputTokens": 0,

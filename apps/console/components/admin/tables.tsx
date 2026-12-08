@@ -109,11 +109,11 @@ export function PeopleTable({ rows, showAgency = false }: { rows: PlatformPerson
 }
 
 /** One figure on an admin page. Every one is counted by SQL. */
-export function Stat({ label, value }: { label: string; value: number }) {
+export function Stat({ label, value }: { label: string; value: number | string }) {
   return (
     <div className={styles.stat}>
       <span className={styles.statLabel}>{label}</span>
-      <span className={styles.statValue}>{value.toLocaleString('en-AU')}</span>
+      <span className={styles.statValue}>{typeof value === 'number' ? value.toLocaleString('en-AU') : value}</span>
     </div>
   );
 }

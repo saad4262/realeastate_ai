@@ -535,6 +535,7 @@ export async function POST(request: NextRequest) {
         latencyMs: row.latencyMs,
         entityId: row.entityId,
         promptVersion: row.promptVersion,
+        ...(sessionUserId ? { userId: sessionUserId } : {}),
       }),
   });
 

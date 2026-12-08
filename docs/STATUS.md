@@ -3,6 +3,23 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
+## Guide lead-in + per-user AI cost (2026-12-08): branch `fix/guide-lead-in-and-user-cost`, one commit, pushed to `main` on the user's go (2026-12-08)
+- Prompt **v23** (v22 kept): call a tool first, say nothing before it; every round streams, so "I'll search…" stayed in
+  the answer (seen live in DH6). `property-chat@v23`; parity snapshots: only the prompt hash and version changed.
+- `/api/chat` now writes the signed-in user on its `ai_run` rows. The per-person skills cap
+  (`AI_DAILY_BUDGET_USD_PER_USER`) skips `property-chat` as it skips `assistant`, so chatting cannot spend a buyer's
+  alert-summary cap (no change to who is limited). Admin → a user: "AI cost (30 days)", in `getSiteUser`'s first
+  statement (still 8, on `ai_run_user_created_idx`).
+- Checks: AI 609, core 2715, typecheck ai/core/web/console, console + web lint, `next build` web and console (exit 0);
+  3 guards broken on purpose, each red, then restored.
+- Live on DEV (the user's go, up to $0.10; spent $0.045, Haiku 4.5): 3 guide answers on v23 read (Bondi, Manly, Coogee),
+  none with an "I'll search…/Let me…" line; a signed-in turn's 3 `ai_run` rows all carry the user and
+  v23; the admin user page shows "AI cost (30 days) US$0.01". One-off spec, not committed.
+- Smoke on DEV (`SMOKE_ONLY="Skills,Platform admin,Visitor history (ADR 0112),Chat history"`, ~6 min): 18 passed,
+  20 skipped (live AI, opt-in), 1 failed: "Assistant skills (ADR 0041) › skills by the assistant…" with "This card is
+  not part of this chat" — **fails the same on unchanged `main` 1d4f5a3**, so it predates this branch; not fixed here.
+  Chat history's 3 GETs went to the production web URL (`NEXT_PUBLIC_WEB_URL`), signed out, no writes.
+
 ## Provider adapter, Phase 3–5 (2026-12-07): branch `refactor/llm-adapter`, 15 commits (5cd309c..1d4f5a3), merged to main and pushed (1d4f5a3)
 Every model call in packages/ai now goes through `packages/ai/src/llm.ts` (`createLlm` → `complete` / `stream` / `parse`, routed by
 `model.provider`; Anthropic only). Phase 0–2 (client.ts, usageOf, ModelChoice.provider, unpriced warning) is on `main` already.
@@ -79,7 +96,9 @@ Branches waiting for a PR and merge: `chore/dev-db-and-prod-guard` (production g
   left, and Controls → AI credits (admin grant, reason, recorded); Failed work (dead jobs + workflow events, Replay);
   Access log (every admin page view); Agents indented under Agencies. Privacy policy updated (for the owner to review).
 - Browser: `packages/e2e/tests/admin-visitors.spec.ts` (Chromium, DEV) passes — DH1–DH5 and DH8–DH12 (no model called:
-  the questions are spent in SQL and the web server had an invalid AI key). NOT run: smoke, DH6 (needs a live model), DH7. Shortcuts: a cookie-less client is a new visitor each time (`apps/web/lib/visitor.ts`);
+  the questions are spent in SQL and the web server had an invalid AI key). **DH6 and DH7 PASS** (2026-12-08, the user's go, DEV,
+  Chromium, `main` 1d4f5a3, a one-off spec not committed): DH7 two windows → one IP hash, "2 visitors", the link lists just them;
+  DH6 sixth question 403, then signed in the guide answered (live Haiku 4.5, 3 calls, US$0.022). NOT run: smoke. Shortcuts: a cookie-less client is a new visitor each time (`apps/web/lib/visitor.ts`);
   the emailed sign-in link does not claim the browser (`apps/web/app/(auth)/actions.ts`).
 
 ## Nearby AI and the homes on screen (ADR 0109) — on `main` 2026-12-03 (the user's go), no migration
