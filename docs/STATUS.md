@@ -3,7 +3,7 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
-## Provider adapter, Phase 3–5 (2026-12-07): branch `refactor/llm-adapter`, 15 commits (5cd309c..the docs commit) on main e01309c, local only, not pushed
+## Provider adapter, Phase 3–5 (2026-12-07): branch `refactor/llm-adapter`, 15 commits (5cd309c..1d4f5a3), merged to main and pushed (1d4f5a3)
 Every model call in packages/ai now goes through `packages/ai/src/llm.ts` (`createLlm` → `complete` / `stream` / `parse`, routed by
 `model.provider`; Anthropic only). Phase 0–2 (client.ts, usageOf, ModelChoice.provider, unpriced warning) is on `main` already.
 - Neutral: messages and parts (text, image, PDF, tool call, tool result), system blocks with `cache`, tools as `ToolDefinition`
