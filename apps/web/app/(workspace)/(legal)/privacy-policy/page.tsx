@@ -115,6 +115,69 @@ export default function PrivacyPolicyPage() {
           terms we use.
         </p>
 
+        {/*
+          TODO: Lawyer Review Required before Production.
+          Draft for APP 1.7–1.9 (Privacy Act, automated decisions, in force 10 December 2026), written 2026-12-08 from
+          what the code does: GUIDE_FREE_QUESTIONS (core/activity/site-visitor.ts), checkAiBudget, search-listings,
+          discovery/match.ts, profile/derive.ts, automation/, schedules/, contacts/signals.ts (ADR 0083 §8),
+          leads/understand.ts (ADR 0078).
+          For the lawyer: (1) which of these, if any, "significantly affect the rights or interests" of a person;
+          (2) ADR 0083's open item, not covered here: Listing activity shows agencies signed-in viewers by name and email.
+          Keep this list true to the code: a new automatic decision about a person belongs here.
+        */}
+        <h2>Automated decisions</h2>
+        <p>
+          Some things on our service are decided by our software on its own, without a person checking each
+          one. This section says which they are, and what personal information they use.
+        </p>
+        <h3>Decided by our software alone</h3>
+        <ul>
+          <li>
+            <strong>How many questions you can ask the property guide without an account.</strong> After five
+            questions on a browser, we ask you to create a free account or sign in. This uses the visitor number in
+            your browser’s cookie and the number of questions it has asked.
+          </li>
+          <li>
+            <strong>Limits that keep the service working.</strong> The property guide and other AI features can be
+            paused for a while when too many requests come from one connection, account or agency, or when a daily
+            spending limit is reached. This uses your account or visitor number, a one-way scrambled form of your IP
+            address, and how much you have used.
+          </li>
+          <li>
+            <strong>Which homes you are shown, and in what order.</strong> Search results, the homes the property
+            guide lists and the homes suggested to you are chosen and ordered by fixed rules. This uses the filters
+            and words you give, and for suggestions, the suburbs, budget, bedrooms and kinds of home taken from your
+            saved searches, your conversations with the guide, your shortlist and the homes you follow. You can see and
+            change what was taken in your account.
+          </li>
+          <li>
+            <strong>Alerts and automations you set up.</strong> Which new listings are emailed to you, and when, are
+            decided by matching listings against the saved search you created. An automation you created can tell you
+            when a home you follow changes, and add it to or remove it from your own shortlist; each action is listed
+            with Undo. This uses your saved searches, your rules, your shortlist and your email address.
+          </li>
+        </ul>
+        <h3>Where our software helps an agency</h3>
+        <ul>
+          <li>
+            If you are in an agency’s records, its software marks you as hot, warm or quiet and suggests what the
+            agent could do next, by fixed rules over your enquiries and messages to that agency and the views and saves
+            of its listings. The reason is always shown to the agent, who decides what to do.
+          </li>
+          <li>
+            If an agency turns it on, an AI model reads each enquiry you send it and notes what kind of enquiry it is,
+            how urgent it seems, a short summary and what you are looking for, in your own words. A person at the
+            agency reads it, and it changes your details in the agency’s records only if they approve.
+          </li>
+        </ul>
+        <h3>What our software does not decide</h3>
+        <p>
+          It does not decide whether an agency answers your enquiry or accepts your offer or application, and it
+          does not assess your finances, credit or eligibility to buy or rent. People at the agency, or you, make
+          those decisions. The property guide gives information, not advice.
+        </p>
+        <p>To ask about an automated decision, or to have a person look at one, email {LEGAL.privacyEmail}.</p>
+
         <h2>Connected accounts (Google and Zoom)</h2>
         <p>
           An agent or agency can choose to connect a Google or Zoom account. We ask only for the

@@ -502,6 +502,32 @@ The branch also carries the three skill-bug fixes below (all uncommitted).
   guard refused; runs here used `DOTENV_CONFIG_PATH=../../.env.dev npx tsx --require dotenv/config src/index.ts`. Not changed.
   DEV has no SA zones loaded (`planning_zone` empty).
 
+## Buyer notifications, signed-in browser run, ADM privacy draft (2026-12-08): branch `feat/buyer-notifications`, NOT pushed
+- `/account/meetings` (header "Notifications"): "Recently sent alerts" (Automations' own `listRunsForUser`, 5 sent, the
+  "Written by the property guide" label on a model summary), "N unread" on Latest emails and "New" on each unread thread
+  (`listCustomerThreads`' existing window count). No table, no migration; the page's reads go 2 → 3, in one `Promise.all`.
+- Privacy policy: new "Automated decisions" section (APP 1.7–1.9, in force 10 Dec 2026), written from the code: 5 free
+  guide questions, AI/rate limits, which homes are shown and in what order, alerts/automations, hot/warm/quiet and
+  "What to do next" (ADR 0083 §8), "AI understands enquiries" (ADR 0078). Marked in the code
+  `TODO: Lawyer Review Required before Production`; ADR 0083's open item (agencies see signed-in viewers by name) is
+  flagged there for the lawyer, not written into the policy.
+- Found by the browser run and fixed:
+  1. **Guide lead-in came back** ("Now I'll search for…", v23, Haiku 4.5): the prompt alone is not reliable. Now
+     `packages/ai/src/pipelines/lead-in.ts` holds each round's first ≤200 characters; a round ending in a tool call
+     with only that drops it (stream and saved answer). Both loops (adapter + legacy). Parity snapshots: only the
+     "Let me look." frame and its separator gone; requests unchanged.
+  2. `/api/activity` 503s on every signed-in page: the shell is in each page AND its loading.tsx, so one view sent 2–3
+     presence pings at once and the ADR 0098 gate (2) shed them. `PresencePing` now sends at most one per tab per 50 s.
+  3. The chat rail said "No conversations yet" beside the conversation just started; it now lists it, current, until
+     a reload brings the stored title.
+- Checks: AI 615 (+4 lead-in, +2 pipeline), web 7, typecheck web/ai/e2e, web lint (one old `<img>` warning), web
+  `next build` exit 0; lead-in guard broken on purpose → 2 red, restored.
+- New e2e `packages/e2e/tests/signed-in-buyer.spec.ts` on DEV against `next start` (lvh.me:3011, Chromium): sign-in on the web
+  login, the 5 header links, 12 account pages, Notifications with seeded alert + unread email, no console error or 5xx;
+  the live guide step only with `E2E_LIVE_AI=1`. Final run 5/5 green. Live spend (the user's go): 3 chats, US$0.039.
+- Not fixed, environment only: the Maps key refuses `lvh.me` (RefererNotAllowedMapError); production listing page checked,
+  map loads with no error. The spec ignores that one message.
+
 ## Guide lead-in + per-user AI cost (2026-12-08): branch `fix/guide-lead-in-and-user-cost`, one commit, pushed to `main` on the user's go (2026-12-08)
 - Prompt **v23** (v22 kept): call a tool first, say nothing before it; every round streams, so "I'll search…" stayed in
   the answer (seen live in DH6). `property-chat@v23`; parity snapshots: only the prompt hash and version changed.

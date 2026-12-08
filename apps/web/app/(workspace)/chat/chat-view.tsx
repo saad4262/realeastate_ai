@@ -408,7 +408,7 @@ export function ChatView({
   initialResults = null,
   initialSales = null,
   initialTurns = [],
-  threads = [],
+  threads: storedThreads = [],
   initialAsk = null,
 }: {
   delivered?: DeliveredRunSeed | null;
@@ -470,6 +470,16 @@ export function ChatView({
   signedIn?: boolean;
 }) {
   const [turns, setTurns] = useState<Turn[]>(initialTurns);
+  /**
+   * The conversation this page just started: the list came from the server before it existed, so the rail said "No
+   * conversations yet" beside it until a reload. Shown under the words they typed (the rail truncates); a reload
+   * brings the stored title.
+   */
+  const [started, setStarted] = useState<NonNullable<typeof storedThreads>[number] | null>(null);
+  const threads = useMemo(
+    () => (started && !storedThreads.some((t) => t.id === started.id) ? [started, ...storedThreads] : storedThreads),
+    [started, storedThreads],
+  );
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // ADR 0111 (amended): signed out — the popup opens, and the error line offers sign-up and sign-in too.
@@ -816,6 +826,9 @@ export function ChatView({
               // confirmation card, which is not stored. A reload still
               // opens the same chat, because the query is what the server
               // reads.
+              if (threadIdRef.current !== event.threadId) {
+                setStarted({ id: event.threadId, title: text.replace(/\s+/g, ' '), tag: null, agentKey: agent?.key ?? null, lastMessageAt: new Date().toISOString(), group: 'Today' });
+              }
               threadIdRef.current = event.threadId;
               setSavedThread(event.threadId);
               const nextUrl = `/chat?thread=${event.threadId}`;
@@ -1039,7 +1052,7 @@ export function ChatView({
       account,
       agents,
       threads,
-      activeId: initialThreadId,
+      activeId: initialThreadId ?? started?.id ?? null,
       historyOpen,
       newActive: shape === 'new' && !agent,
       activeAgent: agent?.key ?? null,
@@ -1047,7 +1060,7 @@ export function ChatView({
       onOpen: go,
       onNewChat: startNew,
     });
-  }, [workspace, signedIn, unsure, account, agents, threads, initialThreadId, historyOpen, shape, agent, pendingHref, go, startNew]);
+  }, [workspace, signedIn, unsure, account, agents, threads, initialThreadId, started, historyOpen, shape, agent, pendingHref, go, startNew]);
   useEffect(() => () => workspace?.bindChat(null), [workspace]);
 
   return (

@@ -18037,10 +18037,6 @@ exports[`group D — property-chat > property-chat: a search round, with history
       "type": "turn",
     },
     {
-      "delta": "Let me look.",
-      "type": "text",
-    },
-    {
       "label": "Searching Pakenham…",
       "name": "search_listings",
       "status": "running",
@@ -18095,12 +18091,6 @@ exports[`group D — property-chat > property-chat: a search round, with history
       },
       "toolUseId": "toolu_1",
       "type": "results",
-    },
-    {
-      "delta": "
-
-",
-      "type": "text",
     },
     {
       "delta": "One home fits.",
@@ -18384,10 +18374,6 @@ exports[`group D — property-chat > property-chat: a search round, with history
       "type": "turn",
     },
     {
-      "delta": "Let me look.",
-      "type": "text",
-    },
-    {
       "label": "Searching Pakenham…",
       "name": "search_listings",
       "status": "running",
@@ -18442,12 +18428,6 @@ exports[`group D — property-chat > property-chat: a search round, with history
       },
       "toolUseId": "toolu_1",
       "type": "results",
-    },
-    {
-      "delta": "
-
-",
-      "type": "text",
     },
     {
       "delta": "One home fits.",
@@ -18743,10 +18723,6 @@ exports[`group D — property-chat > property-chat: a search round, with history
       "type": "turn",
     },
     {
-      "delta": "Let me look.",
-      "type": "text",
-    },
-    {
       "label": "Searching Pakenham…",
       "name": "search_listings",
       "status": "running",
@@ -18801,12 +18777,6 @@ exports[`group D — property-chat > property-chat: a search round, with history
       },
       "toolUseId": "toolu_1",
       "type": "results",
-    },
-    {
-      "delta": "
-
-",
-      "type": "text",
     },
     {
       "delta": "One home fits.",

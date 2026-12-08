@@ -11,6 +11,7 @@ import type { ChatEvent } from '../schemas/chat-events';
 import { MAX_HISTORY_CHARS, toClientSlots, type ChatRequest, type ChatTurn } from '../schemas/chat-request';
 import { buildSuggestions } from '../suggestions';
 import { startingLabel } from '../tools/labels';
+import { leadInHold } from './lead-in';
 import { dispatchTools, PROPERTY_CHAT_TOOLS, PROPERTY_CHAT_TOOLS_WITHOUT_NEARBY, type ToolContext, type TurnFacts } from '../tools';
 import { trackAiRunQuietly } from '../usage';
 import { agentScope, handOver } from './agent-scope';
@@ -408,19 +409,24 @@ export async function* runPropertyChat(
        * not leave a trailing gap.
        */
       let wroteThisRound = false;
+      // "Now I'll search…" before a tool call is held back and dropped (./lead-in.ts).
+      const hold = leadInHold();
+      function* say(text: string): Generator<ChatEvent> {
+        if (!text) return;
+        if (!wroteThisRound) {
+          wroteThisRound = true;
+          if (rounds > 0 && spokenSoFar) yield { type: 'text', delta: '\n\n' };
+        }
+        spokenSoFar = true;
+        yield { type: 'text', delta: text };
+      }
 
       for await (const event of stream) {
-        if (event.type === 'text_delta') {
-          if (!wroteThisRound) {
-            wroteThisRound = true;
-            if (rounds > 0 && spokenSoFar) yield { type: 'text', delta: '\n\n' };
-          }
-          spokenSoFar = true;
-          yield { type: 'text', delta: event.text };
-        }
+        if (event.type === 'text_delta') yield* say(hold.push(event.text));
       }
 
       const message = await stream.final();
+      yield* say(hold.end(message.stop === 'tool_use'));
       await track({
         model: model.id,
         usage: message.usage,

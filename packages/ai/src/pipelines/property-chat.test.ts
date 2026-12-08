@@ -164,7 +164,9 @@ describe('runPropertyChat', () => {
       }),
     );
 
-    expect(events.map((e) => e.type)).toEqual(['turn', 'text', 'text', 'state', 'done']);
+    // A reply this short is held until the round ends (./lead-in.ts), so it arrives as one frame.
+    expect(events.map((e) => e.type)).toEqual(['turn', 'text', 'state', 'done']);
+    expect(events.find((e) => e.type === 'text')).toEqual({ type: 'text', delta: 'What is your budget?' });
     expect(track).toHaveBeenCalledTimes(1);
     // Nothing was searched, so there is nothing to link to.
     const state = events.find((e) => e.type === 'state');
@@ -710,15 +712,15 @@ describe('the accumulated requirements reach the model by a carrier it accepts',
  *
  * which was on screen in the bug report that started this.
  */
+// Long enough to be an answer, not a lead-in (./lead-in.ts), so it is spoken before the tool call.
+const FIRST_HALF = `Pakenham is about 55 km south-east of the city, on the Pakenham line, and its newer estates are mostly houses on smaller blocks. ${'Prices vary a lot between the old town and the estates. '.repeat(2)}I will look within 30 km of Pakenham.`;
+
 describe('text from separate rounds is separated', () => {
-  const searchCall = () => ({
-    events: [textDelta("Now I'll search for homes near Pakenham.")],
+  const searchCall = (spoken = FIRST_HALF) => ({
+    events: [textDelta(spoken)],
     final: message({
       stop_reason: 'tool_use',
-      content: [
-        { type: 'text', text: "Now I'll search for homes near Pakenham.", citations: [] },
-        SEARCH_CALL,
-      ],
+      content: [{ type: 'text', text: spoken, citations: [] }, SEARCH_CALL],
     }),
   });
   const reply = () => ({
@@ -728,8 +730,8 @@ describe('text from separate rounds is separated', () => {
     }),
   });
 
-  async function fullText() {
-    const { client } = fakeClient([searchCall(), reply()]);
+  async function fullText(first = searchCall()) {
+    const { client } = fakeClient([first, reply()]);
     const events = await collect(
       runPropertyChat({
         apiKey: 'test-key',
@@ -757,7 +759,29 @@ describe('text from separate rounds is separated', () => {
     // The separator is emitted on the first delta of a LATER round, so a turn
     // never opens with a blank line.
     const text = await fullText();
-    expect(text.startsWith("Now I'll")).toBe(true);
+    expect(text.startsWith('Pakenham is')).toBe(true);
+  });
+
+  it('drops a short "Now I\'ll search…" before a tool call, so the answer starts with what was found', async () => {
+    const text = await fullText(searchCall("Now I'll search for homes near Pakenham."));
+    expect(text).toBe('Within 30 km of Pakenham there are 3 homes.');
+  });
+
+  it('keeps a short reply that calls no tool, sent whole at the end of the round', async () => {
+    const { client } = fakeClient([reply()]);
+    const events = await collect(
+      runPropertyChat({
+        apiKey: 'test-key',
+        client,
+        request: { message: 'hi', turns: [] },
+        catalogue: { suburbs: ['Pakenham'], propertyTypes: ['House'] },
+        tools: tools(),
+        track: trackSpy(),
+        env: { ANTHROPIC_CHAT_MODEL: 'claude-haiku-4-5' } as NodeJS.ProcessEnv,
+      }),
+    );
+    const text = events.filter((e): e is Extract<typeof e, { type: 'text' }> => e.type === 'text').map((e) => e.delta).join('');
+    expect(text).toBe('Within 30 km of Pakenham there are 3 homes.');
   });
 });
 

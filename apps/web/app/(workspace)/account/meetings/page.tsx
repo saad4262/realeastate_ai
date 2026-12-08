@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { LocalTime } from '@repo/ui';
 import { APPOINTMENT_TYPE_LABELS, listCustomerMeetings, type CustomerMeeting } from '@repo/core/appointments';
 import { listCustomerThreads } from '@repo/core/mail';
+import { listRunsForUser } from '@repo/core/schedules';
 import { AppFrame } from '../../../../components/app-frame';
 import { ensureConsumerAccount } from '../../../../lib/account';
 import { getWebDb } from '../../../../lib/db';
@@ -26,7 +27,11 @@ const SOON_MS = 30 * 60_000;
  * The meetings are the ones an agency INVITED them to, at an address they
  * have proved — `listCustomerMeetings` decides, with the same proof as
  * /account/messages. The emails are that page's own list, newest first, cut
- * to five; it is the one place each conversation is read.
+ * to five; it is the one place each conversation is read. Its `unread` is the
+ * count over all their conversations, not just these five.
+ *
+ * The alerts are Automations' own "Recently sent" read, cut short: what the
+ * platform emailed them, so the header's Notifications shows it too.
  *
  * Rendered per request (no cache): "starting soon" is about now.
  */
@@ -38,17 +43,20 @@ export default async function MeetingsPage() {
   const who = { userId: session.id, email: session.email ?? '' };
   const now = new Date();
   // Independent reads, started together (§ 5).
-  const [meetings, threads] = await Promise.all([
+  const [meetings, threads, runs] = await Promise.all([
     listCustomerMeetings(getWebDb(), who, { now }),
     listCustomerThreads(getWebDb(), who, { limit: 5 }),
+    listRunsForUser(getWebDb(), { userId: session.id }, { limit: 10 }),
   ]);
+  // Only what was emailed, as on Automations: old empty runs were recorded `skipped` and sent nothing.
+  const sentAlerts = runs.filter((r) => r.emailStatus === 'sent').slice(0, 5);
   const soon = meetings.rows.filter((m) => m.status !== 'cancelled' && m.startsAt.getTime() - now.getTime() <= SOON_MS);
 
   return (
     <AppFrame wide>
       <main className={shared.page}>
         <h1 className={shared.title}>Meetings and notifications</h1>
-        <p className={shared.sub}>Meetings agencies have invited you to, and their latest emails.</p>
+        <p className={shared.sub}>Meetings agencies have invited you to, their latest emails, and the alerts we sent you.</p>
 
         {soon.map((m) => (
           <section key={`soon-${m.id}`} className={styles.banner} role="status">
@@ -110,6 +118,7 @@ export default async function MeetingsPage() {
           <div className={styles.sectionHead}>
             <h2 id="emails-heading" className={styles.sectionTitle}>
               Latest emails
+              {threads.unread > 0 ? <span className={`${shared.newPill} ml-2 align-middle`}>{threads.unread} unread</span> : null}
             </h2>
             <Link href="/account/messages" className={styles.more}>
               All messages →
@@ -124,15 +133,53 @@ export default async function MeetingsPage() {
             <ul className={shared.list}>
               {threads.rows.map((t) => (
                 <li key={t.id} className={shared.item}>
-                  <Link href={`/account/messages/${t.id}`} className={shared.row}>
+                  <Link href={`/account/messages/${t.id}`} className={`${shared.row} ${t.unread ? shared.rowNew : ''}`}>
                     <span className={shared.rowTop}>
                       <span className={shared.agency}>{t.agencyName}</span>
+                      {t.unread ? <span className={shared.newPill}>New</span> : null}
                       <time className={shared.when} dateTime={t.lastActivityAt.toISOString()}>
                         <LocalTime iso={t.lastActivityAt.toISOString()} style="short" />
                       </time>
                     </span>
                     <span className={shared.subject}>{t.subject}</span>
                     {t.preview ? <span className={shared.preview}>{t.preview}</span> : null}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className={styles.section} aria-labelledby="alerts-heading">
+          <div className={styles.sectionHead}>
+            <h2 id="alerts-heading" className={styles.sectionTitle}>
+              Recently sent alerts
+            </h2>
+            <Link href="/chat?agent=tasks" className={styles.more}>
+              All alerts →
+            </Link>
+          </div>
+          {sentAlerts.length === 0 ? (
+            <div className={shared.empty}>
+              <p className={shared.emptyTitle}>No alerts sent yet</p>
+              <p className={shared.emptyHint}>Ask the guide to watch a search for you, and each email it sends shows up here.</p>
+            </div>
+          ) : (
+            <ul className={shared.list}>
+              {sentAlerts.map((r) => (
+                <li key={r.id} className={shared.item}>
+                  <Link href={`/chat?alert=${r.id}`} className={shared.row}>
+                    <span className={shared.rowTop}>
+                      <span className={shared.agency}>
+                        {r.newCount} new {r.newCount === 1 ? 'listing' : 'listings'}
+                      </span>
+                      <time className={shared.when} dateTime={new Date(r.createdAt).toISOString()}>
+                        <LocalTime iso={new Date(r.createdAt).toISOString()} style="short" />
+                      </time>
+                    </span>
+                    {r.summary ? <span className={shared.preview}>{r.summary}</span> : null}
+                    {/* AGENTS.md #7: a model-written line that reaches the person carries the label, here as on Automations. */}
+                    {r.summary && r.summarySource === 'model' ? <span className="text-xs text-ink-faint">Written by the property guide</span> : null}
                   </Link>
                 </li>
               ))}
