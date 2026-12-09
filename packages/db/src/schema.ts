@@ -172,6 +172,12 @@ export const agency = pgTable('agency', {
   billingStatus: varchar('billing_status', { length: 12 }),
   currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }),
   pastDueSince: timestamp('past_due_since', { withTimezone: true }),
+  /**
+   * ADR 0113: when this agency's own host ({slug}.<AGENCY_HOST_BASE>) was seen answering over its own address.
+   * Null: not yet, and nobody is sent there. Set once by the `agency.host` job; `slug` is a DNS label (a CHECK in
+   * migration 0115), so it can be a host at all.
+   */
+  hostReadyAt: timestamp('host_ready_at', { withTimezone: true }),
   ...timestamps,
 });
 

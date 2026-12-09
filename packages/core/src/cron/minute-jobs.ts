@@ -19,6 +19,7 @@ import { creditUsageAlerts } from '../billing/alerts';
 import { billingReconcileHandler, enqueueBillingReconcile, stripeEventHandler } from '../billing/service';
 import type { StripeApi } from '../billing/stripe';
 import { EXPORT_JOB_KIND, expireExports, exportJobHandler, realExportDeps } from '../exports/full';
+import { AGENCY_HOST_JOB_KIND, agencyHostHandler, enqueueMissingAgencyHosts } from '../agency/host';
 
 /**
  * The every-minute tick's jobs (ADR 0035, batched by ADR 0073), in the order time matters most. Each
@@ -200,11 +201,18 @@ export function minuteJobs(db: Db, deps: MinuteDeps, now: () => Date = () => new
       run: async () => ({ result: await tellAgentsOfFailedTexts(db, now(), { notice: deps.reminders.notice ?? null }), more: false }),
     },
     {
+      // ADR 0113: every agency without its own host gets an `agency.host` job — the backfill, and the net under registration.
+      name: 'agencyHosts',
+      mode: 'once',
+      everyMinutes: 10,
+      run: async () => ({ result: { enqueued: await enqueueMissingAgencyHosts(db) }, more: false }),
+    },
+    {
       // The job queue's urgent lane (PLATFORM-PLAN 3.1): a fair share per agency per round.
       name: 'urgentJobs',
       mode: 'drain',
       run: async () => {
-        const r = await runJobs(db, { 'sms.reconcile': smsReconcileHandler(deps.phone), 'stripe.event': stripeEventHandler({ stripe: deps.stripe ?? null }), 'billing.reconcile': billingReconcileHandler({ stripe: deps.stripe ?? null }) }, { lane: 'urgent', limit: MINUTE_BATCH.urgentJobs, now });
+        const r = await runJobs(db, { 'sms.reconcile': smsReconcileHandler(deps.phone), 'stripe.event': stripeEventHandler({ stripe: deps.stripe ?? null }), 'billing.reconcile': billingReconcileHandler({ stripe: deps.stripe ?? null }), [AGENCY_HOST_JOB_KIND]: agencyHostHandler() }, { lane: 'urgent', limit: MINUTE_BATCH.urgentJobs, now });
         return { result: { claimed: r.claimed, done: r.done, retried: r.retried, dead: r.dead }, more: r.more };
       },
     },

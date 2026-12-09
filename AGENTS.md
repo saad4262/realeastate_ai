@@ -72,6 +72,8 @@ Either may touch shared packages. Handoff files are the source of truth.
 10. No business logic in apps/. If two route groups need it, it belongs in packages/core.
 11. Never import across apps/. Share through packages/ only.
 12. Surface is resolved from the host header in middleware. Never hardcode a surface.
+    On an agency's own host ({slug}.<root>, ADR 0113) host + path decide it. The host is a
+    door, never a key: agencyId only ever comes from the membership.
 13. Auth cookie domain comes from env (COOKIE_DOMAIN). Never hardcode a domain.
 14. App user.id matches Supabase auth.users.id. Membership/roles live in our DB + can(), not only JWT claims.
 

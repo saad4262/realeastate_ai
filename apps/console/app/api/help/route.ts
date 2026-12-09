@@ -4,6 +4,7 @@ import { buildHelpGuide, checkHelpAllowed, helpHrefs, helpPageContext, helpReply
 import { SHELLS } from '@/components/shell/surfaces';
 import { getConsoleDb } from '../../../lib/db';
 import { loadActor } from '../../../lib/load-actor';
+import { allowedSurface } from '../../../lib/surface';
 import { actionUserId } from '../../../lib/auth-account';
 import { apiError } from '@repo/core/http/api-error';
 
@@ -24,8 +25,9 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return apiError(400, 'That message could not be read.');
 
   const header = request.headers.get('x-console-surface');
-  const surface: HelpSurface | null = header === 'agency' || header === 'agent' ? header : null;
-  if (!surface) return apiError(403, 'Help is not available here.');
+  if (header !== 'agency' && header !== 'agent') return apiError(403, 'Help is not available here.');
+  // The agency console's guide only for someone can() lets in there (ADR 0113).
+  const surface: HelpSurface = allowedSurface(actor, header);
 
   const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
   if (!apiKey) return apiError(503, 'Help is not set up on this server.');

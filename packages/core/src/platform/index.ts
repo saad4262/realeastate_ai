@@ -121,3 +121,5 @@ export {
   type EveryoneRow,
   type PersonType,
 } from './people';
+export { agencyLogs, type AgencyLogs, type AgencyJobLine } from './agency-logs';
+export { agencyDoor, type AgencyDoor } from './agency-door';

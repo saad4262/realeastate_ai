@@ -1,9 +1,12 @@
 import { cache } from 'react';
+import { headers } from 'next/headers';
+import * as Sentry from '@sentry/nextjs';
 import { sql } from 'drizzle-orm';
 import { can, mfaMark, type Actor } from '@repo/core/permissions';
 import { narrowedContactIdsSql } from '@repo/core/contacts';
 import { type AccessBlock } from '@repo/core/platform/access';
 import { memberContext } from '@repo/core/platform/member-actor';
+import { agencyDoor } from '@repo/core/platform/agency-door';
 import { getConsoleDb } from './db';
 import { sessionAuth } from './session-aal';
 
@@ -23,6 +26,11 @@ export type ActorContext = {
   /** For chrome only — never a permission input; those stay in can(). */
   agencyName: string | null;
   agencySlug: string | null;
+  /**
+   * ADR 0113: the origin of this member's own agency host, once it is up and the feature is on; else null. The gate
+   * sends a member there from a legacy host (agents.* / agency.*) or from another agency's host.
+   */
+  ownAgencyOrigin: string | null;
   /** The agency's clock, from the same statement (V1-PERFORMANCE-PLAN step 5). */
   agencyTimeZone: string | null;
   /** Our own mirror of the name, so the chrome never needs the auth service. */
@@ -69,16 +77,30 @@ export type HeaderCounts = {
 
 export const NO_COUNTS: HeaderCounts = { members: 0, liveListings: 0, pendingInvites: 0, newOffers: 0, unreadMail: 0, unreadTeam: 0 };
 
+/** Which agency's own host this request came to (middleware's header, ADR 0113); null on any other host or outside a request. */
+async function hostAgencySlug(): Promise<string | null> {
+  try {
+    return (await headers()).get('x-console-agency-slug');
+  } catch {
+    return null;
+  }
+}
+
 async function queryActorContext(userId: string): Promise<ActorContext | null> {
   const url = process.env.DATABASE_URL;
   if (!url || url.includes('YOUR_PASSWORD')) return null;
 
-  const m = await memberContext(getConsoleDb(), userId);
-  // Suspended agency, blocked member or no active membership (ADR 0050): no agency on the actor, so nothing passes can().
-  if (!m.actor.agencyId) {
-    return { actor: { userId }, listingAgentOf: [], agencyName: null, agencySlug: null, agencyTimeZone: null, userName: null, sendsPaused: null, ...(m.blocked ? { blocked: m.blocked } : {}) };
+  const [m, hostSlug] = await Promise.all([memberContext(getConsoleDb(), userId), hostAgencySlug()]);
+  // ADR 0113: the host may shut the door (another agency's host); it never picks the agency. Shut, the actor has
+  // no agency, so the page, every API and every action refuse through can() — all of them load the actor here.
+  const door = agencyDoor(m, hostSlug);
+  if (!door.open || !m.actor.agencyId) {
+    const blocked = door.open ? m.blocked : door.blocked;
+    return { actor: { userId }, listingAgentOf: [], agencyName: null, agencySlug: null, ownAgencyOrigin: door.ownAgencyOrigin, agencyTimeZone: null, userName: null, sendsPaused: null, ...(blocked ? { blocked } : {}) };
   }
   const agencyId = m.actor.agencyId;
+  // ADR 0113: every error this request reports names its agency, so one agency's can be filtered alone. A no-op without a DSN.
+  Sentry.getIsolationScope().setTag('agency_id', agencyId);
   const actor: Actor = { userId, agencyId, membershipRole: m.actor.membershipRole };
   // PLATFORM-PLAN 1.3: owners and admins without a second factor are marked, and can() keeps billing and team shut.
   Object.assign(actor, mfaMark(actor, await sessionAuth(userId)));
@@ -87,6 +109,8 @@ async function queryActorContext(userId: string): Promise<ActorContext | null> {
     listingAgentOf: m.actor.listingAgentOf ?? [],
     agencyName: m.agencyName,
     agencySlug: m.agencySlug,
+    // Already at its own door: nowhere to send it.
+    ownAgencyOrigin: door.ownAgencyOrigin,
     agencyTimeZone: m.agencyTimeZone,
     userName: m.userName,
     sendsPaused: m.sendsPaused ? { reason: m.sendsPaused.reason, mayResume: can(actor, 'sends:resume', { type: 'agency', agencyId }) } : null,

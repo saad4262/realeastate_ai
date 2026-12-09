@@ -11,7 +11,11 @@
 import { sql } from 'drizzle-orm';
 import type { DbOrTx } from '@repo/db';
 
-export type AccessBlock = 'agency_suspended' | 'member_blocked';
+/**
+ * `wrong_agency` (ADR 0113): signed in at another agency's own host, or with no agency at all on an agency's host.
+ * Not the platform's decision like the other two — the door is simply not theirs — but it shuts the actor the same way.
+ */
+export type AccessBlock = 'agency_suspended' | 'member_blocked' | 'wrong_agency';
 
 /**
  * The agencies the platform has suspended, as a sub-select: `<agency id column> not in SUSPENDED_AGENCY_IDS`
@@ -47,6 +51,7 @@ export function accessBlock(row: {
 export const ACCESS_BLOCK_MESSAGES: Record<AccessBlock, string> = {
   agency_suspended: 'Your agency’s account is suspended. Contact the platform team to restore access.',
   member_blocked: 'Your access has been blocked by the platform team. Contact them to restore it.',
+  wrong_agency: 'This sign-in page belongs to another agency. Sign in at your own agency’s link.',
 };
 
 /** Whether this agency's outbound sends are held right now (PLATFORM-PLAN 3.7), for a send that happens at once. */

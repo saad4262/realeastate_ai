@@ -62,6 +62,7 @@ export default async function AgencyLayout({
           { href: `${base}/listings`, label: 'Listings' },
           { href: `${base}/messages`, label: 'Team messages' },
           { href: `${base}/workflows`, label: 'Workflows' },
+          { href: `${base}/logs`, label: 'Logs' },
         ]}
       />
       {children}

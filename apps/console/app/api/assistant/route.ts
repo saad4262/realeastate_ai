@@ -3,6 +3,7 @@ import { can } from '@repo/core/permissions';
 import { assistantDeps, assistantTurnRequestSchema, runAssistantTurn, type AssistantEvent } from '@repo/ai/assistant';
 import { getConsoleDb } from '../../../lib/db';
 import { loadListingActor } from '../../../lib/load-actor';
+import { allowedSurface } from '../../../lib/surface';
 import { actionUserId } from '../../../lib/auth-account';
 import { apiError } from '@repo/core/http/api-error';
 
@@ -48,7 +49,9 @@ export async function POST(request: NextRequest) {
     return oneFrame({ type: 'error', code: 'upstream', message: 'The assistant is not set up on this server (ANTHROPIC_API_KEY).' });
   }
 
-  const surface = request.headers.get('x-console-surface') === 'agency' ? 'agency' : 'agent';
+  // The agency assistant only for someone can() lets into the agency console (ADR 0113: on an agency's own host the
+  // surface comes from the page's path).
+  const surface = allowedSurface(actor, request.headers.get('x-console-surface'));
   const turn = runAssistantTurn({
     apiKey,
     deps: assistantDeps(getConsoleDb(), actor, parsed.data, surface),

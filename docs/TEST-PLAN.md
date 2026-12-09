@@ -2640,3 +2640,18 @@ Migration 0114 applied. Public site in a private window (signed out), admin cons
 | DI9 | A fresh private window: ask one question, then Forgot password and open the emailed link in that window (or confirm a sign-up by email, if confirmation is on) | After the link, that question's chat is in the account |
 | DI10 | Account → Delete account (DI7's account) | Admin: the visitor from DI2 is gone from Not signed in |
 | DI11 | Privacy policy | "If you are not signed in" section: cookie, chats kept, joined on sign-in, removed on sign-out; 90 days for chats, 13 months for visitors |
+
+## DJ — Each agency's own host (ADR 0113)
+Dev: console with `AGENCY_HOST_BASE=http://lvh.me:<port>`; automated in `packages/e2e/tests/agency-hosts.spec.ts` (E2E_AGENCY_HOST_BASE).
+| # | Do | Expect |
+|---|---|---|
+| DJ1 | `http://<slug>.lvh.me:<port>/login` | "Sign in to <agency>"; no "Register an Agency" |
+| DJ2 | `http://no-such-agency.lvh.me:<port>/login` | 404 |
+| DJ3 | Sign in there as the owner | `/overview` on the same host; `/my-leads` opens the agent desk on the same host |
+| DJ4 | Sign in there as an agent, open `/overview` | Sent to `/listings` on the same host |
+| DJ5 | Signed in as agency A, open B's host | `/login?error=wrong_agency` ("belongs to another agency"); with A's host ready: sent to A's host, same path and query |
+| DJ6 | A's host ready; open `agency.lvh.me:<port>/customers` | Sent to A's host `/customers`, still signed in |
+| DJ7 | `/get-started`, `/signup` (no invite) on an agency host | `/login` |
+| DJ8 | Register an agency named "Admin" (agency host off) | Its slug is `admin-2` (or next free), never `admin` |
+| DJ9 | Admin → the agency → Logs | Its address, "up since …" or "not up yet", the setup job, failed work, recent jobs |
+| DJ10 | Production, after go: Cloudflare `*`, a new agency registers | Within ~10 minutes Logs says "up since …" and `https://<slug>.findoraaus.com.au` signs in |

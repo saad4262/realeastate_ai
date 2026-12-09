@@ -22,6 +22,8 @@ export type MemberContext = {
   blocked: AccessBlock | null;
   agencyName: string | null;
   agencySlug: string | null;
+  /** ADR 0113: whether the agency's own host is up (`host_ready_at`), so a member may be sent there. */
+  agencyHostReady: boolean;
   /** The agency's clock (never null in an agency), so a page needs no lookup of its own (step 5). */
   agencyTimeZone: string | null;
   userName: string | null;
@@ -38,6 +40,7 @@ export async function memberContext(db: DbOrTx, userId: string): Promise<MemberC
       agencyStatus: agency.status,
       agencyName: agency.name,
       agencySlug: agency.slug,
+      agencyHostReadyAt: agency.hostReadyAt,
       agencyTimeZone: agency.timeZone,
       sendsPausedAt: agency.sendsPausedAt,
       sendsPausedReason: agency.sendsPausedReason,
@@ -53,13 +56,14 @@ export async function memberContext(db: DbOrTx, userId: string): Promise<MemberC
 
   const blocked = mem ? accessBlock({ membershipStatus: mem.status, removedAt: mem.removedAt, agencyStatus: mem.agencyStatus }) : null;
   if (!mem || mem.status !== 'active' || blocked) {
-    return { actor: { userId }, blocked, agencyName: null, agencySlug: null, agencyTimeZone: null, userName: null, sendsPaused: null };
+    return { actor: { userId }, blocked, agencyName: null, agencySlug: null, agencyHostReady: false, agencyTimeZone: null, userName: null, sendsPaused: null };
   }
   return {
     actor: { userId, agencyId: mem.agencyId, membershipRole: mem.role as MembershipRole, listingAgentOf: mem.links ?? [] },
     blocked: null,
     agencyName: mem.agencyName,
     agencySlug: mem.agencySlug,
+    agencyHostReady: mem.agencyHostReadyAt !== null,
     agencyTimeZone: mem.agencyTimeZone,
     userName: mem.userName,
     sendsPaused: mem.sendsPausedAt ? { reason: mem.sendsPausedReason } : null,

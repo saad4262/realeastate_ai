@@ -9,8 +9,24 @@ function publicEnv() {
   return { url, key };
 }
 
-/** Browser Supabase client (publishable key only). */
+/**
+ * The cookie domain the server chose for this host (cookieDomainFor, from COOKIE_DOMAIN), which the console's root
+ * layout puts on `<html data-cookie-domain>`. None: a host-only cookie, as before.
+ */
+function pageCookieDomain(): string | undefined {
+  if (typeof document === 'undefined') return undefined;
+  return document.documentElement.dataset.cookieDomain || undefined;
+}
+
+/**
+ * Browser Supabase client (publishable key only).
+ *
+ * ADR 0113: the session is written under COOKIE_DOMAIN from the very first sign-in, the way middleware writes it on
+ * a refresh. Host-only, a member signed in at agency.* and sent on to their agency's own host arrived signed out —
+ * the shared cookie only appeared after the first token refresh, up to an hour later.
+ */
 export function createBrowserSupabaseClient() {
   const { url, key } = publicEnv();
-  return createBrowserClient(url, key);
+  const domain = pageCookieDomain();
+  return domain ? createBrowserClient(url, key, { cookieOptions: { domain, path: '/', sameSite: 'lax' } }) : createBrowserClient(url, key);
 }

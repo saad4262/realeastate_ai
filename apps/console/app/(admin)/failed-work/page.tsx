@@ -7,11 +7,14 @@ import { getConsoleDb } from '@/lib/db';
 import { recordPlatformView, requirePlatformAdmin } from '@/lib/require-platform-admin';
 
 /** Background work that failed every attempt (PLATFORM-PLAN 3.1): what it was, why, and a replay once the cause is fixed. */
-export default async function FailedWorkPage() {
+export default async function FailedWorkPage({ searchParams }: { searchParams: Promise<{ agency?: string }> }) {
   const { admin } = await requirePlatformAdmin();
-  await recordPlatformView(admin, 'failed-work');
+  // ADR 0113: `?agency=` narrows to one agency (its Logs tab links here); core ignores anything that is not a uuid.
+  const raw = (await searchParams).agency?.trim() ?? '';
+  const agencyId = /^[0-9a-f-]{36}$/i.test(raw) ? raw : null;
+  await recordPlatformView(admin, 'failed-work', agencyId);
   const db = getConsoleDb();
-  const [jobs, events] = await Promise.all([listDeadJobs(db, admin), listFailedWorkflowEvents(db, admin)]);
+  const [jobs, events] = await Promise.all([listDeadJobs(db, admin, 100, agencyId), listFailedWorkflowEvents(db, admin, 100, agencyId)]);
   const agencyCell = (id: string | null, name: string | null) =>
     id ? <Link href={`/agencies/${id}`}>{name ?? 'An agency'}</Link> : <span className={styles.muted}>Platform</span>;
   const error = (e: string | null) => <span className={styles.muted}>{e ? (e.length > 160 ? `${e.slice(0, 160)}…` : e) : '—'}</span>;
@@ -19,7 +22,7 @@ export default async function FailedWorkPage() {
   return (
     <div className={styles.wrap}>
       <div className={styles.headText}>
-        <h1 className={styles.title}>Failed work</h1>
+        <h1 className={styles.title}>Failed work{agencyId ? <> · one agency (<Link href="/failed-work">all</Link>)</> : null}</h1>
         <p className={styles.sub}>
           Jobs and workflow events that failed every retry. Nothing here runs again on its own: fix the cause, then replay. A replay is
           recorded on the agency’s page.

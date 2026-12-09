@@ -360,12 +360,14 @@ export async function isUserBlocked(db: DbOrTx, userId: string): Promise<boolean
 export type FailedWorkflowEvent = { id: string; agencyId: string; agencyName: string | null; kind: string; attempts: number; lastError: string | null; occurredAt: Date; failedAt: Date };
 
 /** Workflow events that failed every attempt, newest first. For the platform admin; the error is a message only. */
-export async function listFailedWorkflowEvents(db: DbOrTx, admin: Actor, limit = 100): Promise<FailedWorkflowEvent[]> {
+export async function listFailedWorkflowEvents(db: DbOrTx, admin: Actor, limit = 100, agencyId?: string | null): Promise<FailedWorkflowEvent[]> {
   if (!can(admin, 'platform:read', { type: 'platform' })) throw new PlatformError('forbidden', 'Only a platform admin may see this');
+  if (agencyId && !UUID.test(agencyId)) return [];
   const rows = await db
     .select({ id: workflowEvent.id, agencyId: workflowEvent.agencyId, agencyName: sql<string | null>`(select a.name from agency a where a.id = workflow_event.agency_id)`, kind: workflowEvent.kind, attempts: workflowEvent.attempts, lastError: workflowEvent.lastError, occurredAt: workflowEvent.occurredAt, failedAt: workflowEvent.failedAt })
     .from(workflowEvent)
-    .where(isNotNull(workflowEvent.failedAt))
+    // ADR 0113: one agency's, to debug that agency alone.
+    .where(and(isNotNull(workflowEvent.failedAt), agencyId ? eq(workflowEvent.agencyId, agencyId) : undefined))
     .orderBy(desc(workflowEvent.failedAt))
     .limit(Math.min(Math.max(limit, 1), 500));
   return rows as FailedWorkflowEvent[];
@@ -392,12 +394,13 @@ export async function replayWorkflowEvent(db: Db, admin: Actor, eventId: string)
 export type DeadJob = { id: string; agencyId: string | null; agencyName: string | null; kind: string; attempts: number; lastError: string | null; createdAt: Date; finishedAt: Date };
 
 /** Jobs that failed every attempt (PLATFORM-PLAN 3.1), newest first. For the platform admin; the error is a message only. */
-export async function listDeadJobs(db: DbOrTx, admin: Actor, limit = 100): Promise<DeadJob[]> {
+export async function listDeadJobs(db: DbOrTx, admin: Actor, limit = 100, agencyId?: string | null): Promise<DeadJob[]> {
   if (!can(admin, 'platform:read', { type: 'platform' })) throw new PlatformError('forbidden', 'Only a platform admin may see this');
+  if (agencyId && !UUID.test(agencyId)) return [];
   const rows = await db
     .select({ id: job.id, agencyId: job.agencyId, agencyName: sql<string | null>`(select a.name from agency a where a.id = job.agency_id)`, kind: job.kind, attempts: job.attempts, lastError: job.lastError, createdAt: job.createdAt, finishedAt: job.finishedAt })
     .from(job)
-    .where(eq(job.status, 'dead'))
+    .where(and(eq(job.status, 'dead'), agencyId ? eq(job.agencyId, agencyId) : undefined))
     .orderBy(desc(job.finishedAt))
     .limit(Math.min(Math.max(limit, 1), 500));
   return rows as DeadJob[];

@@ -529,6 +529,23 @@ settles a send that was interrupted, and resumes an approved batch left queued.
     NEXT_PUBLIC_UI_PREVIEW, AGENT_INVITE_TTL_MINUTES
                       Console-only. No effect on apps/web.
 
+## Agency hosts — {slug}.findoraaus.com.au (ADR 0113)
+
+Off until `AGENCY_HOST_BASE` is set. Order (each step is safe alone; nobody is redirected before a host answers):
+1. Migration 0115 (additive column + a CHECK added NOT VALID then validated). Before it, on production, read-only:
+   `select slug from agency where slug !~ '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$' or slug in ('www','agents','agency','admin','api','app');`
+   must return no rows (rename any first).
+2. Cloudflare DNS: `CNAME *` → the value Vercel shows for the console project's domains (DNS only, not proxied).
+   Explicit records (`www`, `agents`, `agency`, `admin`) still win over the wildcard.
+3. Pick ONE console project to serve agency hosts (middleware ignores `CONSOLE_SURFACE_OVERRIDE` on them). Either:
+   - **D2 (chosen):** `AGENCY_HOST_PROVISIONER=vercel`, `VERCEL_TOKEN`, `VERCEL_CONSOLE_PROJECT_ID` (+ `VERCEL_TEAM_ID`)
+     on the **web** project (its minute cron runs the `agency.host` jobs); or
+   - a wildcard domain `*.findoraaus.com.au` on that console project with Vercel's ACME delegation
+     (`_acme-challenge` NS records at Cloudflare), and `AGENCY_HOST_PROVISIONER=none`.
+4. `AGENCY_HOST_BASE=https://findoraaus.com.au` on the web project and on every console project; redeploy.
+5. Supabase → Auth → URL configuration → Redirect URLs: add `https://*.findoraaus.com.au/**`.
+6. Watch Admin → an agency → Logs: "up since …". A dead setup job shows its error there and on Failed work (Replay).
+
 ## Migrations
 
 Vercel does not run them. Migrate first, then deploy the code that reads the change:

@@ -116,6 +116,7 @@
     "./platform": "./src/platform/index.ts",
     "./platform/access": "./src/platform/access.ts",
     "./platform/member-actor": "./src/platform/member-actor.ts",
+    "./platform/agency-door": "./src/platform/agency-door.ts",
     "./safety": "./src/safety/spikes.ts",
     "./safety/overnight": "./src/safety/overnight.ts",
     "./activity": "./src/activity/index.ts",

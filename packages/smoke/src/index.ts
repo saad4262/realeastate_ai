@@ -86,7 +86,9 @@ import {
   suspendAgency,
   unblockMember,
 } from '@repo/core/platform';
-import { agencyNotificationRecipients, registerAgency } from '@repo/core/agency';
+import { agencyHostBase, agencyHostHandler, agencyNotificationRecipients, enqueueMissingAgencyHosts, registerAgency, wildcardProvisioner } from '@repo/core/agency';
+import { agencyLogs } from '@repo/core/platform';
+import { memberContext } from '@repo/core/platform/member-actor';
 import { DEV_ALLOWLIST_PROBLEM, fakeTransport } from '@repo/core/email';
 import {
   deliverTeamMessage,
@@ -10855,6 +10857,61 @@ async function main() {
         + (select count(*) from site_activity where visitor_id = ${V1} or user_id = ${U1}) as n`);
       assert(left === 0, `after deleting the account ${left} row(s) still name the chat, the browser or its activity`);
       return 'saved on the browser, hidden from another, joined on sign-up with filters, kept from a second account, gone with the account';
+    }),
+  );
+
+  // ADR 0113. Its own group: SMOKE_ONLY="Agency hosts (ADR 0113)" pnpm smoke. No network: a fake provisioner and health probe.
+  group('Agency hosts (ADR 0113)');
+  await check('ADR 0113: the DB refuses a slug that cannot be a host or is a console host; registration never hands out a reserved one; the backfill queues each agency once; the job marks a host ready only after it answers; the admin log shows it', async () =>
+    inRollback(async (t) => {
+      const base = agencyHostBase('https://findoraaus.com.au');
+      const tag = randomUUID().slice(0, 8);
+      const refused = async (slug: string) =>
+        t.transaction(async (sp) => { await sp.execute(sql`insert into agency (name, slug) values ('Smoke slug', ${slug})`); }).then(() => 'inserted', (e: unknown) => String((e as { code?: string }).code ?? (e as { cause?: { code?: string } }).cause?.code));
+      for (const bad of ['admin', 'agents', 'agency', 'www', `Upper${tag}`, `under_${tag}`, `-lead${tag}`, `x${'y'.repeat(63)}`]) {
+        const r = await refused(bad);
+        assert(r === '23514', `slug "${bad.slice(0, 20)}" was not refused by the CHECK: ${r}`);
+      }
+      // A reserved platform name passes the DB (only the console hosts are in the CHECK) but never gets a host.
+      const reservedOk = await count(t, sql`select count(*)::int as n from agency where slug = 'support'`);
+      const [agA] = await t.execute<{ id: string }>(sql`insert into agency (name, slug) values ('Smoke host A', ${`smoke-host-${tag}`}) returning id`);
+      const support = reservedOk === 0 ? (await t.execute<{ id: string }>(sql`insert into agency (name, slug) values ('Smoke support', 'support') returning id`))[0]!.id : null;
+
+      const owner = randomUUID();
+      await t.execute(sql`insert into "user" (id, email) values (${owner}, ${`host.${tag}@smoke.test`})`);
+      const reg = await registerAgency(t, { userId: owner, email: `host.${tag}@smoke.test` }, { agencyName: 'Admin', ownerName: 'Smoke Owner' });
+      assert(reg.slug !== 'admin' && /^admin-\d+$/.test(reg.slug), `an agency named Admin got the slug "${reg.slug}"`);
+
+      const queued = await enqueueMissingAgencyHosts(t, base);
+      const jobsFor = (id: string) => count(t, sql`select count(*)::int as n from job where kind = 'agency.host' and agency_id = ${id}`);
+      assert(queued > 0 && (await jobsFor(agA!.id)) === 1 && (await jobsFor(reg.agencyId)) === 1, `backfill: queued ${queued}, A ${await jobsFor(agA!.id)}, registered ${await jobsFor(reg.agencyId)}`);
+      if (support) assert((await jobsFor(support)) === 0, 'a reserved slug was queued for a host');
+      assert((await enqueueMissingAgencyHosts(t, base)) === 0, 'a second backfill queued again');
+      assert((await enqueueMissingAgencyHosts(t, null)) === 0, 'the backfill ran with the feature off');
+
+      const [j] = await t.execute<Record<string, unknown>>(sql`select * from job where kind = 'agency.host' and agency_id = ${agA!.id}`);
+      const jobRow = { ...j, agencyId: agA!.id } as unknown as Parameters<ReturnType<typeof agencyHostHandler>>[1];
+      const down = agencyHostHandler({ base, provisioner: wildcardProvisioner, fetch: async () => new Response('', { status: 502 }) });
+      const r1 = await down(t, jobRow).then(() => 'marked', (e: unknown) => (e as Error).message);
+      const readyAt = async () => (await t.execute<{ r: Date | null }>(sql`select host_ready_at as r from agency where id = ${agA!.id}`))[0]?.r ?? null;
+      assert(/answered 502/.test(r1) && (await readyAt()) === null, `a host that does not answer was marked: ${r1}`);
+      let probed = '';
+      await agencyHostHandler({ base, provisioner: wildcardProvisioner, fetch: async (url) => { probed = url; return new Response('{}', { status: 200 }); } })(t, jobRow);
+      assert(probed === `https://smoke-host-${tag}.findoraaus.com.au/api/health` && (await readyAt()) !== null, `probe ${probed}, ready ${String(await readyAt())}`);
+
+      // The member's context carries readiness (one statement, no extra query).
+      const member = randomUUID();
+      await t.execute(sql`insert into "user" (id, email) values (${member}, ${`m.${tag}@smoke.test`})`);
+      await t.execute(sql`insert into membership (user_id, agency_id, role, status) values (${member}, ${agA!.id}, 'agent', 'active')`);
+      const m = await memberContext(t, member);
+      assert(m.agencySlug === `smoke-host-${tag}` && m.agencyHostReady, `memberContext: ${JSON.stringify({ slug: m.agencySlug, ready: m.agencyHostReady })}`);
+
+      const admin = { userId: randomUUID(), platformAdmin: true } as const;
+      const logs = await agencyLogs(t, admin, agA!.id);
+      assert(logs?.host.slug === `smoke-host-${tag}` && logs.host.readyAt !== null && logs.host.job?.kind === 'agency.host' && logs.recentJobs.length === 1, `logs: ${JSON.stringify(logs?.host)}`);
+      const notAdmin = await agencyLogs(t, { userId: member, agencyId: agA!.id, membershipRole: 'owner' }, agA!.id).then(() => 'read', () => 'refused');
+      assert(notAdmin === 'refused', 'an agency owner read the platform log');
+      return `CHECK refused 8 slugs; "Admin" → ${reg.slug}; backfill queued once (reserved skipped); not ready on 502, ready after /api/health 200; admin log shows it, owner refused`;
     }),
   );
 
