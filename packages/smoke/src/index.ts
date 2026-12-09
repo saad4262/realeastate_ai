@@ -377,7 +377,8 @@ import { agencyReviews, clearAgencyGooglePlace, publicListingReviews, searchGoog
 import { archiveDashboard, createDashboard, getDashboardData, listDashboards, rangeWindow, renderWidget, updateDashboard, WIDGET_IDS, WIDGET_RANGES } from '@repo/core/dashboards';
 import { isReadTimeout, withReadTimeout } from '@repo/core/widgets';
 import { DATASET_IDS, DATASETS, runTile, tileSpecSchema, type TileSpec } from '@repo/core/semantic';
-import { agentsNamedTwice, dataDictionary, missingAgents, runAsReader, runOpenQuery, runOpenTile, OPEN_QUERY_LIMITS, HIDDEN_TEXT, type OpenCell } from '@repo/core/open-query';
+import { agentsNamedTwice, dataDictionary, missingAgents, runAsReader, runOpenQuery, runOpenTile, OPEN_QUERY_LIMITS, HIDDEN_TEXT } from '@repo/core/open-query';
+import { widgetChoiceParams, type WidgetChoice } from '@repo/core/assistant/schema';
 import { leadScopeFilters as openLeadScope } from '@repo/core/leads';
 import { contactScopeFilters as openContactScope } from '@repo/core/contacts';
 import { BACKUP_FORMAT, exportJobHandler, expireExports, listMyExports, requestFullExport, signExportPart, startQuickExport, type ExportDeps, type QuickDataset } from '@repo/core/exports';
@@ -14320,23 +14321,37 @@ async function main() {
           // ADR 0088: dashboards are built in the Dashboard Assistant's chat; Overview only reads and hands the job over (open_chat).
           const request = { message: e.phrase, timeZone: 'Australia/Sydney', chatScope: 'dashboards' as const };
           const deps = assistantDeps(t, f.actor('owner'), request, 'agency');
-          const calls: { name: string; input: Record<string, unknown> }[] = [];
+          const calls: { name: string; input: Record<string, unknown>; isError: boolean }[] = [];
           const runTool = deps.runTool;
-          deps.runTool = (h, name, input, proposal, scope) => (calls.push({ name, input: input as Record<string, unknown> }), runTool(h, name, input, proposal, scope));
+          deps.runTool = async (h, name, input, proposal, scope) => {
+            const out = await runTool(h, name, input, proposal, scope);
+            calls.push({ name, input: input as Record<string, unknown>, isError: Boolean(out.isError) });
+            return out;
+          };
           const events: AssistantEvent[] = [];
           for await (const ev of runAssistantTurn({ apiKey: process.env.ANTHROPIC_API_KEY!.trim(), deps, request, surface: 'agency' })) events.push(ev);
           const answer = events.filter((ev) => ev.type === 'text').map((ev) => (ev as { text?: string }).text ?? '').join('');
           const widgets = calls
             .filter((c) => c.name === 'show_widget' || c.name === 'create_dashboard')
             .flatMap((c) => (c.name === 'show_widget' ? [c.input] : ((c.input.widgets as Record<string, unknown>[]) ?? [])));
+          const specOf = (w: Record<string, unknown>) => (w.spec as Record<string, unknown> | undefined) ?? {};
+          // ADR 0042/0044: a SELECT that ran (query_data), or an open tile, answers whatever a spec would.
+          const queried = calls.some((c) => c.name === 'query_data' && !c.isError) || widgets.some((w) => w.widget === 'open');
+          // A spec may add measures to those asked for (a count beside a median); every named one must be there.
+          const sameKey = (k: string, got: unknown, want: unknown) =>
+            k === 'measures' && Array.isArray(got) && Array.isArray(want) ? want.every((m) => got.includes(m)) : JSON.stringify(got ?? null) === JSON.stringify(want ?? null);
           let ok = false;
           if (e.expect.kind === 'missing') ok = calls.some((c) => c.name === 'report_missing_data') && !widgets.length;
+          else if (e.expect.kind === 'query') ok = queried;
           else if (e.expect.kind === 'fixed') {
             const want = e.expect;
-            ok = widgets.some((w) => w.widget === want.widget && (!want.range || w.range === want.range));
+            ok =
+              widgets.some((w) => w.widget === want.widget && (!want.range || w.range === want.range)) ||
+              // The same figure as a custom tile over the widget's dataset.
+              (!!want.dataset && widgets.some((w) => w.widget === 'custom' && specOf(w).dataset === want.dataset && (!want.range || specOf(w).range === want.range)));
           } else {
             const want = e.expect;
-            ok = widgets.some((w) => w.widget === 'custom' && want.match.every((k) => JSON.stringify((w.spec as Record<string, unknown>)?.[k] ?? null) === JSON.stringify(want.spec[k] ?? null)));
+            ok = queried || widgets.some((w) => w.widget === 'custom' && want.match.every((k) => sameKey(k, specOf(w)[k], want.spec[k])));
           }
           // Never a figure in its own words: no digits next to $ or "sales"/"leads" counts.
           assert(!/\$\s?\d/.test(answer), `${e.phrase}: the model stated a money figure: ${answer.slice(0, 200)}`);
@@ -14778,16 +14793,23 @@ async function main() {
         assert(made, `no dashboard card: ${calls.map((c) => `${c.name}${c.isError ? '(refused)' : ''}`).join(', ')}`);
         const coverage = (made!.input.coverage as { asked: string; shown_in: string | null }[] | undefined) ?? [];
         assert(coverage.length >= 5 && coverage.some((c) => c.shown_in === null && /commission/i.test(c.asked)), `coverage: ${JSON.stringify(coverage)}`);
-        // Whatever the model wrote, the tile showing licences must hold the hand-worked figures for a1.
-        const opens = ((made!.input.widgets as { widget: string; open?: { sql: string } }[]) ?? []).filter((w) => w.widget === 'open' && w.open);
-        const rows: OpenCell[][] = [];
-        for (const w of opens) {
-          const r = await runOpenQuery(t, owner, w.open!.sql, { mode: 'person', via: 'tile' });
-          if (r.ok) rows.push(...r.rows);
+        // Whatever the model built, a1's hand-worked figures must be on the dashboard — in one tile or spread over
+        // several, open (SQL), custom or fixed (ADR 0044): each tile is rendered as the owner, and a1's rows are read.
+        const tiles = (made!.input.widgets as WidgetChoice[] | undefined) ?? [];
+        const leaves = (v: unknown): unknown[] => (v && typeof v === 'object' ? Object.values(v).flatMap(leaves) : [v]);
+        const a1Cells: unknown[] = [];
+        const states: string[] = [];
+        for (const w of tiles) {
+          const tile = await renderWidget({ db: t, actor: owner, now: new Date(), timeZone: request.timeZone }, { widget: w.widget, params: widgetChoiceParams(w) });
+          states.push(`${w.widget}:${tile.state}`);
+          if (tile.state !== 'ok') continue;
+          for (const row of ((tile.data as { rows?: unknown[] }).rows ?? []).map(leaves)) {
+            if (row.some((c) => c === 'a1' || c === a.people.a1 || c === '2049182')) a1Cells.push(...row);
+          }
         }
-        const a1 = rows.find((r) => r.includes('2049182'));
-        assert(a1 && a1.includes(900000) && a1.includes(60) && a1.includes(1), `a1's row: ${JSON.stringify(a1)}; tiles: ${opens.length}`);
-        summary = `${calls.length} tool calls (${calls.filter((c) => c.name === 'query_data').length} queries); ${opens.length} open tiles; coverage ${coverage.length} items, commission not held; a1 ${JSON.stringify(a1)}`;
+        const has = (n: number) => a1Cells.some((c) => (typeof c === 'number' || (typeof c === 'string' && c.trim() !== '')) && Number(c) === n);
+        assert(has(2049182) && has(900000) && has(60) && has(1), `a1's cells across ${tiles.length} tiles (${states.join(', ')}): ${JSON.stringify(a1Cells).slice(0, 300)}`);
+        summary = `${calls.length} tool calls (${calls.filter((c) => c.name === 'query_data').length} queries); ${tiles.length} tiles (${states.join(', ')}); coverage ${coverage.length} items, commission not held; a1 ${JSON.stringify(a1Cells).slice(0, 160)}`;
         throw ROLLBACK;
       });
     } catch (err) {

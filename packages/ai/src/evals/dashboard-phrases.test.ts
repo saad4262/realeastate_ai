@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { catalogForPrompt, tileSpecSchema } from '@repo/core/semantic';
+import { catalogForPrompt, DATASET_IDS, tileSpecSchema } from '@repo/core/semantic';
 import { WIDGET_IDS, WIDGETS } from '@repo/core/widgets';
 import { ASSISTANT_PROMPT_VERSION, ASSISTANT_SYSTEM } from '../prompts/assistant-v33';
 import { DASHBOARD_EVALS } from './dashboard-phrases';
@@ -17,6 +17,7 @@ describe('dashboard evals (ADR 0036 Phase 3)', () => {
         expect(WIDGET_IDS, e.phrase).toContain(e.expect.widget);
         const def = WIDGETS[e.expect.widget as keyof typeof WIDGETS];
         expect(def.params.safeParse(e.expect.range ? { range: e.expect.range } : {}).success, e.phrase).toBe(true);
+        if (e.expect.dataset) expect(DATASET_IDS, e.phrase).toContain(e.expect.dataset);
       }
       if (e.expect.kind === 'custom') {
         const p = tileSpecSchema.safeParse(e.expect.spec);
@@ -24,7 +25,7 @@ describe('dashboard evals (ADR 0036 Phase 3)', () => {
       }
     }
     // Each kind is covered.
-    expect(new Set(DASHBOARD_EVALS.map((e) => e.expect.kind))).toEqual(new Set(['fixed', 'custom', 'missing']));
+    expect(new Set(DASHBOARD_EVALS.map((e) => e.expect.kind))).toEqual(new Set(['fixed', 'custom', 'query', 'missing']));
   });
 
   it('the prompt carries the catalog exactly, and the catalog is pinned to the prompt version', () => {
