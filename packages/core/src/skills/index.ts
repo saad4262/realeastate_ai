@@ -35,3 +35,4 @@ export {
   type SkillWriter,
 } from './runner';
 export type { SkillItem, RecordLink, MorningBriefFacts } from './facts';
+export { gatherMorningBrief } from './facts';

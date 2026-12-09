@@ -235,7 +235,7 @@ export async function executeSkillRun(db: Db, deps: SkillDeps, runId: string, no
     let outcome: Finish;
 
     if (handler === 'morning_brief') {
-      const facts = await gatherMorningBrief(db, actor, row.timezone, now);
+      const facts = await gatherMorningBrief(db, actor, row.timezone, now, deps.env ?? process.env);
       const records = briefRecords(facts);
       let summary = briefTemplate(facts);
       let source: 'model' | 'template' = 'template';
@@ -330,6 +330,7 @@ function emailLines(result: SkillResult, timeZone: string): string[] {
       ...s.nextActions.map((c) => `Overdue: ${c.title} — ${c.detail ?? ''}`),
       ...s.emails.map((e) => `Waiting: ${e.title} — ${e.detail ?? ''}`),
       ...s.leads.map((l) => `New lead: ${l.title} — ${l.detail ?? ''}`),
+      ...(s.intent ?? []).map((i) => `Interest: ${i.detail ?? i.title}`),
     ];
   }
   return result.items.map((i, n) => `${n + 1}. ${i.title} — ${i.detail ?? ''}${i.reason ? ` · ${i.reason}` : ''}`);

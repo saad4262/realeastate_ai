@@ -57,6 +57,21 @@ export default function PrivacyPolicyPage() {
           <li>Signing out removes the cookie, so the next person to use that browser does not see your conversations.</li>
           <li>Our staff can see a visitor’s searches and the listings they opened, and how many conversations they had, but not what was said in a conversation until it is joined to an account.</li>
         </ul>
+        <h3 id="agencies">What an agency sees when you contact it</h3>
+        <p>
+          When you send an agency an enquiry or an offer, it receives what you wrote and your contact details. It can
+          also see which of <em>its own</em> listings you opened on this website, how long you looked at them, and your
+          searches in suburbs where it has a home for sale — including what you did on the same browser before you
+          enquired. If the agency has recorded you as the owner of a property, it can see that you looked up that
+          address or recent sales in its suburb, so that it can offer to help. An agency never sees what you did on
+          other agencies’ listings, your conversations with the guide, or anything from before you were its contact
+          on any other device.
+        </p>
+        <ul>
+          <li>We do this only for people who are already in that agency’s records, and the agency must handle it under the Australian Privacy Principles like any other information about you.</li>
+          <li>Ads: if you arrived from an ad, we keep which campaign it was (its name, never an advertising identifier), to know which ads bring people here.</li>
+          <li>To stop it, ask us or the agency; we will remove the link between your browsing and that agency’s record of you.</li>
+        </ul>
         <h3>If you work for an agency that uses our software</h3>
         <ul>
           <li>Your name, email address, role and the agency you belong to.</li>

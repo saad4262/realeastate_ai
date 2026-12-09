@@ -38,7 +38,15 @@ export default async function VisitorPage({ params }: { params: Promise<{ visito
           First seen <LocalTime iso={v.firstSeenAt.toISOString()} /> · last seen <LocalTime iso={v.lastSeenAt.toISOString()} />
           {v.ipHash && v.ipGroup > 1 ? <> · <Link href={`/users/visitors?ip=${v.ipHash}`}>{v.ipGroup} visitors on the same address</Link></> : null}
           {v.userId ? <> · signed in on this browser as <Link href={`/users/${v.userId}`}>{v.userName ?? 'a user'}</Link></> : null}
-        </p>
+                </p>
+        {v.firstTouch ? (
+          <p className={styles.sub}>
+            {/* ADR 0114: the ad that first brought this browser, as its own words. */}
+            First came from an ad: {[v.firstTouch.source, v.firstTouch.medium, v.firstTouch.campaign].filter(Boolean).join(' · ') || 'unnamed'}
+            {v.firstTouch.clickId ? ` (${v.firstTouch.clickId === 'gclid' ? 'Google' : 'Meta'} click)` : ''}
+            {v.firstTouch.landing ? <> · landed on {v.firstTouch.landing}</> : null}
+          </p>
+        ) : null}
       </div>
 
       <div className={styles.stats}>
@@ -85,9 +93,11 @@ export default async function VisitorPage({ params }: { params: Promise<{ visito
                         Searched {a.channel ? `to ${CHANNEL[a.channel] ?? a.channel} ` : ''}in <strong>{a.suburb ?? 'anywhere'}</strong>
                         {searchWords(a.query) ? <div className={styles.muted}>{searchWords(a.query)}</div> : null}
                       </>
+                    ) : a.kind === 'suburb_view' ? (
+                      <>Looked at the <strong>{a.suburb ?? 'a suburb'}</strong> market</>
                     ) : (
                       <>
-                        Opened <strong>{a.address ?? 'a listing'}</strong>
+                        {a.kind === 'property_view' ? 'Looked up the address' : 'Opened'} <strong>{a.address ?? 'a listing'}</strong>
                         {a.agencyName ? <div className={styles.muted}>{a.agencyName}</div> : null}
                       </>
                     )}

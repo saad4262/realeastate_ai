@@ -2655,3 +2655,16 @@ Dev: console with `AGENCY_HOST_BASE=http://lvh.me:<port>`; automated in `package
 | DJ8 | Register an agency named "Admin" (agency host off) | Its slug is `admin-2` (or next free), never `admin` |
 | DJ9 | Admin → the agency → Logs | Its address, "up since …" or "not up yet", the setup job, failed work, recent jobs |
 | DJ10 | Production, after go: Cloudflare `*`, a new agency registers | Within ~10 minutes Logs says "up since …" and `https://<slug>.findoraaus.com.au` signs in |
+
+## DK — First-party intent (ADR 0114)
+Automated: `packages/e2e/tests/first-party-intent.spec.ts`; smoke "First-party intent (ADR 0114)".
+| # | Do | Expect |
+|---|---|---|
+| DK1 | Private window: `/?suburb=Richmond&state=VIC&beds=3&price_max=1.2m&utm_source=facebook&utm_campaign=test&fbclid=x` | `/search` with Richmond, 3+ beds, up to $1,200,000; utm kept in the URL |
+| DK2 | Admin → Users → Not signed in → that visitor | "First came from an ad: facebook · test (Meta click) · landed on /search"; no click id shown |
+| DK3 | Same window: a listing for 10+ s, then a header link away | Admin visitor page: the listing opened (no separate dwell line); DB: one `listing_dwell` row ≥ 5 s |
+| DK4 | Same window: `/property/<id>` of an off-market address, `/sold?suburb=<its suburb>`, `/suburb/<state>/<suburb>` | Admin visitor page: "Looked up the address …", "Searched to sold …", "Looked at the … market" |
+| DK5 | Same window: enquire on a listing (signed out) | The form says the agency can see which of its listings you looked at, linking the privacy policy |
+| DK6 | `INTENT_SIGNALS_ENABLED=1` on the console: the new contact → Activity | Chip "From the browser they enquired on"; the views from DK3 listed |
+| DK7 | Record the contact as owner of DK4's address; run the agent's Morning Brief | "Showing interest on the site": "Possible seller: … looked up …, a home they own, once this week" |
+| DK8 | `INTENT_SIGNALS_ENABLED` unset | DK6 shows "No website account found"; DK7 has no interest section |

@@ -39,8 +39,11 @@ export async function createEnquiry(
   db: DbOrTx,
   listingId: string,
   input: unknown,
-  who: { userId: string | null } = { userId: null },
+  who: { userId: string | null; visitorId?: string | null } = { userId: null },
 ): Promise<{ leadId: string }> {
+  // ADR 0114: a signed-out enquiry names its browser (the server's cookie, never the form). Only a browser we know:
+  // a cookie whose visitor was purged (13 months) is no reason to lose the enquiry on a foreign key.
+  const visitorId = !who.userId && who.visitorId && /^[0-9a-f-]{36}$/i.test(who.visitorId) ? who.visitorId : null;
   const parsed = enquiryInputSchema.safeParse(input);
   if (!parsed.success) {
     const first = parsed.error.issues[0];
@@ -78,6 +81,7 @@ export async function createEnquiry(
       message: parsed.data.message,
       // The account, when the visitor was signed in (the admin's "from signed-in users").
       userId: who.userId,
+      visitorId: visitorId ? sql`(select sv.id from site_visitor sv where sv.id = ${visitorId}::uuid)` : null,
       // Set here rather than accepted from the browser. A caller choosing its
       // own status could file a lead as already closed.
       kind: 'enquiry',

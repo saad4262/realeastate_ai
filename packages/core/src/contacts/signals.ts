@@ -10,7 +10,7 @@ import { belongsToContactSql, numberScopeSql } from './communications';
 import type { ContactTab } from './contact-schema';
 import type { ReadableContact } from './get-contact';
 import { FIRST_REPLY_SQL } from './lead-summary';
-import { contactAccountIdsSql } from './site-history';
+import { contactActivitySql } from './site-history';
 
 /**
  * "What to do next" on a profile (ADR 0083 §8): fixed rules over facts SQL read, the reason always shown. No model, no
@@ -129,7 +129,7 @@ export async function contactSignalFacts(
     where m.agency_id = ${c.agencyId} and m.direction = ${direction} and ${belongsToContactSql('m.contact_id', 'm.counterpart', c.id)} and ${numberScopeSql(actor, c.agencyId)}`;
   const leads = and(eq(lead.contactId, c.id), ...leadScopeFilters(db, actor));
   const open = and(eq(lead.contactId, c.id), ne(lead.status, 'closed'), ...leadScopeFilters(db, actor));
-  const views = sql`select a.listing_id, a.created_at from site_activity a where a.user_id in (${contactAccountIdsSql(c.id)}) and ${viewInScopeSql(actor)}`;
+  const views = sql`select a.listing_id, a.created_at from site_activity a where ${contactActivitySql(c.id)} and ${viewInScopeSql(actor)}`;
 
   const [r] = await db.execute<Record<string, string | boolean | null>>(sql`
     with inbound as (

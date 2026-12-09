@@ -263,9 +263,11 @@ export default async function SiteUserPage({
                         Searched {a.channel ? `to ${CHANNEL[a.channel] ?? a.channel} ` : ''}in <strong>{a.suburb ?? 'anywhere'}</strong>
                         {searchWords(a.query) ? <div className={styles.muted}>{searchWords(a.query)}</div> : null}
                       </>
+                    ) : a.kind === 'suburb_view' ? (
+                      <>Looked at the <strong>{a.suburb ?? 'a suburb'}</strong> market</>
                     ) : (
                       <>
-                        Opened <strong>{a.address ?? 'a listing'}</strong>
+                        {a.kind === 'property_view' ? 'Looked up the address' : 'Opened'} <strong>{a.address ?? 'a listing'}</strong>
                         {a.agencyName ? <div className={styles.muted}>{a.agencyName}</div> : null}
                       </>
                     )}

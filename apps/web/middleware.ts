@@ -1,3 +1,4 @@
+import { adLandingSearch } from '@repo/core/activity/first-touch';
 import { type NextRequest, NextResponse } from 'next/server';
 import { authUnavailableResponse, stripSessionHeaders, updateSession } from '@repo/auth/middleware';
 import { safeLocalPath } from '@repo/auth/safe-path';
@@ -53,6 +54,13 @@ export async function middleware(request: NextRequest) {
    * The same mistake on this app would hand out a consumer's saved searches.
    */
   stripSessionHeaders(requestHeaders);
+
+  // ADR 0114: an ad's link to `/` with filters (`?suburb=Bondi&beds=3&price_max=1.2m&utm_source=…`) opens the search
+  // with them at once — before any session work, so it costs nothing. A link without filters stays on the guide.
+  if (pathname === '/' && request.method === 'GET') {
+    const search = adLandingSearch(request.nextUrl.searchParams);
+    if (search) return NextResponse.redirect(new URL(`/search?${search}`, request.nextUrl.origin), 307);
+  }
 
   let response: NextResponse;
   let userId: string | null = null;

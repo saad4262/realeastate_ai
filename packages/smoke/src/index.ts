@@ -86,6 +86,8 @@ import {
   suspendAgency,
   unblockMember,
 } from '@repo/core/platform';
+import { gatherIntentFacts, intentLines } from '@repo/core/intent';
+import { gatherMorningBrief } from '@repo/core/skills';
 import { agencyHostBase, agencyHostHandler, agencyNotificationRecipients, enqueueMissingAgencyHosts, registerAgency, wildcardProvisioner } from '@repo/core/agency';
 import { agencyLogs } from '@repo/core/platform';
 import { memberContext } from '@repo/core/platform/member-actor';
@@ -10912,6 +10914,68 @@ async function main() {
       const notAdmin = await agencyLogs(t, { userId: member, agencyId: agA!.id, membershipRole: 'owner' }, agA!.id).then(() => 'read', () => 'refused');
       assert(notAdmin === 'refused', 'an agency owner read the platform log');
       return `CHECK refused 8 slugs; "Admin" → ${reg.slug}; backfill queued once (reserved skipped); not ready on 502, ready after /api/health 200; admin log shows it, owner refused`;
+    }),
+  );
+
+  // ADR 0114. Its own group: SMOKE_ONLY="First-party intent (ADR 0114)" pnpm smoke. No network, no model.
+  group('First-party intent (ADR 0114)');
+  await check('ADR 0114: a signed-out browser\'s dwell, address, market and sold lookups are kept with its first ad; its enquiry ties them to the contact (only with the switch on); seller signals beat buyer ones; another agent, another agency and the switch off see nothing', async () =>
+    inRollback(async (t) => {
+      const f = await contactFixture(t);
+      const [lst] = await t.execute<{ id: string }>(sql`select id from listing where agency_id = ${f.agencyId}`);
+      const V = randomUUID();
+      await touchSiteVisitor(t, { id: V, ipHash: null });
+      const rec = (body: Record<string, unknown>) => recordSiteActivity(t, { userId: null, visitorId: V }, body);
+      assert(await rec({ kind: 'listing_view', listingId: lst!.id, touch: { source: 'facebook', campaign: 'pakenham-3bed', clickId: 'fbclid', landing: '/search' } }), 'view not kept');
+      await rec({ kind: 'listing_view', listingId: lst!.id, touch: { source: 'google' } });
+      assert(await rec({ kind: 'listing_dwell', listingId: lst!.id, seconds: 200 }), 'dwell not kept');
+      assert(!(await rec({ kind: 'listing_dwell', listingId: lst!.id, seconds: 5000 })) && !(await rec({ kind: 'listing_dwell', listingId: lst!.id, seconds: 0 })), 'a dwell outside 1–1800 s was kept');
+      assert(await rec({ kind: 'property_view', propertyId: f.propertyId }), 'address view not kept');
+      assert(!(await rec({ kind: 'property_view', propertyId: randomUUID() })), 'a view of no property was kept');
+      await rec({ kind: 'suburb_view', suburb: 'Pakenham', state: 'VIC' });
+      await rec({ kind: 'search', query: { channel: 'sold', suburb: 'Pakenham', state: 'VIC' } });
+      const [touch] = await t.execute<{ ft: Record<string, string> }>(sql`select first_touch as ft from site_visitor where id = ${V}`);
+      assert(touch?.ft?.source === 'facebook' && touch.ft.campaign === 'pakenham-3bed' && !JSON.stringify(touch.ft).includes('google'), `first touch: ${JSON.stringify(touch?.ft)}`);
+
+      // The enquiry ties the browser (server cookie), a purged cookie never loses the enquiry.
+      const { leadId } = await createEnquiry(t, lst!.id, { name: 'James Seller', email: `james.${f.tag}@smoke.test`, message: 'Thinking of selling, can we talk?' }, { userId: null, visitorId: V });
+      const ghost = await createEnquiry(t, lst!.id, { name: 'Ghost Buyer', email: `ghost.${f.tag}@smoke.test`, message: 'Is it still available?' }, { userId: null, visitorId: randomUUID() });
+      const [l1] = await t.execute<{ v: string | null; c: string }>(sql`select visitor_id as v, contact_id as c from lead where id = ${leadId}`);
+      const [l2] = await t.execute<{ v: string | null }>(sql`select visitor_id as v from lead where id = ${ghost.leadId}`);
+      assert(l1?.v === V && l2 && l2.v === null, `lead visitor: ${l1?.v} / ghost ${l2?.v}`);
+      const james = l1!.c;
+      await t.execute(sql`insert into contact_property (contact_id, property_id, relation) values (${james}, ${f.propertyId}, 'owner')`);
+
+      const prev = process.env.INTENT_SIGNALS_ENABLED;
+      try {
+        process.env.INTENT_SIGNALS_ENABLED = '1';
+        const facts = await gatherIntentFacts(t, f.actor('owner'));
+        const mine = facts.filter((x) => x.contactId === james);
+        const kinds = Object.fromEntries(mine.map((x) => [x.kind, x.kind === 'long_look' ? x.seconds : x.count]));
+        assert(kinds.own_home === 1 && kinds.own_market === 2 && kinds.repeat_view === 2 && kinds.long_look === 200, `facts: ${JSON.stringify(kinds)}`);
+        const line = intentLines(facts).find((x) => x.contactId === james);
+        assert(line?.side === 'seller' && /looked up 1 Smoke Street, Pakenham, a home they own, once this week/.test(line.text), `line: ${JSON.stringify(line)}`);
+        // A1 is on the listing (sees James through the lead); A2 is not and sees nothing; another agency's owner nothing.
+        assert((await gatherIntentFacts(t, f.actor('a1'))).some((x) => x.contactId === james), 'the listing\'s agent did not see the interest');
+        assert(!(await gatherIntentFacts(t, f.actor('a2'))).some((x) => x.contactId === james), 'an agent who may not read the contact saw it');
+        const [other] = await t.execute<{ id: string }>(sql`insert into agency (name, slug) values ('Smoke other intent', ${`smoke-oi-${f.tag}`}) returning id`);
+        assert((await gatherIntentFacts(t, { userId: randomUUID(), agencyId: other!.id, membershipRole: 'owner' })).length === 0, 'another agency saw this agency\'s contacts');
+
+        const history = await listContactSiteHistory(t, f.actor('owner'), { id: james, agencyId: f.agencyId } as ReadableContact);
+        assert(history.tie === 'browser' && history.views === 2, `history with the switch on: ${JSON.stringify({ tie: history.tie, views: history.views })}`);
+        const brief = await gatherMorningBrief(t, f.actor('owner'), 'Australia/Melbourne', new Date(), process.env);
+        assert(brief.intent?.some((i) => i.link.type === 'contact' && i.link.id === james && i.text.startsWith('Possible seller:')) === true, `brief: ${JSON.stringify(brief.intent)}`);
+
+        process.env.INTENT_SIGNALS_ENABLED = '0';
+        const off = await listContactSiteHistory(t, f.actor('owner'), { id: james, agencyId: f.agencyId } as ReadableContact);
+        assert(off.tie === 'none' && off.views === 0, `history with the switch off: ${JSON.stringify({ tie: off.tie, views: off.views })}`);
+        const briefOff = await gatherMorningBrief(t, f.actor('owner'), 'Australia/Melbourne', new Date(), process.env);
+        assert((briefOff.intent ?? []).length === 0, 'the brief named interest with the switch off');
+      } finally {
+        if (prev === undefined) delete process.env.INTENT_SIGNALS_ENABLED;
+        else process.env.INTENT_SIGNALS_ENABLED = prev;
+      }
+      return 'first touch kept once; dwell/address/market/sold kept; enquiry tied the browser (purged cookie still enquires); seller line first; scoped to who may read; off = nothing shown';
     }),
   );
 

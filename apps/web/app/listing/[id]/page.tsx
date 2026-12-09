@@ -13,6 +13,7 @@ import {
 import { WebShell } from '../../../components/web-shell';
 import { looksSignedIn } from '../../../lib/session';
 import { ActivityBeacon } from '../../../components/activity-beacon';
+import { DwellBeacon } from '../../../components/dwell-beacon';
 import { ListingMap } from '../../../components/listing-map';
 import { EnquiryForm } from '../../../components/enquiry-form';
 import { CostsToBuy } from '../../../components/costs-to-buy';
@@ -221,6 +222,8 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
     <WebShell wide account={{ signedIn }}>
       {/* Counted after render, off this page's path (ADR 0051). */}
       <ActivityBeacon kind="listing_view" listingId={listing.id} />
+      {/* ADR 0114: visible time on this listing, sent once as it is left. */}
+      <DwellBeacon listingId={listing.id} />
       {/*
         The portal skin, and the mock's two families with it.
 

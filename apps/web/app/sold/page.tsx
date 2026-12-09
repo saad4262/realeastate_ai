@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { SoldCard } from '@repo/ai/chat-events';
 import { nearSchema } from '@repo/core/geo/schema';
 import { WebShell } from '../../components/web-shell';
+import { ActivityBeacon } from '../../components/activity-beacon';
 import { SoldResultRow } from '../../components/sold-row';
 import { ResultsMap } from '../../components/results-map';
 import { Panel, SuburbProfilePanel } from '../search/sidebar';
@@ -330,6 +331,8 @@ export default async function SoldPage({
 
   return (
     <WebShell wide account={{ signedIn }}>
+      {/* ADR 0114: a sold-prices search is a seller's question too; counted after render, the first page only. */}
+      {page === 1 && suburb ? <ActivityBeacon kind="search" query={{ channel: 'sold', suburb, ...(state ? { state } : {}), ...(postcode ? { postcode } : {}) }} /> : null}
       <SortingProvider>
       <div
         data-skin="portal"

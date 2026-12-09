@@ -12,6 +12,7 @@ import {
 import { ensureAppUser } from '@repo/core/identity';
 import { getWebDb } from './db';
 import { verifiedWebUserForAction } from './session';
+import { cookieVisitorId } from './visitor';
 
 /**
  * Enquiries per IP per minute.
@@ -79,7 +80,9 @@ export async function sendEnquiryAction(
   }
 
   try {
-    const { leadId } = await createEnquiry(getWebDb(), listingId, input, { userId: await signedInSender() });
+    const userId = await signedInSender();
+    // ADR 0114: signed out, the browser's own cookie (never the form) ties what it viewed here to the new contact.
+    const { leadId } = await createEnquiry(getWebDb(), listingId, input, { userId, visitorId: userId ? null : await cookieVisitorId() });
     // Tell the listing's agents — after the response, so the visitor never
     // waits on Resend, and outside the write, so a mail outage loses no lead.
     after(() => emailListingAgents(leadId));

@@ -18,16 +18,43 @@ export function contactAccountIdsSql(contactId: string): SQL {
     union select u.id from "user" u join contact c on c.id = ${contactId} where c.email is not null and lower(u.email) = lower(c.email)`;
 }
 
-/** `confirmed`: their own account did something here, or its email is verified. `email`: only the typed address matches. */
-export type AccountTie = 'none' | 'confirmed' | 'email';
+/**
+ * ADR 0114: is the first-party intent work shown to agencies — a signed-out enquirer's earlier browsing on the
+ * contact, and the Morning Brief's interest lines. Recording happens either way; showing waits on the privacy
+ * wording and the lawful basis (ADR 0083's open item), so it is off until `INTENT_SIGNALS_ENABLED=1`.
+ */
+export function intentSignalsEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.INTENT_SIGNALS_ENABLED?.trim() === '1';
+}
+
+/**
+ * A row of `a` (site_activity) that is this contact's: one of their accounts', or — with intent signals on — what a
+ * browser that enquired as them (`lead.visitor_id`) did while signed out. A claimed browser's rows carry the account,
+ * so they are counted once.
+ */
+export function contactActivitySql(contactId: string, env: NodeJS.ProcessEnv = process.env): SQL {
+  const accounts = sql`a.user_id in (${contactAccountIdsSql(contactId)})`;
+  if (!intentSignalsEnabled(env)) return accounts;
+  return sql`(${accounts} or (a.user_id is null and a.visitor_id in (select l.visitor_id from lead l where l.contact_id = ${contactId} and l.visitor_id is not null)))`;
+}
+
+/**
+ * `confirmed`: their own account did something here, or its email is verified. `email`: only the typed address matches.
+ * `browser` (ADR 0114, intent signals on): no account, but they enquired signed out from a browser the site knows.
+ */
+export type AccountTie = 'none' | 'confirmed' | 'email' | 'browser';
 
 function tieSql(contactId: string): SQL {
+  const browser = intentSignalsEnabled()
+    ? sql`when exists (select 1 from lead l where l.contact_id = ${contactId} and l.visitor_id is not null) then 'browser'`
+    : sql``;
   return sql`case
     when exists (select 1 from contact c where c.id = ${contactId} and c.user_id is not null)
       or exists (select 1 from lead l where l.contact_id = ${contactId} and l.user_id is not null)
       or exists (select 1 from "user" u join contact c on c.id = ${contactId}
                  where u.verified_email is not null and lower(u.verified_email) = lower(c.email) and lower(u.email) = lower(c.email)) then 'confirmed'
     when exists (select 1 from "user" u join contact c on c.id = ${contactId} where lower(u.email) = lower(c.email)) then 'email'
+    ${browser}
     else 'none' end`;
 }
 
@@ -37,7 +64,7 @@ export function siteRowsSql(actor: Actor, contactId: string): SQL {
   return sql`
     select case when a.kind = 'search' then 'search' else 'view' end as kind, a.created_at as at, a.id, a.listing_id, a.query, a.suburb, a.state, a.channel
     from site_activity a
-    where a.user_id in (${accounts}) and ((${viewInScopeSql(actor)}) or (${searchInScopeSql(actor)}))
+    where ${contactActivitySql(contactId)} and ((${viewInScopeSql(actor)}) or (${searchInScopeSql(actor)}))
     union all
     select 'saved', s.created_at, md5(s.user_id::text || s.listing_id::text)::uuid, s.listing_id, null, null, null, null
     from shortlist s

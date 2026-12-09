@@ -36,7 +36,7 @@ export async function SkillRunPage({ surface, id, runId }: { surface: 'agency' |
     }
   };
   const items: SkillItem[] = !result ? [] : result.kind === 'morning_brief'
-    ? [...result.sections.appointments, ...result.sections.nextActions, ...result.sections.emails, ...result.sections.leads]
+    ? [...result.sections.appointments, ...result.sections.nextActions, ...result.sections.emails, ...result.sections.leads, ...(result.sections.intent ?? [])]
     : result.items;
   const byRef = new Map(items.map((i) => [i.ref, i]));
 
@@ -101,6 +101,8 @@ export async function SkillRunPage({ surface, id, runId }: { surface: 'agency' |
               <Section title="Overdue next actions" list={result.sections.nextActions} showTime />
               <Section title="Waiting for your answer" list={result.sections.emails} showTime />
               <Section title="New leads (last 24 hours)" list={result.sections.leads} showTime />
+              {/* ADR 0114: from what they did on the site this week; every figure counted in SQL. */}
+              {result.sections.intent?.length ? <Section title="Showing interest on the site (this week)" list={result.sections.intent} /> : null}
             </>
           ) : (
             <div className={contactStyles.section} style={run.summary ? undefined : { borderTop: 0 }}>

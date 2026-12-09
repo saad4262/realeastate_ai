@@ -671,6 +671,11 @@ export const lead = pgTable(
      */
     contactId: uuid('contact_id').references((): AnyPgColumn => contact.id, { onDelete: 'set null' }),
     /**
+     * ADR 0114: the browser (`lah_vid`, ADR 0111) a signed-out enquiry came from, set by the server from the cookie —
+     * never the form. Ties what that browser did on this agency's listings before it enquired to the contact.
+     */
+    visitorId: uuid('visitor_id').references((): AnyPgColumn => siteVisitor.id, { onDelete: 'set null' }),
+    /**
      * ADR 0078 ("AI understands"): written by the understanding job, never by the model directly. `ai_intent`:
      * buyer | seller | landlord | tenant | investor | general | not_sure. `ai_qualification`: the why's, the
      * facts kept with the enquiry's words they were found in, and what was dropped. All CHECKed.
@@ -697,6 +702,7 @@ export const lead = pgTable(
     /** Every approach ever made about one address, which is the point of #1. */
     index('lead_property_idx').on(t.propertyId),
     index('lead_contact_idx').on(t.contactId),
+    index('lead_visitor_idx').on(t.visitorId).where(sql`${t.visitorId} is not null`),
   ],
 );
 
@@ -3901,6 +3907,11 @@ export const siteVisitor = pgTable(
     userId: uuid('user_id').references(() => user.id, { onDelete: 'set null' }),
     firstSeenAt: timestamp('first_seen_at', { withTimezone: true }).notNull().defaultNow(),
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
+    /**
+     * ADR 0114: how this browser first arrived — the ad's utm_* words, whether it carried a click id (never the id),
+     * the landing path and the referring host. Written once, from the page's own URL; zod-checked in core.
+     */
+    firstTouch: jsonb('first_touch'),
   },
   (t) => [index('site_visitor_last_seen_idx').on(desc(t.lastSeenAt)), index('site_visitor_ip_hash_idx').on(t.ipHash)],
 );
@@ -3933,10 +3944,18 @@ export const siteActivity = pgTable(
     agencyId: uuid('agency_id').references(() => agency.id, { onDelete: 'set null' }),
     /** Signed-in searches only: the filters as searched (price, bedrooms, radius…). */
     query: jsonb('query'),
+    /**
+     * ADR 0114: a `property_view` — an address page (/property/[id]), the seller's lookup. A property, never a listing
+     * (#1), and no agency: an address is nobody's.
+     */
+    propertyId: uuid('property_id').references(() => property.id, { onDelete: 'set null' }),
+    /** ADR 0114: a `listing_dwell` — seconds the listing was on screen and visible, 1 to 1800 (a CHECK). */
+    dwellSeconds: integer('dwell_seconds'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     index('site_activity_listing_id_fk_idx').on(t.listingId),
+    index('site_activity_property_idx').on(t.propertyId, desc(t.createdAt)).where(sql`${t.propertyId} is not null`),
     index('site_activity_user_idx').on(t.userId, desc(t.createdAt)),
     index('site_activity_created_idx').on(t.createdAt),
     index('site_activity_agency_idx').on(t.agencyId, desc(t.createdAt)),

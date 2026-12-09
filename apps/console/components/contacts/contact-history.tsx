@@ -336,6 +336,7 @@ export function SiteHistoryTab({
         Only {scopeWords}.{' '}
         {h.tie === 'confirmed' ? <span className={styles.chip}>Tied to their website account</span> : null}
         {h.tie === 'email' ? <span className={styles.chipMissing} title="Sign-up does not confirm an email, so this account may not be them.">Same email as a website account, not confirmed</span> : null}
+        {h.tie === 'browser' ? <span className={styles.chip} title="They enquired without an account; this is what that browser did on your listings.">From the browser they enquired on</span> : null}
       </p>
       <section className={styles.card} aria-label="Website activity">
         {h.tie === 'none' ? (

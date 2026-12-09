@@ -6,6 +6,8 @@ import { APPOINTMENT_TYPE_LABELS } from '../appointments/appointment-schema';
 import { listAgencyLeads } from '../leads/list-leads';
 import { listMailThreads } from '../mail/threads';
 import { localPartsIn } from '../schedules/next-run';
+import { gatherIntentFacts, intentLines } from '../intent/signals';
+import { intentSignalsEnabled } from '../contacts/site-history';
 import type { CitableRecord } from './citations';
 
 /**
@@ -24,7 +26,8 @@ export type RecordLink =
   | { type: 'lead'; id: string; threadId: string | null };
 
 export type SkillItem = CitableRecord & {
-  kind: 'appointment' | 'next_action' | 'email' | 'lead';
+  /** `intent` (ADR 0114): a contact's buying or selling interest on the site this week, words and figures from SQL. */
+  kind: 'appointment' | 'next_action' | 'email' | 'lead' | 'intent';
   /** What the result page shows — from SQL. */
   title: string;
   detail: string | null;
@@ -57,10 +60,12 @@ export type MorningBriefFacts = {
   nextActions: SkillItem[];
   emails: SkillItem[];
   leads: SkillItem[];
+  /** ADR 0114; absent on briefs made before it, and empty while INTENT_SIGNALS_ENABLED is off. */
+  intent?: SkillItem[];
 };
 
-export async function gatherMorningBrief(db: Db, actor: Actor, timeZone: string, now: Date): Promise<MorningBriefFacts> {
-  const [appts, overdue, threads, leads] = await Promise.all([
+export async function gatherMorningBrief(db: Db, actor: Actor, timeZone: string, now: Date, env: NodeJS.ProcessEnv = process.env): Promise<MorningBriefFacts> {
+  const [appts, overdue, threads, leads, intent] = await Promise.all([
     listAppointments(db, actor, { when: 'upcoming', limit: 50, now }),
     db
       .select({ id: contact.id, name: contact.name, nextAction: contact.nextAction, nextActionAt: contact.nextActionAt })
@@ -79,6 +84,8 @@ export async function gatherMorningBrief(db: Db, actor: Actor, timeZone: string,
       .limit(10),
     waitingThreads(db, actor, 10),
     listAgencyLeads(db, actor, { limit: 50 }),
+    // Off: no statement at all.
+    intentSignalsEnabled(env) ? gatherIntentFacts(db, actor) : Promise.resolve([]),
   ]);
 
   const today = appts.rows.filter((a) => sameLocalDay(a.startsAt, now, timeZone)).slice(0, 15);
@@ -127,11 +134,20 @@ export async function gatherMorningBrief(db: Db, actor: Actor, timeZone: string,
       at: l.createdAt.toISOString(),
       link: { type: 'lead', id: l.id, threadId: l.threadId },
     })),
+    intent: intentLines(intent).map((line, i) => ({
+      ref: `I${i + 1}`,
+      kind: 'intent' as const,
+      text: `${line.side === 'seller' ? 'Possible seller' : 'Interested buyer'}: ${line.text}`,
+      title: line.name,
+      detail: `${line.side === 'seller' ? 'Possible seller' : 'Interested buyer'} · ${line.text}`,
+      at: null,
+      link: { type: 'contact' as const, id: line.contactId },
+    })),
   };
 }
 
 export function briefRecords(f: MorningBriefFacts): SkillItem[] {
-  return [...f.appointments, ...f.nextActions, ...f.emails, ...f.leads];
+  return [...f.appointments, ...f.nextActions, ...f.emails, ...f.leads, ...(f.intent ?? [])];
 }
 
 /** Template sentence when the model is not used or its text was rejected. Counts from SQL. */
@@ -141,6 +157,7 @@ export function briefTemplate(f: MorningBriefFacts): string {
     f.nextActions.length ? `${f.nextActions.length} overdue next action${f.nextActions.length === 1 ? '' : 's'}` : null,
     f.emails.length ? `${f.emails.length} conversation${f.emails.length === 1 ? '' : 's'} waiting for you` : null,
     f.leads.length ? `${f.leads.length} new lead${f.leads.length === 1 ? '' : 's'} since yesterday` : null,
+    f.intent?.length ? `${f.intent.length} contact${f.intent.length === 1 ? '' : 's'} showing interest on the site` : null,
   ].filter(Boolean);
   return parts.length ? `Today: ${parts.join(', ')}.` : 'Your day is clear — nothing booked, overdue or waiting.';
 }
