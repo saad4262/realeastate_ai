@@ -14317,7 +14317,8 @@ async function main() {
         const t = tx as unknown as Db;
         const f = await contactFixture(t);
         for (const e of DASHBOARD_EVALS) {
-          const request = { message: e.phrase, timeZone: 'Australia/Sydney' };
+          // ADR 0088: dashboards are built in the Dashboard Assistant's chat; Overview only reads and hands the job over (open_chat).
+          const request = { message: e.phrase, timeZone: 'Australia/Sydney', chatScope: 'dashboards' as const };
           const deps = assistantDeps(t, f.actor('owner'), request, 'agency');
           const calls: { name: string; input: Record<string, unknown> }[] = [];
           const runTool = deps.runTool;
@@ -14759,12 +14760,14 @@ async function main() {
         const request = {
           message: 'Show me a dashboard with agent names, their licence numbers, active listings in Pakenham and Officer, total sales value this month, and their average lead response time, all grouped together. Also show commission earned.',
           timeZone: 'Australia/Melbourne',
+          // ADR 0088: in the Dashboard Assistant's chat, where create_dashboard lives; Overview would hand it over.
+          chatScope: 'dashboards' as const,
         };
         const deps = assistantDeps(t, owner, request, 'agency');
         const calls: { name: string; input: Record<string, unknown>; isError: boolean }[] = [];
         const runTool = deps.runTool;
-        deps.runTool = async (h, name, input, proposal) => {
-          const out = await runTool(h, name, input, proposal, null);
+        deps.runTool = async (h, name, input, proposal, scope) => {
+          const out = await runTool(h, name, input, proposal, scope);
           calls.push({ name, input: input as Record<string, unknown>, isError: Boolean(out.isError) });
           return out;
         };
