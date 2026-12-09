@@ -26,11 +26,17 @@ let lastPrintedGroup = '';
 /**
  * SMOKE_ONLY=<part of a group name>[,<another>]: run just those groups (break-checks, a quick
  * re-run, or a full run in chunks — against a far database a whole run takes hours).
+ *
+ * SMOKE_ONLY=live-ai is a name for every group that calls a metered model ("AI property chat" and
+ * the "…live AI…" groups): `SMOKE_ONLY=live-ai pnpm smoke:ai` checks the model path alone, in
+ * minutes, instead of after the ~350 database checks ahead of it.
  */
+const ALIASES: Record<string, string[]> = { 'live-ai': ['ai property chat', 'live ai'] };
 const only = (process.env.SMOKE_ONLY ?? '')
   .split(',')
   .map((s) => s.trim().toLowerCase())
-  .filter(Boolean);
+  .filter(Boolean)
+  .flatMap((s) => ALIASES[s] ?? [s]);
 /** SMOKE_VERBOSE=1: print each check's name before it starts, so a freeze names itself. */
 const verbose = /^(1|true|yes|on)$/i.test(process.env.SMOKE_VERBOSE?.trim() ?? '');
 /**
