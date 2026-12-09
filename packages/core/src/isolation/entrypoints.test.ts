@@ -56,6 +56,7 @@ const PUBLIC_ROUTES: Record<string, { why: string; guard: RegExp }> = {
   'apps/web/app/api/health/route.ts': { why: 'uptime monitors (PLATFORM-PLAN 1.14): ok/degraded flags only, no data', guard: /healthReport\(/ },
   'apps/web/app/api/health/alerts/route.ts': { why: 'the paging monitor (PLATFORM-PLAN 1.23): ok/alert flags only, no data', guard: /alertLines\(/ },
   'apps/console/app/api/health/route.ts': { why: 'uptime monitors (PLATFORM-PLAN 1.14): ok/degraded flags only, no data', guard: /healthReport\(/ },
+  'apps/console/app/api/social/meta/webhook/route.ts': { why: 'Meta has no session (ADR 0115): read only under its HMAC over the body; the agency is the connected Page\'s', guard: /verifyMetaSignature\(/ },
   'apps/web/app/api/reviews/[listingId]/route.ts': {
     why: 'a live listing’s agency Google rating (ADR 0028): public like the listing; the agency comes from the listing, rate-limited',
     guard: /overLimit\(request\)[\s\S]*publicListingReviews\(/,

@@ -208,6 +208,14 @@ export type Action =
   /** See who looked at listings (ADR 0083). Any member; which listings is narrowed by `listing:read_all`. */
   | 'listing_activity:read'
   /**
+   * ADR 0115: the agency's social inbox — what people send its own Facebook Page and Instagram account — and tying a
+   * sender to a contact. Owners and admins, like every lead (`lead:read_all`). An agent sees a sender's messages on a
+   * contact they may read (`contact:read`), once someone tied the two.
+   */
+  | 'social:read'
+  /** Connect or disconnect the agency's Pages (ADR 0115): owners and admins, like the agency's other accounts. */
+  | 'social:manage'
+  /**
    * Download the agency's data as CSV (ADR 0104): any member, and what they get is what their screens show them
    * (an agent's own book, an admin's whole agency). Not in PLATFORM_READ: a platform view never bulk-downloads.
    */
@@ -730,6 +738,10 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
     }
 
     case 'lead:read_all':
+      return sameAgency(actor, resource) && isAgencyAdmin(actor);
+
+    case 'social:read':
+    case 'social:manage':
       return sameAgency(actor, resource) && isAgencyAdmin(actor);
 
     case 'lead:read_offer':

@@ -2668,3 +2668,18 @@ Automated: `packages/e2e/tests/first-party-intent.spec.ts`; smoke "First-party i
 | DK6 | `INTENT_SIGNALS_ENABLED=1` on the console: the new contact → Activity | Chip "From the browser they enquired on"; the views from DK3 listed |
 | DK7 | Record the contact as owner of DK4's address; run the agent's Morning Brief | "Showing interest on the site": "Possible seller: … looked up …, a home they own, once this week" |
 | DK8 | `INTENT_SIGNALS_ENABLED` unset | DK6 shows "No website account found"; DK7 has no interest section |
+
+## DL — The agency's Facebook Page and Instagram (ADR 0115)
+Automated: smoke "Social inbox (ADR 0115)" (fake Graph), `packages/e2e/tests/social-inbox.spec.ts`. Live needs a Meta app and a test Page.
+| # | Do | Expect |
+|---|---|---|
+| DL1 | Owner → Connectors → Facebook & Instagram → Connect | Facebook asks for the Page permissions; back on Connectors it reads Connected (or "Permission missing" if one was unticked) |
+| DL2 | `/social` → Add a Page → Connect | "Page connected"; its Instagram account too when linked |
+| DL3 | From another Facebook account, message the Page "Thinking of selling my place" | In `/social` within seconds; within a minute "Selling" |
+| DL4 | Comment on a Page post; reply to it as the Page | The comment arrives; the Page's own reply never does |
+| DL5 | Tie the sender to a contact by its email | "Tied"; the contact's Messages tab shows the message |
+| DL6 | That contact's assigned agent: Morning Brief | "Possible seller: … wrote to <Page> about selling once this week" |
+| DL7 | An agent opens `/social` | Sent to their desk; no inbox |
+| DL8 | Message the Instagram account; comment on an Instagram post | Both arrive (the first live check of Instagram's payload shape — fix `social/webhook.ts` if not) |
+| DL9 | Disconnect the Page | Messages removed here; Facebook's "Business integrations" no longer lists the subscription |
+| DL10 | POST to the webhook without Meta's signature | 403, nothing stored |

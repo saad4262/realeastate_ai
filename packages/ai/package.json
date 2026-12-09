@@ -32,6 +32,7 @@
     "./reply-assist": "./src/pipelines/reply-assist.ts",
     "./contact-summary": "./src/pipelines/contact-summary.ts",
     "./lead-understand": "./src/pipelines/lead-understand.ts",
+    "./social-intent": "./src/pipelines/social-intent.ts",
     "./search-understand": "./src/pipelines/search-understand.ts"
   },
   "scripts": {

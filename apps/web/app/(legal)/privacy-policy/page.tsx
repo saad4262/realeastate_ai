@@ -72,6 +72,14 @@ export default function PrivacyPolicyPage() {
           <li>Ads: if you arrived from an ad, we keep which campaign it was (its name, never an advertising identifier), to know which ads bring people here.</li>
           <li>To stop it, ask us or the agency; we will remove the link between your browsing and that agency’s record of you.</li>
         </ul>
+        <h3 id="social">If you message an agency’s Facebook Page or Instagram account</h3>
+        <p>
+          An agency can connect its own Facebook Page and Instagram account. Then the messages and comments you send
+          that Page or account reach the agency here too, with the name Facebook or Instagram shows, and our AI labels
+          each one as about selling, buying, renting or something else, so the right person sees it. We never read
+          your own profile, your posts or anything you did not send the agency. To have these messages removed, ask
+          the agency or write to us; an agency that disconnects its Page removes them from our service.
+        </p>
         <h3>If you work for an agency that uses our software</h3>
         <ul>
           <li>Your name, email address, role and the agency you belong to.</li>

@@ -1,3 +1,4 @@
+import type { SocialMessageRow } from '@repo/core/social';
 import Link from 'next/link';
 import { LocalTime } from '@repo/ui';
 import {
@@ -297,11 +298,30 @@ export function CallsTab({ contact: c, calls, missedCallsHref }: { contact: Cont
 // ── Messages ───────────────────────────────────────────────────────────────
 
 /** Built empty on purpose (ADR 0083 §1): nothing feeds it yet, and no data is invented. */
-export function MessagesTab({ contact: c }: { contact: ContactView }) {
+export function MessagesTab({ contact: c, messages }: { contact: ContactView; messages: SocialMessageRow[] }) {
+  if (!messages.length) {
+    return (
+      <section className={`${styles.card} ${styles.empty}`}>
+        <p className={styles.emptyTitle}>No messages yet</p>
+        <p className={styles.emptyHint}>What {c.name} writes to the agency’s Facebook Page or Instagram appears here once an owner or admin ties them to this contact in the Social inbox. Emails and SMS have their own tabs and are never mixed in here.</p>
+      </section>
+    );
+  }
   return (
-    <section className={`${styles.card} ${styles.empty}`}>
-      <p className={styles.emptyTitle}>No messages yet</p>
-      <p className={styles.emptyHint}>Direct messages with {c.name} will appear here once a messaging channel is connected. Emails and SMS have their own tabs and are never mixed in here.</p>
+    <section className={styles.card} aria-label="Messages to the agency’s Pages">
+      <div className={styles.section} style={{ borderTop: 0 }}>
+        {messages.map((m) => (
+          <div key={m.id} className={styles.historyRow}>
+            <span className={styles.historyWhen}><LocalTime iso={m.sentAt.toISOString()} style="short" /></span>
+            <span>
+              <span className={styles.chip}>{m.platform === 'facebook' ? 'Facebook' : 'Instagram'} {m.kind === 'dm' ? 'message' : 'comment'}</span>{' '}
+              {m.intent && m.intent !== 'other' ? <span className={styles.chip} title="Read by AI from their words">{m.intent}</span> : null}{' '}
+              <span style={{ whiteSpace: 'pre-wrap' }}>{m.text}</span>
+              <span className={styles.sub}> · to {m.pageName}</span>
+            </span>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

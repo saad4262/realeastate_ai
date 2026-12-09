@@ -10,6 +10,7 @@
     "./team": "./src/team/index.ts",
     "./agency": "./src/agency/index.ts",
     "./intent": "./src/intent/index.ts",
+    "./social": "./src/social/index.ts",
     "./identity": "./src/identity/index.ts",
     "./team/schema": "./src/team/invite-schema.ts",
     "./team-messages": "./src/team-messages/index.ts",

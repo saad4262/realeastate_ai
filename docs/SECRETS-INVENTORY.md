@@ -19,6 +19,8 @@ Projects: **W** web (`realestate-ai-users`), **C** console (`realeastate-ai-agen
 | `ALERT_UNSUBSCRIBE_SECRET` | W | Ours | never | Rotating breaks old unsubscribe links |
 | `MAIL_REPLY_SECRET` | W, C | Ours | never | Rotating breaks replies to old emails |
 | `INTEGRATION_TOKEN_KEY` (+ `_PREVIOUS`) | C | Ours | never | `DEPLOY.md` → "Rotating the key". It also encrypts agencies' own Twilio keys: losing it = every Google/Zoom/Outlook connection and every connected Twilio account must be re-entered |
+| `META_APP_SECRET` (ADR 0115) | C | Meta App Dashboard → App settings → Basic | never | Signs every webhook and proves every Graph call; rotating it in Meta needs the new value here at once, or deliveries are refused |
+| `META_WEBHOOK_VERIFY_TOKEN` (ADR 0115) | C | Ours | never | Only for the webhook handshake; set the same value in the App Dashboard |
 | `VERCEL_TOKEN` (ADR 0113) | W | Vercel → Account → Tokens, scoped to the team | as set there | Adds agency hosts to the console project; with `AGENCY_HOST_PROVISIONER=vercel` only. A leak can change the team's domains: give it the shortest expiry Vercel allows and rotate |
 | `ANTHROPIC_API_KEY` | W, C | console.anthropic.com → API keys | never | Spend limit set there too (O-12) |
 | `VOYAGE_API_KEY` | W, C | Voyage dashboard | never | |

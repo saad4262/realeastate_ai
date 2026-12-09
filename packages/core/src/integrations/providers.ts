@@ -10,7 +10,7 @@
  * This file is the one place a scope changes.
  */
 
-export const INTEGRATION_PROVIDERS = ['google_calendar', 'zoom', 'google_sheets', 'google_reviews', 'gmail', 'outlook_mail', 'outlook_calendar'] as const;
+export const INTEGRATION_PROVIDERS = ['google_calendar', 'zoom', 'google_sheets', 'google_reviews', 'gmail', 'outlook_mail', 'outlook_calendar', 'meta_pages'] as const;
 export type IntegrationProvider = (typeof INTEGRATION_PROVIDERS)[number];
 export type IntegrationOwnerType = 'user' | 'agency';
 export type IntegrationStatus = 'connected' | 'expired' | 'error' | 'permission_missing';
@@ -91,6 +91,23 @@ export const PROVIDERS: Record<IntegrationProvider, ProviderInfo> = {
       { scope: 'https://graph.microsoft.com/Calendars.ReadWrite', why: 'To add, move and cancel the events for appointments you book here, and to notice if you move one in Outlook. Only those events are read or changed.' },
       { scope: 'https://graph.microsoft.com/User.Read', why: 'To show which Microsoft account is connected.' },
       { scope: 'openid email offline_access', why: 'To stay connected without asking you to sign in every hour.' },
+    ],
+  },
+  // ADR 0115 (checked against developers.facebook.com 2026-12-10): the least that lists the agency's Pages, subscribes
+  // them to webhooks and reads what people send them. Every one needs Meta's App Review for Pages the app's own
+  // business does not manage, and Business Verification for Advanced Access.
+  meta_pages: {
+    label: 'Facebook & Instagram (the agency’s Pages)',
+    purpose: 'Messages and comments people send the agency’s own Facebook Page and Instagram account arrive here, so nobody misses a buyer or a seller.',
+    ownerTypes: ['agency'],
+    scopes: [
+      { scope: 'pages_show_list', why: 'To list the Pages you manage, so you choose which to connect.' },
+      { scope: 'pages_manage_metadata', why: 'To turn on notifications from the Pages you choose. Nothing is posted or changed on them.' },
+      { scope: 'pages_read_engagement', why: 'To read comments people leave on your Pages’ posts.' },
+      { scope: 'pages_messaging', why: 'To receive the messages people send your Pages. Replying stays in Facebook for now.' },
+      { scope: 'instagram_basic', why: 'To find the Instagram account linked to a Page.' },
+      { scope: 'instagram_manage_comments', why: 'To read comments on that Instagram account’s posts.' },
+      { scope: 'instagram_manage_messages', why: 'To receive that Instagram account’s direct messages.' },
     ],
   },
   google_reviews: {

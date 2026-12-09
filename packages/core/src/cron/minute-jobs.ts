@@ -19,6 +19,7 @@ import { creditUsageAlerts } from '../billing/alerts';
 import { billingReconcileHandler, enqueueBillingReconcile, stripeEventHandler } from '../billing/service';
 import type { StripeApi } from '../billing/stripe';
 import { EXPORT_JOB_KIND, expireExports, exportJobHandler, realExportDeps } from '../exports/full';
+import { runSocialUnderstanding, type SocialClassifier } from '../social/understand';
 import { AGENCY_HOST_JOB_KIND, agencyHostHandler, enqueueMissingAgencyHosts } from '../agency/host';
 
 /**
@@ -57,6 +58,8 @@ export type MinuteDeps = {
   voice: VoiceAi | null;
   /** ADR 0092: Stripe for the `stripe.event` jobs; null when billing is not set up. */
   stripe?: StripeApi | null;
+  /** ADR 0115: reads a social message for intent (packages/ai); null or absent: messages are marked "off". */
+  socialClassifier?: SocialClassifier | null;
 };
 
 export function minuteJobs(db: Db, deps: MinuteDeps, now: () => Date = () => new Date()): TickJob[] {
@@ -67,6 +70,15 @@ export function minuteJobs(db: Db, deps: MinuteDeps, now: () => Date = () => new
       mode: 'drain',
       run: async () => {
         const r = await runLeadUnderstanding(db, deps.understander, now(), MINUTE_BATCH.understandLeads);
+        return { result: r, more: r.claimed >= MINUTE_BATCH.understandLeads };
+      },
+    },
+    {
+      // ADR 0115: what people wrote to the agency's Pages, read for selling or buying, a few a round.
+      name: 'socialIntent',
+      mode: 'drain',
+      run: async () => {
+        const r = await runSocialUnderstanding(db, deps.socialClassifier ?? null, now(), MINUTE_BATCH.understandLeads);
         return { result: r, more: r.claimed >= MINUTE_BATCH.understandLeads };
       },
     },

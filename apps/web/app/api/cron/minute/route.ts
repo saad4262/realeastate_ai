@@ -12,6 +12,7 @@ import { templateSendDepsFromEnv } from '@repo/core/template-email';
 import { workflowDraftWriterFromEnv } from '@repo/ai/workflow-draft';
 import { workflowDeciderFromEnv } from '@repo/ai/workflow-decide';
 import { leadUnderstanderFromEnv } from '@repo/ai/lead-understand';
+import { socialClassifierFromEnv } from '@repo/ai/social-intent';
 import { getWebDb } from '../../../../lib/db';
 import { apiError } from '@repo/core/http/api-error';
 
@@ -48,6 +49,7 @@ async function handler(request: NextRequest) {
       // "AI decides" (ADR 0067): packages/ai's model; without a key every decision is "Not sure".
       decider: workflowDeciderFromEnv(db),
       understander: leadUnderstanderFromEnv(db),
+      socialClassifier: socialClassifierFromEnv(db),
       scheduled: {
         sync: syncDepsFromEnv(),
         templateSend: send.ok ? send.deps : null,

@@ -546,6 +546,20 @@ Off until `AGENCY_HOST_BASE` is set. Order (each step is safe alone; nobody is r
 5. Supabase → Auth → URL configuration → Redirect URLs: add `https://*.findoraaus.com.au/**`.
 6. Watch Admin → an agency → Logs: "up since …". A dead setup job shows its error there and on Failed work (Replay).
 
+## The agency's Facebook Pages and Instagram (ADR 0115)
+
+1. Migration 0117 (three new tables, an enum value, the owner-type CHECK).
+2. Meta App Dashboard (a Business app): add Facebook Login for Business and Webhooks. Valid OAuth redirect URI:
+   `https://agency.findoraaus.com.au/api/integrations/oauth/return` (the one return URI, ADR 0020).
+3. Webhooks → Page: callback `https://agency.findoraaus.com.au/api/social/meta/webhook`, verify token =
+   `META_WEBHOOK_VERIFY_TOKEN`, fields `messages`, `feed`. Instagram: same callback, fields `messages`, `comments`.
+4. `META_APP_ID`, `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN` on the console projects; redeploy.
+5. App Review for the seven permissions in `PROVIDERS.meta_pages`, Business Verification, Privacy Policy URL
+   (`/privacy-policy`) and data-deletion instructions (`/privacy-policy#social`). Until approved, only the app's
+   testers' Pages connect.
+6. Check: an owner connects the agency under Connectors → Facebook & Instagram, then `/social` → Add a Page; a test
+   message to the Page appears in `/social` within seconds, read as selling/buying a minute later.
+
 ## Migrations
 
 Vercel does not run them. Migrate first, then deploy the code that reads the change:

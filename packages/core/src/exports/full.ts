@@ -508,6 +508,11 @@ export const NOT_IN_MEMBER_EXPORT: Record<string, string> = {
   agent_invite: 'invite tokens (secrets)',
   integration_account: 'connection tokens (secrets)',
   integration_choice: 'a setting: which connected mailbox is active',
+  // ADR 0115. shortcut: social messages are not in the CSV yet — the agency's own Page keeps every one of them in
+  // Facebook/Instagram; add social.csv when an agency asks for its inbox in the export.
+  social_page: 'Page tokens (secrets)',
+  social_identity: 'senders to the agency’s Pages; the messages stay in Facebook/Instagram',
+  social_message: 'messages to the agency’s Pages; the originals stay in Facebook/Instagram',
   phone_account: 'Twilio keys (secrets)',
   missed_call_setting: 'a setting',
   agency_google_place: 'a setting',

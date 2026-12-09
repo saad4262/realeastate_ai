@@ -1465,6 +1465,8 @@ export const integrationProviderEnum = pgEnum('integration_provider', [
   // ADR 0076: Microsoft's, beside Google's.
   'outlook_mail',
   'outlook_calendar',
+  // ADR 0115: the agency's own Facebook Pages (and their linked Instagram accounts), agency-owned only.
+  'meta_pages',
 ]);
 export const integrationOwnerTypeEnum = pgEnum('integration_owner_type', ['user', 'agency']);
 /** No row means "not connected". */
@@ -4062,8 +4064,93 @@ export type ProposedAction = typeof proposedAction.$inferSelect;
 export type Dashboard = typeof dashboard.$inferSelect;
 export type ListingImport = typeof listingImport.$inferSelect;
 export type ListingImportRow = typeof listingImportRow.$inferSelect;
+/**
+ * ADR 0115: a Facebook Page, or the Instagram professional account linked to one, that an agency connected so its
+ * own messages and comments reach the console. One agency per page (a page connected twice would split its inbox).
+ * The Page access token is encrypted like every integration token (ADR 0020), slot `page_token` on this row's id.
+ */
+export const socialPage = pgTable(
+  'social_page',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    agencyId: uuid('agency_id').notNull().references(() => agency.id, { onDelete: 'cascade' }),
+    integrationAccountId: uuid('integration_account_id').references(() => integrationAccount.id, { onDelete: 'set null' }),
+    /** `facebook` or `instagram` (a CHECK). */
+    platform: varchar('platform', { length: 16 }).notNull(),
+    /** The Page id, or the Instagram account id. */
+    externalId: text('external_id').notNull(),
+    /** For Instagram: the Page it is linked to (its token is that Page's). */
+    parentExternalId: text('parent_external_id'),
+    name: text('name').notNull(),
+    pageTokenEnc: text('page_token_enc'),
+    connectedBy: uuid('connected_by').references(() => user.id, { onDelete: 'set null' }),
+    /** When Meta confirmed the webhook subscription (Facebook); Instagram's is the app's own setting. */
+    subscribedAt: timestamp('subscribed_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex('social_page_external_idx').on(t.platform, t.externalId), index('social_page_agency_idx').on(t.agencyId)],
+);
+
+/**
+ * ADR 0115: someone who wrote to an agency's page — Meta's page-scoped id and the name it showed. Linked to a contact
+ * only by a person in the console (never by a matching name: an alert must not name a stranger).
+ */
+export const socialIdentity = pgTable(
+  'social_identity',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    agencyId: uuid('agency_id').notNull().references(() => agency.id, { onDelete: 'cascade' }),
+    platform: varchar('platform', { length: 16 }).notNull(),
+    externalUserId: text('external_user_id').notNull(),
+    displayName: text('display_name'),
+    contactId: uuid('contact_id').references(() => contact.id, { onDelete: 'set null' }),
+    linkedBy: uuid('linked_by').references(() => user.id, { onDelete: 'set null' }),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex('social_identity_external_idx').on(t.agencyId, t.platform, t.externalUserId),
+    index('social_identity_contact_idx').on(t.contactId).where(sql`${t.contactId} is not null`),
+  ],
+);
+
+/**
+ * ADR 0115: a message to, or a comment on, an agency's page — what the person wrote, never what the page wrote. `intent`
+ * is the model's label (selling, buying, renting, other; ADR 0078's pattern): a word, never a number (#4).
+ */
+export const socialMessage = pgTable(
+  'social_message',
+  {
+    id: uuid('id').primaryKey().default(sql`uuid_v7()`),
+    agencyId: uuid('agency_id').notNull().references(() => agency.id, { onDelete: 'cascade' }),
+    socialPageId: uuid('social_page_id').notNull().references(() => socialPage.id, { onDelete: 'cascade' }),
+    identityId: uuid('identity_id').notNull().references(() => socialIdentity.id, { onDelete: 'cascade' }),
+    platform: varchar('platform', { length: 16 }).notNull(),
+    /** `dm` or `comment` (a CHECK). */
+    kind: varchar('kind', { length: 8 }).notNull(),
+    /** Meta's id for the message or comment: a retried webhook is the same row. */
+    externalId: text('external_id').notNull(),
+    text: text('text').notNull(),
+    sentAt: timestamp('sent_at', { withTimezone: true }).notNull(),
+    /** `selling` | `buying` | `renting` | `other` (a CHECK); null until understood. */
+    intent: varchar('intent', { length: 8 }),
+    /** done, not_sure, off, budget, failed — as lead.ai_status. */
+    intentStatus: varchar('intent_status', { length: 10 }),
+    /** The claim's time while it is being understood, then when it was. */
+    intentAt: timestamp('intent_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('social_message_external_idx').on(t.platform, t.externalId),
+    index('social_message_agency_idx').on(t.agencyId, desc(t.sentAt)),
+    index('social_message_identity_idx').on(t.identityId, desc(t.sentAt)),
+    index('social_message_pending_idx').on(t.createdAt).where(sql`${t.intentStatus} is null`),
+  ],
+);
+
 export type AgencyGooglePlace = typeof agencyGooglePlace.$inferSelect;
 export type SearchEmbedding = typeof searchEmbedding.$inferSelect;
 export type Document = typeof document.$inferSelect;
 export type DocumentChunk = typeof documentChunk.$inferSelect;
 export type Opportunity = typeof opportunity.$inferSelect;
+export type SocialPage = typeof socialPage.$inferSelect;
+export type SocialMessage = typeof socialMessage.$inferSelect;

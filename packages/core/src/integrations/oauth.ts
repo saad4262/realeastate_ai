@@ -7,6 +7,7 @@ import { stateKey, type TokenKeys } from './crypto';
 import { googleAdapter, googleClientFromEnv } from './google-oauth';
 import { zoomAdapter, zoomClientFromEnv } from './zoom-oauth';
 import { microsoftAdapter, microsoftClientFromEnv } from './microsoft-oauth';
+import { metaAdapter, metaClientFromEnv } from './meta-oauth';
 import {
   PROVIDERS,
   requiredScopes,
@@ -134,6 +135,10 @@ export function realAdapterFor(provider: IntegrationProvider, env: NodeJS.Proces
   if (provider === 'outlook_mail' || provider === 'outlook_calendar') {
     const client = microsoftClientFromEnv(env);
     return client ? microsoftAdapter(client, fetchImpl) : null;
+  }
+  if (provider === 'meta_pages') {
+    const client = metaClientFromEnv(env);
+    return client ? metaAdapter(client, fetchImpl) : null;
   }
   return null;
 }

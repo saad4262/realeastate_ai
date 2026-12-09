@@ -86,6 +86,7 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
           { href: '/leads', label: 'Leads', icon: 'filter_alt', count: 'newOffers' },
           { href: '/inbox', label: 'Inbox', icon: 'mail', count: 'unreadMail', countLabel: 'unread' },
           { href: '/missed-calls', label: 'Missed calls', icon: 'phone_missed' },
+          { href: '/social', label: 'Social inbox', icon: 'chat' },
           { href: '/calendar', label: 'Calendar', icon: 'calendar_today' },
           { href: '/messages', label: 'Team messages', icon: 'forum', count: 'unreadTeam', countLabel: 'unread' },
         ],

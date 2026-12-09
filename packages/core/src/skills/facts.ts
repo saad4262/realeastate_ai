@@ -84,8 +84,8 @@ export async function gatherMorningBrief(db: Db, actor: Actor, timeZone: string,
       .limit(10),
     waitingThreads(db, actor, 10),
     listAgencyLeads(db, actor, { limit: 50 }),
-    // Off: no statement at all.
-    intentSignalsEnabled(env) ? gatherIntentFacts(db, actor) : Promise.resolve([]),
+    // The website's signals only with the switch on (ADR 0114); what people wrote to the agency's Pages always (ADR 0115).
+    gatherIntentFacts(db, actor, { site: intentSignalsEnabled(env) }),
   ]);
 
   const today = appts.rows.filter((a) => sameLocalDay(a.startsAt, now, timeZone)).slice(0, 15);

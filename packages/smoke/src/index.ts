@@ -87,6 +87,8 @@ import {
   unblockMember,
 } from '@repo/core/platform';
 import { gatherIntentFacts, intentLines } from '@repo/core/intent';
+import { connectPage, disconnectPage, ingestSocialEvents, linkSocialIdentity, listContactSocialMessages, listSocialMessages, parseMetaWebhook, runSocialUnderstanding } from '@repo/core/social';
+import { decryptToken as decryptStoredToken } from '@repo/core/integrations';
 import { gatherMorningBrief } from '@repo/core/skills';
 import { agencyHostBase, agencyHostHandler, agencyNotificationRecipients, enqueueMissingAgencyHosts, registerAgency, wildcardProvisioner } from '@repo/core/agency';
 import { agencyLogs } from '@repo/core/platform';
@@ -10976,6 +10978,97 @@ async function main() {
         else process.env.INTENT_SIGNALS_ENABLED = prev;
       }
       return 'first touch kept once; dwell/address/market/sold kept; enquiry tied the browser (purged cookie still enquires); seller line first; scoped to who may read; off = nothing shown';
+    }),
+  );
+
+  // ADR 0115. Its own group: SMOKE_ONLY="Social inbox (ADR 0115)" pnpm smoke. No network (a fake Graph), no model.
+  group('Social inbox (ADR 0115)');
+  await check('ADR 0115: an owner connects a Page through a fake Graph (token kept encrypted, never returned); a signed delivery is stored once for that agency only; agents and other agencies read nothing; a sender is tied by a contact\'s email; the AI\'s word marks it; the Morning Brief names a seller even with the website switch off', async () =>
+    inRollback(async (t) => {
+      const f = await contactFixture(t);
+      const keys = { current: { id: 'smoke', bytes: randomBytes(32) }, previous: null };
+      const owner = f.actor('owner');
+      await saveConnection(t, keys, owner, { provider: 'meta_pages', ownerType: 'agency', ownerId: f.agencyId, agencyId: f.agencyId }, {
+        accessToken: 'USER-LONG-LIVED', refreshToken: null, expiresAt: new Date(Date.now() + 86_400_000 * 50), accountLabel: 'Smoke Owner',
+        grantedScopes: ['pages_show_list', 'pages_manage_metadata', 'pages_read_engagement', 'pages_messaging', 'instagram_basic', 'instagram_manage_comments', 'instagram_manage_messages'],
+      });
+      const PAGE = `smokepage${f.tag}`;
+      const IG = `smokeig${f.tag}`;
+      const calls: string[] = [];
+      const graph: Fetch = async (url, init) => {
+        const u = new URL(String(url));
+        calls.push(`${init?.method ?? 'GET'} ${u.pathname}`);
+        assert(u.searchParams.get('appsecret_proof')?.length === 64, 'a Graph call without appsecret_proof');
+        if (u.pathname.endsWith('/me/accounts')) {
+          assert(u.searchParams.get('access_token') === 'USER-LONG-LIVED', 'listed Pages with the wrong token');
+          return new Response(JSON.stringify({ data: [{ id: PAGE, name: 'Smoke Realty', access_token: 'PAGE-TOKEN', instagram_business_account: { id: IG, username: 'smokerealty' } }] }), { status: 200 });
+        }
+        if (u.pathname.endsWith(`/${PAGE}/subscribed_apps`)) {
+          assert(u.searchParams.get('access_token') === 'PAGE-TOKEN' && (init?.method !== 'POST' || u.searchParams.get('subscribed_fields') === 'messages,feed'), 'subscribed with the wrong token or fields');
+          return new Response(JSON.stringify({ success: true }), { status: 200 });
+        }
+        return new Response('{}', { status: 404 });
+      };
+      const client = { appId: 'smoke-app', appSecret: 'smoke-secret' };
+      const refused = await connectPage(t, f.actor('a1'), PAGE, { keys, client, fetch: graph }).then(() => 'connected', (e: unknown) => (e as { code?: string }).code);
+      assert(refused === 'forbidden', `an agent connected a Page: ${refused}`);
+      const made = await connectPage(t, owner, PAGE, { keys, client, fetch: graph });
+      assert(!JSON.stringify(made).includes('PAGE-TOKEN') && made.instagram, `connect result: ${JSON.stringify(made)}`);
+      const [stored] = await t.execute<{ id: string; enc: string }>(sql`select id, page_token_enc as enc from social_page where id = ${made.facebook}`);
+      assert(!stored!.enc.includes('PAGE-TOKEN') && decryptStoredToken(stored!.enc, { rowId: stored!.id, column: 'page_token' }, keys) === 'PAGE-TOKEN', 'the Page token is not stored encrypted under its row');
+      assert(calls.some((c) => c === `POST /v27.0/${PAGE}/subscribed_apps`), `no subscription call: ${calls.join(', ')}`);
+
+      // Deliveries: to this agency's Page (stored), a retry (same row), an echo and an unknown Page (dropped).
+      const delivery = parseMetaWebhook({ object: 'page', entry: [{ id: PAGE, messaging: [
+        { sender: { id: 'psid-james' }, timestamp: Date.now(), message: { mid: `m1${f.tag}`, text: 'Hi, thinking of selling my place in Pakenham. Can you appraise it?' } },
+        { sender: { id: PAGE }, message: { mid: `m2${f.tag}`, text: 'Thanks!', is_echo: true } },
+      ] }, { id: `nobody${f.tag}`, messaging: [{ sender: { id: 'x' }, message: { mid: `m3${f.tag}`, text: 'Hello' } }] }] });
+      const first = await ingestSocialEvents(t, delivery);
+      const again = await ingestSocialEvents(t, delivery);
+      const igDelivery = parseMetaWebhook({ object: 'instagram', entry: [{ id: IG, changes: [{ field: 'comments', value: { id: `igc${f.tag}`, text: 'Is this one still available?', from: { id: 'ig-bea', username: 'bea' } } }] }] });
+      await ingestSocialEvents(t, igDelivery);
+      assert(first.stored === 1 && first.unknownPage === 1 && again.stored === 0, `ingest: ${JSON.stringify({ first, again })}`);
+
+      // Who reads it: the owner; not an agent; not another agency's owner.
+      const mine = await listSocialMessages(t, owner);
+      assert(mine.length === 2 && mine.every((m) => m.contactId === null), `owner sees: ${mine.length}`);
+      assert((await listSocialMessages(t, f.actor('a1')).then(() => 'read', () => 'refused')) === 'refused', 'an agent read the agency inbox');
+      const [otherAg] = await t.execute<{ id: string }>(sql`insert into agency (name, slug) values ('Smoke social other', ${`smoke-so-${f.tag}`}) returning id`);
+      assert((await listSocialMessages(t, { userId: randomUUID(), agencyId: otherAg!.id, membershipRole: 'owner' })).length === 0, 'another agency saw these messages');
+
+      // The AI's word (a fake classifier): selling for James, buying for Bea.
+      const understood = await runSocialUnderstanding(t, async ({ text }) => ({ intent: /selling/i.test(text) ? 'selling' : 'buying' }), new Date(), 10, { WORKFLOW_AI_DAILY_BUDGET_USD_PER_AGENCY: '5' } as NodeJS.ProcessEnv);
+      assert(understood.done >= 2, `understood: ${JSON.stringify(understood)}`);
+      const james = mine.find((m) => m.text.includes('selling'))!;
+      const words = await t.execute<{ intent: string | null }>(sql`select intent from social_message where agency_id = ${f.agencyId} order by sent_at`);
+      assert(words.map((w) => w.intent).sort().join() === 'buying,selling', `intents: ${JSON.stringify(words)}`);
+
+      // Tie James to a contact by its email; another agency's contact is never found.
+      const email = `p1.${f.tag}@smoke.test`;
+      assert((await linkSocialIdentity(t, owner, james.identityId, 'nobody@smoke.test').then(() => 'tied', () => 'refused')) === 'refused', 'tied to a contact that does not exist');
+      const tied = await linkSocialIdentity(t, owner, james.identityId, email);
+      assert(tied.contactId === f.contacts.p1, `tied to ${tied.contactId}`);
+      const onContact = await listContactSocialMessages(t, { id: f.contacts.p1, agencyId: f.agencyId } as ReadableContact);
+      assert(onContact.length === 1 && onContact[0]!.intent === 'selling', `contact tab: ${onContact.length}`);
+
+      // The brief, website switch OFF: James's own words still make him a possible seller.
+      const prev = process.env.INTENT_SIGNALS_ENABLED;
+      try {
+        delete process.env.INTENT_SIGNALS_ENABLED;
+        const facts = await gatherIntentFacts(t, owner, { site: false });
+        const line = intentLines(facts).find((l) => l.contactId === f.contacts.p1);
+        assert(line?.side === 'seller' && /wrote to Smoke Realty about selling once this week/.test(line.text), `line: ${JSON.stringify(line)}`);
+        assert(!(await gatherIntentFacts(t, f.actor('a2'), { site: false })).some((x) => x.contactId === f.contacts.p1), 'an agent who may not read the contact saw the line');
+      } finally {
+        if (prev === undefined) delete process.env.INTENT_SIGNALS_ENABLED;
+        else process.env.INTENT_SIGNALS_ENABLED = prev;
+      }
+
+      // Disconnect: Meta told, the Page and its Instagram account and their messages gone.
+      const gone = await disconnectPage(t, owner, made.facebook, { keys, client, fetch: graph });
+      const left = await count(t, sql`select count(*)::int as n from social_message where agency_id = ${f.agencyId}`);
+      assert(gone.removed === 2 && left === 0 && calls.includes(`DELETE /v27.0/${PAGE}/subscribed_apps`), `disconnect: ${JSON.stringify(gone)}, ${left} left`);
+      return 'agent refused; Page + Instagram connected, token encrypted and never returned; stored once, echo/unknown dropped; owner only; selling/buying read; tied by email; brief names the seller with the website switch off; disconnect removes all';
     }),
   );
 

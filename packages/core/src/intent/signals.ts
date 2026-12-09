@@ -24,7 +24,8 @@ export const LONG_LOOK_SECONDS = 120;
 /** Sold searches and market pages in their own suburb in the week. */
 export const MARKET_LOOKS = 2;
 
-export type IntentKind = 'own_home' | 'own_market' | 'repeat_view' | 'long_look';
+/** `social_sell` / `social_buy` (ADR 0115): they wrote to the agency's own Page, and the message was read as selling or buying. */
+export type IntentKind = 'social_sell' | 'own_home' | 'own_market' | 'social_buy' | 'repeat_view' | 'long_look';
 
 export type IntentFact = {
   contactId: string;
@@ -39,9 +40,14 @@ export type IntentFact = {
   seconds: number;
 };
 
-/** One statement. Every fact that passes its threshold; `intentLines` picks one per contact. */
-export async function gatherIntentFacts(db: DbOrTx, actor: Actor, limit = 200): Promise<IntentFact[]> {
+/**
+ * One statement. Every fact that passes its threshold; `intentLines` picks one per contact. `site: false` leaves out
+ * the website's signals (INTENT_SIGNALS_ENABLED off) and keeps only what people wrote to the agency's own Pages.
+ */
+export async function gatherIntentFacts(db: DbOrTx, actor: Actor, opts: { site?: boolean; limit?: number } = {}): Promise<IntentFact[]> {
   if (!actor.agencyId) return [];
+  const limit = opts.limit ?? 200;
+  const site = opts.site ?? true;
   const since = sql`now() - make_interval(days => ${INTENT_WINDOW_DAYS})`;
   const rows = await db.execute<{ contact_id: string; name: string; kind: IntentKind; address: string | null; suburb: string | null; n: string; s: string | null }>(sql`
     with c as (
@@ -56,16 +62,23 @@ export async function gatherIntentFacts(db: DbOrTx, actor: Actor, limit = 200): 
     ), acts as (
       select i.contact_id, a.kind, a.listing_id, a.property_id, a.suburb, a.state, a.channel, a.dwell_seconds
       from ident i join site_activity a on a.user_id = i.user_id
-      where i.user_id is not null and a.created_at >= ${since}
+      where ${site} and i.user_id is not null and a.created_at >= ${since}
       union all
       select i.contact_id, a.kind, a.listing_id, a.property_id, a.suburb, a.state, a.channel, a.dwell_seconds
       from ident i join site_activity a on a.visitor_id = i.visitor_id and a.user_id is null
-      where i.visitor_id is not null and a.created_at >= ${since}
+      where ${site} and i.visitor_id is not null and a.created_at >= ${since}
     ), owned as (
       select distinct on (cp.contact_id, cp.property_id) cp.contact_id, cp.property_id, p.suburb, p.state, ${PROPERTY_ADDRESS} as address
       from contact_property cp join property p on p.id = cp.property_id
       where cp.contact_id in (select id from c) and cp.relation in ('owner', 'vendor', 'landlord')
+    ), social as (
+      select si.contact_id, case when sm.intent = 'selling' then 'social_sell' else 'social_buy' end as kind, sp.name as address, null::text as suburb, count(*) as n, null::bigint as s
+      from social_message sm join social_identity si on si.id = sm.identity_id join social_page sp on sp.id = sm.social_page_id
+      where sm.agency_id = ${actor.agencyId} and si.contact_id in (select id from c) and sm.intent in ('selling', 'buying') and sm.sent_at >= ${since}
+      group by si.contact_id, sm.intent, sp.name
     ), facts as (
+      select * from social
+      union all
       select o.contact_id, 'own_home' as kind, o.address, o.suburb, count(*) as n, null::bigint as s
       from acts x join owned o on o.contact_id = x.contact_id and x.kind = 'property_view' and x.property_id = o.property_id
       group by o.contact_id, o.property_id, o.address, o.suburb
@@ -104,7 +117,8 @@ export async function gatherIntentFacts(db: DbOrTx, actor: Actor, limit = 200): 
 }
 
 /** Seller signals first (the client's "thinking of selling"), then the stronger buyer signal. */
-const STRENGTH: Record<IntentKind, number> = { own_home: 0, own_market: 1, repeat_view: 2, long_look: 3 };
+/** What they said to the agency beats what they did on the site; selling beats buying. */
+const STRENGTH: Record<IntentKind, number> = { social_sell: 0, own_home: 1, own_market: 2, social_buy: 3, repeat_view: 4, long_look: 5 };
 
 export type IntentLine = { contactId: string; name: string; side: 'seller' | 'buyer'; text: string };
 
@@ -114,6 +128,10 @@ const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times
 export function intentText(f: IntentFact): string {
   const home = f.address ?? 'a home';
   switch (f.kind) {
+    case 'social_sell':
+      return `${f.name} wrote to ${f.address ?? 'your Page'} about selling ${times(f.count)} this week`;
+    case 'social_buy':
+      return `${f.name} wrote to ${f.address ?? 'your Page'} about buying ${times(f.count)} this week`;
     case 'own_home':
       return `${f.name} looked up ${home}, a home they own, ${times(f.count)} this week`;
     case 'own_market':
@@ -135,5 +153,5 @@ export function intentLines(facts: readonly IntentFact[], max = 10): IntentLine[
   return [...best.values()]
     .sort((a, b) => STRENGTH[a.kind] - STRENGTH[b.kind] || b.count - a.count || a.name.localeCompare(b.name))
     .slice(0, max)
-    .map((f) => ({ contactId: f.contactId, name: f.name, side: f.kind === 'own_home' || f.kind === 'own_market' ? 'seller' : 'buyer', text: intentText(f) }));
+    .map((f) => ({ contactId: f.contactId, name: f.name, side: f.kind === 'social_sell' || f.kind === 'own_home' || f.kind === 'own_market' ? 'seller' : 'buyer', text: intentText(f) }));
 }

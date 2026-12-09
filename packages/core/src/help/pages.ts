@@ -41,6 +41,7 @@ export const HELP_PAGES: Readonly<Record<string, string>> = Object.freeze({
   '/inbox': 'Email conversations with buyers, sellers and enquirers. Texts are one link away, at the top of the page.',
   '/my-inbox': 'Your email conversations with buyers, sellers and enquirers. Texts are one link away, at the top of the page.',
   '/missed-calls': 'Every agent’s missed calls. Open one to see it and follow up.',
+  '/social': 'Messages and comments people send the agency’s own Facebook Page and Instagram, each read by AI as selling, buying or renting. Tie a sender to a contact by their email. Owners and admins connect Pages here.',
   '/my-missed-calls': 'Your missed calls. Open one to see it and follow up.',
   '/calendar': 'Appointments for the agency.',
   '/my-calendar': 'Your appointments.',

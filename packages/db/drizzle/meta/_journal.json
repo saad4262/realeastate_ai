@@ -820,6 +820,13 @@
       "when": 1796856850609,
       "tag": "0116_first_party_intent",
       "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1796858544079,
+      "tag": "0117_social_inbox",
+      "breakpoints": true
     }
   ]
 }

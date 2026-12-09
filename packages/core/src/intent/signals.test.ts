@@ -9,9 +9,11 @@ describe('intentText (ADR 0114): fixed words, every figure the fact\'s own', () 
     expect(intentText(fact({ kind: 'own_market', count: 3 }))).toBe('James checked sold prices or the market in Bondi, where they own 12 Smith St, Bondi, 3 times this week');
     expect(intentText(fact({ kind: 'repeat_view', count: 2 }))).toBe('James opened 12 Smith St, Bondi twice this week');
     expect(intentText(fact({ kind: 'long_look', count: 3, seconds: 430 }))).toBe('James spent 7 minutes on 12 Smith St, Bondi this week');
+    expect(intentText(fact({ kind: 'social_sell', address: 'Bondi Realty (Facebook)', count: 1 }))).toBe('James wrote to Bondi Realty (Facebook) about selling once this week');
+    expect(intentText(fact({ kind: 'social_buy', address: '@bondirealty', count: 2 }))).toBe('James wrote to @bondirealty about buying twice this week');
   });
   it('never says "will sell" or a price', () => {
-    for (const k of ['own_home', 'own_market', 'repeat_view', 'long_look'] as const) {
+    for (const k of ['social_sell', 'social_buy', 'own_home', 'own_market', 'repeat_view', 'long_look'] as const) {
       const t = intentText(fact({ kind: k, count: 5, seconds: 600 }));
       expect(t).not.toMatch(/\$|will sell|is selling|worth/i);
     }
@@ -29,6 +31,13 @@ describe('intentLines', () => {
     expect(lines.map((l) => [l.name, l.side])).toEqual([['Cy', 'seller'], ['Al', 'seller'], ['Bea', 'buyer']]);
     expect(lines[1]!.text).toContain('sold prices');
   });
+  it('what they wrote to the agency beats what they did on the site', () => {
+    const [line] = intentLines([fact({ kind: 'own_home', count: 3 }), fact({ kind: 'social_sell', address: 'Our Page', count: 1 })]);
+    expect(line!.text).toContain('wrote to Our Page about selling');
+    expect(line!.side).toBe('seller');
+    expect(intentLines([fact({ kind: 'social_buy', count: 1 })])[0]!.side).toBe('buyer');
+  });
+
   it('the stronger count wins within a kind, and the list stops at max', () => {
     const lines = intentLines([fact({ count: 2, address: 'A' }), fact({ count: 4, address: 'B' })]);
     expect(lines).toHaveLength(1);

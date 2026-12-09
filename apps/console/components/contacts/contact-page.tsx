@@ -1,3 +1,4 @@
+import { listContactSocialMessages } from '@repo/core/social';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import {
@@ -237,7 +238,8 @@ export async function ContactPage({
       break;
     }
     case 'messages':
-      body = <MessagesTab contact={c} />;
+      // ADR 0115: what they wrote to the agency's own Pages, once someone tied the sender to this contact.
+      body = <MessagesTab contact={c} messages={await listContactSocialMessages(db, c.ref)} />;
       break;
     case 'activity': {
       const history = await listContactSiteHistory(db, actor, c.ref, { page: Number(first(sp.page)) || 1 });
