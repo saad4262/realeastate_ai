@@ -42,7 +42,9 @@ export function QuoteCompare({ scope }: { scope: string }) {
     if (!trade.trim()) return setError('Who gave the quote?');
     if (cents === null) return setError('Type the amount as written on the quote, e.g. 38,500 or 38,500.50.');
     setError(null);
-    save([...quotes, { id: crypto.randomUUID(), category, trade: trade.trim().slice(0, 80), amountCents: cents, includes: includes.trim().slice(0, 500) }]);
+    // Not crypto.randomUUID: it exists only on HTTPS or localhost, so plain http threw and nothing was added.
+    const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    save([...quotes, { id, category, trade: trade.trim().slice(0, 80), amountCents: cents, includes: includes.trim().slice(0, 500) }]);
     setTrade('');
     setAmount('');
     setIncludes('');
@@ -52,11 +54,11 @@ export function QuoteCompare({ scope }: { scope: string }) {
   const field = 'mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink';
 
   return (
-    <section className="mt-2 rounded-2xl border border-line bg-card p-5">
-      <h2 className="text-xs font-bold uppercase tracking-wider text-ink-soft">Your quotes</h2>
-      <p className="mt-1 text-sm text-ink-soft">Type each written quote you get. Kept in this browser only.</p>
+    <section className="rounded-xl border border-line bg-card p-4">
+      <h3 className="m-0 text-base font-semibold text-ink">Add a builder’s quote</h3>
+      <p className="mt-1 text-sm text-ink-soft">When a builder or tradie sends you a written quote, type it here. Add two or three and the page lines them up so you can see who charges what. Kept in this browser only.</p>
 
-      <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_10rem]">
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_9rem]">
         <label className="text-sm font-semibold text-ink">
           Work
           <select value={category} onChange={(e) => setCategory(e.target.value as RenovationCategoryKey)} className={field}>
@@ -92,7 +94,7 @@ export function QuoteCompare({ scope }: { scope: string }) {
               <tr className="border-b border-line text-left text-xs text-ink-soft">
                 <th className="py-1.5 font-semibold">Work</th>
                 <th className="py-1.5 font-semibold">From</th>
-                <th className="py-1.5 font-semibold">Includes</th>
+                <th className="hidden py-1.5 font-semibold sm:table-cell">Includes</th>
                 <th className="py-1.5 text-right font-semibold">Quote</th>
                 <th />
               </tr>
@@ -114,10 +116,10 @@ export function QuoteCompare({ scope }: { scope: string }) {
                       {q.trade}
                       {q.id === g.lowest.id && g.quotes.length > 1 ? <span className="ml-1 rounded-full bg-success-soft px-1.5 text-[10px] font-bold text-success">Lowest</span> : null}
                     </td>
-                    <td className="py-2 text-ink-soft">{q.includes || '—'}</td>
+                    <td className="hidden py-2 text-ink-soft sm:table-cell">{q.includes || '—'}</td>
                     <td className="py-2 text-right tabular-nums text-ink">{formatCents(q.amountCents)}</td>
                     <td className="py-2 pl-2 text-right">
-                      <button type="button" onClick={() => save(quotes.filter((x) => x.id !== q.id))} className="text-xs text-ink-faint underline">
+                      <button type="button" onClick={() => save(quotes.filter((x) => x.id !== q.id))} className="border-0 bg-transparent p-0 text-xs text-ink-faint underline hover:text-alert">
                         Remove
                       </button>
                     </td>

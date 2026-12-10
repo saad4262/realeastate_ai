@@ -4,8 +4,8 @@
  * what drives its cost, the trades involved, what can trigger a permit — is written here, by us, never by the
  * model. A new kind is an entry here plus its tests.
  *
- * No price anywhere (decision 1): there is no free, official source of renovation prices in Australia, so this
- * file says what a cost depends on, never what it is. `categories.test.ts` refuses any dollar figure or rate.
+ * No price in THIS file (decision 1): it says what a cost depends on. The ranges, with their sources and date, are
+ * estimates.ts (amendment 2026-12-09). `categories.test.ts` refuses any dollar figure or rate here.
  */
 
 export const RENOVATION_CATEGORY_KEYS = [

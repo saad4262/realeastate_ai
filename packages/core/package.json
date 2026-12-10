@@ -76,6 +76,7 @@
     "./renovation": "./src/renovation/index.ts",
     "./renovation/quotes": "./src/renovation/quotes.ts",
     "./renovation/categories": "./src/renovation/categories.ts",
+    "./renovation/estimates": "./src/renovation/estimates.ts",
     "./consumer-skills": "./src/consumer-skills/index.ts",
     "./consumer-skills/catalog": "./src/consumer-skills/catalog.ts",
     "./skill-switches": "./src/skill-switches/index.ts",

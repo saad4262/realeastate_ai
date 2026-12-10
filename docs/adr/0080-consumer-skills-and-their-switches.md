@@ -143,3 +143,16 @@ searchable photos on public listings: "still filling up", and Voyage is not aske
 vectors of listings no longer public; it embeds new photos (20 a tick, 2,000 a day) only when `VISUAL_EMBED_ENABLED=on`
 — off by default, the user's call. Catalog status `partial` ("More coming") until the photos arrive. The guide's
 `homes_that_look_like` (prompt v20).
+
+**Amendment, 2026-12-09 — C3 Renovation, cost ranges (the user's decision; reverses "no renovation cost figure"
+of 2026-11-03).** The user asked for an estimate "from the Australian market, not a guess", with a note that the
+builder gives the real price, and declined a maintained price database or a quantity surveyor. So: a fixed table in
+`packages/core/src/renovation/estimates.ts`, supply and install, GST included, national, from public Australian cost
+guides, a row only where at least two agree (19 finish options across 10 kinds of work); structural work (walls, extensions,
+second storeys, restumping, re-roofing, pools) and anything the guides disagree on say "ask a builder". Always a
+range, never one figure; the buyer picks the finish and types the size, core multiplies in whole cents (low rounds
+down, high up) and adds a 15–20% allowance for surprises, shown separately. The model never sees or writes a figure
+(non-negotiable 4) — it only chose the kinds of work. Every range names its sources and date and what it leaves out;
+the page says it is an estimate, not a quote, and to get three written quotes. Past 548 days from the check date no
+figure is shown. Behind `RENOVATION_ESTIMATES=on`, off in production until each source page has been opened and its
+figure confirmed. Not in the guide's chat yet.
