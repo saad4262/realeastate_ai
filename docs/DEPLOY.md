@@ -560,6 +560,14 @@ Off until `AGENCY_HOST_BASE` is set. Order (each step is safe alone; nobody is r
 6. Check: an owner connects the agency under Connectors → Facebook & Instagram, then `/social` → Add a Page; a test
    message to the Page appears in `/social` within seconds, read as selling/buying a minute later.
 
+## Ad audiences (ADR 0116)
+
+1. Migration 0118 (three nullable contact columns, its FK NOT VALID then validated; two new tables).
+2. `INTEGRATION_TOKEN_KEY` on the **web** project as well as the console (the minute cron decrypts each agency's Meta
+   token; the phone routes there already need it).
+3. Nothing else is ours to set: each agency enters its own dataset id and Events Manager token under Settings → Ad
+   audiences, and tests with a Test Events code before clearing it. Google: the agency downloads and uploads the file.
+
 ## Migrations
 
 Vercel does not run them. Migrate first, then deploy the code that reads the change:

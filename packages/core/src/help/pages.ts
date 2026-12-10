@@ -126,6 +126,7 @@ const HELP_DETAILS: Readonly<Record<HelpSurface, readonly HelpDetail[]>> = Objec
     { pattern: '/missed-calls/settings', name: 'Missed call settings', what: 'The greeting, the text and the daily limits.' },
     { pattern: '/settings/reviews', name: 'Google reviews', what: 'The agency’s public Google rating and reviews, shown on live listings’ pages.' },
     { pattern: '/ai', name: 'Old AI page', what: 'An old link: it opens the Overview, where the agency assistant is.' },
+    { pattern: '/settings/ads', name: 'Ad audiences', what: 'The agency’s own Meta Conversions API and Google Customer Match file. Only contacts who agreed (recorded on the contact) are sent, as hashes. Owners and admins.' },
     { pattern: '/settings/audit', name: 'Audit log', what: 'Who changed the team, sent or withdrew invites, deleted listings or resumed sends, and when. Owners and admins.' },
     { pattern: '/settings/data', name: 'Download your data', what: 'Everything the agency holds, as spreadsheets with the photos and documents, in zip files kept 24 hours. Only the person who asked can download them.' },
     { pattern: '/skills/library/new', name: 'New library skill', what: 'Add a skill to the agency’s own library.' },

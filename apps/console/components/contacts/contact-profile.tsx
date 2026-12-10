@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { AdConsentControl } from './ad-consent';
 import { LocalTime } from '@repo/ui';
 import {
   ACTIVITY_LABELS,
@@ -296,6 +297,19 @@ export function OverviewTab({
                 <span className={styles.muted}>No consent recorded — do not send marketing</span>
               )}
             </dd>
+            {/* ADR 0116: matched, hashed, with the agency's own ad accounts (Settings → Ad audiences). */}
+            <dt>Ad audiences</dt>
+            <dd>
+              {c.adAudienceConsent ? (
+                <>
+                  Agreed {WHEN.format(c.adAudienceConsent.at)}
+                  {c.adAudienceConsent.note ? <span className={styles.muted}> — {c.adAudienceConsent.note}</span> : null}
+                </>
+              ) : (
+                <span className={styles.muted}>Not agreed — never sent to an ad platform</span>
+              )}
+              {c.emailOptOutAt ? null : <AdConsentControl contactId={c.id} consented={Boolean(c.adAudienceConsent)} mayEdit={c.mayUpdate} />}
+            </dd>
           </dl>
           {!c.mayUpdate ? (
             <p className={styles.note}>
@@ -440,6 +454,8 @@ function activityText(item: Extract<TimelineItem, { type: 'activity' }>): string
       return typeof p.name === 'string' ? `Merged ${p.name}${typeof p.email === 'string' ? ` (${p.email})` : ''}` : null;
     case 'consent_recorded':
     case 'consent_withdrawn':
+    case 'ad_consent_recorded':
+    case 'ad_consent_withdrawn':
       return typeof p.note === 'string' ? p.note : null;
     case 'requirement_added':
     case 'requirement_updated':

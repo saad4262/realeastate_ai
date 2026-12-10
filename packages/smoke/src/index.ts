@@ -87,6 +87,8 @@ import {
   unblockMember,
 } from '@repo/core/platform';
 import { gatherIntentFacts, intentLines } from '@repo/core/intent';
+import { googleCustomerMatchCsv, googleEmailHash, metaEmailHash, saveMetaDestination, sendDueMetaEvents } from '@repo/core/adtech';
+import { recordAdAudienceConsent, withdrawAdAudienceConsent } from '@repo/core/contacts';
 import { connectPage, disconnectPage, ingestSocialEvents, linkSocialIdentity, listContactSocialMessages, listSocialMessages, parseMetaWebhook, runSocialUnderstanding } from '@repo/core/social';
 import { decryptToken as decryptStoredToken } from '@repo/core/integrations';
 import { gatherMorningBrief } from '@repo/core/skills';
@@ -11069,6 +11071,68 @@ async function main() {
       const left = await count(t, sql`select count(*)::int as n from social_message where agency_id = ${f.agencyId}`);
       assert(gone.removed === 2 && left === 0 && calls.includes(`DELETE /v27.0/${PAGE}/subscribed_apps`), `disconnect: ${JSON.stringify(gone)}, ${left} left`);
       return 'agent refused; Page + Instagram connected, token encrypted and never returned; stored once, echo/unknown dropped; owner only; selling/buying read; tied by email; brief names the seller with the website switch off; disconnect removes all';
+    }),
+  );
+
+  // ADR 0116. Its own group: SMOKE_ONLY="Ad audiences (ADR 0116)" pnpm smoke. No network (a fake Meta), no model.
+  group('Ad audiences (ADR 0116)');
+  await check('ADR 0116: only a consenting contact\'s lead goes to the agency\'s own Meta Conversions API, hashed, once; a refusal is recorded and not resent; withdrawal stops it; the Google file needs the export code, holds hashes only and is audited; agents set none of it', async () =>
+    inRollback(async (t) => {
+      const f = await contactFixture(t);
+      const owner = f.actor('owner');
+      const keys = { current: { id: 'smoke', bytes: randomBytes(32) }, previous: null };
+      const p1Email = `p1.${f.tag}@smoke.test`;
+      // P1 has a lead through the listing (contactFixture); P2 too (assigned to A2).
+      assert((await recordAdAudienceConsent(t, f.actor('a2'), f.contacts.p1, 'agent says so').then(() => 'recorded', (e: unknown) => (e as { code?: string }).code)) !== 'recorded', 'an agent who may not edit P1 recorded consent');
+      assert((await recordAdAudienceConsent(t, owner, f.contacts.p1, 'Ticked the box on the appraisal form')) === 'recorded', 'consent not recorded');
+      assert((await recordAdAudienceConsent(t, owner, f.contacts.p1, 'again')) === 'already', 'consent recorded twice');
+      assert((await saveMetaDestination(t, f.actor('a1'), keys, { datasetId: '123456789', accessToken: 'EAAB'.padEnd(40, 'x'), enabled: true }).then(() => 'saved', (e: unknown) => (e as { code?: string }).code)) === 'forbidden', 'an agent set the agency\'s Meta destination');
+      await saveMetaDestination(t, owner, keys, { datasetId: '123456789', accessToken: 'EAAB'.padEnd(40, 'x'), testEventCode: 'TEST123', enabled: true });
+      const [dest] = await t.execute<{ token_enc: string }>(sql`select token_enc from ad_destination where agency_id = ${f.agencyId}`);
+      assert(!dest!.token_enc.includes('EAAB'), 'the Meta token is stored in plain text');
+
+      const bodies: string[] = [];
+      let answer = 200;
+      const meta: Fetch = async (url, init) => {
+        assert(String(url).startsWith('https://graph.facebook.com/v27.0/123456789/events?access_token=EAAB'), `posted to ${String(url).slice(0, 60)}`);
+        bodies.push(String(init?.body));
+        return new Response(answer === 200 ? '{"events_received":1}' : '{"error":{"message":"Invalid parameter"}}', { status: answer });
+      };
+      // Only this agency's destination is asked about here (other agencies on DEV may have none; ours is the one we check).
+      const sentOnce = await sendDueMetaEvents(t, keys, { fetch: meta });
+      const ours = bodies.map((b) => JSON.parse(b) as { data: { event_id: string; event_name: string; action_source: string; user_data: { em?: string[] } }[]; test_event_code?: string }).find((b) => b.test_event_code === 'TEST123');
+      const p1Leads = await t.execute<{ id: string }>(sql`select id from lead where contact_id = ${f.contacts.p1}`);
+      assert(ours?.data.length === p1Leads.length && ours.data.every((e) => p1Leads.some((l) => l.id === e.event_id) && e.event_name === 'Lead' && e.action_source === 'system_generated' && e.user_data.em?.[0] === metaEmailHash(p1Email)), `sent: ${JSON.stringify(ours)}`);
+      assert(!bodies.some((b) => b.includes(p1Email) || b.includes('P1')), 'a plain email or name left for Meta');
+      bodies.length = 0;
+      await sendDueMetaEvents(t, keys, { fetch: meta });
+      assert(!bodies.some((b) => b.includes('TEST123')), 'a lead was sent twice');
+
+      // A new lead after consent is withdrawn is not sent; a new one with consent and Meta refusing is recorded, not resent.
+      await withdrawAdAudienceConsent(t, owner, f.contacts.p1, 'They asked us to stop');
+      await f.lead(p1Email, 'P1', { listing: true });
+      bodies.length = 0;
+      await sendDueMetaEvents(t, keys, { fetch: meta });
+      assert(!bodies.some((b) => b.includes('TEST123')), 'sent after consent was withdrawn');
+      await recordAdAudienceConsent(t, owner, f.contacts.p1, 'Agreed again by phone');
+      answer = 400;
+      await sendDueMetaEvents(t, keys, { fetch: meta });
+      const refused = await count(t, sql`select count(*)::int as n from ad_event e join ad_destination d on d.id = e.destination_id where d.agency_id = ${f.agencyId} and e.status = 'refused'`);
+      bodies.length = 0;
+      await sendDueMetaEvents(t, keys, { fetch: meta });
+      assert(refused === 1 && !bodies.some((b) => b.includes('TEST123')), `refused ${refused}, resent ${bodies.length}`);
+      void sentOnce;
+
+      // Google: the export code first; then hashes only, and an audit row.
+      const needsCode = await googleCustomerMatchCsv(t, owner).then(() => 'downloaded', (e: unknown) => (e as { code?: string }).code);
+      assert(needsCode === 'needs_code', `no code asked: ${needsCode}`);
+      await t.execute(sql`insert into export_code (agency_id, user_id, code_hash, expires_at, verified_at) values (${f.agencyId}, ${owner.userId}, 'x', now() + interval '10 minutes', now())`);
+      const file = await googleCustomerMatchCsv(t, owner);
+      assert(file.rows === 1 && file.csv.startsWith('Email,Phone\n') && file.csv.includes(googleEmailHash(p1Email)!) && !file.csv.includes('@'), `csv: ${file.csv.slice(0, 120)}`);
+      const audited = await count(t, sql`select count(*)::int as n from audit_log where agency_id = ${f.agencyId} and action = 'data_exported' and detail->>'dataset' = 'google_customer_match'`);
+      assert(audited === 1, 'the Google download was not audited');
+      assert((await googleCustomerMatchCsv(t, f.actor('a1')).then(() => 'downloaded', (e: unknown) => (e as { code?: string }).code)) === 'forbidden', 'an agent downloaded the audience');
+      return 'consenting lead sent once as a hashed Lead (test code kept); withdrawn → nothing; refused → recorded, not resent; Google file behind the code, hashes only, audited; agents refused';
     }),
   );
 

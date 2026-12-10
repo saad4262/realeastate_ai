@@ -23,6 +23,8 @@ export {
   listContactAssignees,
   assignableMember,
   recordMarketingConsent,
+  recordAdAudienceConsent,
+  withdrawAdAudienceConsent,
   withdrawMarketingConsent,
   tagContact,
   untagContact,

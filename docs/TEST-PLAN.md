@@ -2683,3 +2683,15 @@ Automated: smoke "Social inbox (ADR 0115)" (fake Graph), `packages/e2e/tests/soc
 | DL8 | Message the Instagram account; comment on an Instagram post | Both arrive (the first live check of Instagram's payload shape — fix `social/webhook.ts` if not) |
 | DL9 | Disconnect the Page | Messages removed here; Facebook's "Business integrations" no longer lists the subscription |
 | DL10 | POST to the webhook without Meta's signature | 403, nothing stored |
+
+## DM — Ad audiences with consent (ADR 0116)
+Automated: smoke "Ad audiences (ADR 0116)" (fake Meta), `packages/core/src/adtech/*.test.ts` (hashes match Meta's examples).
+| # | Do | Expect |
+|---|---|---|
+| DM1 | A contact → Ad audiences → Record consent, with how they agreed | "Agreed <date> — <how>"; the timeline says "Ad-audience consent recorded" |
+| DM2 | A contact who unsubscribed | No Record button; recording via the assistant is refused |
+| DM3 | Owner → Settings → Ad audiences: dataset id, Events Manager token, a Test Events code; a consenting contact enquires | Within 10 minutes Events Manager → Test events shows a "Lead" with hashed email/phone, no name |
+| DM4 | The same lead after the next tick | Not sent again ("Sent 1") |
+| DM5 | Withdraw consent; the contact enquires again | Nothing sent |
+| DM6 | Download for Google Ads | Asks for the emailed code first; the file is `Email,Phone` of hashes; Settings → Audit log shows the download |
+| DM7 | An agent opens Settings → Ad audiences or the download URL | "Only the agency’s owners and admins" / 403 |

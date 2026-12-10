@@ -20,6 +20,8 @@ import { billingReconcileHandler, enqueueBillingReconcile, stripeEventHandler } 
 import type { StripeApi } from '../billing/stripe';
 import { EXPORT_JOB_KIND, expireExports, exportJobHandler, realExportDeps } from '../exports/full';
 import { runSocialUnderstanding, type SocialClassifier } from '../social/understand';
+import { sendDueMetaEvents } from '../adtech/meta-capi';
+import { tokenKeysFromEnv } from '../integrations/crypto';
 import { AGENCY_HOST_JOB_KIND, agencyHostHandler, enqueueMissingAgencyHosts } from '../agency/host';
 
 /**
@@ -211,6 +213,13 @@ export function minuteJobs(db: Db, deps: MinuteDeps, now: () => Date = () => new
       mode: 'once',
       everyMinutes: 5,
       run: async () => ({ result: await tellAgentsOfFailedTexts(db, now(), { notice: deps.reminders.notice ?? null }), more: false }),
+    },
+    {
+      // ADR 0116: consenting contacts' new leads to each agency's own Meta Conversions API, hashed, every 10 minutes.
+      name: 'adEvents',
+      mode: 'once',
+      everyMinutes: 10,
+      run: async () => ({ result: await sendDueMetaEvents(db, tokenKeysFromEnv(), { now: now() }), more: false }),
     },
     {
       // ADR 0113: every agency without its own host gets an `agency.host` job — the backfill, and the net under registration.

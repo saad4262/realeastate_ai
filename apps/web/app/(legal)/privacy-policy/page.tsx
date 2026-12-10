@@ -71,6 +71,7 @@ export default function PrivacyPolicyPage() {
           <li>We do this only for people who are already in that agency’s records, and the agency must handle it under the Australian Privacy Principles like any other information about you.</li>
           <li>Ads: if you arrived from an ad, we keep which campaign it was (its name, never an advertising identifier), to know which ads bring people here.</li>
           <li>To stop it, ask us or the agency; we will remove the link between your browsing and that agency’s record of you.</li>
+          <li>Ad audiences: only if you agree to it, an agency can match you with its own Facebook, Instagram or Google ads. Your email and phone leave as one-way hashes (SHA-256), never in readable form and never with your name or messages, to Meta or Google, which may process them outside Australia. Withdraw any time through the agency; what Meta or Google already received is then theirs to delete under their own policies.</li>
         </ul>
         <h3 id="social">If you message an agency’s Facebook Page or Instagram account</h3>
         <p>

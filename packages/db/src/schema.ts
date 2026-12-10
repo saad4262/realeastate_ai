@@ -1070,6 +1070,14 @@ export const contact = pgTable(
     marketingConsentBy: uuid('marketing_consent_by').references(() => user.id, {
       onDelete: 'set null',
     }),
+    /**
+     * ADR 0116: consent to match their email and phone, hashed, with the agency's ad accounts (Meta, Google) — a
+     * separate thing from marketing email: it sends their details, hashed, overseas (APP 6, APP 8). A dated,
+     * attributed fact like the one above; withdrawn clears it. An email opt-out wins over it too.
+     */
+    adAudienceConsentAt: timestamp('ad_audience_consent_at', { withTimezone: true }),
+    adAudienceConsentNote: text('ad_audience_consent_note'),
+    adAudienceConsentBy: uuid('ad_audience_consent_by').references((): AnyPgColumn => user.id, { onDelete: 'set null' }),
     /** When they asked to receive no more marketing. Wins over consent. */
     emailOptOutAt: timestamp('email_opt_out_at', { withTimezone: true }),
     /**
@@ -4145,6 +4153,44 @@ export const socialMessage = pgTable(
     index('social_message_identity_idx').on(t.identityId, desc(t.sentAt)),
     index('social_message_pending_idx').on(t.createdAt).where(sql`${t.intentStatus} is null`),
   ],
+);
+
+/**
+ * ADR 0116: where an agency's consenting contacts' leads are sent, hashed, for its own ads. `meta_capi`: Meta's
+ * Conversions API — the agency's dataset (pixel) id and its own system-user token (encrypted, slot `access_token` on
+ * this row). One per agency per kind.
+ */
+export const adDestination = pgTable(
+  'ad_destination',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    agencyId: uuid('agency_id').notNull().references(() => agency.id, { onDelete: 'cascade' }),
+    kind: varchar('kind', { length: 24 }).notNull(),
+    datasetId: text('dataset_id').notNull(),
+    tokenEnc: text('token_enc').notNull(),
+    /** Meta's Test Events code: events show in Events Manager → Test events and do not count. */
+    testEventCode: text('test_event_code'),
+    enabled: boolean('enabled').notNull().default(true),
+    createdBy: uuid('created_by').references(() => user.id, { onDelete: 'set null' }),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex('ad_destination_agency_kind_idx').on(t.agencyId, t.kind)],
+);
+
+/** ADR 0116: one lead sent (or refused) to one destination — so it is sent once, and the admin sees what failed. */
+export const adEvent = pgTable(
+  'ad_event',
+  {
+    id: uuid('id').primaryKey().default(sql`uuid_v7()`),
+    agencyId: uuid('agency_id').notNull().references(() => agency.id, { onDelete: 'cascade' }),
+    destinationId: uuid('destination_id').notNull().references(() => adDestination.id, { onDelete: 'cascade' }),
+    leadId: uuid('lead_id').notNull().references(() => lead.id, { onDelete: 'cascade' }),
+    /** `sent` or `refused` (a CHECK). */
+    status: varchar('status', { length: 8 }).notNull(),
+    error: text('error'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('ad_event_destination_lead_idx').on(t.destinationId, t.leadId), index('ad_event_agency_idx').on(t.agencyId, desc(t.createdAt))],
 );
 
 export type AgencyGooglePlace = typeof agencyGooglePlace.$inferSelect;

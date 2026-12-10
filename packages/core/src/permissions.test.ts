@@ -1247,8 +1247,8 @@ describe('the social inbox (ADR 0115)', () => {
   const member = (membershipRole: Actor['membershipRole'], agencyId = agency): Actor => ({ userId: `u-${membershipRole}`, agencyId, membershipRole });
   const inbox = { type: 'social', agencyId: agency };
 
-  it('owners and admins read it and connect Pages; nobody else does', () => {
-    for (const action of ['social:read', 'social:manage'] as const) {
+  it('owners and admins read it and connect Pages, and set up ad audiences (ADR 0116); nobody else does', () => {
+    for (const action of ['social:read', 'social:manage', 'adtech:manage'] as const) {
       expect(can(member('owner'), action, inbox)).toBe(true);
       expect(can(member('admin'), action, inbox)).toBe(true);
       for (const role of ['agent', 'assistant', 'property_manager', 'read_only'] as const) expect(can(member(role), action, inbox)).toBe(false);
@@ -1257,6 +1257,7 @@ describe('the social inbox (ADR 0115)', () => {
 
   it('never across agencies, never without a membership', () => {
     expect(can(member('owner', 'other-agency'), 'social:read', inbox)).toBe(false);
+    expect(can(member('admin', 'other-agency'), 'adtech:manage', { type: 'adtech', agencyId: agency })).toBe(false);
     expect(can({ userId: 'nobody' }, 'social:read', inbox)).toBe(false);
     expect(can(member('owner'), 'social:manage', { type: 'social' })).toBe(false);
   });

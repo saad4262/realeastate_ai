@@ -216,6 +216,11 @@ export type Action =
   /** Connect or disconnect the agency's Pages (ADR 0115): owners and admins, like the agency's other accounts. */
   | 'social:manage'
   /**
+   * ADR 0116: the agency's ad audiences — set its Meta Conversions API, download its Google Customer Match file of
+   * consenting contacts (hashed). Owners and admins: it sends people's details, hashed, to an ad platform.
+   */
+  | 'adtech:manage'
+  /**
    * Download the agency's data as CSV (ADR 0104): any member, and what they get is what their screens show them
    * (an agent's own book, an admin's whole agency). Not in PLATFORM_READ: a platform view never bulk-downloads.
    */
@@ -742,6 +747,7 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
 
     case 'social:read':
     case 'social:manage':
+    case 'adtech:manage':
       return sameAgency(actor, resource) && isAgencyAdmin(actor);
 
     case 'lead:read_offer':
