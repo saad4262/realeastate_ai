@@ -95,7 +95,7 @@ export type ToolContext = {
    * Suburb AI, Comparison AI and Property Analyst's records (ADR 0080, C5), built from SQL and the census by the app's
    * cached reader — public listings only; null when there is nothing.
    */
-  research: (ask: ResearchAsk) => Promise<{ subject: string; records: { ref: string; text: string }[] } | null>;
+  research: (ask: ResearchAsk) => Promise<{ subject: string; records: { ref: string; text: string }[]; link?: { href: string; label: string } } | null>;
   /**
    * Inspection AI's day plan (ADR 0080, C6 decision 5), as code-written lines: public listings' open times, the
    * straight-line distances, the flags and the plan page's link. Null when none of the homes is public. Never a note.
@@ -227,6 +227,8 @@ export type ToolOutcome = {
     cadence: string;
     searchPath: string;
   };
+  /** A page of this site the answer is about, shown as a button under it — built by the app, never by the model. */
+  pageLink?: Omit<import('../schemas/chat-events').PageLinkEvent, 'type' | 'toolUseId'>;
   /** A message, task or automation card (ADR 0080, C8). Nothing is sent or saved until the visitor presses its button. */
   actingDraft?: Omit<import('../schemas/chat-events').ActingDraftEvent, 'type' | 'toolUseId'>;
 };

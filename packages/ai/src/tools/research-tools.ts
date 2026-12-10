@@ -17,7 +17,10 @@ const RULES =
 async function run(ctx: ToolContext, ask: Parameters<ToolContext['research']>[0], label: string): Promise<ToolOutcome> {
   const data = await ctx.research(ask);
   if (!data) return { label, result: { found: false, note: 'Nothing on the portal for that. Say so rather than describing it from memory.' } };
-  return { label, result: { found: true, about: data.subject, records: data.records.map((r) => `[${r.ref}] ${r.text}`), instruction: RULES } };
+  const result = { found: true, about: data.subject, records: data.records.map((r) => `[${r.ref}] ${r.text}`), instruction: RULES };
+  if (!data.link) return { label, result };
+  // The button is the app's; the model is only told it is there, so it can point at it instead of writing a link.
+  return { label, pageLink: data.link, result: { ...result, page: 'A button to this page on this site is shown under your answer. You may point to it; never write a link or address yourself.' } };
 }
 
 export const runSuburbProfile = (i: z.infer<typeof suburbProfileInput>, ctx: ToolContext) => run(ctx, { kind: 'suburb', state: i.state, suburb: i.suburb }, `Looking at ${i.suburb}…`);

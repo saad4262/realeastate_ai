@@ -48,6 +48,11 @@ export type SuburbProfile = {
   census: CensusView | null;
 };
 
+/** A suburb we know something about: a census row, or something listed or sold here. Anything else is not a suburb page, a compare column or a model call. Pure. */
+export function isKnownSuburb(p: SuburbProfile): boolean {
+  return p.census !== null || p.forSale > 0 || p.forRent > 0 || p.salesInWindow > 0;
+}
+
 /** A whole percentage of `n` in `total`, or null without both. Pure. */
 export function share(n: number | null, total: number | null): number | null {
   if (n === null || total === null || total <= 0) return null;

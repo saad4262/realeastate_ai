@@ -261,6 +261,13 @@ export type ActingDraftEvent = {
   perDay?: number;
 };
 
+/**
+ * A page of this site the answer is about, as a button under it. Today: the suburb's own page after `suburb_profile`
+ * found it, so a visitor goes from the answer to every figure behind it. SERVER-BUILT from the app's own path, never
+ * model text: the guide does not write links.
+ */
+export type PageLinkEvent = { type: 'page_link'; toolUseId: string; href: string; label: string };
+
 export type ChatEvent =
   | TurnEvent
   | TextEvent
@@ -273,6 +280,7 @@ export type ChatEvent =
   | SavedEvent
   | ScheduleDraftEvent
   | ActingDraftEvent
+  | PageLinkEvent
   | SuggestionsEvent;
 
 /**

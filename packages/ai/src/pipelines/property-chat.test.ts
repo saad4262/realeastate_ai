@@ -223,6 +223,26 @@ describe('runPropertyChat', () => {
     expect(state?.type === 'state' && state.deepLink).not.toContain('lat=');
   });
 
+  it('a suburb profile puts the app’s page link under the answer as its own frame', async () => {
+    const call: Anthropic.ToolUseBlock = { type: 'tool_use', id: 'toolu_s', name: 'suburb_profile', caller: { type: 'direct' }, input: { state: 'VIC', suburb: 'Pakenham' } };
+    const { client } = fakeClient([
+      { events: [], final: message({ stop_reason: 'tool_use', content: [call] }) },
+      { events: [textDelta('Pakenham has 42 for sale [S1].')], final: message({ content: [{ type: 'text', text: 'Pakenham has 42 for sale [S1].', citations: [] }] }) },
+    ]);
+    const link = { href: '/suburb/vic/pakenham', label: 'Open the Pakenham VIC profile' };
+    const events = await collect(
+      runPropertyChat({
+        apiKey: 'test-key',
+        client,
+        request: { message: 'Tell me about Pakenham', turns: [] },
+        catalogue: { suburbs: ['Pakenham'], propertyTypes: ['House'] },
+        tools: tools({ research: async () => ({ subject: 'Pakenham VIC', records: [{ ref: 'S1', text: '42 for sale on this site.' }], link }) }),
+        track: trackSpy(),
+      }),
+    );
+    expect(events.find((e) => e.type === 'page_link')).toEqual({ type: 'page_link', toolUseId: 'toolu_s', ...link });
+  });
+
   it('makes the model answer in words once it has used its tool rounds', async () => {
     // A model that keeps searching must still leave the visitor with something
     // to read rather than a spinner.

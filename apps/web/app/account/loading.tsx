@@ -1,6 +1,7 @@
 import { WebShell } from '../../components/web-shell';
 import { Bar } from '../../components/skeletons';
-import styles from './account.module.css';
+import { Icon } from '../../components/icons';
+import { ACCOUNT_NAV } from '../../lib/account-nav';
 
 /**
  * § 10 — this route queries the database, so it declares what it is doing
@@ -17,107 +18,59 @@ import styles from './account.module.css';
  * rule: draw the page with its text removed, so the real one fills this in
  * rather than replacing it.
  *
- * So the shape here is page.tsx's, card for card: identity, the three-row
- * account table, saved searches, security, and the sign-out rule at the
- * bottom. `Bar` carries the shimmer and honours `prefers-reduced-motion` on
- * its own — see components/skeleton.module.css.
+ * So the shape here is page.tsx's: the identity card with its name and email
+ * as bars, the saved-searches card, then the tiles drawn for real —
+ * they are fixed text from ACCOUNT_NAV, so they arrive here already and do
+ * not move when the page lands. `Bar` carries the shimmer and honours
+ * `prefers-reduced-motion` on its own — see components/skeleton.module.css.
  *
- * The avatar keeps its real class rather than becoming a bar. It is a solid
- * accent circle at a fixed 3.25rem whether or not anybody is signed in; only
- * the initial inside it is unknown, and a grey disc where a green one is
- * about to be would be the one thing on this screen that changes colour.
+ * The avatar keeps its real colour rather than becoming a bar: only the
+ * initial inside it is unknown.
  *
  * `signedIn: true` is safe to assert here: middleware has already redirected
  * anyone without a session away from /account, so a skeleton for this route
  * is only ever rendered for somebody who has one.
  */
 export default function AccountLoading() {
-
   return (
     <WebShell account={{ signedIn: true }}>
-      <main className={styles.page} aria-busy="true" aria-label="Loading your account">
-        <header className={styles.head}>
-          <span className={styles.avatar} aria-hidden />
-          <div className={styles.identity} aria-hidden>
-            {/* The name, at the size .title renders it, then the email under
-                it at .email's — the two lines this header actually has. */}
-            <Bar w="11rem" h="1.875rem" />
+      <main className="mx-auto w-full max-w-5xl pb-16 pt-8" aria-busy="true" aria-label="Loading your account">
+        <header className="flex flex-wrap items-center gap-4 rounded-3xl border border-line bg-card p-6" aria-hidden>
+          <span className="size-16 flex-none rounded-full bg-brand" />
+          <div className="min-w-0 flex-1">
+            <Bar w="11rem" h="1.75rem" />
             <div className="mt-2">
-              <Bar w="14rem" h="0.9375rem" />
+              <Bar w="14rem" h="0.875rem" />
             </div>
           </div>
         </header>
-
-        {/* Account — three label/value rows on the same 8.5rem grid the real
-            table uses, so the values do not shift left when they land. */}
-        <section className={styles.card} aria-hidden>
-          <div className={styles.cardLabel}>
-            <Bar w="4.5rem" h="0.6875rem" />
-          </div>
-          <div className={styles.rows}>
-            {['7rem', '13rem', '8rem'].map((w, i) => (
-              <div key={i} className={styles.row}>
-                <Bar w="4rem" h="0.875rem" />
-                <Bar w={w} h="0.9375rem" />
-              </div>
-            ))}
+        <section className="mt-4 rounded-2xl bg-brand-soft p-5" aria-hidden>
+          <Bar w="8rem" h="1rem" />
+          <div className="mt-2">
+            <Bar w="60%" h="0.875rem" />
           </div>
         </section>
-
-        {/* Messages, Meetings, Shortlist, Watching, Personal Property AI, AI skills, Saved searches and Security. The same card each time:
-            a label, a line or two of body copy, and a pill. Their body text
-            differs by a line, which is the only reason the last has three bars. */}
-        {[
-          { label: '5.5rem', body: ['80%'], pill: '8rem' },
-          { label: '6rem', body: ['80%'], pill: '8rem' },
-          { label: '5.5rem', body: ['90%'], pill: '8rem' },
-          { label: '10rem', body: ['85%'], pill: '7rem' },
-          { label: '11rem', body: ['85%'], pill: '8rem' },
-          { label: '5rem', body: ['85%'], pill: '7rem' },
-          { label: '8rem', body: ['70%'], pill: '7.5rem' },
-          { label: '5rem', body: ['95%', '55%'], pill: '10rem' },
-        ].map((card, i) => (
-          <section key={i} className={styles.card} aria-hidden>
-            <div className={styles.cardLabel}>
-              <Bar w={card.label} h="0.6875rem" />
-            </div>
-            <div className={styles.body}>
-              {card.body.map((w, j) => (
-                <div key={j} className={j === 0 ? '' : 'mt-2'}>
-                  <Bar w={w} h="0.9375rem" />
-                </div>
-              ))}
-            </div>
-            {/* At the pill's real height — .secondary is 0.5rem of padding
-                either side of 0.875rem type. */}
-            <Pill w={card.pill} h="2.125rem" />
-          </section>
-        ))}
-
-        {/* The rule above sign-out is a real border, not a bar: it is drawn
-            the same on both sides of the swap, so barring it would make a
-            line thicken as the page arrived. */}
-        <div className={styles.signOut} aria-hidden>
-          <Pill w="6.5rem" h="2.25rem" />
-          <Bar w="15rem" h="0.8125rem" />
+        <div className="mt-8 gap-6 md:columns-2" aria-hidden>
+          {ACCOUNT_NAV.map((g) => (
+            <section key={g.title} className="mb-6 break-inside-avoid">
+              <h2 className="mb-3 mt-0 text-xs font-bold uppercase tracking-wider text-ink-soft">{g.title}</h2>
+              <ul className="m-0 list-none divide-y divide-line-subtle overflow-hidden rounded-2xl border border-line bg-card p-0">
+                {g.items.map((i) => (
+                  <li key={i.href} className="flex items-center gap-3 px-4 py-3.5">
+                    <span className="grid size-10 flex-none place-items-center rounded-xl bg-brand-soft text-brand">
+                      <Icon name={i.icon} className="size-5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold text-ink">{i.label}</span>
+                      <span className="block text-sm text-ink-soft">{i.blurb}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
         </div>
       </main>
     </WebShell>
-  );
-}
-
-/**
- * A `Bar` with the corners of the thing it stands in for.
- *
- * `.secondary` and `.danger` are both `border-radius: 9999px`, and `Bar`'s
- * own radius is 0.375rem — so a plain bar here is a rounded rectangle that
- * becomes a pill on arrival. Small, but it is the one shape on this screen
- * that would visibly change rather than fill.
- */
-function Pill({ w, h }: { w: string; h: string }) {
-  return (
-    <span className="inline-block overflow-hidden rounded-full" style={{ width: w, height: h }}>
-      <Bar w="100%" h="100%" />
-    </span>
   );
 }

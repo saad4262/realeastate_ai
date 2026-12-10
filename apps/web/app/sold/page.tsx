@@ -7,7 +7,7 @@ import { nearSchema } from '@repo/core/geo/schema';
 import { WebShell } from '../../components/web-shell';
 import { SoldResultRow } from '../../components/sold-row';
 import { ResultsMap } from '../../components/results-map';
-import { NotConnectedPanel, Panel } from '../search/sidebar';
+import { Panel, SuburbProfilePanel } from '../search/sidebar';
 import { ResultsSearch } from '../../components/results-search';
 import { formatLoc, normalisePlaces, parseLoc, placesPhrase, type PlaceRef } from '@repo/core/listings/url';
 import { PROPERTY_TYPES } from '@repo/core/listings/schema';
@@ -460,7 +460,9 @@ export default async function SoldPage({
                 </p>
               </Panel>
 
-              <NotConnectedPanel />
+              <Suspense fallback={null}>
+                <SuburbProfilePanel suburb={suburb} state={state} />
+              </Suspense>
             </aside>
           </div>
         </div>

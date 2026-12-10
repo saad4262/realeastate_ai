@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkResearch, compareRecords, explainRecords, passesVerdictRule, researchData, runResearch, ResearchError, suburbRecords } from './assist';
-import { censusView, gatedMedian, MEDIAN_MIN_SALES, share, type SuburbProfile } from './suburb';
+import { censusView, gatedMedian, isKnownSuburb, MEDIAN_MIN_SALES, share, type SuburbProfile } from './suburb';
 import type { HomeRow } from './homes';
 
 describe('Suburb AI (ADR 0080, C5)', () => {
@@ -25,6 +25,20 @@ describe('Suburb AI (ADR 0080, C5)', () => {
     expect(r[0]).toEqual({ ref: 'S1', text: 'On this site now: 6 for sale and 1 for rent in Clyde North.' });
     expect(r[1]!.text).toBe('Sales on this site in the last 12 months: 4 — too few for a median.');
     expect(r.some((x) => x.ref.startsWith('C'))).toBe(false);
+  });
+
+  it('a suburb is known by a census row or anything listed or sold there; a name with none is not summarised, and the model is never asked', async () => {
+    const none: SuburbProfile = { suburb: 'Xyzabc', state: 'VIC', forSale: 0, forRent: 0, salesInWindow: 0, medianSold: null, medianDays: null, recentSales: [], census: null };
+    expect(isKnownSuburb(none)).toBe(false);
+    expect(isKnownSuburb({ ...none, forRent: 1 })).toBe(true);
+    expect(isKnownSuburb({ ...none, salesInWindow: 1 })).toBe(true);
+    expect(isKnownSuburb({ ...none, census: censusView({ salCode: 'S', censusYear: 2021, name: 'Tiny', nameKey: 'tiny', state: 'VIC', population: 40, dwellings: null, separateHouses: null, semiDetached: null, flats: null, ownedOutright: null, ownedMortgage: null, rented: null, tenureTotal: null, medianRentWeekly: null, medianMortgageMonthly: null, avgHouseholdSize: null }) })).toBe(true);
+    // Every read answers no rows: the database knows nothing about this name.
+    const noRows: unknown = new Proxy(() => undefined, { get: (_t, k) => (k === 'then' ? (done: (v: unknown[]) => void) => done([]) : noRows), apply: () => noRows });
+    let asked = 0;
+    const writer = async () => ((asked += 1), { lines: [] });
+    await expect(runResearch(noRows as never, writer, { kind: 'suburb', state: 'VIC', suburb: 'Xyzabc' })).rejects.toMatchObject({ code: 'not_found' });
+    expect(asked).toBe(0);
   });
 });
 

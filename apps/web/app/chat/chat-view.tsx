@@ -84,6 +84,11 @@ type Turn = {
   };
   /** ADR 0080, C8: the guide's message, task or automation cards on this turn — nothing done until their button. */
   actingDrafts?: Omit<ActingDraftEvent, 'type' | 'toolUseId'>[];
+  /**
+   * Pages of this site the answer is about (the suburb's page after Suburb AI), built by the server.
+   * shortcut: not stored with the thread, so a reopened chat has no button; store it with the turn if people miss it.
+   */
+  pageLinks?: { href: string; label: string }[];
 };
 
 type Slots = StateEvent['slots'];
@@ -659,6 +664,17 @@ export function ChatView({
               break;
             }
 
+            case 'page_link':
+              setTurns((prev) => {
+                const next = [...prev];
+                const last = next[next.length - 1];
+                if (last && !last.pageLinks?.some((l) => l.href === event.href)) {
+                  next[next.length - 1] = { ...last, pageLinks: [...(last.pageLinks ?? []), { href: event.href, label: event.label }] };
+                }
+                return next;
+              });
+              break;
+
             case 'schedule_draft':
               setTurns((prev) => {
                 const next = [...prev];
@@ -1135,6 +1151,14 @@ export function ChatView({
                             </Link>
                           );
                         })()}
+
+                        {/* Same pill as the search link above: both leave the chat for a page of this site. */}
+                        {turn.pageLinks?.map((l) => (
+                          <Link key={l.href} href={l.href} className={styles.turnLink} target="_blank" rel="noopener" prefetch={false}>
+                            {l.label}
+                            <span aria-hidden> ↗</span>
+                          </Link>
+                        ))}
 
                         {/*
                           The confirmation card, anchored to the turn that

@@ -414,6 +414,7 @@ export async function* runPropertyChat(
           scheduleOffered = true;
           yield { type: 'schedule_draft', toolUseId: use.id, ...outcome.scheduleDraft };
         }
+        if (outcome.pageLink) yield { type: 'page_link', toolUseId: use.id, ...outcome.pageLink };
         // ADR 0080, C8: the same reasoning — the card is the server's description of what the visitor agrees to.
         if (outcome.actingDraft) yield { type: 'acting_draft', toolUseId: use.id, ...outcome.actingDraft };
 
@@ -708,6 +709,7 @@ export async function* runPropertyChatLegacy(
         }
         // ADR 0080, C8: the same reasoning — the card is the server's description of what the visitor agrees to.
         if (outcome.actingDraft) yield { type: 'acting_draft', toolUseId: use.id, ...outcome.actingDraft };
+        if (outcome.pageLink) yield { type: 'page_link', toolUseId: use.id, ...outcome.pageLink };
 
         if (outcome.resultsFrame) {
           yield { type: 'results', toolUseId: use.id, ...outcome.resultsFrame };

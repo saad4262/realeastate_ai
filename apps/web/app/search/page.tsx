@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import type { ListingChannel, PublicSearchQuery, SearchSort } from '@repo/core/listings';
 import { nearSchema } from '@repo/core/geo/schema';
@@ -7,7 +8,7 @@ import { ResultsSearch } from '../../components/results-search';
 import { SearchBarSkeleton, ResultListSkeleton, PanelSkeleton } from '../../components/skeletons';
 import { ResultsList, ResultsSummary } from './results';
 import { Refreshing, SortBar, SortingProvider } from './sorting';
-import { NearbySuburbsPanel, NotConnectedPanel, TopAgentsPanel } from './sidebar';
+import { NearbySuburbsPanel, SuburbProfilePanel, TopAgentsPanel } from './sidebar';
 import {
   normalisePlaces,
   placesPhrase,
@@ -23,6 +24,7 @@ import { ActivityBeacon } from '../../components/activity-beacon';
 import { looksSignedIn } from '../../lib/session';
 import { cachedPlace } from '../../lib/cached';
 import { portalFonts } from '../portal-fonts';
+import { suburbPath } from '../../lib/suburb-slug';
 
 export const dynamic = 'force-dynamic';
 
@@ -466,12 +468,21 @@ export default async function SearchPage({
             gets saved is exactly what produced the results above (§ 9). The
             signed-in flag is a display hint only — see looksSignedIn().
           */}
-            <div className="pt-md">
+            <div className="flex flex-wrap items-center gap-sm pt-md">
               <SaveSearch
                 searchPath={savedQueryToPath(savedQuery)}
                 signedIn={signedIn}
                 hasFilters={Object.keys(savedQuery).length > 0}
               />
+              {/* Suburb AI's door from a search; the sidebar panel sits below every result on a phone. */}
+              {suburb && state && !severalPlaces ? (
+                <Link
+                  href={suburbPath(state, suburb)}
+                  className="rounded-full border border-line bg-card px-4 py-2 text-sm font-semibold text-ink hover:border-line-strong"
+                >
+                  About {suburb} →
+                </Link>
+              ) : null}
             </div>
 
             {/*
@@ -515,6 +526,10 @@ export default async function SearchPage({
               for the sidebar.
             */}
               <aside className="grid gap-md lg:sticky lg:top-lg lg:col-span-4">
+                <Suspense key={`s-${searchKey}`} fallback={<PanelSkeleton rows={3} />}>
+                  <SuburbProfilePanel suburb={severalPlaces ? undefined : suburb} state={state} />
+                </Suspense>
+
                 <Suspense key={`a-${searchKey}`} fallback={<PanelSkeleton rows={3} />}>
                   {suburb ? (
                     <TopAgentsPanel suburb={suburb} state={state} channel={query.channel} />
@@ -530,8 +545,6 @@ export default async function SearchPage({
                     exclude={names}
                   />
                 </Suspense>
-
-                <NotConnectedPanel />
               </aside>
             </div>
           </div>

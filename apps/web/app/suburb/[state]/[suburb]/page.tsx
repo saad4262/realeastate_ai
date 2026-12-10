@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { CENSUS_SOURCE, MEDIAN_MIN_SALES, MEDIAN_WINDOW_MONTHS, type SuburbProfile } from '@repo/core/research';
+import { CENSUS_SOURCE, isKnownSuburb, MEDIAN_MIN_SALES, MEDIAN_WINDOW_MONTHS, type SuburbProfile } from '@repo/core/research';
 import { pausedConsumerSkills } from '@repo/core/consumer-skills/catalog';
 import { WebShell } from '../../../../components/web-shell';
 import { HideIfSkillOff } from '../../../../components/hide-if-skill-off';
@@ -106,7 +106,9 @@ export default async function SuburbPage({ params, searchParams }: Params) {
   const p = await cachedSuburbProfile(state, fromSlug(suburb));
   if (p === 'down') throw new Error('The suburb could not be loaded');
   if (!p) notFound();
-  const other = typeof vs === 'string' && vs.trim() ? await cachedSuburbProfile(state, fromSlug(vs)) : null;
+  const asked = typeof vs === 'string' && vs.trim() ? await cachedSuburbProfile(state, fromSlug(vs)) : null;
+  // A name we know nothing about is "No suburb called …", not a column of zeros.
+  const other = asked && asked !== 'down' && !isKnownSuburb(asked) ? null : asked;
   const paused = pausedConsumerSkills().has('suburb_insights');
 
   return (

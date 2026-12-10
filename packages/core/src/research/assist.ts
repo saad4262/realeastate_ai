@@ -1,7 +1,7 @@
 import type { DbOrTx } from '@repo/db';
 import { checkDraft, type AssistRecord, type CheckedLine, type DraftLine } from '../due-diligence/assist';
 import { dueDiligenceRecords } from '../due-diligence/records';
-import { suburbProfile, type SuburbProfile } from './suburb';
+import { isKnownSuburb, suburbProfile, type SuburbProfile } from './suburb';
 import { comparables, homeRows, MAX_COMPARE, MIN_COMPARE, type BuyerType, type Comparable, type HomeRow } from './homes';
 
 /**
@@ -99,7 +99,8 @@ export function explainRecords(home: HomeRow, history: readonly { ref: string; w
 export async function researchData(db: DbOrTx, ask: ResearchAsk): Promise<{ subject: string; records: AssistRecord[] } | null> {
   if (ask.kind === 'suburb') {
     const p = await suburbProfile(db, ask);
-    return p ? { subject: `${p.suburb} ${p.state}`, records: suburbRecords(p) } : null;
+    // A name we know nothing about has nothing to summarise: not found, and no model call.
+    return p && isKnownSuburb(p) ? { subject: `${p.suburb} ${p.state}`, records: suburbRecords(p) } : null;
   }
   if (ask.kind === 'compare') {
     if (ask.listingIds.length < MIN_COMPARE || ask.listingIds.length > MAX_COMPARE) throw new ResearchError('invalid', `Compare ${MIN_COMPARE} to ${MAX_COMPARE} homes.`);

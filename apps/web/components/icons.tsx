@@ -33,6 +33,14 @@ const PATHS = {
   // dark block rather than as a ruler — a glyph is only worth the bytes if
   // it is legible at the size it is actually drawn.
   ruler: 'M3 9.5h18v5H3v-5Zm4.5 0v2.2m4.5-2.2v2.2m4.5-2.2v2.2',
+  // The account menu (2026-12-08).
+  heart: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z',
+  eye: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Zm9.5 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+  bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16Zm4 4h4',
+  bolt: 'M13 3 5 14h6l-1 7 8-11h-6l1-7Z',
+  sparkle: 'M12 3v4m0 10v4M3 12h4m10 0h4M6.5 6.5l2 2m7 7 2 2m0-11-2 2m-7 7-2 2',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0',
+  mail: 'M3 6h18v12H3V6Zm0 0 9 7 9-7',
 } as const;
 
 export type IconName = keyof typeof PATHS;

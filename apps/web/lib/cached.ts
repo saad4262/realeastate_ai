@@ -111,6 +111,20 @@ function reviveDate(value: Date | string | null): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+/**
+ * Run a cached read, and on a failure answer `fallback` for THIS request only. The catch must sit outside
+ * `unstable_cache`: a fallback returned inside it is stored like an answer (cachedSearch learnt this), so one
+ * database blip became "no history", "no such place" or a 404 for the whole TTL — a day for cachedPlace.
+ */
+async function uncached<T, F>(run: () => Promise<T>, fallback: F, what: string): Promise<T | F> {
+  try {
+    return await run();
+  } catch (err) {
+    console.error(`[cache] ${what} failed`, err instanceof Error ? err.message : err);
+    return fallback;
+  }
+}
+
 export async function cachedSearch(query: PublicSearchQuery): Promise<{
   rows: PublicListingSummary[];
   /** How many matched in total, not how many are on this page. */
@@ -154,16 +168,12 @@ export async function cachedSearch(query: PublicSearchQuery): Promise<{
 export async function cachedInspections(listingId: string): Promise<PublicInspection[]> {
   const run = unstable_cache(
     async () => {
-      try {
-        return await listingInspections(getWebDb(), listingId);
-      } catch {
-        return [];
-      }
+      return await listingInspections(getWebDb(), listingId);
     },
     ['inspections', listingId],
     { tags: [LISTINGS_TAG, `listing:${listingId}`], revalidate: 60 },
   );
-  const rows = await run();
+  const rows = await uncached(run, [], 'inspections');
   // Dropped rather than defaulted: both columns are NOT NULL, so a row whose
   // dates will not revive is corrupt, and a corrupt inspection rendered as
   // 1 January 1970 is worse than one not shown.
@@ -177,16 +187,12 @@ export async function cachedInspections(listingId: string): Promise<PublicInspec
 export async function cachedAgentCards(listingId: string): Promise<PublicAgentCard[]> {
   const run = unstable_cache(
     async () => {
-      try {
-        return await listingAgentCards(getWebDb(), listingId);
-      } catch {
-        return [];
-      }
+      return await listingAgentCards(getWebDb(), listingId);
     },
     ['agent-cards', listingId],
     { tags: [LISTINGS_TAG, `listing:${listingId}`], revalidate: 60 },
   );
-  return run();
+  return uncached(run, [], 'agent-cards');
 }
 
 /**
@@ -197,16 +203,12 @@ export async function cachedAgentCards(listingId: string): Promise<PublicAgentCa
 export async function cachedTimeline(propertyId: string): Promise<PublicTimelineEntry[]> {
   const run = unstable_cache(
     async () => {
-      try {
-        return await propertyTimeline(getWebDb(), propertyId);
-      } catch {
-        return [];
-      }
+      return await propertyTimeline(getWebDb(), propertyId);
     },
     ['timeline', propertyId],
     { tags: [LISTINGS_TAG], revalidate: 60 },
   );
-  const rows = await run();
+  const rows = await uncached(run, [], 'timeline');
   return rows.map((r) => ({
     ...r,
     soldDate: reviveDate(r.soldDate),
@@ -224,16 +226,12 @@ export async function cachedTimeline(propertyId: string): Promise<PublicTimeline
 export async function cachedDueDiligence(propertyId: string, listingId: string | null): Promise<RecordFact[] | null> {
   const run = unstable_cache(
     async () => {
-      try {
-        return await dueDiligenceRecords(getWebDb(), propertyId, listingId);
-      } catch {
-        return null;
-      }
+      return await dueDiligenceRecords(getWebDb(), propertyId, listingId);
     },
     ['due-diligence', propertyId, listingId ?? '-'],
     { tags: [LISTINGS_TAG], revalidate: 3600 },
   );
-  return run();
+  return uncached(run, null, 'due-diligence');
 }
 
 /**
@@ -249,48 +247,36 @@ function dated<T>(value: T): T {
 export async function cachedSuburbProfile(state: string, suburb: string): Promise<SuburbProfile | null | 'down'> {
   const run = unstable_cache(
     async () => {
-      try {
-        return await suburbProfile(getWebDb(), { state, suburb });
-      } catch {
-        return 'down' as const;
-      }
+      return await suburbProfile(getWebDb(), { state, suburb });
     },
     ['suburb-profile', state.toUpperCase(), suburb.toLowerCase()],
     { tags: [LISTINGS_TAG], revalidate: 3600 },
   );
-  const out = await run();
+  const out = await uncached(run, 'down' as const, 'suburb-profile');
   return out && out !== 'down' ? dated(out) : out;
 }
 
 export async function cachedHomeRows(ids: readonly string[], buyer: BuyerType): Promise<HomeRow[] | null> {
   const run = unstable_cache(
     async () => {
-      try {
-        return await homeRows(getWebDb(), ids, buyer);
-      } catch {
-        return null;
-      }
+      return await homeRows(getWebDb(), ids, buyer);
     },
     ['home-rows', buyer, ...ids],
     { tags: [LISTINGS_TAG], revalidate: 3600 },
   );
-  return run();
+  return uncached(run, null, 'home-rows');
 }
 
 export async function cachedComparables(listingId: string): Promise<Comparable[] | null> {
   const run = unstable_cache(
     async () => {
-      try {
-        const [home] = await homeRows(getWebDb(), [listingId], 'home');
-        return home ? await comparables(getWebDb(), home) : [];
-      } catch {
-        return null;
-      }
+      const [home] = await homeRows(getWebDb(), [listingId], 'home');
+      return home ? await comparables(getWebDb(), home) : [];
     },
     ['comparables', listingId],
     { tags: [LISTINGS_TAG], revalidate: 3600 },
   );
-  return run();
+  return uncached(run, null, 'comparables');
 }
 
 /**
@@ -300,32 +286,24 @@ export async function cachedComparables(listingId: string): Promise<Comparable[]
 export async function cachedSimilarHomes(listingId: string): Promise<Suggestion[] | null> {
   const run = unstable_cache(
     async () => {
-      try {
-        return (await similarHomes(getWebDb(), listingId))?.homes ?? [];
-      } catch {
-        return null;
-      }
+      return (await similarHomes(getWebDb(), listingId))?.homes ?? [];
     },
     ['similar-homes', listingId],
     { tags: [LISTINGS_TAG], revalidate: 3600 },
   );
-  return run();
+  return uncached(run, null, 'similar-homes');
 }
 
 /** Immersive (ADR 0080, C9): a public listing's floorplans, video and tour links. Null when they could not be read. */
 export async function cachedListingExtras(listingId: string): Promise<ListingExtras | null> {
   const run = unstable_cache(
     async () => {
-      try {
-        return await listingExtras(getWebDb(), listingId);
-      } catch {
-        return null;
-      }
+      return await listingExtras(getWebDb(), listingId);
     },
     ['listing-extras', listingId],
     { tags: [LISTINGS_TAG, `listing:${listingId}`], revalidate: 3600 },
   );
-  return run();
+  return uncached(run, null, 'listing-extras');
 }
 
 /**
@@ -393,16 +371,12 @@ export async function cachedResearchData(ask: ResearchAsk) {
 export async function cachedListing(id: string): Promise<PublicListing | null> {
   const run = unstable_cache(
     async () => {
-      try {
-        return await getPublicListing(getWebDb(), id);
-      } catch {
-        return null;
-      }
+      return await getPublicListing(getWebDb(), id);
     },
     ['listing', id],
     { tags: [LISTINGS_TAG, `listing:${id}`], revalidate: 60 },
   );
-  const row = await run();
+  const row = await uncached(run, null, 'listing');
   return row && { ...row, publishedAt: reviveDate(row.publishedAt) };
 }
 
@@ -431,16 +405,12 @@ export async function cachedRecentSalesPage(
 ): Promise<RecentSalesPage> {
   const run = unstable_cache(
     async () => {
-      try {
-        return await recentSalesPage(getWebDb(), query);
-      } catch {
-        return { rows: [], total: 0 };
-      }
+      return await recentSalesPage(getWebDb(), query);
     },
     ['recent-sales-page', ...salesKey(query)],
     { tags: [LISTINGS_TAG], revalidate: 300 },
   );
-  const page = await run();
+  const page = await uncached(run, { rows: [], total: 0 }, 'recent-sales-page');
   return {
     ...page,
     rows: page.rows.map((r) => ({ ...r, soldDate: reviveDate(r.soldDate) as Date })),
@@ -450,18 +420,14 @@ export async function cachedRecentSalesPage(
 export async function cachedRecentSales(query: RecentSalesQuery): Promise<RecentSalesPage> {
   const run = unstable_cache(
     async () => {
-      try {
-        // The paged form, so the guide's panel can say "View all N sold" with a
-        // real N. `recentSales` alone would have made that figure a guess.
-        return await recentSalesPage(getWebDb(), query);
-      } catch {
-        return { rows: [], total: 0 };
-      }
+      // The paged form, so the guide's panel can say "View all N sold" with a
+      // real N. `recentSales` alone would have made that figure a guess.
+      return await recentSalesPage(getWebDb(), query);
     },
     ['recent-sales', ...salesKey(query)],
     { tags: [LISTINGS_TAG], revalidate: 300 },
   );
-  const page = await run();
+  const page = await uncached(run, { rows: [], total: 0 }, 'recent-sales');
   // unstable_cache JSON round-trips, so soldDate comes back an ISO string
   // while the type still says Date.
   return {
@@ -490,17 +456,13 @@ export async function cachedOffMarketProperty(
 ): Promise<OffMarketProperty | null> {
   const run = unstable_cache(
     async () => {
-      try {
-        return await getOffMarketProperty(getWebDb(), propertyId);
-      } catch {
-        return null;
-      }
+      return await getOffMarketProperty(getWebDb(), propertyId);
     },
     ['off-market-property', propertyId],
     { tags: [LISTINGS_TAG], revalidate: 60 },
   );
   // No Date fields on this shape, so nothing to revive.
-  return await run();
+  return await uncached(run, null, 'off-market-property');
 }
 
 /**
@@ -512,16 +474,12 @@ export async function cachedOffMarketProperty(
 export async function cachedLiveListingId(propertyId: string): Promise<string | null> {
   const run = unstable_cache(
     async () => {
-      try {
-        return await liveListingIdForProperty(getWebDb(), propertyId);
-      } catch {
-        return null;
-      }
+      return await liveListingIdForProperty(getWebDb(), propertyId);
     },
     ['live-listing-for-property', propertyId],
     { tags: [LISTINGS_TAG], revalidate: 60 },
   );
-  return await run();
+  return await uncached(run, null, 'live-listing-for-property');
 }
 
 /**
@@ -532,16 +490,12 @@ export async function cachedLiveListingId(propertyId: string): Promise<string | 
 export async function cachedFormerListingDestination(listingId: string): Promise<string | null> {
   const run = unstable_cache(
     async () => {
-      try {
-        return await formerListingDestination(getWebDb(), listingId);
-      } catch {
-        return null;
-      }
+      return await formerListingDestination(getWebDb(), listingId);
     },
     ['former-listing-destination', listingId],
     { tags: [LISTINGS_TAG], revalidate: 60 },
   );
-  return await run();
+  return await uncached(run, null, 'former-listing-destination');
 }
 
 /**
@@ -570,22 +524,14 @@ const EMPTY_CHANNEL = {
 export async function cachedFacets(): Promise<SearchFacets> {
   const run = unstable_cache(
     async () => {
-      try {
-        return await searchFacets(getWebDb());
-      } catch {
-        // The filters lose their options; the search still runs, and every
-        // control falls back to "Any".
-        return {
-          sale: { ...EMPTY_CHANNEL },
-          rent: { ...EMPTY_CHANNEL },
-          suburbs: [] as string[],
-        } satisfies SearchFacets;
-      }
+      return await searchFacets(getWebDb());
     },
     ['facets'],
     { tags: [LISTINGS_TAG], revalidate: 300 },
   );
-  return run();
+  // The filters lose their options; the search still runs, and every
+  // control falls back to "Any".
+  return uncached(run, { sale: { ...EMPTY_CHANNEL }, rent: { ...EMPTY_CHANNEL }, suburbs: [] as string[] } satisfies SearchFacets, 'facets');
 }
 
 /**
@@ -622,16 +568,12 @@ export async function cachedFilterOptions(): Promise<{
 export async function cachedPlace(query: string): Promise<ResolvedPlace | null> {
   const run = unstable_cache(
     async () => {
-      try {
-        return await resolvePlace(getWebDb(), query);
-      } catch {
-        return null;
-      }
+      return await resolvePlace(getWebDb(), query);
     },
     ['place', query.toLowerCase()],
     { revalidate: 86_400 },
   );
-  return run();
+  return uncached(run, null, 'place');
 }
 
 /**
@@ -652,16 +594,12 @@ export async function cachedTopAgents(scope: {
 }): Promise<PublicSuburbAgent[]> {
   const run = unstable_cache(
     async () => {
-      try {
-        return await topSuburbAgents(getWebDb(), scope);
-      } catch {
-        return [] as PublicSuburbAgent[];
-      }
+      return await topSuburbAgents(getWebDb(), scope);
     },
     ['top-agents', scope.suburb.toLowerCase(), scope.state ?? '', scope.channel ?? ''],
     { tags: [LISTINGS_TAG], revalidate: 300 },
   );
-  return run();
+  return uncached(run, [] as PublicSuburbAgent[], 'top-agents');
 }
 
 export async function cachedNearbySuburbs(scope: {
@@ -673,11 +611,7 @@ export async function cachedNearbySuburbs(scope: {
 }): Promise<PublicNearbySuburb[]> {
   const run = unstable_cache(
     async () => {
-      try {
-        return await nearbySuburbs(getWebDb(), scope);
-      } catch {
-        return [] as PublicNearbySuburb[];
-      }
+      return await nearbySuburbs(getWebDb(), scope);
     },
     [
       'nearby-suburbs',
@@ -692,7 +626,7 @@ export async function cachedNearbySuburbs(scope: {
     ],
     { tags: [LISTINGS_TAG], revalidate: 300 },
   );
-  return run();
+  return uncached(run, [] as PublicNearbySuburb[], 'nearby-suburbs');
 }
 
 /**
@@ -711,18 +645,14 @@ export async function cachedNearbySuburbs(scope: {
 export async function cachedListingPhotos(listingId: string): Promise<ListingPhoto[]> {
   const run = unstable_cache(
     async () => {
-      try {
-        return await listingPhotos(getWebDb(), listingId);
-      } catch {
-        // The gallery falls back to its placeholder. A storage or database
-        // hiccup should cost the photos, not the property page.
-        return [] as ListingPhoto[];
-      }
+      return await listingPhotos(getWebDb(), listingId);
     },
     ['listing-photos', listingId],
     { tags: [LISTINGS_TAG, `listing:${listingId}`], revalidate: 60 },
   );
-  return run();
+  // The gallery falls back to its placeholder. A storage or database
+  // hiccup should cost the photos, not the property page.
+  return uncached(run, [] as ListingPhoto[], 'listing-photos');
 }
 
 /**
@@ -743,13 +673,7 @@ export async function cachedListingPhotos(listingId: string): Promise<ListingPho
 export async function cachedNearbyMarket(query: NearbyMarketQuery): Promise<NearbyMarket> {
   const run = unstable_cache(
     async () => {
-      try {
-        return await nearbyMarket(getWebDb(), query);
-      } catch {
-        // The guide is told nothing was found rather than being handed an
-        // exception mid-turn. dispatchTool turns a throw into a dead turn.
-        return { listings: [], bySuburb: [], unpriced: 0 } satisfies NearbyMarket;
-      }
+      return await nearbyMarket(getWebDb(), query);
     },
     [
       'nearby-market',
@@ -762,7 +686,9 @@ export async function cachedNearbyMarket(query: NearbyMarketQuery): Promise<Near
     ],
     { tags: [LISTINGS_TAG], revalidate: 30 },
   );
-  return run();
+  // The guide is told nothing was found rather than being handed an
+  // exception mid-turn. dispatchTool turns a throw into a dead turn.
+  return uncached(run, { listings: [], bySuburb: [], unpriced: 0 } satisfies NearbyMarket, 'nearby-market');
 }
 
 /**

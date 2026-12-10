@@ -25,7 +25,8 @@ export function createFloorplanReader(deps: FloorplanDeps): FloorplanReader {
     });
     const usage = response.usage;
     await trackAiRunQuietly(deps.db, { feature: FLOORPLAN_FEATURE, model: model.id, usage, latencyMs: Date.now() - startedAt, agencyId, promptVersion: FLOORPLAN_PROMPT_VERSION });
-    if (response.stop === 'refusal' || response.stop === 'max_tokens') throw new Error('The model did not answer');
+    // Paid and final: an answer core's schema refuses, so the plan is marked read and never sent again.
+    if (response.stop === 'refusal' || response.stop === 'max_tokens') return { refused: true };
     const text = response.text
       .trim()
       .replace(/^```(?:json)?\s*|\s*```$/g, '');

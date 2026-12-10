@@ -1,7 +1,66 @@
-# Status — 2026-12-07 (Claude Code, Windows)
+# Status — 2026-12-10 (Claude Code, Mac)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
+
+## Account page + Suburb AI discoverability (2026-12-08): branch `feat/user-account-and-suburb`, NOT committed, no migration
+The branch also carries the three skill-bug fixes below (all uncommitted).
+- **Account:** only `/account` itself changed (the user rejected a side menu on every account page; all 27 sub-pages are
+  back to `HEAD`). `/account` in the site's Tailwind tokens: identity + Log out, saved-search count, tiles grouped from
+  `lib/account-nav.ts` (incl. Opportunities, as before), a settings-style Sign-in and security list. No new DB reads.
+  `lib/account-nav.test.ts`: every /account tile has a page, every account page has a tile.
+- **Automations (`/account/automations`), the user's ask after seeing /account:** same look as /account. Two counts at the top
+  (saved searches, automations; from rows already read), each section with an icon head, dashed empty cards, pill buttons,
+  notice-coloured "switched off" banners with an Open Skills link, and the New automation form as a two-column card.
+  `alerts/alert-sections.tsx` restyled (only this page uses it); `alerts/alerts.module.css` deleted (unused). Seen on DEV at
+  both widths, skill off and on; "Save automation" pressed through the real form and the row appeared. Revert = these 3 files
+  + the CSS file, if the user does not like it.
+- **Suburb AI:** searching one suburb shows "About {suburb}" (sale count, 12-month sales, Census people, link to the profile) at the
+  top of the sidebar, plus an "About {suburb} →" button beside Save this search (a phone sees the sidebar only after the results).
+  Same panel on `/sold`; every listing's neighbourhood card links to its suburb. (A "Where:" line per skill on the Skills page
+  was built, then removed with the sub-page revert: the user wants the other pages untouched for now.)
+- Checks: `pnpm test` green, web typecheck, web unit 14/14; screenshots (desktop + phone, signed-in DEV buyer) of `/account`, the
+  account pages, `/search?suburb=Pakenham…`, `/account/automations` (reverted). NOT run: smoke, `next build`.
+- **Suburb AI in the chat:** after `suburb_profile` finds a suburb, the guide's answer gets an "Open the {Suburb STATE} profile ↗"
+  pill (same style as "View all N in search"). New `page_link` frame (chat-events.ts), `ToolOutcome.pageLink`; the CHAT ROUTE
+  builds the href with `suburbPath` (the model never writes it). The tool result tells the model a button is shown and not to
+  write a link. No prompt version change. Not stored with the thread (`shortcut:` in chat-view.tsx). Tests: tool + pipeline,
+  both red with their line removed. NOT seen with a real model (costs a turn; the user can try it on the local server).
+- **`/renovation`, one page in three numbered steps (the user rejected tabs: a first-time visitor would never find
+  "quotes" in a third tab):** a step strip at the top (Describe · Plan and estimate · Compare quotes, each a link; one row
+  of short words on a phone), then the form (sticky on desktop, below the site header), step 2 = estimated budget + the
+  work + permits, step 3 = quotes, always visible. Anchors and the phone auto-scroll clear the sticky header. Bug fixed:
+  "Add quote" threw on plain http (`crypto.randomUUID` exists only on HTTPS/localhost).
+- **Renovation price ranges (ADR 0080 amended 2026-12-09, the user's decision):** `packages/core/src/renovation/estimates.ts`
+  — 10 kinds of work, 19 finish options, each from ≥2 public Australian cost guides, supply + install, GST incl., national.
+  Kitchen/bathroom/laundry per job; flooring/deck/insulation per m²; fencing per metre; lighting/heating-cooling/solar each.
+  Structural work and the rows the guides disagreed on (budget kitchen, painting, plastering, guttering) say "ask a builder".
+  The buyer picks the finish and types the size; core sums in cents (low down, high up) + 15–20% for surprises. "An estimate,
+  not a quote" box, sources and date on every row, "Next: compare builders' quotes ↓". No figure past 548 days. Behind
+  `RENOVATION_ESTIMATES=on` (in `.env.example`), **OFF in production until every source page is opened and its figure
+  confirmed** (`shortcut:` in the file). Tests: 7 in estimates.test.ts; a one-source row, no expiry and no size check each
+  went red. Screenshots with `/api/renovation` MOCKED (no model call); total checked by hand ($48,070 – $101,280).
+- **Local server note:** `.env.dev` has no `ANTHROPIC_API_KEY`, so the local app had no AI ("The AI is not available right
+  now"). Restarted with ONLY that key taken from `.env.local` (dev DB unchanged) on the user's go.
+- **Not done (needs the user):** renovation ranges: open each source page and confirm before `RENOVATION_ESTIMATES=on` in production; not in the guide's chat yet; Immersive (test
+  floorplans on dev, agent hint in console).
+
+## User-side skill bugs (2026-12-08): on branch `feat/user-account-and-suburb`, NOT committed, no migration
+- **Immersive:** the floorplan reader returns `{ refused: true }` on a refusal or cut-off (was a throw: paid, retried every 5 min);
+  a failed call counts `attempts` in `media.ai_tags`, retried an hour apart, stops at 3; never-tried plans go first; the batch
+  checks `aiBudgetAllows`. Unit + new smoke check, both broken on purpose (red), restored.
+- **Web caches:** `apps/web/lib/cached.ts`, 21 readers caught failures INSIDE `unstable_cache`, so a blip was stored for the TTL
+  (`cachedPlace` a day, untagged; suburb, compare, comparables, similar homes, floorplans an hour). Now `uncached(run, fallback)`
+  catches outside; same fallbacks. `lib/cached.test.ts` red on the old file.
+- **Suburb AI:** `isKnownSuburb` in core, used by the layout's 404, `?vs=` (typo → "No suburb called…") and `researchData`
+  (an unknown name → not found, no model call). Test red without it.
+- Left on purpose: Visual Search's embed batch has the same stall (`shortcut:` in `visual-search/look.ts`), fix before
+  `VISUAL_EMBED_ENABLED=on`. Development's advice words are checked only by smoke, not on live replies (the user's choice).
+- Checks: `pnpm test` all green (core 2696, ai 481, …); web + core typecheck. Smoke group "Nearby AI" (holds the C9 checks) 26/26
+  on DEV via `.env.dev`. NOT run: whole smoke, `next build`, a browser.
+- **The user must know:** this folder's `.env.local` points at PRODUCTION (`xjklp…`), not dev as "Databases" below says. Smoke's
+  guard refused; runs here used `DOTENV_CONFIG_PATH=../../.env.dev npx tsx --require dotenv/config src/index.ts`. Not changed.
+  DEV has no SA zones loaded (`planning_zone` empty).
 
 ## Guide lead-in + per-user AI cost (2026-12-08): branch `fix/guide-lead-in-and-user-cost`, one commit, pushed to `main` on the user's go (2026-12-08)
 - Prompt **v23** (v22 kept): call a tool first, say nothing before it; every round streams, so "I'll search…" stayed in

@@ -36,6 +36,16 @@ describe('the floorplan reader (ADR 0080, C9)', () => {
     const { client } = fakeClient('The kitchen is about 4 metres wide.');
     expect(await createFloorplanReader({ apiKey: 'k', db: fakeDb().db, client, env: {} as NodeJS.ProcessEnv })({ imageUrl: 'https://cdn.test/p.png', agencyId: 'agency-1' })).toEqual({ unreadable: true });
   });
+  it('a refusal or a cut-off answer is metered and handed back as a refused answer, never thrown (a throw is retried, and paid, every tick)', async () => {
+    for (const stop of ['refusal', 'max_tokens']) {
+      const { client } = fakeClient('{"rooms": ["kit', stop);
+      const { db, rows } = fakeDb();
+      const out = await createFloorplanReader({ apiKey: 'k', db, client, env: {} as NodeJS.ProcessEnv })({ imageUrl: 'https://cdn.test/p.png', agencyId: 'agency-1' });
+      expect(out).toEqual({ refused: true });
+      expect(floorplanRoomsSchema.safeParse(out).success).toBe(false);
+      expect(rows).toHaveLength(1);
+    }
+  });
   it('the prompt forbids sizes; no key or CONSUMER_AI=off → no reader', () => {
     expect(FLOORPLAN_SYSTEM).toMatch(/Never write a dimension, an area, a measurement or a count/);
     expect(floorplanReaderFromEnv({} as Db, {} as NodeJS.ProcessEnv)).toBeNull();

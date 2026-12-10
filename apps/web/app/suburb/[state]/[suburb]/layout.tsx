@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
+import { isKnownSuburb } from '@repo/core/research';
 import { cachedSuburbProfile } from '../../../../lib/cached';
 
 const STATES = new Set(['nsw', 'vic', 'qld', 'wa', 'sa', 'tas', 'act', 'nt']);
@@ -14,6 +15,6 @@ export default async function SuburbLayout({ children, params }: { children: Rea
   const { state, suburb } = await params;
   if (!STATES.has(state.toLowerCase())) notFound();
   const p = await cachedSuburbProfile(state, decodeURIComponent(suburb).replace(/-/g, ' ').trim());
-  if (p === null || (p !== 'down' && !p.census && p.forSale === 0 && p.forRent === 0 && p.salesInWindow === 0)) notFound();
+  if (p === null || (p !== 'down' && !isKnownSuburb(p))) notFound();
   return children;
 }

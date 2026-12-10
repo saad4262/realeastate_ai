@@ -5,12 +5,12 @@ import { ACTION_TEXT, ALLOWED, automationLog, DELIVERY_TEXT, listAutomations, MA
 import { listRunsForUser, listSchedules } from '@repo/core/schedules';
 import { AU_TIMEZONES, timezoneLabel } from '@repo/core/schedules';
 import { WebShell } from '../../../components/web-shell';
-import { AlertSections } from '../../alerts/alert-sections';
+import { AlertSections, EmptyCard, SectionHead } from '../../alerts/alert-sections';
+import { Icon } from '../../../components/icons';
 import { ensureConsumerAccount } from '../../../lib/account';
 import { getWebDb } from '../../../lib/db';
 import { requireWebUser } from '../../../lib/session';
 import { createAutomationAction, deleteAutomationAction, pauseAutomationAction, resumeAutomationAction, undoAutomationAction } from './actions';
-import styles from '../account.module.css';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Automations', robots: { index: false, follow: false } };
@@ -33,154 +33,197 @@ export default async function AutomationsPage({ searchParams }: { searchParams: 
   const block = blocks.get('automation');
   const error = typeof (await searchParams).error === 'string' ? ((await searchParams).error as string).slice(0, 200) : null;
 
+  const running = searches.filter((x) => x.status === 'active').length;
+  const on = automations.filter((x) => x.status === 'active').length;
+  const pill = 'rounded-full border border-line bg-card px-3 py-1.5 text-xs font-semibold text-ink hover:border-ink';
+  const field = 'mt-1 w-full rounded-xl border border-line bg-card px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none';
+  const status = (active: boolean) =>
+    active
+      ? 'shrink-0 rounded-full bg-success-soft px-2.5 py-1 text-xs font-semibold text-success'
+      : 'shrink-0 rounded-full bg-sunken px-2.5 py-1 text-xs font-semibold text-ink-soft';
+
   return (
     <WebShell account={{ signedIn: true }}>
-      <main className={styles.page}>
-        <p className="mb-2 text-sm">
-          <Link href="/account" className="text-ink-soft hover:text-ink">
-            ← Your account
-          </Link>
+      <main className="mx-auto w-full max-w-3xl pb-16 pt-8">
+        <Link href="/account" className="text-sm text-ink-soft hover:text-ink">
+          ← Your account
+        </Link>
+        <h1 className="m-0 mt-2 font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Automations</h1>
+        <p className="m-0 mt-1 text-ink-soft">
+          Emails of new listings from your saved searches, and what to do when a home you follow changes. Nothing here
+          ever writes to an agent.
         </p>
-        <h1 className={styles.title}>Automations</h1>
-        <p className={`${styles.body} mt-1`}>Everything you have set up: emails of new listings that match your saved searches, and what to do when a home you follow changes. Nothing here ever writes to an agent.</p>
-        {error ? <p className="mt-2 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
+
+        {/* Counts from the rows this page already read: no query of their own. */}
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          {[
+            { icon: 'bell' as const, n: searches.length, label: `saved ${searches.length === 1 ? 'search' : 'searches'}`, sub: `${running} on` },
+            { icon: 'bolt' as const, n: automations.length, label: automations.length === 1 ? 'automation' : 'automations', sub: block ? 'Switched off in Skills' : `${on} on, up to ${MAX_AUTOMATIONS}` },
+          ].map((x) => (
+            <div key={x.icon} className="flex items-center gap-3 rounded-2xl border border-line bg-card p-4">
+              <span className="grid size-10 flex-none place-items-center rounded-xl bg-brand-soft text-brand">
+                <Icon name={x.icon} className="size-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="m-0 text-ink">
+                  <span className="font-display text-2xl font-semibold tabular-nums">{x.n}</span> {x.label}
+                </p>
+                <p className="m-0 text-xs text-ink-soft">{x.sub}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {error ? <p className="mb-0 mt-4 rounded-xl bg-alert-soft px-4 py-3 text-sm text-alert">{error}</p> : null}
 
         <AlertSections schedules={searches} runs={runs} alertsBlock={blocks.get('smart_alerts')} />
 
-        <h2 className={`${styles.cardLabel} pt-10`}>When a home you follow changes</h2>
-        <p className={`${styles.body} mt-1`}>{block ? consumerSkillOffMessage('automation', block) : `${automations.length} of ${MAX_AUTOMATIONS}.`}</p>
-        <section className={styles.card}>
+        <section className="mt-12">
+          <SectionHead icon="bolt" title="When a home you follow changes" sub="Tell you, or tidy your own shortlist. Every action can be undone." />
+
+          {block ? (
+            <p role="status" className="mb-0 mt-4 rounded-xl bg-notice-soft px-4 py-3 text-sm text-ink">
+              {consumerSkillOffMessage('automation', block)}{' '}
+              {block === 'switched_off' ? (
+                <Link href="/account/skills" className="font-semibold text-brand underline">
+                  Open Skills
+                </Link>
+              ) : null}
+            </p>
+          ) : null}
+
           {automations.length === 0 ? (
-            <p className={styles.body}>No automations yet. Set one up below, or ask the guide: “if anything on my shortlist drops its price, tell me”.</p>
+            <EmptyCard title="No automations yet">
+              Set one up below, or ask the guide: &ldquo;if anything on my shortlist drops its price, tell me&rdquo;.
+            </EmptyCard>
           ) : (
-            <ul className="m-0 list-none p-0">
+            <ul className="m-0 mt-4 list-none divide-y divide-line-subtle rounded-2xl border border-line bg-card p-0">
               {automations.map((a) => (
-                <li key={a.id} className="flex flex-wrap items-start justify-between gap-2 border-t border-line-subtle py-3 text-sm first:border-t-0">
-                  <span className="min-w-0">
-                    <b className="font-semibold text-ink">{a.when}</b>
-                    <span className="block text-ink-soft">→ {a.then}</span>
-                  </span>
-                  <span className="flex items-center gap-2 text-xs">
-                    <span className={a.status === 'active' ? 'text-success' : 'text-ink-soft'}>{a.status === 'active' ? 'On' : 'Paused'}</span>
-                    <form action={a.status === 'active' ? pauseAutomationAction : resumeAutomationAction}>
-                      <input type="hidden" name="id" value={a.id} />
-                      <button className="underline">{a.status === 'active' ? 'Pause' : 'Resume'}</button>
-                    </form>
-                    <form action={deleteAutomationAction}>
-                      <input type="hidden" name="id" value={a.id} />
-                      <button className="text-danger underline">Delete</button>
-                    </form>
-                  </span>
+                <li key={a.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
+                  <div className="min-w-[12rem] flex-1">
+                    <p className="m-0 font-semibold text-ink">{a.when}</p>
+                    <p className="m-0 text-sm text-ink-soft">→ {a.then}</p>
+                  </div>
+                  <span className={status(a.status === 'active')}>{a.status === 'active' ? 'On' : 'Paused'}</span>
+                  <form action={a.status === 'active' ? pauseAutomationAction : resumeAutomationAction}>
+                    <input type="hidden" name="id" value={a.id} />
+                    <button className={pill}>{a.status === 'active' ? 'Pause' : 'Resume'}</button>
+                  </form>
+                  <form action={deleteAutomationAction}>
+                    <input type="hidden" name="id" value={a.id} />
+                    <button className={`${pill} hover:border-alert hover:text-alert`}>Delete</button>
+                  </form>
                 </li>
               ))}
             </ul>
           )}
-        </section>
 
-        <section className={styles.card}>
-          <h2 className={styles.cardLabel}>What your automations did</h2>
+          <h3 className="mb-0 mt-6 text-xs font-bold uppercase tracking-wider text-ink-soft">What your automations did</h3>
           {log.length === 0 ? (
-            <p className={styles.body}>Nothing yet.</p>
+            <p className="mb-0 mt-2 rounded-2xl border border-line bg-card px-5 py-4 text-sm text-ink-soft">Nothing yet.</p>
           ) : (
-            <ul className="m-0 list-none p-0 text-sm">
+            <ul className="m-0 mt-2 list-none divide-y divide-line-subtle rounded-2xl border border-line bg-card p-0 text-sm">
               {log.map((e) => (
-                <li key={e.id} className="flex flex-wrap items-start justify-between gap-2 border-t border-line-subtle py-2 first:border-t-0">
-                  <span className="min-w-0">
-                    <b className="font-semibold text-ink">
-                      {e.actionTaken === 'added' ? `Added ${e.address} to your shortlist` : e.actionTaken === 'removed' ? `Took ${e.address} off your shortlist` : `Told you: ${e.address}`}
-                    </b>{' '}
-                    · {e.text}
-                    <span className="block text-xs text-ink-faint">{e.automationWhen}</span>
-                  </span>
-                  <span className="flex items-center gap-2 text-xs text-ink-soft">
+                <li key={e.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
+                  <div className="min-w-[12rem] flex-1">
+                    <p className="m-0 text-ink">
+                      <b className="font-semibold">
+                        {e.actionTaken === 'added' ? `Added ${e.address} to your shortlist` : e.actionTaken === 'removed' ? `Took ${e.address} off your shortlist` : `Told you: ${e.address}`}
+                      </b>{' '}
+                      · {e.text}
+                    </p>
+                    <p className="m-0 text-xs text-ink-faint">{e.automationWhen}</p>
+                  </div>
+                  <span className="text-xs text-ink-soft">
                     {when(e.createdAt)}
                     {e.emailedAt ? ' · emailed' : ''}
-                    {e.actionTaken && !e.undoneAt ? (
-                      <form action={undoAutomationAction}>
-                        <input type="hidden" name="id" value={e.id} />
-                        <button className="underline">Undo</button>
-                      </form>
-                    ) : e.undoneAt ? (
-                      ' · undone'
-                    ) : null}
+                    {e.undoneAt ? ' · undone' : ''}
                   </span>
+                  {e.actionTaken && !e.undoneAt ? (
+                    <form action={undoAutomationAction}>
+                      <input type="hidden" name="id" value={e.id} />
+                      <button className={pill}>Undo</button>
+                    </form>
+                  ) : null}
                 </li>
               ))}
             </ul>
           )}
-          <p className="mt-2 text-xs text-ink-faint">Undo puts your shortlist back as it was and leaves the automation on.</p>
-        </section>
+          <p className="mb-0 mt-2 text-xs text-ink-faint">Undo puts your shortlist back as it was and leaves the automation on.</p>
 
-        {!block ? (
-          <form action={createAutomationAction} className={`${styles.card} grid gap-2 text-sm`}>
-            <h2 className={styles.cardLabel}>New automation</h2>
-            <label className="flex items-center justify-between gap-2">
-              When
-              <select name="trigger" defaultValue="price_reduced" className="max-w-[60%] rounded-lg border border-line px-2 py-1">
-                {TRIGGERS.map((t) => (
-                  <option key={t} value={t}>
-                    {t === 'new_match' ? 'a new home matches a saved search' : `a home ${TRIGGER_TEXT[t]}`}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex items-center justify-between gap-2">
-              About
-              <select name="scope" defaultValue="shortlist" className="max-w-[60%] rounded-lg border border-line px-2 py-1">
-                {(['shortlist', 'watched', 'both'] as const).map((s) => (
-                  <option key={s} value={s}>
-                    {SCOPE_TEXT[s]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {searches.length ? (
-              <label className="flex items-center justify-between gap-2">
-                Saved search (for a new match)
-                <select name="searchId" defaultValue={searches[0]!.id} className="max-w-[60%] rounded-lg border border-line px-2 py-1">
-                  {searches.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
-            <label className="flex items-center justify-between gap-2">
-              Then
-              <select name="action" defaultValue="tell" className="max-w-[60%] rounded-lg border border-line px-2 py-1">
-                {(['tell', 'shortlist_add', 'shortlist_remove'] as const).map((a) => (
-                  <option key={a} value={a}>
-                    {ACTION_TEXT[a]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex items-center justify-between gap-2">
-              Email
-              <select name="delivery" defaultValue="daily" className="rounded-lg border border-line px-2 py-1">
-                <option value="daily">{DELIVERY_TEXT.daily}</option>
-                <option value="instant">{DELIVERY_TEXT.instant}</option>
-              </select>
-            </label>
-            <label className="flex items-center justify-between gap-2">
-              Time zone
-              <select name="timeZone" defaultValue="Australia/Sydney" className="rounded-lg border border-line px-2 py-1">
-                {AU_TIMEZONES.map((z) => (
-                  <option key={z} value={z}>
-                    {timezoneLabel(z)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button type="submit" className="mt-2 justify-self-start rounded-full bg-brand px-4 py-2 font-semibold text-brand-ink">
-              Save automation
-            </button>
-            <p className="m-0 text-xs text-ink-faint">
-              What fits: {Object.entries(ALLOWED).filter(([, v]) => v.actions.length > 1).map(([t, v]) => `${t === 'new_match' ? 'a new match' : `“${TRIGGER_TEXT[t as keyof typeof TRIGGER_TEXT]}”`} can ${v.actions.filter((x) => x !== 'tell').map((x) => ACTION_TEXT[x].split(',')[0]!.toLowerCase()).join(' or ')}`).join('; ')}. Enquire, book or make an offer are not here on purpose — those go through Agent AI&rsquo;s draft, which you send yourself.
-            </p>
-          </form>
-        ) : null}
+          {!block ? (
+            <form action={createAutomationAction} className="mt-6 rounded-2xl border border-line bg-card p-5">
+              <h3 className="m-0 text-base font-semibold text-ink">New automation</h3>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <label className="block text-sm text-ink-soft">
+                  When
+                  <select name="trigger" defaultValue="price_reduced" className={field}>
+                    {TRIGGERS.map((t) => (
+                      <option key={t} value={t}>
+                        {t === 'new_match' ? 'a new home matches a saved search' : `a home ${TRIGGER_TEXT[t]}`}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block text-sm text-ink-soft">
+                  About
+                  <select name="scope" defaultValue="shortlist" className={field}>
+                    {(['shortlist', 'watched', 'both'] as const).map((x) => (
+                      <option key={x} value={x}>
+                        {SCOPE_TEXT[x]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {searches.length ? (
+                  <label className="block text-sm text-ink-soft sm:col-span-2">
+                    Saved search (for a new match)
+                    <select name="searchId" defaultValue={searches[0]!.id} className={field}>
+                      {searches.map((x) => (
+                        <option key={x.id} value={x.id}>
+                          {x.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
+                <label className="block text-sm text-ink-soft sm:col-span-2">
+                  Then
+                  <select name="action" defaultValue="tell" className={field}>
+                    {(['tell', 'shortlist_add', 'shortlist_remove'] as const).map((x) => (
+                      <option key={x} value={x}>
+                        {ACTION_TEXT[x]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block text-sm text-ink-soft">
+                  Email
+                  <select name="delivery" defaultValue="daily" className={field}>
+                    <option value="daily">{DELIVERY_TEXT.daily}</option>
+                    <option value="instant">{DELIVERY_TEXT.instant}</option>
+                  </select>
+                </label>
+                <label className="block text-sm text-ink-soft">
+                  Time zone
+                  <select name="timeZone" defaultValue="Australia/Sydney" className={field}>
+                    {AU_TIMEZONES.map((z) => (
+                      <option key={z} value={z}>
+                        {timezoneLabel(z)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <button type="submit" className="mt-5 rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-ink hover:bg-brand-deep">
+                Save automation
+              </button>
+              <p className="mb-0 mt-3 text-xs leading-relaxed text-ink-faint">
+                What fits: {Object.entries(ALLOWED).filter(([, v]) => v.actions.length > 1).map(([t, v]) => `${t === 'new_match' ? 'a new match' : `“${TRIGGER_TEXT[t as keyof typeof TRIGGER_TEXT]}”`} can ${v.actions.filter((x) => x !== 'tell').map((x) => ACTION_TEXT[x].split(',')[0]!.toLowerCase()).join(' or ')}`).join('; ')}. Enquire, book or make an offer are not here on purpose — those go through Agent AI&rsquo;s draft, which you send yourself.
+              </p>
+            </form>
+          ) : null}
+        </section>
       </main>
     </WebShell>
   );

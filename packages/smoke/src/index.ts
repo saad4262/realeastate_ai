@@ -9172,9 +9172,9 @@ async function main() {
       for (const n of [1, 2]) await t.execute(sql`insert into media (listing_id, kind, storage_key, sort_order) values (${listingId}, 'floorplan', ${fpKey(n)}, ${n})`);
       let call = 0;
       const reader = async () => (++call === 1 ? { rooms: ['kitchen', 'bedroom', 'bedroom', 'study', 'deck'] } : { rooms: ['kitchen'], sizes: { kitchen: '4.2 x 3.6' } });
-      const batch = await readFloorplanBatch(t, reader);
+      const batch = await readFloorplanBatch(t, reader, new Date(), async () => true);
       assert(batch.read >= 2 && batch.kept >= 1, `batch: ${JSON.stringify(batch)}`);
-      const again = await readFloorplanBatch(t, reader);
+      const again = await readFloorplanBatch(t, reader, new Date(), async () => true);
       assert(again.read === 0 || !(await unreadFloorplans(t)).some((u) => u.url.includes(listingId)), 'a read floorplan was read again');
       const extras = await listingExtras(t, listingId);
       const rooms = extras.floorplans.flatMap((x) => x.rooms ?? []);
@@ -9191,6 +9191,47 @@ async function main() {
       const hidden = await listingExtras(t, listingId);
       assert(!hidden.floorplans.length && !hidden.videos.length && !hidden.tours.length, 'a draft listing showed its media');
       return `2 videos (1 deduped) + 1 tour stored as provider:id; off-allowlist refused; rooms kitchen, bedroom, study, deck; a sized answer kept nothing; read once; photos unchanged; draft → nothing`;
+    }),
+  );
+
+  await check('Immersive (C9): a floorplan whose call always fails never holds up a newer one, and stops after its attempts; a refusal is never sent again; nothing is read while the AI budget is spent', async () =>
+    inRollback(async (t) => {
+      const f = await contactFixture(t);
+      const [l] = await t.execute<{ id: string }>(sql`select id from listing where property_id = ${f.propertyId} limit 1`);
+      const listingId = l!.id;
+      // Everyone else's unread plans out of the way, so the batch is only these.
+      await t.execute(sql`update media set ai_tags = '{"rooms": null, "smokeHidden": true}'::jsonb where kind = 'floorplan' and ai_tags is null`);
+      const key = (name: string) => `listings/${listingId}/smoke-fp-${name}.png`;
+      const bad = ['bad-1', 'bad-2', 'bad-3', 'bad-4', 'bad-5'];
+      for (const [i, name] of [...bad, 'refuse'].entries()) await t.execute(sql`insert into media (listing_id, kind, storage_key, sort_order, created_at) values (${listingId}, 'floorplan', ${key(name)}, ${i}, now() - interval '2 days')`);
+      await t.execute(sql`insert into media (listing_id, kind, storage_key, sort_order) values (${listingId}, 'floorplan', ${key('good')}, 9)`);
+      const asked: string[] = [];
+      const reader = async ({ imageUrl }: { imageUrl: string }) => {
+        const name = imageUrl.match(/smoke-fp-([a-z0-9-]+)\.png/)![1]!;
+        asked.push(name);
+        if (name.startsWith('bad')) throw new Error('could not open the image');
+        return name === 'refuse' ? { refused: true } : { rooms: ['kitchen'] };
+      };
+      const yes = async () => true;
+      const spent = await readFloorplanBatch(t, reader, new Date(), async () => false);
+      assert(spent.read === 0 && spent.skipped === 'budget' && !asked.length, `over budget: ${JSON.stringify(spent)}`);
+      // Two ticks: the six old plans take the first; the new one must not wait behind the five that failed.
+      await readFloorplanBatch(t, reader, new Date(), yes);
+      await readFloorplanBatch(t, reader, new Date(), yes);
+      const tags = async () => Object.fromEntries((await t.execute<{ k: string; tags: { attempts?: number; rooms?: string[] | null; refusedAt?: string } | null }>(sql`select storage_key as k, ai_tags as tags from media where listing_id = ${listingId} and kind = 'floorplan'`)).map((r) => [r.k.match(/smoke-fp-([a-z0-9-]+)\.png/)![1]!, r.tags]));
+      let now = await tags();
+      assert(now.good?.rooms?.join() === 'kitchen', `the new plan was not read behind the failing ones: ${JSON.stringify(now.good)} — asked ${asked.join(', ')}`);
+      assert(now.refuse?.rooms === null && Boolean(now.refuse?.refusedAt), `refusal: ${JSON.stringify(now.refuse)}`);
+      assert(bad.every((b) => now[b]?.attempts === 1), `a failed plan was retried inside the hour: ${JSON.stringify(bad.map((b) => now[b]))}`);
+      assert(asked.filter((a) => a === 'refuse').length === 1, `the refused plan was sent ${asked.filter((a) => a === 'refuse').length} times`);
+      for (let i = 0; i < 3; i++) {
+        await t.execute(sql`update media set ai_tags = jsonb_set(ai_tags, '{triedAt}', to_jsonb((now() - interval '2 hours')::text)) where listing_id = ${listingId} and ai_tags ? 'attempts'`);
+        await readFloorplanBatch(t, reader, new Date(), yes);
+      }
+      now = await tags();
+      const left = (await unreadFloorplans(t)).filter((u) => u.url.includes(listingId));
+      assert(bad.every((b) => now[b]?.attempts === 3) && left.length === 0, `after the cap: ${JSON.stringify(bad.map((b) => now[b]?.attempts))}, still due ${left.length}`);
+      return `over budget → 0 sent; the new plan read on the 2nd tick behind 5 failing; refusal sent once; failures 1 an hour, stopped at 3`;
     }),
   );
 

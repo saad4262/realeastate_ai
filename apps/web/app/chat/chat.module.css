@@ -417,6 +417,11 @@
   margin-top: 0.5rem;
 }
 
+/* A suburb page's link beside the search link: on the same line when it fits. */
+.turnLink + .turnLink {
+  margin-left: 0.4rem;
+}
+
 .turnLink:hover {
   opacity: 0.9;
 }

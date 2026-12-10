@@ -3,6 +3,48 @@
 Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`. Keep this file short: when it
 passes ~10 entries, move the older ones to a new archive file.
 
+## 2026-12-10 — Claude Code (Mac) — latest `main` (d6b87c8) pulled under the uncommitted user-side work
+- Fast-forwarded 31 commits, then put the work back on top. Conflicts: STATUS, SESSION (both sides kept), `floorplan.ts` (the
+  `llm.ts` adapter's shape with our `{ refused: true }`).
+- Silent one, no conflict shown: git put the `page_link` line only in `runPropertyChatLegacy`; our pipeline test went red, the
+  line is now in both loops. Any change to the chat loop must go in both until the legacy one is deleted.
+- Typecheck, lint, `pnpm test` green on the result. Not run: smoke, `next build`. Still not committed.
+
+## 2026-12-09 — Claude Code (Mac) — renovation: price ranges and a three-step page
+- The user decided: a price estimate "from the Australian market, not a guess", with a note that the builder gives the real
+  price; no maintained database, no quantity surveyor. Researched public cost guides; kept a row only where ≥2 agreed.
+- Built `estimates.ts` in core (table + cents maths + 548-day expiry), ADR 0080 amendment, `RENOVATION_ESTIMATES` switch.
+  The model still writes no figure: it picks the kinds of work, the buyer gives finish and size.
+- The user rejected the tabs layout (quotes hidden from beginners): `/renovation` is now one page in three numbered steps.
+- Local server restarted with `RENOVATION_ESTIMATES=on` (dev DB, AI key from `.env.local` only). Screenshots mocked the API.
+- Waiting on the user: review, commit; before production, open every source page in `estimates.ts`.
+
+## 2026-12-08 (later) — Claude Code (Mac) — account page redesign; Suburb AI made findable
+- Branch `feat/user-account-and-suburb` (uncommitted). The user: account settings were hard to find and looked unlike the rest
+  of the app; after searching a suburb there was no visible way into Suburb AI.
+- Account: shared menu + shell, `/account` rewritten, 27 pages moved onto the shell. Suburb: panel + button on search, panel on
+  sold, link on listings, "Where:" lines on the Skills page. Details in STATUS.
+- Screenshots taken with a throwaway e2e buyer on DEV (local server, `.env.dev` preloaded, URLs overridden to lvh.me); the buyer
+  is deleted at the end. An earlier full smoke attempt was invalid: `.env.local`'s second NEXT_PUBLIC_*_URL block points at the
+  Vercel sites. Pass local URLs when running smoke.
+- The user saw it running and rejected the side menu on every account page ("I only asked for the account page"): sub-pages
+  reverted to HEAD, the shell and the Skills "Where:" lines deleted, `/account` redone as one standalone page. Lesson: a
+  redesign of one page stays on that page unless asked.
+- Then, on the user's asks: `/account/automations` restyled like /account; the chat's Suburb AI answer now carries a
+  server-built "Open the … profile" button (`page_link` frame). Decided against model-written links: no parser or prompt
+  change, and no wrong URL possible.
+- Waiting on the user: review of /account and Automations, renovation cost source, Immersive test data, commit.
+
+## 2026-12-08 — Claude Code (Mac) — user-side skills reviewed; three bugs fixed
+
+- The user asked what Property Development, Suburb and Immersive AI do, then for every user skill's problems, then a plan, then "start".
+  Read each skill's gate and entry points; the switches hold everywhere (acts skills in core).
+- Fixed (details in STATUS): the floorplan queue (paid retries forever, a stall, no budget check); 21 web cache readers storing
+  their own failures (`cachedPlace` for a day); unknown suburbs reaching the model and a dead "No suburb called" message.
+- Each new check went red with its fix removed, then green. `pnpm install --frozen-lockfile` was needed (`fflate` missing locally).
+- My mistake, told to the user: I first said an unknown suburb gets no 404; the layout already gives one — I had not read it.
+- Found, not changed: `.env.local` here is production. Nothing committed.
+
 ## 2026-12-07 — Claude Code (Windows) — provider adapter, Phase 3–5 (llm.ts)
 
 - The user asked for Phase 3–5 end to end without stopping: every pipeline through a provider-neutral `llm.ts`, with no

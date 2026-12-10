@@ -45,6 +45,7 @@ import {
   cachedPlace,
   cachedSearch,
 } from '../../../lib/cached';
+import { suburbPath } from '../../../lib/suburb-slug';
 
 /** postgres.js opens raw sockets, so this cannot run on the edge runtime. */
 export const runtime = 'nodejs';
@@ -269,7 +270,11 @@ function toolContext(userId: string | null, skillBlocks: ReadonlyMap<ConsumerSki
      * could not be reached instead of "no history".
      */
     // ADR 0080, C5: research records — public data only, the core reader decides.
-    research: (ask) => cachedResearchData(ask),
+    research: async (ask) => {
+      const data = await cachedResearchData(ask);
+      // Suburb AI's page under the answer: the app builds the path; the model never writes a link.
+      return data && ask.kind === 'suburb' ? { ...data, link: { href: suburbPath(ask.state, ask.suburb), label: `Open the ${data.subject} profile` } } : data;
+    },
     // ADR 0080, C6: the day plan — public listings' open times, read fresh (a moved time must show); never a note.
     inspections: async (ask) => {
       const plan = await buildPlan(db, ask);

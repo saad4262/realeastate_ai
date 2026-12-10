@@ -474,15 +474,19 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
                   the only entry is this listing. */}
               <Timeline entries={timeline} currentListingId={listing.id} />
 
-              {hasMap ? (
-                <Card id="map" eyebrow="Local neighbourhood" title={`${listing.suburb}, ${listing.state} ${listing.postcode}`}>
+              <Card id="map" eyebrow="Local neighbourhood" title={`${listing.suburb}, ${listing.state} ${listing.postcode}`}>
+                {hasMap ? (
                   <ListingMap
                     latitude={listing.latitude as number}
                     longitude={listing.longitude as number}
                     label={listing.address}
                   />
-                </Card>
-              ) : null}
+                ) : null}
+                {/* Suburb AI (ADR 0080, C5): the suburb's profile; its page 404s a name it knows nothing about. */}
+                <Link href={suburbPath(listing.state, listing.suburb)} className={`${hasMap ? 'mt-md ' : ''}inline-block font-semibold text-brand underline underline-offset-2`}>
+                  About {listing.suburb}: recent sales, the ABS Census and a summary
+                </Link>
+              </Card>
 
               {/* The agency's Google rating and reviews (ADR 0028), fetched by the
                   browser — never part of this cached page. Nothing at all

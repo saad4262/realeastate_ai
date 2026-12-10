@@ -1,6 +1,7 @@
-import { and, asc, count, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, count, eq, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { listing, media, type Db, type DbOrTx } from '@repo/db';
+import { aiBudgetAllows } from '../ai-budget';
 import { publicListing } from '../listings/search-listings';
 import { ROOM_TYPES, type RoomType } from '../renovation/plan';
 import { keyBelongsTo } from './storage-key';
@@ -156,33 +157,56 @@ export async function removeListingExtra(db: DbOrTx, listingId: string, mediaId:
 // ── the rooms reader's batch (on the alerts cron; metered, a few a tick) ──
 
 export const FLOORPLAN_BATCH = 5;
+/** A plan whose call keeps failing (an image the model cannot open) is tried this many times, an hour apart, then left. */
+export const FLOORPLAN_MAX_ATTEMPTS = 3;
 
-/** Public listings' floorplans not yet read, oldest first. One read. */
-export async function unreadFloorplans(db: DbOrTx, limit = FLOORPLAN_BATCH): Promise<{ id: string; url: string; agencyId: string }[]> {
+const attemptsOf = sql<number>`coalesce((${media.aiTags}->>'attempts')::int, 0)`;
+
+/**
+ * Public listings' floorplans not yet read: never tried first, then those whose call failed (an hour since the last
+ * try, under the attempt cap), so a plan that always fails never holds up the ones behind it. One read.
+ */
+export async function unreadFloorplans(db: DbOrTx, limit = FLOORPLAN_BATCH): Promise<{ id: string; url: string; agencyId: string; attempts: number }[]> {
   const rows = await db
-    .select({ id: media.id, key: media.storageKey, agencyId: listing.agencyId })
+    .select({ id: media.id, key: media.storageKey, agencyId: listing.agencyId, attempts: attemptsOf })
     .from(media)
     .innerJoin(listing, eq(listing.id, media.listingId))
-    .where(and(eq(media.kind, 'floorplan'), isNull(media.aiTags), publicListing()))
-    .orderBy(asc(media.createdAt), asc(media.id))
+    .where(
+      and(
+        eq(media.kind, 'floorplan'),
+        or(isNull(media.aiTags), sql`(${media.aiTags}->>'attempts')::int < ${FLOORPLAN_MAX_ATTEMPTS} and (${media.aiTags}->>'triedAt')::timestamptz < now() - interval '1 hour'`),
+        publicListing(),
+      ),
+    )
+    .orderBy(attemptsOf, asc(media.createdAt), asc(media.id))
     .limit(limit);
   return rows.flatMap((r) => {
     const url = mediaUrl(r.key);
-    return url ? [{ id: r.id, url, agencyId: r.agencyId }] : [];
+    return url ? [{ id: r.id, url, agencyId: r.agencyId, attempts: Number(r.attempts) }] : [];
   });
 }
 
 /**
  * Read a batch of floorplans with the reader and keep the room NAMES. An answer that is not exactly room names is
- * stored as "read, nothing kept" so it is not paid for again; the guide then has no rooms for that plan.
+ * stored as "read, nothing kept" so it is not paid for again; the guide then has no rooms for that plan. A failed call
+ * counts an attempt. Nothing runs while the platform's AI budget is spent.
  */
-export async function readFloorplanBatch(db: Db, reader: FloorplanReader | null, now: Date = new Date()): Promise<{ read: number; kept: number }> {
+export async function readFloorplanBatch(
+  db: Db,
+  reader: FloorplanReader | null,
+  now: Date = new Date(),
+  budgetAllows: (db: Db) => Promise<boolean> = aiBudgetAllows,
+): Promise<{ read: number; kept: number; skipped?: 'budget' }> {
   if (!reader) return { read: 0, kept: 0 };
+  if (!(await budgetAllows(db))) return { read: 0, kept: 0, skipped: 'budget' };
   const due = await unreadFloorplans(db);
   let kept = 0;
   for (const f of due) {
     const raw = await reader({ imageUrl: f.url, agencyId: f.agencyId }).catch(() => undefined);
-    if (raw === undefined) continue; // the model failed: try again next tick
+    if (raw === undefined) {
+      await db.update(media).set({ aiTags: { rooms: null, attempts: f.attempts + 1, triedAt: now.toISOString() }, updatedAt: sql`now()` }).where(and(eq(media.id, f.id), eq(media.kind, 'floorplan')));
+      continue;
+    }
     const parsed = floorplanRoomsSchema.safeParse(raw);
     const rooms = parsed.success ? roomNames(parsed.data) : null;
     if (rooms) kept += 1;

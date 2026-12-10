@@ -239,6 +239,8 @@ export async function embedPhotoBatch(
     return url ? [{ ...d, url }] : [];
   });
   if (!photos.length) return { removed, embedded: 0, skipped: null };
+  // shortcut: one photo Voyage cannot read fails the whole batch every tick and stalls every photo behind it (the floorplan
+  // reader's bug, fixed there with an attempt count); harmless while embedding is off. Fix before VISUAL_EMBED_ENABLED=on.
   const vectors = await embedder.embedImages(photos.map((p) => p.url)).catch(() => null);
   if (!vectors || vectors.length !== photos.length) return { removed, embedded: 0, skipped: 'failed' };
   const values = photos.flatMap((p, i) => {

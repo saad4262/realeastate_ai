@@ -22,6 +22,19 @@ describe('research tools (ADR 0080, C5)', () => {
     expect(JSON.stringify(out.result)).toMatch(/not the whole market/);
   });
 
+  it('the suburb page: the app’s link becomes a button under the answer, and the model is told not to write one', async () => {
+    const link = { href: '/suburb/vic/pakenham', label: 'Open the Pakenham VIC profile' };
+    const withLink = ctx({ research: async () => ({ subject: 'Pakenham VIC', records: [], link }) });
+    const out = await dispatchTool('suburb_profile', { state: 'VIC', suburb: 'Pakenham' }, withLink);
+    expect(out.pageLink).toEqual(link);
+    expect(JSON.stringify(out.result)).toMatch(/never write a link/);
+    expect(JSON.stringify(out.result)).not.toContain('/suburb/vic');
+    // No link from the app (or nothing found): no button, nothing said about one.
+    const plain = await dispatchTool('suburb_profile', { state: 'VIC', suburb: 'Pakenham' }, ctx());
+    expect(plain.pageLink).toBeUndefined();
+    expect(JSON.stringify(plain.result)).not.toMatch(/button/);
+  });
+
   it('nothing found: found false, nothing invented; a comparison needs 2–4 ids', async () => {
     expect((await dispatchTool('explain_home', { listingId: A }, ctx())).result).toMatchObject({ found: false });
     expect((await dispatchTool('compare_homes', { listingIds: [A] }, ctx())).isError).toBe(true);
