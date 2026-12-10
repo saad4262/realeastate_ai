@@ -3,6 +3,21 @@
 Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`. Keep this file short: when it
 passes ~10 entries, move the older ones to a new archive file.
 
+## 2026-12-10 — Claude Code (Mac) — ADR 0113–0116: agency hosts, first-party intent, social inbox, ad audiences
+
+- The client asked for per-agency databases and AI watching contacts' personal Facebook. The user agreed instead: one
+  shared database with a per-agency host, and first-party/agency-owned signals only. Decisions D1/D2/D3 (STATUS).
+- Built on `feat/agency-subdomains` (worktree `realestate_ai-subdomain`), from `origin/main` d6b87c8 (the main folder
+  was 348 commits behind on another session's branch). Four commits, one per ADR; migrations 0115–0118 on DEV only.
+- Found and fixed on the way: a reserved-name hole (an agency named "Admin" would have owned admin.<root>); slugs up
+  to 100 chars (a DNS label is 63); the sign-in cookie was host-only until the first refresh (a member sent to their
+  agency host arrived signed out); Chrome refused the JSON dwell beacon (now text/plain); an enquiry with a purged
+  visitor cookie would have failed on a foreign key. The parity snapshots moved once, on purpose (the assistant's
+  integrations enum gained `meta_pages`).
+- Production go list, in order (each on the user's go): backup → read-only slug check → migrations 0115–0118 →
+  env (AGENCY_HOST_BASE, AGENCY_HOST_PROVISIONER/VERCEL_*, META_*, INTEGRATION_TOKEN_KEY on web) → Cloudflare `*` CNAME
+  → Supabase Redirect URL `https://*.findoraaus.com.au/**` → merge + push → watch Admin → Logs. INTENT_SIGNALS_ENABLED
+  only after the lawyer. Meta App Review is the client's.
 ## 2026-12-10 — Claude Code (Mac) — latest `main` (d6b87c8) pulled under the uncommitted user-side work
 - Fast-forwarded 31 commits, then put the work back on top. Conflicts: STATUS, SESSION (both sides kept), `floorplan.ts` (the
   `llm.ts` adapter's shape with our `{ refused: true }`).

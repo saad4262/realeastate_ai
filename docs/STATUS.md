@@ -3,6 +3,27 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
+## Agency hosts + intent engine (ADR 0113–0116): branch `feat/agency-subdomains`, rebased on `6be0529`, NOT pushed
+**2026-12-14, the user's go: prod backup `prod-20261214T073951Z.dump.enc` taken, slug check 0 rows, migrations 0115–0118
+applied to PRODUCTION and verified (columns, tables with RLS, constraints validated, no invalid index).** The code is not
+deployed yet: next are the Vercel/Cloudflare/Supabase settings, then the push. Prod's current code is unaffected (additive).
+The client's plan, the user's decisions D1 (one host per agency, the path picks the surface), D2 (Cloudflare `*` +
+Vercel API per agency), D3 (agents.*/agency.* send members home). Migrations 0115–0118 on DEV and, since 2026-12-14, PRODUCTION.
+- **0113** `{slug}.findoraaus.com.au`: a door, never a key (agencyId still from the membership); reserved slugs; the
+  `agency.host` job + health probe decide readiness; admin Logs tab; session cookie under COOKIE_DOMAIN from sign-in.
+  Off until `AGENCY_HOST_BASE` is set.
+- **0114** first-party intent: ad landings → `/search`, first touch, dwell/address/market/sold lookups, a signed-out
+  enquiry ties its browser to the contact, Morning Brief interest lines. Shown only with `INTENT_SIGNALS_ENABLED=1`
+  (off until the client's lawyer reads the new privacy-policy section).
+- **0115** the agency's own Facebook Page + Instagram: OAuth, Page picker, signed webhook, AI word per message, tie a
+  sender by contact email, Messages tab, brief line. Needs a Meta app + App Review (DEPLOY.md).
+- **0116** ad audiences with consent: hashed Meta CAPI (10-minute cron) and a Google Customer Match file (export code,
+  audited); property-data interface (CoreLogic/PriceFinder named, not wired).
+- Checks (final tree): unit core 2763 / ai 612 / auth 53 / db 29 / web 7 / ui 4; typecheck; lint; next build web +
+  console; smoke groups "Agency hosts", "First-party intent", "Social inbox", "Ad audiences" (all 4 green on DEV);
+  e2e agency-hosts, first-party-intent, social-inbox, ad-audiences (Chromium, DEV); guards broken on purpose → red.
+- NOT done: anything on production (see the go list in SESSION), a live Meta app, a live Vercel domain, Instagram's
+  live payload (TEST-PLAN DL8), the lawyer's review.
 ## Account page + Suburb AI discoverability (2026-12-08): branch `feat/user-account-and-suburb`, NOT committed, no migration
 The branch also carries the three skill-bug fixes below (all uncommitted).
 - **Account:** only `/account` itself changed (the user rejected a side menu on every account page; all 27 sub-pages are
