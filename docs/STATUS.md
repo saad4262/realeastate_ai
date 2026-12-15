@@ -1,7 +1,22 @@
-# Status — 2026-12-10 (Claude Code, Mac)
+# Status — 2026-12-15 (Claude Code, Mac)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
+
+## Social posting (ADR 0117): branch `feat/social-posting` (worktree `realestate_ai-social`), on top of `feat/agency-subdomains`, NOT committed
+Facebook Pages + Instagram (ADR 0115's connection, two more scopes), a person's own LinkedIn, TikTok (person or agency).
+Social posts in both consoles (`/social-posts`, `/my-social-posts`): composer, private `social-media` bucket uploads,
+"Draft with AI" (figures from SQL only, `ai_listing_copy` skill), the assistant's `draft_social_post` card (a draft
+only), previews, Publish now / Schedule by a PERSON only (a CHECK: no non-draft post without `approved_at`), a minute
+tick worker (`socialPublish`: Instagram containers, LinkedIn/TikTok chunked uploads, status polling, retries), audit
+log. TikTok forced private until `TIKTOK_AUDITED=1`. Dev mock: `INTEGRATIONS_STUB=1`. Web: `/data-deletion`, `/privacy`,
+`/terms`, privacy + terms sections; Meta deletion callback on the console. Migration 0119 on DEV only.
+- Checks: unit core 2803 (2 fail, base branch too: Node 26 dates) / ai 618 / auth / ui / db / web; typecheck; lint;
+  `next build` console + web; smoke "Social posting (ADR 0117)", "Social inbox (ADR 0115)", "Integrations" green on DEV;
+  e2e `social-posting.spec.ts` + `social-inbox.spec.ts` green (Chromium, DEV, stub); guards broken on purpose → red.
+- NOT done: any real platform (needs the domain + each review: `docs/SOCIAL_REVIEW_CHECKLIST.md`), a live model run,
+  production. Live-only `shortcut:`s: Facebook `file_url` video and `attached_media` albums, LinkedIn `sub` as the
+  person URN and little-text escaping (TEST-PLAN SP2/SP3).
 
 ## Agency hosts + intent engine (ADR 0113–0116): branch `feat/agency-subdomains`, rebased on `6be0529`, NOT pushed
 **2026-12-14, the user's go: prod backup `prod-20261214T073951Z.dump.enc` taken, slug check 0 rows, migrations 0115–0118

@@ -2695,3 +2695,19 @@ Automated: smoke "Ad audiences (ADR 0116)" (fake Meta), `packages/core/src/adtec
 | DM5 | Withdraw consent; the contact enquires again | Nothing sent |
 | DM6 | Download for Google Ads | Asks for the emailed code first; the file is `Email,Phone` of hashes; Settings → Audit log shows the download |
 | DM7 | An agent opens Settings → Ad audiences or the download URL | "Only the agency’s owners and admins" / 403 |
+
+## SP — Social posts: Facebook, Instagram, LinkedIn, TikTok (ADR 0117)
+Automated: `packages/core/src/social/*.test.ts` (each platform against a scripted API, the mock, postProblems, the
+signed request), `integrations/social-oauth.test.ts`, permissions; smoke "Social posting (ADR 0117)" (the lifecycle on
+the database with the mock); e2e `social-posting.spec.ts` (DEV, INTEGRATIONS_STUB=1).
+| # | Do | Expect |
+|---|---|---|
+| SP1 | DEV, `INTEGRATIONS_STUB=1`: owner connects Facebook (stub) → Social inbox → connect "Test Page (stub)"; agent connects LinkedIn and TikTok (stub) | Each reads Connected; the Page and its Instagram are listed |
+| SP2 | Owner → Social posts → New post → a listing → Draft with AI → add 2 JPEGs → Facebook + Instagram → Publish now | Facebook "posted" at once; Instagram "processing", then "posted" within two minutes; Settings → Audit log "Published a social post to Facebook, Instagram". LIVE: a Page video and a 2-photo album post (file_url and attached_media are `shortcut:`s) |
+| SP3 | Agent → LinkedIn, a caption with ( ) # @ and a photo → Publish now | LIVE: the post is on the agent's own profile, every character shown |
+| SP4 | Agent → TikTok, a 30 s MP4, choose "Only me" | The composer shows the TikTok nickname and only "Only me" (unaudited); posted privately |
+| SP5 | Schedule a post 5 minutes ahead; then Cancel schedule on another | The first goes out at its minute; the second is a draft again |
+| SP6 | A caption containing `#mockfail` (stub) | "Failed" with the reason; "Try the failed accounts again" re-sends only those |
+| SP7 | An agent opens an owner's post URL; an agent's composer | Not found; the agency's Pages are not offered |
+| SP8 | Remove the app in Facebook (live) | Meta calls the deletion callback; the Facebook connection is gone and the Pages need reconnecting; `/data-deletion?code=…` shows the code |
+

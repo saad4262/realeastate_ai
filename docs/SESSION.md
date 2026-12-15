@@ -3,6 +3,26 @@
 Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`. Keep this file short: when it
 passes ~10 entries, move the older ones to a new archive file.
 
+## 2026-12-15 — Claude Code (Mac) — ADR 0117: posting to Facebook, Instagram, LinkedIn and TikTok
+
+- The user: agents and agencies connect their social accounts and post photos/videos from the platform. Brought forward
+  from "Version 2, not now" (PLATFORM-PLAN §15 decision 14). Organic posts only; ads stay later.
+- Built on `feat/social-posting` (worktree `realestate_ai-social`), stacked on `feat/agency-subdomains` f15aa69 because
+  it reuses ADR 0115's Meta connection and `social_page` tokens. Migration 0119 applied to DEV only (DEV also holds an
+  unknown migration from 2026-12-14 14:37 UTC that no checkout has; 0119 sorts after it). NOT committed, NOT pushed.
+- Docs read 2026-12-15 (Meta v27.0, LinkedIn, TikTok): TikTok unaudited = SELF_ONLY + 5 users/day, PULL_FROM_URL needs a
+  verified domain (so FILE_UPLOAD), Instagram JPEG only and 50 posts/day, LinkedIn Company Pages need a separate app.
+- The user asked for `SOCIAL_MOCK_MODE`; the existing `INTEGRATIONS_STUB=1` (refused in production) does it instead: a
+  second switch for the same thing was not added. And no separate `facebook`/`instagram` providers: one Meta login.
+- Found by the checks and fixed: a step whose time budget was spent uploaded nothing (unit), raw SQL refused a JS Date
+  (smoke), the stub's accounts have no external id (e2e), the floating Help button covered Publish now (e2e).
+- Not ours, seen on the way: Node 26 here formats dates without the weekday comma, so two core unit tests fail on the
+  base branch too and every `LocalTime` logs a hydration warning in local dev (Chromium has the comma).
+- DEV bucket `social-media` made at 50 MB (the DEV project's global limit); production wants 200 MB (DEPLOY).
+- Production go list (each on the user's go), after `feat/agency-subdomains` is live: migration 0119 → private bucket
+  `social-media` → env on console AND web (META_*, INTEGRATION_TOKEN_KEY on web; LINKEDIN_*/TIKTOK_* when the apps exist)
+  → merge + push → the agency reconnects Facebook once (new scopes). Platform reviews: `docs/SOCIAL_REVIEW_CHECKLIST.md`.
+
 ## 2026-12-10 — Claude Code (Mac) — ADR 0113–0116: agency hosts, first-party intent, social inbox, ad audiences
 
 - The client asked for per-agency databases and AI watching contacts' personal Facebook. The user agreed instead: one

@@ -560,6 +560,23 @@ Off until `AGENCY_HOST_BASE` is set. Order (each step is safe alone; nobody is r
 6. Check: an owner connects the agency under Connectors → Facebook & Instagram, then `/social` → Add a Page; a test
    message to the Page appears in `/social` within seconds, read as selling/buying a minute later.
 
+## Social posts: Facebook, Instagram, LinkedIn, TikTok (ADR 0117)
+
+1. Migration 0119 (two new tables with RLS, two enum values, the owner-type CHECK, the assistant card CHECK — NOT
+   VALID then validated). Additive.
+2. **A PRIVATE bucket** — Supabase → Storage → New bucket: name `social-media`, **Public: off**, file size limit
+   **200 MB**, allowed MIME types `image/jpeg, video/mp4, video/quicktime`. No policies (the service key is the only
+   way in). The project's global upload limit (Storage settings) must be at least 200 MB — on the Free plan it is
+   50 MB (DEV's bucket was made at 50 MB for that reason, 2026-12-15); bigger videos are then refused by storage with
+   its own message.
+3. Environment, console projects AND web (the minute cron publishes): `LINKEDIN_CLIENT_ID/SECRET`,
+   `TIKTOK_CLIENT_KEY/SECRET` when those apps exist (half a pair refuses to start); `TIKTOK_AUDITED=1` only after
+   TikTok's audit; `META_APP_ID`/`META_APP_SECRET` and `INTEGRATION_TOKEN_KEY` also on **web** (the cron decrypts the
+   Page and account tokens). Optional: `SUPABASE_SOCIAL_BUCKET`, `SOCIAL_AI_DAILY_BUDGET_USD_PER_AGENCY`.
+4. Meta: the agency reconnects Facebook once for the two new scopes; set the Data deletion callback URL
+   (`https://agency.findoraaus.com.au/api/social/meta/data-deletion`). Every platform's review: `docs/SOCIAL_REVIEW_CHECKLIST.md`.
+5. Check: Social posts → New post → a text post to a connected Page → Publish now → "Posted" with an Open link.
+
 ## Ad audiences (ADR 0116)
 
 1. Migration 0118 (three nullable contact columns, its FK NOT VALID then validated; two new tables).

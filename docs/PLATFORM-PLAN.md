@@ -1444,6 +1444,7 @@ If those keys cannot be made this week, start with **1.1** (auth outage → 503)
 | 11 | Per-agency RLS for the server's own role | Both | Open. Recommended: not in V1; ADR at V2 (section 7) |
 | 12 | Follow the APPs even if the small-business exemption covers us | The boss | Open. Recommended: yes |
 | 13 | AI pools (1.24): public, trial and paying caps | The user + the boss | Open. Recommended: public $30 a day, trial $2 per agency a day, paying the rest |
+| 14 | Social posting, brought forward from "Version 2, not now" (2026-10-31, `docs/archive/HANDOFF.md`) | The user | **Decided 2026-12-15:** organic posts to Facebook Pages, Instagram, LinkedIn (own profile) and TikTok, built as ADR 0117 on `feat/social-posting` (on DEV). AI drafts only, a person presses Publish. Paid ads, LinkedIn Company Pages and TikTok photo posts stay later. Live use waits for the domain and each platform's review (`docs/SOCIAL_REVIEW_CHECKLIST.md`) |
 
 ---
 
