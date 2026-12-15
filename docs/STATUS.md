@@ -3,7 +3,16 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
-## Social posting (ADR 0117): branch `feat/social-posting` (worktree `realestate_ai-social`), on top of `feat/agency-subdomains`, NOT committed
+## Social posting (ADR 0117): LIVE on `main` 6007b11 (2026-12-15, the user's go), with ADR 0113–0116's code
+**Production:** backup `prod-20261215T132625Z.dump.enc` (153 tables) → migration 0119 dry run → applied (RLS on, CHECKs valid,
+no invalid index, no anon grants) → bucket `social-media` (private, **50 MB**: the project's global upload limit refused 200 MB;
+raise it in Supabase → Storage → Settings, then the bucket) → push → 4 Vercel deploys Ready → minute tick 200 with
+`socialPublish` running → `/privacy` `/terms` `/data-deletion` live on findoraaus.com.au; no idle-in-transaction.
+Not on Vercel yet: `META_*` (no Meta app), `LINKEDIN_*`, `TIKTOK_*`: no account can connect until those apps exist.
+`AGENCY_HOST_BASE` unset: ADR 0113 hosts stay off. **Rotate the production DB password** (it reached a transcript on
+2026-12-15), then update DATABASE_URL/DIRECT_URL on the 4 Vercel projects and in the password manager.
+Agent console's address is `realeastate-ai-agency.vercel.app` (project `realeastate-ai-agent`).
+### What it is (branch `feat/social-posting`)
 Facebook Pages + Instagram (ADR 0115's connection, two more scopes), a person's own LinkedIn, TikTok (person or agency).
 Social posts in both consoles (`/social-posts`, `/my-social-posts`): composer, private `social-media` bucket uploads,
 "Draft with AI" (figures from SQL only, `ai_listing_copy` skill), the assistant's `draft_social_post` card (a draft

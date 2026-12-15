@@ -3,6 +3,14 @@
 Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`. Keep this file short: when it
 passes ~10 entries, move the older ones to a new archive file.
 
+## 2026-12-15 (later) — Claude Code (Mac) — ADR 0113–0117 to production on the user's go
+- Vercel env checked (names only): INTEGRATION_TOKEN_KEY, CRON_SECRET, service key on all 4; no META_*/LINKEDIN_*/
+  TIKTOK_*/AGENCY_HOST_BASE; INTEGRATIONS_STUB absent (good).
+- Backup → 0119 dry run (rolled back) → applied → bucket at 50 MB (200 refused by the global limit) → `origin/main`
+  re-checked (fast-forward) → pushed 6be0529..6007b11 → 4 deploys Ready → live checks (STATUS).
+- A mistake: the prod DIRECT_URL in env.local.production is quoted; postgres.js printed it, password included, in an
+  error. Told the user to rotate it; memory `never-source-prod-env` says how not to repeat it.
+
 ## 2026-12-15 — Claude Code (Mac) — ADR 0117: posting to Facebook, Instagram, LinkedIn and TikTok
 
 - The user: agents and agencies connect their social accounts and post photos/videos from the platform. Brought forward
