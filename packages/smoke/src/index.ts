@@ -89,7 +89,8 @@ import {
 import { gatherIntentFacts, intentLines } from '@repo/core/intent';
 import { googleCustomerMatchCsv, googleEmailHash, metaEmailHash, saveMetaDestination, sendDueMetaEvents } from '@repo/core/adtech';
 import { recordAdAudienceConsent, withdrawAdAudienceConsent } from '@repo/core/contacts';
-import { connectPage, disconnectPage, ingestSocialEvents, linkSocialIdentity, listContactSocialMessages, listSocialMessages, parseMetaWebhook, runSocialUnderstanding } from '@repo/core/social';
+import { connectPage, disconnectPage, ingestSocialEvents, linkSocialIdentity, listContactSocialMessages, listSocialMessages, parseMetaWebhook, runSocialUnderstanding, listAvailablePages, listPostingAccounts, saveSocialDraft, publishSocialPost, unscheduleSocialPost, listSocialPosts, runSocialPublishing, draftSocialCaption, deleteMetaUserData } from '@repo/core/social';
+import { runDraftSocialPost, verifyDraftSocialPost } from '@repo/core/assistant/social-tools';
 import { decryptToken as decryptStoredToken } from '@repo/core/integrations';
 import { gatherMorningBrief } from '@repo/core/skills';
 import { agencyHostBase, agencyHostHandler, agencyNotificationRecipients, enqueueMissingAgencyHosts, registerAgency, wildcardProvisioner } from '@repo/core/agency';
@@ -215,6 +216,7 @@ import {
   requireIntegrations,
   returnHop,
   saveConnection,
+  requiredScopes,
   signState,
   tokenKeysFromEnv,
   tokensForUse,
@@ -5040,6 +5042,9 @@ async function main() {
     };
     return { fetchImpl, deps, calls, events, outlookEvents, meetings, state, valid, connect };
   }
+
+  /** ADR 0117: storage for the publishing worker that never leaves the process. */
+  const fakeSocialStorage = { signedUrl: async (key: string) => `https://storage.smoke/${key}`, readRange: async (_k: string, from: number, to: number) => new Uint8Array(to - from + 1) };
 
   async function inRollback(body: (t: Db) => Promise<string>): Promise<string> {
     const ROLLBACK = new Error('smoke rollback');
@@ -11071,6 +11076,122 @@ async function main() {
       const left = await count(t, sql`select count(*)::int as n from social_message where agency_id = ${f.agencyId}`);
       assert(gone.removed === 2 && left === 0 && calls.includes(`DELETE /v27.0/${PAGE}/subscribed_apps`), `disconnect: ${JSON.stringify(gone)}, ${left} left`);
       return 'agent refused; Page + Instagram connected, token encrypted and never returned; stored once, echo/unknown dropped; owner only; selling/buying read; tied by email; brief names the seller with the website switch off; disconnect removes all';
+    }),
+  );
+
+  // ADR 0117. Its own group: SMOKE_ONLY="Social posting (ADR 0117)" pnpm smoke. No network (the stub's pretend
+  // accounts, the mock publisher, fake storage), no model (a fake drafter). All in a rollback.
+  group('Social posting (ADR 0117)');
+  await check('ADR 0117: accounts per role; no non-draft post without a person\'s approval (CHECK); the worker never touches a draft; only the author or an admin publishes, never another agency; mock lifecycle through processing to posted; #mockfail fails and retries only the failed; an AI caption brackets a figure the facts lack; the assistant card saves only a draft; Meta deletion clears the Page tokens', async () =>
+    inRollback(async (t) => {
+      const f = await contactFixture(t);
+      const keys = { current: { id: 'smoke', bytes: randomBytes(32) }, previous: null };
+      const owner = f.actor('owner');
+      const a1 = f.actor('a1');
+      const a2 = f.actor('a2');
+      const env = { ...process.env, NODE_ENV: 'development', INTEGRATIONS_STUB: '1' } as NodeJS.ProcessEnv;
+      const prevStub = process.env.INTEGRATIONS_STUB;
+      process.env.INTEGRATIONS_STUB = '1';
+      try {
+        const hour = new Date(Date.now() + 3_600_000);
+        await saveConnection(t, keys, owner, { provider: 'meta_pages', ownerType: 'agency', ownerId: f.agencyId, agencyId: f.agencyId }, {
+          accessToken: `stub-access-${f.tag}`, refreshToken: null, expiresAt: new Date(Date.now() + 86_400_000 * 50), accountLabel: 'Smoke Owner', externalAccountId: `fb-${f.tag}`,
+          grantedScopes: requiredScopes('meta_pages'),
+        });
+        const li = await saveConnection(t, keys, a1, { provider: 'linkedin', ownerType: 'user', ownerId: a1.userId, agencyId: f.agencyId }, { accessToken: `stub-access-li-${f.tag}`, refreshToken: `stub-refresh-li-${f.tag}`, expiresAt: hour, accountLabel: 'A1 on LinkedIn', externalAccountId: `sub-${f.tag}`, grantedScopes: ['w_member_social'] });
+        const tt = await saveConnection(t, keys, a1, { provider: 'tiktok', ownerType: 'user', ownerId: a1.userId, agencyId: f.agencyId }, { accessToken: `stub-access-tt-${f.tag}`, refreshToken: `stub-refresh-tt-${f.tag}`, expiresAt: hour, accountLabel: '@a1', externalAccountId: `open-${f.tag}`, grantedScopes: ['user.info.basic', 'video.publish'] });
+        assert(li.status === 'connected' && tt.status === 'connected', `connections: ${li.status}, ${tt.status}`);
+        const pages = await listAvailablePages(t, owner, { keys, client: null });
+        const made = await connectPage(t, owner, pages[0]!.id, { keys, client: null });
+        assert(made.instagram, 'the stub Page brought no Instagram account');
+
+        // Who may post where.
+        const ownerAccounts = await listPostingAccounts(t, owner);
+        const agentAccounts = await listPostingAccounts(t, a1);
+        assert(ownerAccounts.filter((a) => a.ref.startsWith('page:')).length === 2 && !ownerAccounts.some((a) => a.platform === 'linkedin'), `owner may post to: ${JSON.stringify(ownerAccounts)}`);
+        assert(agentAccounts.length === 2 && agentAccounts.every((a) => a.ref.startsWith('account:')), `agent may post to: ${JSON.stringify(agentAccounts)}`);
+        assert((await listPostingAccounts(t, f.actor('viewer'))).length === 0, 'a read-only member may post');
+        const fb = ownerAccounts.find((a) => a.platform === 'facebook')!.ref;
+        const ig = ownerAccounts.find((a) => a.platform === 'instagram')!.ref;
+        const liRef = `account:${li.id}`;
+        const ttRef = `account:${tt.id}`;
+        const photo = [{ key: `posts/${f.agencyId}/${randomUUID()}.jpg`, kind: 'image' as const, contentType: 'image/jpeg', bytes: 2000 }];
+        const video = [{ key: `posts/${f.agencyId}/${randomUUID()}.mp4`, kind: 'video' as const, contentType: 'video/mp4', bytes: 3_000_000 }];
+        const describe = (m: typeof photo | typeof video) => async () => m;
+        const refusedAs = (p: Promise<unknown>) => p.then(() => 'ok', (e: unknown) => (e as { code?: string }).code ?? String(e));
+        assert((await refusedAs(saveSocialDraft(t, a1, { caption: 'x', targets: [{ ref: fb, options: {} }] }, { describe: describe(photo) }))) === 'forbidden', 'an agent targeted the agency Page');
+
+        // An agent's draft to LinkedIn + TikTok (a video, "Only me").
+        const agentPost = await saveSocialDraft(t, a1, { caption: 'Open home Saturday (10am) #Pakenham', mediaKeys: video.map((m) => m.key), targets: [{ ref: liRef, options: {} }, { ref: ttRef, options: { privacyLevel: 'SELF_ONLY' } }] }, { describe: describe(video) });
+        // The CHECK: no post leaves draft without approval, even by a direct write.
+        const bypass = await t.transaction(async (sp) => sp.execute(sql`update social_post set status = 'scheduled', scheduled_for = now() where id = ${agentPost.id}`)).then(() => 'written', (e: unknown) => String((e as { cause?: { message?: string } }).cause?.message ?? e));
+        assert(/social_post_approved_check/.test(bypass), `a draft became scheduled without approval: ${bypass}`);
+        const idle = await runSocialPublishing(t, { keys, env, postId: agentPost.id, storage: fakeSocialStorage });
+        assert(idle.started === 0 && idle.stepped === 0, `the worker touched a draft: ${JSON.stringify(idle)}`);
+        assert((await refusedAs(publishSocialPost(t, a2, agentPost.id, { env }))) === 'not_found', 'another agent published A1\'s post');
+        assert((await refusedAs(publishSocialPost(t, { userId: randomUUID(), agencyId: randomUUID(), membershipRole: 'owner' }, agentPost.id, { env }))) === 'not_found', 'another agency published it');
+        assert((await listSocialPosts(t, a2)).length === 0 && (await listSocialPosts(t, owner)).length === 1, 'who sees the post');
+
+        // Publish now → processing (mock) → posted on the next tick.
+        await publishSocialPost(t, a1, agentPost.id, { env });
+        const audit = await count(t, sql`select count(*)::int as n from audit_log where agency_id = ${f.agencyId} and action = 'social_post_approved' and ref_id = ${agentPost.id} and actor_user_id = ${a1.userId}`);
+        assert(audit === 1, 'no audit row for the approval');
+        const t0 = Date.now() + 1000;
+        const step1 = await runSocialPublishing(t, { keys, env, postId: agentPost.id, storage: fakeSocialStorage, now: () => new Date(t0) });
+        let [view] = await listSocialPosts(t, a1, { id: agentPost.id });
+        assert(step1.started === 1 && view!.status === 'publishing' && view!.targets.every((x) => x.status === 'processing'), `after step 1: ${JSON.stringify({ step1, status: view!.status, targets: view!.targets.map((x) => x.status) })}`);
+        await t.execute(sql`update social_post_target set next_check_at = now() - interval '1 second' where post_id = ${agentPost.id}`);
+        await runSocialPublishing(t, { keys, env, postId: agentPost.id, storage: fakeSocialStorage, now: () => new Date(t0 + 25_000) });
+        [view] = await listSocialPosts(t, a1, { id: agentPost.id });
+        assert(view!.status === 'published' && view!.publishedAt && view!.targets.every((x) => x.status === 'published' && x.externalPostId?.startsWith('mock_')), `after step 2: ${JSON.stringify({ status: view!.status, targets: view!.targets })}`);
+        assert((await refusedAs(saveSocialDraft(t, a1, { id: agentPost.id, caption: 'changed' }, { describe: describe(video) }))) === 'forbidden', 'a posted post was edited');
+
+        // The owner to the Page and Instagram: Facebook at once, Instagram after processing.
+        const pagePost = await saveSocialDraft(t, owner, { caption: 'Just listed in Pakenham', mediaKeys: photo.map((m) => m.key), targets: [{ ref: fb, options: {} }, { ref: ig, options: {} }] }, { describe: describe(photo) });
+        await publishSocialPost(t, owner, pagePost.id, { env });
+        await runSocialPublishing(t, { keys, env, postId: pagePost.id, storage: fakeSocialStorage });
+        [view] = await listSocialPosts(t, owner, { id: pagePost.id });
+        assert(view!.ownerType === 'agency' && view!.targets.find((x) => x.platform === 'facebook')!.status === 'published' && view!.targets.find((x) => x.platform === 'instagram')!.status === 'processing', `page post: ${JSON.stringify(view!.targets.map((x) => [x.platform, x.status]))}`);
+
+        // #mockfail: failed with its reason; "try again" re-sends only the failed one; schedule then cancel.
+        const bad = await saveSocialDraft(t, a1, { caption: 'Hello #mockfail', targets: [{ ref: liRef, options: {} }] }, { describe: describe(photo) });
+        await publishSocialPost(t, a1, bad.id, { env });
+        await runSocialPublishing(t, { keys, env, postId: bad.id, storage: fakeSocialStorage });
+        [view] = await listSocialPosts(t, a1, { id: bad.id });
+        assert(view!.status === 'failed' && /#mockfail/.test(view!.targets[0]!.lastError ?? ''), `mockfail: ${JSON.stringify(view)}`);
+        await publishSocialPost(t, a1, bad.id, { env });
+        [view] = await listSocialPosts(t, a1, { id: bad.id });
+        assert(view!.status === 'scheduled' && view!.targets[0]!.status === 'pending' && view!.targets[0]!.lastError === null, 'try again did not reset the failed target');
+        await unscheduleSocialPost(t, a1, bad.id);
+        [view] = await listSocialPosts(t, a1, { id: bad.id });
+        assert(view!.status === 'draft' && view!.approvedAt === null, 'cancel schedule kept the approval');
+
+        // "Draft with AI": the skill must be on; a figure the facts do not hold is bracketed.
+        const drafter = async () => ({ caption: 'Lovely home at 1 Smoke Street, Pakenham. Offers over $999,000! #Pakenham' });
+        // contactFixture switches every personal skill on: switch this one off first.
+        await setSkillSwitch(t, a1, 'ai_listing_copy', false);
+        const off = await refusedAs(draftSocialCaption(t, a1, { listingId: null, platforms: ['facebook'], instruction: 'open home' }, drafter, { env }));
+        assert(off === 'forbidden', `the caption was drafted with the skill off: ${off}`);
+        await setSkillSwitch(t, a1, 'ai_listing_copy', true);
+        const [lst] = await t.execute<{ id: string }>(sql`select id from listing where agency_id = ${f.agencyId} limit 1`);
+        const drafted = await draftSocialCaption(t, a1, { listingId: lst!.id, platforms: ['facebook'], instruction: null }, drafter, { env });
+        assert(drafted.caption.includes('[check this figure]') && !drafted.caption.includes('999,000') && drafted.caption.includes('1 Smoke Street'), `AI caption: ${drafted.caption}`);
+
+        // The assistant's card: Approve saves a draft, never more.
+        const card = await runDraftSocialPost(t, a1, { tool: 'draft_social_post', caption: 'Drafted by the assistant', listingId: lst!.id });
+        const cardId = String(card.result.socialPostId);
+        assert(await verifyDraftSocialPost(t, card.result), 'the card did not save a draft');
+        [view] = await listSocialPosts(t, a1, { id: cardId });
+        assert(view!.aiDrafted && view!.status === 'draft' && view!.targets.length === 0, `card draft: ${JSON.stringify(view)}`);
+
+        // Meta deletion: the connection goes and the Page tokens it gave are cleared; nothing is offered any more.
+        const del = await deleteMetaUserData(t, `fb-${f.tag}`);
+        assert(del.connections === 1 && (await listPostingAccounts(t, owner)).length === 0, 'Meta deletion left the Pages usable');
+        return 'agent/owner/viewer accounts right; CHECK refuses an unapproved schedule; draft untouched by the worker; other agent and agency refused; processing → posted; Page + IG; mockfail retried alone; unschedule drops approval; AI figure bracketed, skill-gated; card = draft only; Meta deletion clears tokens';
+      } finally {
+        if (prevStub === undefined) delete process.env.INTEGRATIONS_STUB;
+        else process.env.INTEGRATIONS_STUB = prevStub;
+      }
     }),
   );
 
