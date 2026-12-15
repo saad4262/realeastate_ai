@@ -10997,18 +10997,23 @@ async function main() {
       const owner = f.actor('owner');
       await saveConnection(t, keys, owner, { provider: 'meta_pages', ownerType: 'agency', ownerId: f.agencyId, agencyId: f.agencyId }, {
         accessToken: 'USER-LONG-LIVED', refreshToken: null, expiresAt: new Date(Date.now() + 86_400_000 * 50), accountLabel: 'Smoke Owner',
-        grantedScopes: ['pages_show_list', 'pages_manage_metadata', 'pages_read_engagement', 'pages_messaging', 'instagram_basic', 'instagram_manage_comments', 'instagram_manage_messages'],
+        grantedScopes: ['pages_show_list', 'pages_manage_metadata', 'pages_read_engagement', 'pages_messaging', 'pages_manage_posts'],
       });
       const PAGE = `smokepage${f.tag}`;
       const IG = `smokeig${f.tag}`;
       const calls: string[] = [];
       const graph: Fetch = async (url, init) => {
         const u = new URL(String(url));
-        calls.push(`${init?.method ?? 'GET'} ${u.pathname}`);
+        calls.push(`${init?.method ?? 'GET'} ${u.host} ${u.pathname}`);
+        // ADR 0118: Instagram's own login is graph.instagram.com with the account's token; Facebook's Graph needs the proof.
+        if (u.host === 'graph.instagram.com') {
+          assert(u.pathname === '/v27.0/me/subscribed_apps' && u.searchParams.get('access_token') === 'IG-TOKEN' && (init?.method !== 'POST' || u.searchParams.get('subscribed_fields') === 'comments,messages'), `Instagram call: ${u.pathname}`);
+          return new Response(JSON.stringify({ success: true }), { status: 200 });
+        }
         assert(u.searchParams.get('appsecret_proof')?.length === 64, 'a Graph call without appsecret_proof');
         if (u.pathname.endsWith('/me/accounts')) {
           assert(u.searchParams.get('access_token') === 'USER-LONG-LIVED', 'listed Pages with the wrong token');
-          return new Response(JSON.stringify({ data: [{ id: PAGE, name: 'Smoke Realty', access_token: 'PAGE-TOKEN', instagram_business_account: { id: IG, username: 'smokerealty' } }] }), { status: 200 });
+          return new Response(JSON.stringify({ data: [{ id: PAGE, name: 'Smoke Realty', access_token: 'PAGE-TOKEN' }] }), { status: 200 });
         }
         if (u.pathname.endsWith(`/${PAGE}/subscribed_apps`)) {
           assert(u.searchParams.get('access_token') === 'PAGE-TOKEN' && (init?.method !== 'POST' || u.searchParams.get('subscribed_fields') === 'messages,feed'), 'subscribed with the wrong token or fields');
@@ -11017,13 +11022,29 @@ async function main() {
         return new Response('{}', { status: 404 });
       };
       const client = { appId: 'smoke-app', appSecret: 'smoke-secret' };
-      const refused = await connectPage(t, f.actor('a1'), PAGE, { keys, client, fetch: graph }).then(() => 'connected', (e: unknown) => (e as { code?: string }).code);
-      assert(refused === 'forbidden', `an agent connected a Page: ${refused}`);
-      const made = await connectPage(t, owner, PAGE, { keys, client, fetch: graph });
-      assert(!JSON.stringify(made).includes('PAGE-TOKEN') && made.instagram, `connect result: ${JSON.stringify(made)}`);
-      const [stored] = await t.execute<{ id: string; enc: string }>(sql`select id, page_token_enc as enc from social_page where id = ${made.facebook}`);
+      const refused = await connectPage(t, f.actor('a1'), `facebook:${PAGE}`, { keys, client, fetch: graph }).then(() => 'connected', (e: unknown) => (e as { code?: string }).code);
+      assert(refused === 'forbidden', `an agent connected the agency's Page: ${refused}`);
+      // ADR 0118: an agent who also manages that Page chooses it as their own FIRST — posting only: never subscribed, and
+      // the inbox still routes to the agency's row.
+      const a1 = f.actor('a1');
+      await saveConnection(t, keys, a1, { provider: 'meta_pages', ownerType: 'user', ownerId: a1.userId, agencyId: f.agencyId }, {
+        accessToken: 'USER-LONG-LIVED', refreshToken: null, expiresAt: new Date(Date.now() + 86_400_000 * 50), accountLabel: 'Smoke Agent', grantedScopes: ['pages_show_list', 'pages_manage_metadata', 'pages_read_engagement', 'pages_messaging', 'pages_manage_posts'],
+      });
+      const agentsOwn = await connectPage(t, a1, `facebook:${PAGE}`, { keys, client, fetch: graph }, 'user');
+      assert(!calls.some((c) => c.includes('subscribed_apps')), `an agent's own Page was subscribed: ${calls.join(', ')}`);
+      const made = await connectPage(t, owner, `facebook:${PAGE}`, { keys, client, fetch: graph });
+      assert(!JSON.stringify(made).includes('PAGE-TOKEN') && made.platform === 'facebook', `connect result: ${JSON.stringify(made)}`);
+      // ADR 0118: the agency's Instagram is its own login (no Page), chosen for the inbox: subscribed with its token.
+      await saveConnection(t, keys, owner, { provider: 'instagram', ownerType: 'agency', ownerId: f.agencyId, agencyId: f.agencyId }, {
+        accessToken: 'IG-TOKEN', refreshToken: 'IG-TOKEN', expiresAt: new Date(Date.now() + 86_400_000 * 50), accountLabel: '@smokerealty', externalAccountId: IG,
+        grantedScopes: ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_messages', 'instagram_business_manage_comments'],
+      });
+      const igRow = await connectPage(t, owner, `instagram:${IG}`, { keys, client, fetch: graph });
+      const [igStored] = await t.execute<{ enc: string | null; sub: string | null }>(sql`select page_token_enc as enc, subscribed_at::text as sub from social_page where id = ${igRow.id}`);
+      assert(igStored!.enc === null && igStored!.sub && calls.includes('POST graph.instagram.com /v27.0/me/subscribed_apps'), `Instagram inbox row: ${JSON.stringify(igStored)} ${calls.join(', ')}`);
+      const [stored] = await t.execute<{ id: string; enc: string }>(sql`select id, page_token_enc as enc from social_page where id = ${made.id}`);
       assert(!stored!.enc.includes('PAGE-TOKEN') && decryptStoredToken(stored!.enc, { rowId: stored!.id, column: 'page_token' }, keys) === 'PAGE-TOKEN', 'the Page token is not stored encrypted under its row');
-      assert(calls.some((c) => c === `POST /v27.0/${PAGE}/subscribed_apps`), `no subscription call: ${calls.join(', ')}`);
+      assert(calls.some((c) => c === `POST graph.facebook.com /v27.0/${PAGE}/subscribed_apps`), `no subscription call: ${calls.join(', ')}`);
 
       // Deliveries: to this agency's Page (stored), a retry (same row), an echo and an unknown Page (dropped).
       const delivery = parseMetaWebhook({ object: 'page', entry: [{ id: PAGE, messaging: [
@@ -11032,9 +11053,11 @@ async function main() {
       ] }, { id: `nobody${f.tag}`, messaging: [{ sender: { id: 'x' }, message: { mid: `m3${f.tag}`, text: 'Hello' } }] }] });
       const first = await ingestSocialEvents(t, delivery);
       const again = await ingestSocialEvents(t, delivery);
-      const igDelivery = parseMetaWebhook({ object: 'instagram', entry: [{ id: IG, changes: [{ field: 'comments', value: { id: `igc${f.tag}`, text: 'Is this one still available?', from: { id: 'ig-bea', username: 'bea' } } }] }] });
+      // Instagram's own login puts the change straight on the entry.
+      const igDelivery = parseMetaWebhook({ object: 'instagram', entry: [{ id: IG, field: 'comments', value: { id: `igc${f.tag}`, text: 'Is this one still available?', from: { id: 'ig-bea', username: 'bea' } } }] });
       await ingestSocialEvents(t, igDelivery);
       assert(first.stored === 1 && first.unknownPage === 1 && again.stored === 0, `ingest: ${JSON.stringify({ first, again })}`);
+      assert((await count(t, sql`select count(*)::int as n from social_message where social_page_id = ${agentsOwn.id}`)) === 0, 'a message went to the agent\'s own Page row');
 
       // Who reads it: the owner; not an agent; not another agency's owner.
       const mine = await listSocialMessages(t, owner);
@@ -11071,11 +11094,14 @@ async function main() {
         else process.env.INTENT_SIGNALS_ENABLED = prev;
       }
 
-      // Disconnect: Meta told, the Page and its Instagram account and their messages gone.
-      const gone = await disconnectPage(t, owner, made.facebook, { keys, client, fetch: graph });
+      // Disconnect: Meta told, the Page and its messages gone; Instagram is separate and goes on its own.
+      const gone = await disconnectPage(t, owner, made.id, { keys, client, fetch: graph });
       const left = await count(t, sql`select count(*)::int as n from social_message where agency_id = ${f.agencyId}`);
-      assert(gone.removed === 2 && left === 0 && calls.includes(`DELETE /v27.0/${PAGE}/subscribed_apps`), `disconnect: ${JSON.stringify(gone)}, ${left} left`);
-      return 'agent refused; Page + Instagram connected, token encrypted and never returned; stored once, echo/unknown dropped; owner only; selling/buying read; tied by email; brief names the seller with the website switch off; disconnect removes all';
+      assert(gone.removed === 1 && left === 1 && calls.includes(`DELETE graph.facebook.com /v27.0/${PAGE}/subscribed_apps`), `disconnect: ${JSON.stringify(gone)}, ${left} left`);
+      await disconnectPage(t, owner, igRow.id, { keys, client, fetch: graph });
+      const leftIg = await count(t, sql`select count(*)::int as n from social_message where agency_id = ${f.agencyId}`);
+      assert(leftIg === 0 && calls.includes('DELETE graph.instagram.com /v27.0/me/subscribed_apps'), `Instagram disconnect: ${leftIg} left`);
+      return 'agent refused; Page connected, token encrypted and never returned; Instagram (own login) subscribed separately; stored once, echo/unknown dropped; owner only; selling/buying read; tied by email; brief names the seller with the website switch off; each disconnect removes its own'
     }),
   );
 
@@ -11094,6 +11120,7 @@ async function main() {
       process.env.INTEGRATIONS_STUB = '1';
       try {
         const hour = new Date(Date.now() + 3_600_000);
+        const refusedAs = (p: Promise<unknown>) => p.then(() => 'ok', (e: unknown) => (e as { code?: string }).code ?? String(e));
         await saveConnection(t, keys, owner, { provider: 'meta_pages', ownerType: 'agency', ownerId: f.agencyId, agencyId: f.agencyId }, {
           accessToken: `stub-access-${f.tag}`, refreshToken: null, expiresAt: new Date(Date.now() + 86_400_000 * 50), accountLabel: 'Smoke Owner', externalAccountId: `fb-${f.tag}`,
           grantedScopes: requiredScopes('meta_pages'),
@@ -11101,25 +11128,51 @@ async function main() {
         const li = await saveConnection(t, keys, a1, { provider: 'linkedin', ownerType: 'user', ownerId: a1.userId, agencyId: f.agencyId }, { accessToken: `stub-access-li-${f.tag}`, refreshToken: `stub-refresh-li-${f.tag}`, expiresAt: hour, accountLabel: 'A1 on LinkedIn', externalAccountId: `sub-${f.tag}`, grantedScopes: ['w_member_social'] });
         const tt = await saveConnection(t, keys, a1, { provider: 'tiktok', ownerType: 'user', ownerId: a1.userId, agencyId: f.agencyId }, { accessToken: `stub-access-tt-${f.tag}`, refreshToken: `stub-refresh-tt-${f.tag}`, expiresAt: hour, accountLabel: '@a1', externalAccountId: `open-${f.tag}`, grantedScopes: ['user.info.basic', 'video.publish'] });
         assert(li.status === 'connected' && tt.status === 'connected', `connections: ${li.status}, ${tt.status}`);
-        const pages = await listAvailablePages(t, owner, { keys, client: null });
-        const made = await connectPage(t, owner, pages[0]!.id, { keys, client: null });
-        assert(made.instagram, 'the stub Page brought no Instagram account');
+        const { pages } = await listAvailablePages(t, owner, { keys, client: null, env });
+        const made = await connectPage(t, owner, pages.find((p) => p.platform === 'facebook')!.ref, { keys, client: null, env });
+        assert(made.platform === 'facebook', 'the stub Page was not connected');
+        // ADR 0118: the agency's Instagram is its own login (no Page); its LinkedIn Company Page is chosen like a Page.
+        await saveConnection(t, keys, owner, { provider: 'instagram', ownerType: 'agency', ownerId: f.agencyId, agencyId: f.agencyId }, { accessToken: `stub-access-ig-${f.tag}`, refreshToken: `stub-access-ig-${f.tag}`, expiresAt: hour, accountLabel: '@smoke.agency', externalAccountId: `ig-${f.tag}`, grantedScopes: requiredScopes('instagram') });
+        await saveConnection(t, keys, owner, { provider: 'linkedin_org', ownerType: 'agency', ownerId: f.agencyId, agencyId: f.agencyId }, { accessToken: `stub-access-lo-${f.tag}`, refreshToken: null, expiresAt: new Date(Date.now() + 86_400_000 * 50), accountLabel: null, grantedScopes: requiredScopes('linkedin_org') });
+        const withOrg = await listAvailablePages(t, owner, { keys, client: null, env });
+        const org = withOrg.pages.find((p) => p.platform === 'linkedin');
+        assert(org && withOrg.pages.some((p) => p.platform === 'instagram') && withOrg.problems.length === 0, `agency choices: ${JSON.stringify(withOrg)}`);
+        await connectPage(t, owner, org.ref, { keys, client: null, env });
+        // An agent's own Facebook Page: their connection, their choice, posting only (never subscribed).
+        await saveConnection(t, keys, a1, { provider: 'meta_pages', ownerType: 'user', ownerId: a1.userId, agencyId: f.agencyId }, { accessToken: `stub-access-fb1-${f.tag}`, refreshToken: null, expiresAt: new Date(Date.now() + 86_400_000 * 50), accountLabel: 'A1 on Facebook', externalAccountId: `fb-a1-${f.tag}`, grantedScopes: requiredScopes('meta_pages') });
+        assert((await refusedAs(listAvailablePages(t, a1, { keys, client: null, env }, 'agency'))) === 'forbidden', 'an agent listed the agency\'s Pages');
+        const ownChoice = await listAvailablePages(t, a1, { keys, client: null, env }, 'user');
+        const ownPage = await connectPage(t, a1, ownChoice.pages[0]!.ref, { keys, client: null, env }, 'user');
+        const [ownRow] = await t.execute<{ owner: string | null; sub: string | null }>(sql`select owner_user_id::text as owner, subscribed_at::text as sub from social_page where id = ${ownPage.id}`);
+        assert(ownRow!.owner === a1.userId && ownRow!.sub === null, `own Page row: ${JSON.stringify(ownRow)}`);
+        // The same Page as the agency's: both may exist (the agency's for the inbox, the agent's for their posts).
+        assert(ownChoice.pages[0]!.ref === pages[0]!.ref, 'the stub lists the same Pages to both');
 
         // Who may post where.
         const ownerAccounts = await listPostingAccounts(t, owner);
         const agentAccounts = await listPostingAccounts(t, a1);
-        assert(ownerAccounts.filter((a) => a.ref.startsWith('page:')).length === 2 && !ownerAccounts.some((a) => a.platform === 'linkedin'), `owner may post to: ${JSON.stringify(ownerAccounts)}`);
-        assert(agentAccounts.length === 2 && agentAccounts.every((a) => a.ref.startsWith('account:')), `agent may post to: ${JSON.stringify(agentAccounts)}`);
+        assert(
+          ownerAccounts.filter((a) => a.ref.startsWith('page:')).map((a) => a.platform).sort().join() === 'facebook,linkedin' && ownerAccounts.some((a) => a.platform === 'instagram' && a.ref.startsWith('account:')) && !ownerAccounts.some((a) => a.ref === `page:${ownPage.id}`),
+          `owner may post to: ${JSON.stringify(ownerAccounts)}`,
+        );
+        assert(agentAccounts.length === 3 && agentAccounts.some((a) => a.ref === `page:${ownPage.id}` && a.owner === 'user') && !agentAccounts.some((a) => a.owner === 'agency'), `agent may post to: ${JSON.stringify(agentAccounts)}`);
         assert((await listPostingAccounts(t, f.actor('viewer'))).length === 0, 'a read-only member may post');
         const fb = ownerAccounts.find((a) => a.platform === 'facebook')!.ref;
         const ig = ownerAccounts.find((a) => a.platform === 'instagram')!.ref;
+        const company = ownerAccounts.find((a) => a.platform === 'linkedin')!.ref;
         const liRef = `account:${li.id}`;
         const ttRef = `account:${tt.id}`;
         const photo = [{ key: `posts/${f.agencyId}/${randomUUID()}.jpg`, kind: 'image' as const, contentType: 'image/jpeg', bytes: 2000 }];
         const video = [{ key: `posts/${f.agencyId}/${randomUUID()}.mp4`, kind: 'video' as const, contentType: 'video/mp4', bytes: 3_000_000 }];
         const describe = (m: typeof photo | typeof video) => async () => m;
-        const refusedAs = (p: Promise<unknown>) => p.then(() => 'ok', (e: unknown) => (e as { code?: string }).code ?? String(e));
         assert((await refusedAs(saveSocialDraft(t, a1, { caption: 'x', targets: [{ ref: fb, options: {} }] }, { describe: describe(photo) }))) === 'forbidden', 'an agent targeted the agency Page');
+        assert((await refusedAs(saveSocialDraft(t, owner, { caption: 'x', targets: [{ ref: `page:${ownPage.id}`, options: {} }] }, { describe: describe(photo) }))) === 'forbidden', 'the owner targeted an agent\'s own Page');
+        // The agent's own Page: posted as them, with its own token.
+        const ownPost = await saveSocialDraft(t, a1, { caption: 'My open home this Saturday', targets: [{ ref: `page:${ownPage.id}`, options: {} }] }, { describe: describe(photo) });
+        await publishSocialPost(t, a1, ownPost.id, { env });
+        await runSocialPublishing(t, { keys, env, postId: ownPost.id, storage: fakeSocialStorage });
+        const [ownView] = await listSocialPosts(t, a1, { id: ownPost.id });
+        assert(ownView!.ownerType === 'user' && ownView!.status === 'published', `own Page post: ${JSON.stringify(ownView)}`);
 
         // An agent's draft to LinkedIn + TikTok (a video, "Only me").
         const agentPost = await saveSocialDraft(t, a1, { caption: 'Open home Saturday (10am) #Pakenham', mediaKeys: video.map((m) => m.key), targets: [{ ref: liRef, options: {} }, { ref: ttRef, options: { privacyLevel: 'SELF_ONLY' } }] }, { describe: describe(video) });
@@ -11130,7 +11183,7 @@ async function main() {
         assert(idle.started === 0 && idle.stepped === 0, `the worker touched a draft: ${JSON.stringify(idle)}`);
         assert((await refusedAs(publishSocialPost(t, a2, agentPost.id, { env }))) === 'not_found', 'another agent published A1\'s post');
         assert((await refusedAs(publishSocialPost(t, { userId: randomUUID(), agencyId: randomUUID(), membershipRole: 'owner' }, agentPost.id, { env }))) === 'not_found', 'another agency published it');
-        assert((await listSocialPosts(t, a2)).length === 0 && (await listSocialPosts(t, owner)).length === 1, 'who sees the post');
+        assert((await listSocialPosts(t, a2)).length === 0 && (await listSocialPosts(t, owner)).length === 2, 'who sees the post (the owner: both of A1\'s)');
 
         // Publish now → processing (mock) → posted on the next tick.
         await publishSocialPost(t, a1, agentPost.id, { env });
@@ -11146,12 +11199,14 @@ async function main() {
         assert(view!.status === 'published' && view!.publishedAt && view!.targets.every((x) => x.status === 'published' && x.externalPostId?.startsWith('mock_')), `after step 2: ${JSON.stringify({ status: view!.status, targets: view!.targets })}`);
         assert((await refusedAs(saveSocialDraft(t, a1, { id: agentPost.id, caption: 'changed' }, { describe: describe(video) }))) === 'forbidden', 'a posted post was edited');
 
-        // The owner to the Page and Instagram: Facebook at once, Instagram after processing.
-        const pagePost = await saveSocialDraft(t, owner, { caption: 'Just listed in Pakenham', mediaKeys: photo.map((m) => m.key), targets: [{ ref: fb, options: {} }, { ref: ig, options: {} }] }, { describe: describe(photo) });
+        // The owner to the Page, Instagram and the Company Page: Facebook at once, Instagram after processing; the
+        // Company Page with its connection's token.
+        const pagePost = await saveSocialDraft(t, owner, { caption: 'Just listed in Pakenham', mediaKeys: photo.map((m) => m.key), targets: [{ ref: fb, options: {} }, { ref: ig, options: {} }, { ref: company, options: {} }] }, { describe: describe(photo) });
         await publishSocialPost(t, owner, pagePost.id, { env });
-        await runSocialPublishing(t, { keys, env, postId: pagePost.id, storage: fakeSocialStorage });
+        await runSocialPublishing(t, { keys, env, postId: pagePost.id, storage: fakeSocialStorage }, 5);
         [view] = await listSocialPosts(t, owner, { id: pagePost.id });
-        assert(view!.ownerType === 'agency' && view!.targets.find((x) => x.platform === 'facebook')!.status === 'published' && view!.targets.find((x) => x.platform === 'instagram')!.status === 'processing', `page post: ${JSON.stringify(view!.targets.map((x) => [x.platform, x.status]))}`);
+        const st = (p: string) => view!.targets.find((x) => x.platform === p)!.status;
+        assert(view!.ownerType === 'agency' && st('facebook') === 'published' && st('instagram') === 'processing' && st('linkedin') !== 'failed', `page post: ${JSON.stringify(view!.targets.map((x) => [x.platform, x.status, x.lastError]))}`);
 
         // #mockfail: failed with its reason; "try again" re-sends only the failed one; schedule then cancel.
         const bad = await saveSocialDraft(t, a1, { caption: 'Hello #mockfail', targets: [{ ref: liRef, options: {} }] }, { describe: describe(photo) });
@@ -11184,10 +11239,15 @@ async function main() {
         [view] = await listSocialPosts(t, a1, { id: cardId });
         assert(view!.aiDrafted && view!.status === 'draft' && view!.targets.length === 0, `card draft: ${JSON.stringify(view)}`);
 
-        // Meta deletion: the connection goes and the Page tokens it gave are cleared; nothing is offered any more.
+        // Meta deletion: the connection goes and the Page tokens it gave are cleared (the agency's), or its Pages deleted
+        // (a person's own); Instagram's own login and the Company Page are other connections and stay.
         const del = await deleteMetaUserData(t, `fb-${f.tag}`);
-        assert(del.connections === 1 && (await listPostingAccounts(t, owner)).length === 0, 'Meta deletion left the Pages usable');
-        return 'agent/owner/viewer accounts right; CHECK refuses an unapproved schedule; draft untouched by the worker; other agent and agency refused; processing → posted; Page + IG; mockfail retried alone; unschedule drops approval; AI figure bracketed, skill-gated; card = draft only; Meta deletion clears tokens';
+        assert(del.connections === 1 && !(await listPostingAccounts(t, owner)).some((a) => a.platform === 'facebook'), 'Meta deletion left the agency Page usable');
+        await deleteMetaUserData(t, `fb-a1-${f.tag}`);
+        assert((await count(t, sql`select count(*)::int as n from social_page where id = ${ownPage.id}`)) === 0, 'Meta deletion left the agent\'s own Page');
+        const igDel = await deleteMetaUserData(t, `ig-${f.tag}`, 'instagram');
+        assert(igDel.connections === 1 && !(await listPostingAccounts(t, owner)).some((a) => a.platform === 'instagram'), 'Instagram deletion left the account');
+        return 'agent/owner/viewer accounts right (agency Page + Company Page + Instagram; agent\'s own Page theirs only); CHECK refuses an unapproved schedule; draft untouched by the worker; other agent and agency refused; processing → posted; mockfail retried alone; unschedule drops approval; AI figure bracketed, skill-gated; card = draft only; Meta and Instagram deletion'
       } finally {
         if (prevStub === undefined) delete process.env.INTEGRATIONS_STUB;
         else process.env.INTEGRATIONS_STUB = prevStub;

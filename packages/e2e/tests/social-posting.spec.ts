@@ -1,8 +1,9 @@
-// ADR 0117: the social posting dry run on DEV with INTEGRATIONS_STUB=1 (pretend accounts, the mock publisher): an owner
-// connects Facebook and a Page, asks the AI for a caption (no spend: the skill is off in a new agency), uploads a photo,
-// presses Publish now, and the worker (one pass for that post, as the minute tick would) finishes Instagram. An agent
-// connects LinkedIn and TikTok, is never offered the agency's Pages, posts a video "Only me" (TikTok unaudited), and
-// cannot open the owner's post. The console under test must run with INTEGRATIONS_STUB=1.
+// ADR 0117 + 0118: the social posting dry run on DEV with INTEGRATIONS_STUB=1 (pretend accounts, the mock publisher): an
+// owner connects Facebook Pages and Instagram SEPARATELY, chooses the agency's Page on Social posts, asks the AI for a
+// caption (no spend: the skill is off in a new agency), uploads a photo, presses Publish now, and the worker (one pass for
+// that post, as the minute tick would) finishes Instagram. An agent connects their OWN Facebook Pages, LinkedIn and
+// TikTok, is never offered the agency's Pages, posts a video "Only me" (TikTok unaudited), and cannot open the owner's
+// post. The console under test must run with INTEGRATIONS_STUB=1.
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
@@ -21,7 +22,7 @@ async function tick(postId: string, waitMs = 21_000) {
 }
 
 async function connect(page: Page, cardText: string, own = false) {
-  const card = page.locator('article').filter({ hasText: cardText }).filter({ hasText: own ? 'Your own account' : '' }).first();
+  const card = page.locator('article').filter({ has: page.getByText(cardText, { exact: true }) }).filter({ hasText: own ? 'Your own account' : "The agency's account" }).first();
   await card.getByRole('button', { name: 'Connect' }).click();
   await expect(page.getByRole('heading', { name: /^Connect / })).toBeVisible();
   await page.getByRole('button', { name: 'Allow' }).click();
@@ -37,16 +38,17 @@ test.describe('Social posting (ADR 0117)', () => {
     const w = world();
     await signIn(page, urls.agency, w.a.owner.email);
     await page.goto(`${urls.agency}/settings/integrations`);
-    await connect(page, 'Facebook & Instagram');
-    await page.goto(`${urls.agency}/social?add=1`);
-    await page.getByRole('row').filter({ hasText: /^Test Page \(stub\)/ }).getByRole('button', { name: 'Connect' }).click();
-    await expect(page.getByRole('status')).toContainText('Page and its Instagram account connected');
+    await connect(page, 'Facebook Pages');
+    await connect(page, 'Instagram');
+    await page.goto(`${urls.agency}/social-posts?add=agency`);
+    await page.getByRole('row').filter({ hasText: 'Test Page (stub)' }).filter({ hasNotText: 'Second' }).getByRole('button', { name: 'Connect' }).click();
+    await expect(page.getByRole('status')).toContainText('Page connected');
 
     await page.goto(`${urls.agency}/social-posts`);
     await page.getByRole('link', { name: 'New post' }).click();
     await expect(page.getByRole('heading', { name: 'New post' })).toBeVisible();
     await page.getByRole('checkbox', { name: /Facebook · Test Page \(stub\)/ }).check();
-    await page.getByRole('checkbox', { name: /Instagram · @test\.agency\.stub/ }).check();
+    await page.getByRole('checkbox', { name: /^Instagram · .*the agency/ }).check();
     await page.locator('select').first().selectOption({ label: '1 E2E Street, Richmond, VIC 3121' });
     await page.getByRole('button', { name: 'Draft with AI' }).click();
     // A new agency has not switched AI listing copy on: refused before any model is asked.
@@ -82,9 +84,18 @@ test.describe('Social posting (ADR 0117)', () => {
     await page.goto(`${urls.agent}/my-integrations`);
     await connect(page, 'LinkedIn (your profile)', true);
     await connect(page, 'TikTok', true);
-
     await page.goto(`${urls.agent}/my-social-posts/new`);
     await expect(page.getByRole('checkbox', { name: /Facebook/ })).toHaveCount(0);
+
+    // ADR 0118: their own Facebook Pages — connected, then one chosen; the agency's never offered.
+    await page.goto(`${urls.agent}/my-integrations`);
+    await connect(page, 'Facebook Pages', true);
+    await page.goto(`${urls.agent}/my-social-posts?add=user`);
+    await page.getByRole('row').filter({ hasText: 'Test Page (stub)' }).filter({ hasNotText: 'Second' }).getByRole('button', { name: 'Connect' }).click();
+    await expect(page.getByRole('status')).toContainText('Page connected');
+    await page.goto(`${urls.agent}/my-social-posts/new`);
+    await expect(page.getByRole('checkbox', { name: /Facebook/ })).toHaveCount(1);
+    await expect(page.getByRole('checkbox', { name: /Facebook/ })).toHaveAccessibleName(/\(yours\)/);
     await page.getByRole('checkbox', { name: /^LinkedIn/ }).check();
     await page.getByRole('checkbox', { name: /^TikTok/ }).check();
     await expect(page.getByText('Posting as')).toContainText('Test TikTok (stub)');
