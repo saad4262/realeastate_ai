@@ -1475,6 +1475,9 @@ export const integrationProviderEnum = pgEnum('integration_provider', [
   'outlook_calendar',
   // ADR 0115: the agency's own Facebook Pages (and their linked Instagram accounts), agency-owned only.
   'meta_pages',
+  // ADR 0117: a person's own LinkedIn profile, and a TikTok account (a person's or the agency's).
+  'linkedin',
+  'tiktok',
 ]);
 export const integrationOwnerTypeEnum = pgEnum('integration_owner_type', ['user', 'agency']);
 /** No row means "not connected". */
@@ -4193,6 +4196,79 @@ export const adEvent = pgTable(
   (t) => [uniqueIndex('ad_event_destination_lead_idx').on(t.destinationId, t.leadId), index('ad_event_agency_idx').on(t.agencyId, desc(t.createdAt))],
 );
 
+/** ADR 0117: one photo or video of a social post, in the private `social-media` bucket. A key, never a URL. */
+export type SocialPostMedia = { key: string; kind: 'image' | 'video'; contentType: string; bytes: number };
+
+/**
+ * ADR 0117: a post to the agency's or a person's own social accounts. Written by a person or drafted by the AI; it
+ * leaves the platform only after a person presses Publish now or Schedule (`approved_at`, a CHECK: no non-draft post
+ * without it). `owner_type` `agency` when it goes to any of the agency's accounts (owners and admins), else `user`.
+ */
+export const socialPost = pgTable(
+  'social_post',
+  {
+    id: uuid('id').primaryKey().default(sql`uuid_v7()`),
+    agencyId: uuid('agency_id').notNull().references(() => agency.id, { onDelete: 'cascade' }),
+    /** `agency` | `user` (a CHECK). */
+    ownerType: varchar('owner_type', { length: 8 }).notNull(),
+    createdBy: uuid('created_by').references(() => user.id, { onDelete: 'set null' }),
+    caption: text('caption').notNull().default(''),
+    media: jsonb('media').$type<SocialPostMedia[]>().notNull().default([]),
+    /** The listing it is about, when there is one (the AI draft reads its facts from SQL). */
+    listingId: uuid('listing_id').references(() => listing.id, { onDelete: 'set null' }),
+    /** The caption was written by the AI: shown as a label until a person publishes it. */
+    aiDrafted: boolean('ai_drafted').notNull().default(false),
+    /** `draft` | `scheduled` | `publishing` | `published` | `failed` (a CHECK). */
+    status: varchar('status', { length: 12 }).notNull().default('draft'),
+    scheduledFor: timestamp('scheduled_for', { withTimezone: true }),
+    approvedBy: uuid('approved_by').references(() => user.id, { onDelete: 'set null' }),
+    approvedAt: timestamp('approved_at', { withTimezone: true }),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index('social_post_agency_idx').on(t.agencyId, desc(t.createdAt)),
+    index('social_post_due_idx').on(t.scheduledFor).where(sql`${t.status} = 'scheduled'`),
+    index('social_post_listing_idx').on(t.listingId).where(sql`${t.listingId} is not null`),
+  ],
+);
+
+/**
+ * ADR 0117: one account a post goes to. Facebook and Instagram through the agency's `social_page`, LinkedIn and
+ * TikTok through an `integration_account`. `state` is the platform's progress (a container, upload parts, a publish
+ * id) so a long upload or a slow check spans ticks; `next_check_at` is when the worker looks again (also its lease).
+ */
+export const socialPostTarget = pgTable(
+  'social_post_target',
+  {
+    id: uuid('id').primaryKey().default(sql`uuid_v7()`),
+    postId: uuid('post_id').notNull().references(() => socialPost.id, { onDelete: 'cascade' }),
+    agencyId: uuid('agency_id').notNull().references(() => agency.id, { onDelete: 'cascade' }),
+    /** `facebook` | `instagram` | `linkedin` | `tiktok` (a CHECK). */
+    platform: varchar('platform', { length: 16 }).notNull(),
+    socialPageId: uuid('social_page_id').references(() => socialPage.id, { onDelete: 'set null' }),
+    integrationAccountId: uuid('integration_account_id').references(() => integrationAccount.id, { onDelete: 'set null' }),
+    /** What the person chose for this platform (TikTok: privacy, comments, disclosure). */
+    options: jsonb('options').$type<Record<string, unknown>>().notNull().default({}),
+    /** `pending` | `processing` | `published` | `failed` (a CHECK). */
+    status: varchar('status', { length: 12 }).notNull().default('pending'),
+    state: jsonb('state').$type<Record<string, unknown>>().notNull().default({}),
+    externalPostId: text('external_post_id'),
+    url: text('url'),
+    attempts: integer('attempts').notNull().default(0),
+    nextCheckAt: timestamp('next_check_at', { withTimezone: true }),
+    lastError: text('last_error'),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index('social_post_target_post_idx').on(t.postId),
+    index('social_post_target_due_idx').on(t.nextCheckAt).where(sql`${t.status} in ('pending', 'processing')`),
+    index('social_post_target_page_idx').on(t.socialPageId).where(sql`${t.socialPageId} is not null`),
+    index('social_post_target_account_idx').on(t.integrationAccountId).where(sql`${t.integrationAccountId} is not null`),
+  ],
+);
+
 export type AgencyGooglePlace = typeof agencyGooglePlace.$inferSelect;
 export type SearchEmbedding = typeof searchEmbedding.$inferSelect;
 export type Document = typeof document.$inferSelect;
@@ -4200,3 +4276,5 @@ export type DocumentChunk = typeof documentChunk.$inferSelect;
 export type Opportunity = typeof opportunity.$inferSelect;
 export type SocialPage = typeof socialPage.$inferSelect;
 export type SocialMessage = typeof socialMessage.$inferSelect;
+export type SocialPost = typeof socialPost.$inferSelect;
+export type SocialPostTarget = typeof socialPostTarget.$inferSelect;
