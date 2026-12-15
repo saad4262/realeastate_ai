@@ -7,6 +7,7 @@ import type { PublicListingSummary } from '@repo/core/listings';
 import { describeSavedQuery, savedQueryToPath, savedSearchQuerySchema } from '@repo/core/listings/url';
 import { getThread, listThreads, type ChatOwner, type StoredTurn } from '@repo/core/chat';
 import { listRunsForUser } from '@repo/core/schedules';
+import { agentRuns, latestReport } from '@repo/core/tasks';
 import { CONSUMER_SKILL_PAGE, CONSUMER_SKILLS, listConsumerSkillFavourites, listConsumerSkills, type ConsumerSkillView } from '@repo/core/consumer-skills';
 import { WebShell } from '../../../components/web-shell';
 import { ChatView, type DeliveredRunSeed } from './chat-view';
@@ -30,7 +31,7 @@ export const metadata: Metadata = {
 export default async function ChatPage({
   searchParams,
 }: {
-  searchParams: Promise<{ alert?: string; thread?: string; history?: string; ask?: string; agent?: string }>;
+  searchParams: Promise<{ alert?: string; thread?: string; history?: string; ask?: string; agent?: string; task?: string }>;
 }) {
   const params = await searchParams;
   const showHistory = params.history === '1';
@@ -84,6 +85,13 @@ export default async function ChatPage({
   // A stored chat's own agent, or `/chat?agent=…` from the sidebar's "My agents" or an agent's card for a new one.
   const agentKey = showHistory ? null : opened ? opened.thread.agentKey : params.agent;
   const agent = agentKey ? chatAgent(agentKey, skills) : null;
+  // `/chat?task=…` from a task's page, or the task stored on the chat: its newest report, read as this person's own.
+  const taskId = showHistory ? null : opened ? opened.thread.scheduleId : params.task;
+  const [about, runs] = await Promise.all([
+    taskId && user ? latestReport(db, { userId: user.id }, taskId) : null,
+    agent && user ? agentRuns(db, { userId: user.id }, agent.key) : [],
+  ]);
+  if (taskId && !opened && !about) notFound();
   const firstName = sidebarAccount(user)?.firstName ?? null;
   const agents = myAgents(skills, threads, favourites);
 
@@ -119,14 +127,20 @@ export default async function ChatPage({
         hero on screen. The key is what makes opening one actually open it.
       */}
       <ChatView
-        key={showHistory ? 'history' : (opened?.thread.id ?? (agent ? `agent:${agent.key}` : 'new'))}
+        key={showHistory ? 'history' : (opened?.thread.id ?? (agent ? `agent:${agent.key}` : about ? `task:${about.task.id}` : 'new'))}
         delivered={delivered}
         signedIn={Boolean(user)}
         account={sidebarAccount(user)}
         agents={agents}
         menuAgents={agents}
-        greeting={greeting(firstName)}
+        greeting={about ? `What would you like to know about “${about.task.name}”?` : greeting(firstName)}
         agent={agent}
+        agentRuns={runs.map((r) => ({
+          href: `/account/tasks/${r.taskId}?run=${r.id}`,
+          name: r.taskName,
+          detail: `${r.at.toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: r.timezone })}: ${r.skipped ? 'skipped, it was off' : r.found ? `${r.found} ${r.found === 1 ? 'result' : 'results'}` : 'nothing this time'}`,
+        }))}
+        task={about && { id: about.task.id, name: about.task.name }}
         historyOpen={showHistory}
         activeTitle={opened?.thread.title ?? null}
         initialThreadId={opened?.thread.id ?? null}

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AU_STATES, PROPERTY_TYPES } from '@repo/core/listings';
-import { describeTaskInput, signTaskProposal, TASK_SECTION_TEXT, TASK_SECTIONS, taskInputSchema } from '@repo/core/tasks';
+import { COMPARE_ORDERS, describeTaskInput, signTaskProposal, stepKey, stepText, TASK_SECTION_TEXT, TASK_SECTIONS, taskInputSchema } from '@repo/core/tasks';
+import { consumerSkill } from '@repo/core/consumer-skills/catalog';
 import { automationInputSchema, describeAutomation, signAutomationProposal } from '@repo/core/automation';
 import type { ToolContext, ToolOutcome } from './context';
 
@@ -46,7 +47,10 @@ export const draftTaskInput = z
     priceTo: z.number().int().positive().max(100_000_000).optional(),
     bedrooms: z.number().int().min(0).max(20).optional(),
     propertyType: z.enum(PROPERTY_TYPES).optional(),
-    sections: z.array(z.enum(TASK_SECTIONS)).min(1).max(4),
+    sections: z.array(z.enum(TASK_SECTIONS)).max(4),
+    compareCount: z.number().int().optional(),
+    compareOrder: z.enum(COMPARE_ORDERS).optional(),
+    request: z.string().max(1000).optional(),
     cadence: z.enum(['once', 'daily', 'weekly']),
     atTime: z.string().regex(/^([01]?\d|2[0-3]):[0-5]\d$/, 'Use a 24-hour time like 07:00'),
     weekday: z.number().int().min(0).max(6).optional(),
@@ -54,24 +58,50 @@ export const draftTaskInput = z
   })
   .strip();
 
+const flat = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+/**
+ * What the buyer asked for, kept on the task as THEIR words: the model's quote only when they really typed it, else
+ * the message this turn answers.
+ */
+export function buyersWords(quote: string | undefined, said: readonly string[]): string {
+  const q = quote?.trim() ?? '';
+  const real = flat(q) !== '' && said.some((s) => flat(s).includes(flat(q)));
+  return (real ? q : (said.at(-1) ?? '')).trim().slice(0, 500);
+}
+
 export async function runDraftTask(input: z.infer<typeof draftTaskInput>, ctx: ToolContext): Promise<ToolOutcome> {
   const label = 'Setting up a task for you to check…';
   if (!ctx.proposalSecret) return { label, isError: true, result: { error: 'Tasks cannot be set up on this site just now.' } };
   const parsed = taskInputSchema.safeParse({
     name: input.name,
     area: { ...(input.suburb ? { suburb: input.suburb } : {}), ...(input.state ? { state: input.state } : {}), channel: input.channel ?? 'sale', ...(input.priceTo ? { priceTo: input.priceTo } : {}), ...(input.bedrooms !== undefined ? { bedrooms: input.bedrooms } : {}), ...(input.propertyType ? { propertyType: input.propertyType } : {}) },
-    sections: input.sections,
+    sections: input.sections.map((s) => (s === 'compare' ? { key: s, ...(input.compareCount !== undefined ? { count: input.compareCount } : {}), ...(input.compareOrder ? { order: input.compareOrder } : {}) } : s)),
     cadence: input.cadence,
     sendAtMinute: minutes(input.atTime),
     ...(input.weekday !== undefined ? { sendOnWeekday: input.weekday } : {}),
     timezone: zone(input.timezone),
+    prompt: buyersWords(input.request, ctx.said ?? []),
   });
-  if (!parsed.success) return { label, isError: true, result: { error: parsed.error.issues[0]?.message ?? 'That task does not fit.', instruction: 'Ask the visitor for what is missing, then try again.' } };
+  if (!parsed.success)
+    return {
+      label,
+      isError: true,
+      result: {
+        error: parsed.error.issues[0]?.message ?? 'That task does not fit.',
+        instruction: 'Ask the visitor for what is missing, then try again. If no section does what they asked, say so, and what a task can report instead.',
+        canReport: TASK_SECTIONS.map((s) => TASK_SECTION_TEXT[s].pick),
+      },
+    };
   const card = describeTaskInput(parsed.data);
+  const steps = card.sections.map((s) => {
+    const agent = TASK_SECTION_TEXT[stepKey(s)].agent;
+    return { does: stepText(s), agent: consumerSkill(agent).name, off: ctx.skillBlocks.has(agent) };
+  });
   return {
     label,
-    result: { proposed: true, name: card.name, when: card.when, instruction: 'The task is on screen as a card. Say that it starts only when they press Accept, and never that it is running.' },
-    actingDraft: { kind: 'task', token: signTaskProposal(parsed.data, ctx.proposalSecret), title: card.name, lines: [card.when, card.area, ...card.sections.map((s) => TASK_SECTION_TEXT[s].pick)] },
+    result: { proposed: true, name: card.name, when: card.when, steps, instruction: 'The task is on screen as a card. Say that it starts only when they press Accept, and never that it is running. A step whose agent is off is skipped until they switch that agent on in Agents: say so if there is one.' },
+    actingDraft: { kind: 'task', token: signTaskProposal(parsed.data, ctx.proposalSecret), title: card.name, lines: [card.when, card.area, ...steps.map((s) => `${s.does} · ${s.agent}${s.off ? ' (off now, so skipped)' : ''}`)] },
   };
 }
 

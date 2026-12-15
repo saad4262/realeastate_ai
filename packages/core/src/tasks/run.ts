@@ -5,7 +5,7 @@ import { unsubscribeUrl } from '../email/unsubscribe';
 import { claimDueSchedules, DEFAULT_CLAIM_LIMIT, type ClaimedSchedule } from '../schedules/claim';
 import { toRuntimeQuery, type ScheduleDeps } from '../schedules/run-schedule';
 import { checkAiBudget } from '../ai-budget';
-import { pausedConsumerSkills } from '../consumer-skills/catalog';
+import { consumerSkillBlocks, pausedConsumerSkills } from '../consumer-skills';
 import { passesVerdictRule } from '../research/assist';
 import { buildTaskReport, type TaskReport } from './report';
 import { readSections, TASK_SECTION_TEXT, taskSummaryPasses, taskTemplateSummary } from './sections';
@@ -41,7 +41,7 @@ export function buildTaskEmail(input: { to: string; sender: SenderIdentity; base
   ${input.report.sections
     .map(
       (s) => `<h2 style="${font}font-size:15px;font-weight:700;margin:16px 0 4px;">${escapeHtml(s.title)}</h2>
-  ${s.rows.length ? s.rows.map((r) => `<p style="${font}margin:2px 0;">${link(r.href) ? `<a href="${escapeHtml(link(r.href)!)}" style="color:#0b3d2e;">${escapeHtml(r.text)}</a>` : escapeHtml(r.text)}${r.detail ? ` — ${escapeHtml(r.detail)}` : ''}</p>`).join('\n  ') : `<p style="${font}margin:2px 0;color:#5c5c5c;">${escapeHtml(s.note ?? 'Nothing this time.')}</p>`}`,
+  ${s.rows.length ? s.rows.map((r) => `<p style="${font}margin:2px 0;">${link(r.href) ? `<a href="${escapeHtml(link(r.href)!)}" style="color:#0b3d2e;">${escapeHtml(r.text)}</a>` : escapeHtml(r.text)}${r.detail ? ` — ${escapeHtml(r.detail)}` : ''}</p>`).join('\n  ') : `<p style="${font}margin:2px 0;color:#5c5c5c;">${escapeHtml(s.note ?? 'Nothing this time.')}</p>`}${s.rows.length && s.note ? `<p style="${font}font-size:13px;margin:2px 0;color:#5c5c5c;">${escapeHtml(s.note)}</p>` : ''}`,
     )
     .join('\n  ')}
   <p style="${font}font-size:12px;color:#8c8577;margin:24px 0 0;">Every figure is from this site's records. <a href="${escapeHtml(`${base}/account/tasks/${input.taskId}`)}">This task</a> · <a href="${escapeHtml(input.unsubscribeUrl)}">Stop this task</a><br>${escapeHtml(input.sender.from.name)} · ${escapeHtml(input.sender.postalAddress)}</p>
@@ -52,7 +52,7 @@ export function buildTaskEmail(input: { to: string; sender: SenderIdentity; base
     ...(input.summaryIsModel ? [LABEL] : []),
     input.summary,
     '',
-    ...input.report.sections.flatMap((s) => [s.title, ...(s.rows.length ? s.rows.map((r) => `  ${r.text}${r.detail ? ` — ${r.detail}` : ''}`) : [`  ${s.note ?? 'Nothing this time.'}`]), '']),
+    ...input.report.sections.flatMap((s) => [s.title, ...(s.rows.length ? s.rows.map((r) => `  ${r.text}${r.detail ? ` — ${r.detail}` : ''}`) : [`  ${s.note ?? 'Nothing this time.'}`]), ...(s.rows.length && s.note ? [`  ${s.note}`] : []), '']),
     `This task: ${base}/account/tasks/${input.taskId}`,
     `Stop this task: ${input.unsubscribeUrl}`,
     `${input.sender.from.name} · ${input.sender.postalAddress}`,
@@ -66,11 +66,14 @@ export async function runOneTask(db: Db, deps: TaskDeps, claimed: ClaimedSchedul
   try {
     const sections = readSections(claimed.sections);
     const runtimeQuery = await toRuntimeQuery(claimed.query, deps.resolvePlace);
+    // The buyer's switches, one read: a step whose agent is off is skipped and the report says so (ADR 0114).
+    const off = await consumerSkillBlocks(db, { userId: claimed.userId }, env);
     const report = await buildTaskReport(db, { search: deps.search }, {
       userId: claimed.userId,
       query: claimed.query,
       runtimeQuery,
       sections,
+      off,
       since: claimed.previousRunAt,
       previousListingIds: claimed.previousListingIds,
       now,
@@ -82,7 +85,7 @@ export async function runOneTask(db: Db, deps: TaskDeps, claimed: ClaimedSchedul
       const budget = await checkAiBudget(db, { userId: claimed.userId, now, env });
       if (budget.allowed) {
         const out = await deps.summariseTask(
-          { taskName: claimed.name, suburb: claimed.query.suburb ?? null, sections: report.sections.map((s, i) => ({ title: TASK_SECTION_TEXT[sections[i]!].title, hasSomething: s.rows.length > 0 })) },
+          { taskName: claimed.name, suburb: claimed.query.suburb ?? null, sections: report.sections.map((s) => ({ title: TASK_SECTION_TEXT[s.key].title, hasSomething: s.rows.length > 0 })) },
           { runId: claimed.runId, userId: claimed.userId },
         ).catch(() => ({ source: 'template' as const, text: null }));
         // The Smart Alerts rule and C5's verdict rule, in core: a figure, a counting word or a verdict and it is the template.

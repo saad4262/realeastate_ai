@@ -100,19 +100,21 @@ ANTHROPIC_API_KEY= RESEND_API_KEY= VOYAGE_API_KEY= RETELL_API_KEY= SMOKE_LIVE_AI
 Already built, do not rebuild: the clock and claim, the SQL report, the email, the run history (`packages/core/src/tasks/`), and the guide's
 `draft_task` card. A task holds up to four sections; each section becomes one agent's step. One step is a whole task too.
 
-- [ ] **3.1 ADR 0114**
+- [x] **3.1 ADR 0114**
   - About ten lines: a step is a section owned by an agent; steps read SQL, so no model runs per step and no figure is
     model-written; the buyer's own sentence is kept on the task; email is the delivery, not an agent; Automations stay in their own tab.
   - **Done when:** it is written and matches D1 to D4 in this file.
+  - *Done:* written; agrees with D1 to D4.
 
-- [ ] **3.2 Each section names its agent**
+- [x] **3.2 Each section names its agent**
   - `tasks/sections.ts`: new_homes → property_search; sold, suburb_figures → suburb_insights; price_reduced, long_campaign → opportunities;
     open_homes → inspection_planner; watched → property_monitor.
   - `runOneTask`: one read of the buyer's switches per task. An agent that is off has its step skipped, and the report says
     "Comparison AI is off" in that place. It is never dropped silently.
   - **Done when:** tests cover on, off, and all off. Smoke: `Nearby AI` (it holds the Tasks checks).
+  - *Done:* unit test (an off agent's step is not even read) broken on purpose and went red; smoke runs a real task with Suburb AI off. The Tasks check now has its own smoke group, `Scheduled tasks`: the Nearby AI group takes a quarter of an hour.
 
-- [ ] **3.3 A compare step**
+- [x] **3.3 A compare step**
   - New section `compare`, owned by `comparison`: the homes the task's search finds, side by side. It carries `count` (2 to 10, default 5) and
     `order` (`newest`, `price_asc`, `price_desc`, `reduced`; default `newest`). No migration: `sections` is already JSON, and a plain string
     stays valid for the others.
@@ -120,32 +122,38 @@ Already built, do not rebuild: the clock and claim, the SQL report, the email, t
     a home with no numeric price is left out and the report says how many were.
   - The opening sentence keeps its rule: no figures, no verdict (`taskSummaryPasses`).
   - **Done when:** tests cover order, fewer than asked, none, and no price. Smoke runs one real task end to end with the fake email transport.
+  - *Done:* smoke ran one real task end to end with the fake email: price order, count 2, the unpriced home counted, facts from SQL. The count of unpriced homes covers the 24 homes a task reads.
 
-- [ ] **3.4 The guide builds a task from the buyer's words**
+- [x] **3.4 The guide builds a task from the buyer's words**
   - `draft_task`: say what each step does and whose it is, take `compare`'s count and order, and keep the buyer's sentence (`prompt` column, shown
     in Details). "A daily update on Pakenham" gives one step; "new homes in Pakenham, compare them, email me five" gives two.
   - The Scheduled tasks page's "New task" offers "Tell the guide" (opens the chat) beside the form.
   - **Done when:** tool tests cover one step, several, and a request no step can do (the guide says so, no card). Live behaviour goes to 7.2.
+  - *Done:* tool tests: one step, several, none possible. The buyer's sentence is kept only if they really typed it (the server compares). The tool's payload snapshot was updated on purpose. Whether the live model builds the right card is for 7.2.
 
-- [ ] **3.5 The Scheduled tasks page**
+- [x] **3.5 The Scheduled tasks page**
   - `account/tasks/page.tsx`: cards in the Agents page's style with the steps as agent chips, last result, next run, on/off. The form moves
     behind "New task" and groups the steps by agent. Tabs stay Tasks | Automations.
   - **Done when:** seen empty, with tasks, and with Tasks switched off, at both widths. Create, pause and delete still work.
+  - *Done:* seen off, empty, with a task, with the form open, at 1440 and 390; create, pause and a refused form tried in the browser.
 
-- [ ] **3.6 One task's page, with the right panel**
+- [x] **3.6 One task's page, with the right panel**
   - `account/tasks/[id]/page.tsx` with the same `InfoPanel` as an agent's chat. Middle: the latest report. **Activity:** each run, when, what
     each step found, emailed or not. **Library:** past reports. **Details:** what it does, its agents, when, pause, skip-empty, delete.
   - **Done when:** seen with a run, a failed run, and no run yet. Two reads, as now.
+  - *Done:* seen with a good, an empty and a failed run and with none, at both widths; delete asks first. Three reads, not two: the third is the chats of 3.7.
 
-- [ ] **3.7 Chat about a task**
+- [x] **3.7 Chat about a task**
   - "Ask about this report" opens `/chat?task=<id>`. The server checks the owner, saves `schedule_id` on the new thread, and gives the model the
     latest report's rows (they came from SQL) as a server-written block. The browser sends only the id.
   - The task's Library then lists those chats under the reports.
   - **Done when:** tests show another person's task id gives nothing, and the report's text cannot arrive from the browser. Smoke: `Chat history`.
+  - *Done:* `x-chat-task` carries only the id; another person's id gives nothing (smoke and unit); the report block cannot be closed by text inside it. Smoke for it is in `Scheduled tasks`.
 
-- [ ] **3.8 An agent's Activity tab**
+- [x] **3.8 An agent's Activity tab**
   - Runs of the buyer's tasks that used this agent, newest first, at most ten, in one read. Replaces the "Nothing has run" note when there are any.
   - **Done when:** a core test covers the owner check and an agent with no runs.
+  - *Done:* one read; owner check broken on purpose and the smoke went red; seen in a browser.
 
 ## Phase 4: searches
 

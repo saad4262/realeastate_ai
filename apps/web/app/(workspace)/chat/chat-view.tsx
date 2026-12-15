@@ -27,7 +27,7 @@ import { ScheduleCard } from './schedule-card';
 import { ActingCard } from './acting-card';
 import type { ActingDraftEvent } from '@repo/ai/chat-events';
 import { Composer } from './composer';
-import { AgentPanel, type ChatAgent } from './agent-panel';
+import { AgentPanel, type AgentRunRow, type ChatAgent } from './agent-panel';
 import { agentStarters } from './agent-starters';
 import { Glyph } from '../../../components/icons';
 import { RichText } from './rich-text';
@@ -341,6 +341,8 @@ export function ChatView({
   menuAgents = NO_AGENTS,
   greeting = 'Ready to search your dream property?',
   agent = null,
+  agentRuns = [],
+  task = null,
   historyOpen = false,
   activeTitle = null,
   initialThreadId = null,
@@ -362,6 +364,10 @@ export function ChatView({
   greeting?: string;
   /** The agent this chat was opened with (`/chat?agent=…`, or the one stored on the thread), and its right-hand panel. */
   agent?: ChatAgent | null;
+  /** The scheduled runs that used this agent, for its Activity tab. */
+  agentRuns?: AgentRunRow[];
+  /** The scheduled task whose report this chat is about (ADR 0114). */
+  task?: { id: string; name: string } | null;
   /** `/chat?history=1` — the list, instead of the hero or a transcript. */
   historyOpen?: boolean;
   /** Title stored for the thread the URL opened. */
@@ -535,6 +541,7 @@ export function ChatView({
             ...(threadIdRef.current ? { 'x-chat-thread': threadIdRef.current } : {}),
             // Only a chat not stored yet needs it: after that the server reads the agent off the thread.
             ...(agent ? { 'x-chat-agent': agent.key } : {}),
+            ...(task ? { 'x-chat-task': task.id } : {}),
           },
           signal: controller.signal,
           body: JSON.stringify({
@@ -751,7 +758,7 @@ export function ChatView({
         inputRef.current?.focus();
       }
     },
-    [agent, results, slots, streaming, turns],
+    [agent, task, results, slots, streaming, turns],
   );
 
   /**
@@ -819,12 +826,12 @@ export function ChatView({
    */
   const startNew = useCallback(() => {
     closeRail?.();
-    if (historyOpen || initialThreadId || agent) {
+    if (historyOpen || initialThreadId || agent || task) {
       go('/chat');
       return;
     }
     startFresh();
-  }, [go, historyOpen, initialThreadId, agent, startFresh, closeRail]);
+  }, [go, historyOpen, initialThreadId, agent, task, startFresh, closeRail]);
 
   /**
    * The screen the click asked for, read back off the href it pushed.
@@ -892,6 +899,15 @@ export function ChatView({
         </div>
       ) : null}
     </div>
+  ) : null;
+
+  const aboutTask = task ? (
+    <p className="m-0 text-center text-[0.8125rem] text-ink-soft">
+      About your report{' '}
+      <Link href={`/account/tasks/${task.id}`} className="font-medium text-brand">
+        {task.name}
+      </Link>
+    </p>
   ) : null;
 
   const composer = (
@@ -1086,6 +1102,11 @@ export function ChatView({
           {empty && !agent ? (
             <div className={styles.hero}>
               <h1 className={styles.greeting}>{greeting}</h1>
+              {task ? (
+                <Link href={`/account/tasks/${task.id}`} className="text-[0.8125rem] font-medium text-brand">
+                  See the report
+                </Link>
+              ) : null}
               {errorLine}
               {composer}
             </div>
@@ -1097,6 +1118,7 @@ export function ChatView({
                 answer out one character at a time.
               */}
               <div className={styles.thread} ref={threadRef} role="log" aria-live="polite">
+                {aboutTask}
                 {agent ? (
                   // Display only, from the catalog: never sent to the model, so it is not in `turns`.
                   <div className={`${styles.msg} ${styles.msgAi}`}>
@@ -1306,7 +1328,7 @@ export function ChatView({
       </div>
       </div>
       {agent ? (
-        <AgentPanel agent={agent} threads={threads} docked={agentDocked} open={infoOpen} onClose={closeInfo} />
+        <AgentPanel agent={agent} runs={agentRuns} threads={threads} docked={agentDocked} open={infoOpen} onClose={closeInfo} />
       ) : null}
     </div>
   );

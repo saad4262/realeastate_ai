@@ -37,6 +37,8 @@ export type ThreadSummary = {
   title: string;
   /** The agent it was opened with (ADR 0113); null is the guide itself, or a key the catalog no longer has. */
   agentKey: ConsumerSkillKey | null;
+  /** The scheduled task it is about (ADR 0114). */
+  scheduleId: string | null;
   lastMessageAt: Date;
   createdAt: Date;
 };
@@ -92,18 +94,21 @@ function ownedBy(owner: ChatOwner) {
 
 const agentOf = (key: string | null): ConsumerSkillKey | null => (isConsumerSkillKey(key) ? key : null);
 
+/** What a chat was opened with (ADR 0113, 0114): its agent, and the scheduled task it is about. */
+export type ThreadOrigin = { agentKey: ConsumerSkillKey | null; scheduleId: string | null };
+
 /**
- * The agent a stored thread was opened with, for a later turn of it: read from the row, never taken from the browser.
- * Null for the guide itself, and for a thread that is not `owner`'s.
+ * What a stored thread was opened with, for a later turn of it: read from the row, never taken from the browser.
+ * Null for a thread that is not `owner`'s.
  */
-export async function threadAgent(db: DbOrTx, owner: ChatOwner, threadId: string): Promise<ConsumerSkillKey | null> {
+export async function threadOrigin(db: DbOrTx, owner: ChatOwner, threadId: string): Promise<ThreadOrigin | null> {
   if (!UUID.test(threadId)) return null;
   const [row] = await db
-    .select({ id: chatThread.id, userId: chatThread.userId, visitorId: chatThread.visitorId, agentKey: chatThread.agentKey })
+    .select({ id: chatThread.id, userId: chatThread.userId, visitorId: chatThread.visitorId, agentKey: chatThread.agentKey, scheduleId: chatThread.scheduleId })
     .from(chatThread)
     .where(eq(chatThread.id, threadId))
     .limit(1);
-  return row && ownsThread(owner, row, 'chat:read') ? agentOf(row.agentKey) : null;
+  return row && ownsThread(owner, row, 'chat:read') ? { agentKey: agentOf(row.agentKey), scheduleId: row.scheduleId } : null;
 }
 
 function asDate(value: Date | string): Date {
@@ -120,7 +125,7 @@ export function titleFrom(text: string): string {
 export async function listThreads(
   db: Db,
   owner: ChatOwner,
-  opts: { limit?: number } = {},
+  opts: { limit?: number; scheduleId?: string } = {},
 ): Promise<ThreadSummary[]> {
   if (isVisitor(owner) ? !owner.visitorId : !can(owner, 'chat:read', resourceFor(owner.userId))) return [];
 
@@ -129,11 +134,12 @@ export async function listThreads(
       id: chatThread.id,
       title: chatThread.title,
       agentKey: chatThread.agentKey,
+      scheduleId: chatThread.scheduleId,
       lastMessageAt: chatThread.lastMessageAt,
       createdAt: chatThread.createdAt,
     })
     .from(chatThread)
-    .where(ownedBy(owner))
+    .where(and(ownedBy(owner), opts.scheduleId ? eq(chatThread.scheduleId, opts.scheduleId) : undefined))
     // lastMessageAt is not unique, so the id is the tiebreaker (§ 5).
     .orderBy(desc(chatThread.lastMessageAt), desc(chatThread.id))
     .limit(opts.limit ?? 30);
@@ -172,6 +178,7 @@ export async function getThread(
       id: thread.id,
       title: thread.title,
       agentKey: agentOf(thread.agentKey),
+      scheduleId: thread.scheduleId,
       lastMessageAt: asDate(thread.lastMessageAt),
       createdAt: asDate(thread.createdAt),
     },
@@ -235,8 +242,9 @@ export type AppendTurnInput = {
   resultsFrame?: unknown;
   salesFrame?: unknown;
   deepLink?: string | null;
-  /** Kept only when this turn creates the thread: a chat's agent never changes. */
+  /** Both kept only when this turn creates the thread: what a chat is about never changes. The caller has checked the task is the owner's. */
   agentKey?: ConsumerSkillKey | null;
+  scheduleId?: string | null;
 };
 
 /**
@@ -275,7 +283,7 @@ export async function appendTurn(
   } else {
     const [created] = await db
       .insert(chatThread)
-      .values({ userId, visitorId: isVisitor(owner) ? owner.visitorId : null, title: titleFrom(input.text), agentKey: input.agentKey ?? null })
+      .values({ userId, visitorId: isVisitor(owner) ? owner.visitorId : null, title: titleFrom(input.text), agentKey: input.agentKey ?? null, scheduleId: input.scheduleId ?? null })
       .returning({ id: chatThread.id });
 
     if (!created) throw new ChatError('Could not start a conversation', 'not_found');

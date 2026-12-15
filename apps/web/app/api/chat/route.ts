@@ -7,8 +7,9 @@ import {
   type ChatTurnResult,
   type ToolContext,
 } from '@repo/ai/chat';
-import { appendTurn, threadAgent, type ChatOwner } from '@repo/core/chat';
+import { appendTurn, threadOrigin, type ChatOwner } from '@repo/core/chat';
 import { loadProfile, profileLine } from '@repo/core/profile';
+import { latestReport } from '@repo/core/tasks';
 import { buildPlan, planToolResult } from '@repo/core/inspections';
 import { discoverToolResult, forYou, similarHomes, SIGNED_OUT_DISCOVERY } from '@repo/core/discovery';
 import { findOpportunities, opportunityToolResult } from '@repo/core/buyer-opportunities';
@@ -321,6 +322,8 @@ async function persistTurn(input: {
   visitorId: string | null;
   threadId: string | null;
   agentKey: ConsumerSkillKey | null;
+  /** The task it is about, already read as this person's. */
+  scheduleId: string | null;
   userMessage: string;
   answer: string;
   citations: { query: unknown; matched: number; shown: number }[];
@@ -351,6 +354,7 @@ async function persistTurn(input: {
         role: 'user',
         text: input.userMessage,
         agentKey: input.agentKey,
+        scheduleId: input.scheduleId,
       });
 
       await appendTurn(tx, owner, {
@@ -512,10 +516,14 @@ export async function POST(request: NextRequest) {
    */
   const threadId = request.headers.get('x-chat-thread')?.trim() || null;
 
-  // ADR 0113: the agent this chat is with. The browser names it once, on the first message, by catalog key; after that the stored thread says.
+  // ADR 0113, 0114: the agent this chat is with and the task it is about. The browser names them once, on the first message; after that the stored thread says.
   const asked = request.headers.get('x-chat-agent');
   const owner: ChatOwner | null = sessionUserId ? { userId: sessionUserId } : visitor?.id ? { visitorId: visitor.id } : null;
-  const agentKey = threadId ? (owner ? await threadAgent(db, owner, threadId).catch(() => null) : null) : isConsumerSkillKey(asked) && asked !== 'buyer_assistant' ? asked : null;
+  const origin = threadId && owner ? await threadOrigin(db, owner, threadId).catch(() => null) : null;
+  const agentKey = threadId ? (origin?.agentKey ?? null) : isConsumerSkillKey(asked) && asked !== 'buyer_assistant' ? asked : null;
+  // Read through the owner check, and its rows from the database: the browser can only name the task. A failed read costs the block, never the turn.
+  const taskId = threadId ? origin?.scheduleId : request.headers.get('x-chat-task');
+  const about = taskId && sessionUserId ? await latestReport(db, { userId: sessionUserId }, taskId).catch(() => null) : null;
 
   /**
    * Personal Property AI (ADR 0080, C4): only for a signed-in visitor who switched it on — the skill block says.
@@ -535,9 +543,10 @@ export async function POST(request: NextRequest) {
     apiKey,
     profile,
     onScreen,
+    report: about && { name: about.task.name, ranAt: about.run.scheduledFor.toLocaleString('en-AU', { dateStyle: 'full', timeStyle: 'short', timeZone: about.task.timezone }), sections: about.run.report.sections },
     request: parsed.data,
     catalogue,
-    tools: { ...tools, agent: agentKey },
+    tools: { ...tools, agent: agentKey, said: [...parsed.data.turns.filter((t) => t.role === 'user').map((t) => t.text), parsed.data.message] },
     signal: request.signal,
     track: (row) =>
       trackAiRunQuietly(db, {
@@ -653,6 +662,7 @@ export async function POST(request: NextRequest) {
           visitorId: visitor?.id ?? null,
           threadId,
           agentKey,
+          scheduleId: about?.task.id ?? null,
           userMessage: parsed.data.message,
           answer,
           citations,

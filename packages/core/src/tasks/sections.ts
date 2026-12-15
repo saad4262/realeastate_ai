@@ -2,30 +2,55 @@ import { z } from 'zod';
 import { auStateSchema, propertyTypeSchema } from '../listings/listing-schema';
 import { auTimezoneSchema, sendAtMinuteSchema, sendOnWeekdaySchema } from '../schedules/schedule-schema';
 import type { SavedSearchQuery } from '../listings/search-url';
+import type { ConsumerSkillKey } from '../consumer-skills/catalog';
 
 /**
  * Tasks (ADR 0080, C8 decisions 5–7; mock docs/mocks/consumer-acting.html#tasks): research done once or on a schedule,
  * on the Smart Alerts runner. A report is made of sections from this fixed list, up to four, every figure in them from
- * SQL. Pure — the contract and the words.
+ * SQL; each section is one agent's step (ADR 0114). Pure — the contract and the words.
  */
 
-export const TASK_SECTIONS = ['new_homes', 'sold', 'price_reduced', 'long_campaign', 'suburb_figures', 'open_homes', 'watched'] as const;
+export const TASK_SECTIONS = ['new_homes', 'sold', 'price_reduced', 'long_campaign', 'suburb_figures', 'open_homes', 'watched', 'compare'] as const;
 export type TaskSection = (typeof TASK_SECTIONS)[number];
+
+export const COMPARE_ORDERS = ['newest', 'price_asc', 'price_desc', 'reduced'] as const;
+export type CompareOrder = (typeof COMPARE_ORDERS)[number];
+export const COMPARE_ORDER_TEXT: Record<CompareOrder, string> = { newest: 'newest first', price_asc: 'lowest price first', price_desc: 'highest price first', reduced: 'latest price cut first' };
+
+/** One step as it is stored: a section's key, or `compare` with how many homes and in what order. */
+export const taskStepSchema = z.union([
+  z.enum(TASK_SECTIONS).exclude(['compare']),
+  z.object({ key: z.literal('compare'), count: z.number().int().min(2).max(10).default(5), order: z.enum(COMPARE_ORDERS).default('newest') }).strict(),
+]);
+export type TaskStep = z.infer<typeof taskStepSchema>;
+
+export const stepKey = (step: TaskStep): TaskSection => (typeof step === 'string' ? step : step.key);
+/** "What sold" / "Up to 5 homes side by side, newest first". */
+export const stepText = (step: TaskStep): string =>
+  typeof step === 'string' ? TASK_SECTION_TEXT[step].pick : `Up to ${step.count} homes side by side, ${COMPARE_ORDER_TEXT[step.order]}`;
+
 export const MAX_TASKS = 10;
 export const MAX_TASK_SECTIONS = 4;
 export const TASK_CADENCES = ['once', 'daily', 'weekly'] as const;
 
-export const TASK_SECTION_TEXT: Record<TaskSection, { title: string; pick: string; needs: 'suburb' | 'area' | 'nothing' }> = {
-  new_homes: { title: 'New homes for your search', pick: 'New homes for my search', needs: 'area' },
-  sold: { title: 'What sold', pick: 'What sold', needs: 'suburb' },
-  price_reduced: { title: 'Price reductions', pick: 'Price reductions', needs: 'area' },
-  long_campaign: { title: 'On the market 60+ days', pick: 'Long campaigns', needs: 'area' },
-  suburb_figures: { title: 'The suburb on this site', pick: 'Suburb figures', needs: 'suburb' },
-  open_homes: { title: 'Open homes in the next 7 days', pick: 'Open homes, next 7 days (my search and shortlist)', needs: 'nothing' },
-  watched: { title: 'At the addresses you watch', pick: 'My watched addresses', needs: 'nothing' },
+export const TASK_SECTION_TEXT: Record<TaskSection, { title: string; pick: string; needs: 'suburb' | 'area' | 'nothing'; agent: ConsumerSkillKey }> = {
+  new_homes: { title: 'New homes for your search', pick: 'New homes for my search', needs: 'area', agent: 'property_search' },
+  sold: { title: 'What sold', pick: 'What sold', needs: 'suburb', agent: 'suburb_insights' },
+  price_reduced: { title: 'Price reductions', pick: 'Price reductions', needs: 'area', agent: 'opportunities' },
+  long_campaign: { title: 'On the market 60+ days', pick: 'Long campaigns', needs: 'area', agent: 'opportunities' },
+  suburb_figures: { title: 'The suburb on this site', pick: 'Suburb figures', needs: 'suburb', agent: 'suburb_insights' },
+  open_homes: { title: 'Open homes in the next 7 days', pick: 'Open homes, next 7 days (my search and shortlist)', needs: 'nothing', agent: 'inspection_planner' },
+  watched: { title: 'At the addresses you watch', pick: 'My watched addresses', needs: 'nothing', agent: 'property_monitor' },
+  compare: { title: 'Homes side by side', pick: 'Homes side by side', needs: 'area', agent: 'comparison' },
 };
 
-/** Sections that report what HAPPENED; the other two describe what stands. A run is "news" when one of these has a row. */
+/** Steps under the agent that does them, agents in the order they first appear. */
+export function stepsByAgent<S extends TaskStep | TaskSection>(steps: readonly S[]): { agent: ConsumerSkillKey; steps: S[] }[] {
+  const agentOf = (s: TaskStep | TaskSection) => TASK_SECTION_TEXT[typeof s === 'string' ? s : s.key].agent;
+  return [...new Set(steps.map(agentOf))].map((agent) => ({ agent, steps: steps.filter((s) => agentOf(s) === agent) }));
+}
+
+/** Sections that report what HAPPENED; the others describe what stands. A run is "news" when one of these has a row. */
 export const NEWS_SECTIONS: ReadonlySet<TaskSection> = new Set(['new_homes', 'sold', 'price_reduced', 'open_homes', 'watched']);
 
 /** Where a task looks: a search's filters, stored as the frozen query a saved search uses. */
@@ -45,18 +70,21 @@ export const taskInputSchema = z
   .object({
     name: z.string().trim().min(1).max(80),
     area: taskAreaSchema,
-    sections: z.array(z.enum(TASK_SECTIONS)).min(1, 'Choose at least one thing for the report').max(MAX_TASK_SECTIONS, `Up to ${MAX_TASK_SECTIONS} things in one report`),
+    sections: z.array(taskStepSchema).min(1, 'Choose at least one thing for the report').max(MAX_TASK_SECTIONS, `Up to ${MAX_TASK_SECTIONS} things in one report`),
     cadence: z.enum(TASK_CADENCES),
     sendAtMinute: sendAtMinuteSchema,
     sendOnWeekday: sendOnWeekdaySchema.optional(),
     timezone: auTimezoneSchema,
     skipEmpty: z.boolean().default(true),
+    /** What the buyer asked for, in their own words; empty when they used the form. */
+    prompt: z.string().trim().max(500).default(''),
   })
   .strict()
   .superRefine((v, ctx) => {
-    if (new Set(v.sections).size !== v.sections.length) ctx.addIssue({ code: 'custom', message: 'Each section once', path: ['sections'] });
+    const keys = v.sections.map(stepKey);
+    if (new Set(keys).size !== keys.length) ctx.addIssue({ code: 'custom', message: 'Each section once', path: ['sections'] });
     if (v.cadence === 'weekly' && v.sendOnWeekday === undefined) ctx.addIssue({ code: 'custom', message: 'Choose the day of the week', path: ['sendOnWeekday'] });
-    for (const s of v.sections) {
+    for (const s of keys) {
       const needs = TASK_SECTION_TEXT[s].needs;
       if (needs === 'suburb' && !v.area.suburb) ctx.addIssue({ code: 'custom', message: `“${TASK_SECTION_TEXT[s].pick}” needs a suburb`, path: ['area', 'suburb'] });
       if (needs === 'area' && !v.area.suburb && !v.area.state) ctx.addIssue({ code: 'custom', message: `“${TASK_SECTION_TEXT[s].pick}” needs a suburb or a state`, path: ['area'] });
@@ -77,8 +105,9 @@ export function areaQuery(area: TaskArea): SavedSearchQuery {
 }
 
 /** The stored sections, read back defensively: a row this version cannot read reports nothing rather than guessing. */
-export function readSections(raw: unknown): TaskSection[] {
-  return Array.isArray(raw) ? raw.filter((s): s is TaskSection => (TASK_SECTIONS as readonly string[]).includes(s as string)).slice(0, MAX_TASK_SECTIONS) : [];
+export function readSections(raw: unknown): TaskStep[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((s) => taskStepSchema.safeParse(s).data ?? []).slice(0, MAX_TASK_SECTIONS);
 }
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];

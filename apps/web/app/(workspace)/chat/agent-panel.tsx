@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import type { ConsumerSkillKey } from '@repo/core/consumer-skills/catalog';
 import { agentGlyph, agentIcon } from '../../../components/agent-icons';
 import { Glyph, Icon } from '../../../components/icons';
 import { InfoPanel } from '../../../components/info-panel';
@@ -9,7 +10,7 @@ import { SkillSwitch } from '../account/skills/skill-switch';
 
 /** The agent a chat was opened with (`/chat?agent=…`, or stored on the thread), resolved on the server (page.tsx). */
 export type ChatAgent = {
-  key: string;
+  key: ConsumerSkillKey;
   name: string;
   description: string;
   group: string;
@@ -24,18 +25,23 @@ export type ChatAgent = {
   account: boolean;
 };
 
+/** A run of one of the buyer's scheduled tasks that used this agent, already in words (page.tsx). */
+export type AgentRunRow = { href: string; name: string; detail: string };
+
 /** The reference's Library headings, from the day groups the page already worked out on the server (page.tsx). */
 const LIBRARY_GROUPS = ['Today', 'This week', 'Older'] as const;
 const libraryGroup = (group: string) => (group === 'Today' ? 'Today' : group === 'Yesterday' || group === 'Previous 7 days' ? 'This week' : 'Older');
 
 export function AgentPanel({
   agent,
+  runs,
   threads,
   docked,
   open,
   onClose,
 }: {
   agent: ChatAgent;
+  runs: AgentRunRow[];
   threads: { id: string; title: string; agentKey: string | null; group: string }[];
   docked: boolean;
   open: boolean;
@@ -56,7 +62,18 @@ export function AgentPanel({
         {
           id: 'activity',
           label: 'Activity',
-          content: (
+          content: runs.length ? (
+            <ul className={styles.infoCard}>
+              {runs.map((r) => (
+                <li key={r.href} className="border-t border-line-subtle py-2 first:border-t-0">
+                  <Link href={r.href}>
+                    <span>{r.name}</span>
+                  </Link>
+                  <p className={styles.infoNote}>{r.detail}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
             <p className={styles.infoNote}>
               Nothing has run on its own yet. When a scheduled task uses {agent.name}, each run will show here.
             </p>

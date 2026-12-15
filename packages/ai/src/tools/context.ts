@@ -117,6 +117,8 @@ export type ToolContext = {
   draftMessage: (listingId: string) => Promise<MessageDraft | { error: string }>;
   /** The secret that signs a task's or an automation's card (C8 decision 12), or null when the server has none. */
   proposalSecret: string | null;
+  /** The visitor's own messages, oldest first, this one last: a task keeps the words it was asked for in. */
+  said?: readonly string[];
   /**
    * Immersive (ADR 0080, C9 decision 3): a PUBLIC listing's floorplan room names (never a size) and whether it has a
    * video or a 3D tour. Null when the listing is not public.

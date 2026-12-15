@@ -5,8 +5,10 @@ import { SUSPENDED_AGENCY_IDS } from '../platform/access';
 import { priceText } from '../due-diligence/records';
 import { findOpportunities, signalLine } from '../buyer-opportunities';
 import { suburbProfile } from '../research/suburb';
+import { homeRows } from '../research/homes';
+import { consumerSkillOffMessage, type ConsumerSkillBlock, type ConsumerSkillKey } from '../consumer-skills/catalog';
 import type { SavedSearchQuery } from '../listings/search-url';
-import { NEWS_SECTIONS, TASK_SECTION_TEXT, type TaskSection } from './sections';
+import { NEWS_SECTIONS, stepKey, TASK_SECTION_TEXT, type TaskSection, type TaskStep } from './sections';
 
 /**
  * A task's report (ADR 0080, C8 decision 6): each chosen section read from SQL, in the order chosen. Every figure is
@@ -14,8 +16,9 @@ import { NEWS_SECTIONS, TASK_SECTION_TEXT, type TaskSection } from './sections';
  * the last 7 days on a first run. One read per section (the search is the runner's own uncached reader).
  */
 
-export type ReportRow = { text: string; detail?: string; href?: string };
-export type ReportSection = { key: TaskSection; title: string; rows: ReportRow[]; note?: string };
+/** `cells` are the same facts as `detail`, under the section's `columns`, for a page wide enough to show a table. */
+export type ReportRow = { text: string; detail?: string; href?: string; cells?: string[] };
+export type ReportSection = { key: TaskSection; title: string; rows: ReportRow[]; note?: string; columns?: string[]; skipped?: true };
 export type TaskReport = { sections: ReportSection[]; hasNews: boolean; newListingIds: string[] };
 
 export type TaskReportDeps = {
@@ -33,7 +36,7 @@ const facts = (beds: number | null, type: string | null) => [beds !== null ? `${
 export async function buildTaskReport(
   db: DbOrTx,
   deps: TaskReportDeps,
-  input: { userId: string; query: SavedSearchQuery; runtimeQuery: PublicSearchQuery; sections: TaskSection[]; since: Date | null; previousListingIds: string[]; now: Date; timeZone: string },
+  input: { userId: string; query: SavedSearchQuery; runtimeQuery: PublicSearchQuery; sections: TaskStep[]; off?: ReadonlyMap<ConsumerSkillKey, ConsumerSkillBlock>; since: Date | null; previousListingIds: string[]; now: Date; timeZone: string },
 ): Promise<TaskReport> {
   const since = input.since ?? new Date(input.now.getTime() - FIRST_RUN_DAYS * 86_400_000);
   const q = input.query;
@@ -42,8 +45,12 @@ export async function buildTaskReport(
   const when = new Intl.DateTimeFormat('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: input.timeZone });
   let newListingIds: string[] = [];
 
-  const read = async (key: TaskSection): Promise<ReportSection> => {
-    const title = TASK_SECTION_TEXT[key].title;
+  const read = async (step: TaskStep): Promise<ReportSection> => {
+    const key = stepKey(step);
+    const { title, agent } = TASK_SECTION_TEXT[key];
+    // ADR 0114: an agent that is off has its step skipped, and the report says so in its place.
+    const block = input.off?.get(agent);
+    if (block) return { key, title, rows: [], note: consumerSkillOffMessage(agent, block), skipped: true };
     switch (key) {
       case 'new_homes': {
         const found = await deps.search(input.runtimeQuery);
@@ -103,15 +110,48 @@ export async function buildTaskReport(
           from property_watch_event e join property p on p.id = e.property_id
           where e.user_id = ${input.userId} and e.happened_at > ${since.toISOString()}::timestamptz
           order by e.happened_at desc, e.id limit ${MAX_ROWS}`)) as unknown as { text: string; happened_at: Date | string; property_id: string; street: string | null; suburb: string }[];
-        return { key, title, rows: rows.map((r) => ({ text: [r.street, r.suburb].filter(Boolean).join(', '), detail: `${day.format(new Date(r.happened_at))} — ${r.text}`, href: `/property/${r.property_id}` })), ...(rows.length ? {} : { note: 'Nothing changed at the addresses you watch (Property Monitor must be on).' }) };
+        return { key, title, rows: rows.map((r) => ({ text: [r.street, r.suburb].filter(Boolean).join(', '), detail: `${day.format(new Date(r.happened_at))} — ${r.text}`, href: `/property/${r.property_id}` })), ...(rows.length ? {} : { note: 'Nothing changed at the addresses you watch.' }) };
+      }
+      case 'compare': {
+        const { count, order } = step as Exclude<TaskStep, string>;
+        const byPrice = order === 'price_asc' || order === 'price_desc';
+        let ids: string[];
+        let note: string | undefined;
+        if (order === 'reduced') {
+          const o = await findOpportunities(db, { ...area, priceTo: q.priceTo ?? null, bedrooms: q.bedrooms ?? null, propertyType: q.propertyType ?? null, signals: ['price_reduced'] });
+          ids = o.homes.map((h) => h.listingId);
+          note = q.channel === 'rent' ? 'Price cuts are recorded for homes for sale only.' : o.emptyWhy.price_reduced;
+          if (q.channel === 'rent') ids = [];
+        } else {
+          const found = await deps.search({ ...input.runtimeQuery, sort: order });
+          // Ordered by price, a home with none has no place in the order: left out, and said.
+          const priced = byPrice ? found.filter((l) => (l.priceFrom ?? l.rentPw) !== null) : found;
+          ids = priced.map((l) => l.id);
+          const without = found.length - priced.length;
+          if (without) note = `${without === 1 ? '1 home gives' : `${without} homes give`} no price in figures, so ${without === 1 ? 'it is' : 'they are'} not in this order.`;
+        }
+        const homes = await homeRows(db, ids.slice(0, count), 'home');
+        const n = (v: number | null, unit = '') => (v === null ? '–' : `${v}${unit}`);
+        return {
+          key,
+          title: homes.length ? `${homes.length} ${homes.length === 1 ? 'home' : 'homes side by side'}` : title,
+          columns: ['Price', 'Beds', 'Baths', 'Cars', 'Land', 'Days listed'],
+          rows: homes.map((h) => ({
+            text: h.address,
+            href: `/listing/${h.listingId}`,
+            detail: [h.price, h.bedrooms !== null && `${h.bedrooms} bed`, h.bathrooms !== null && `${h.bathrooms} bath`, h.carSpaces !== null && `${h.carSpaces} car`, h.landAreaSqm !== null && `${h.landAreaSqm} m² land`, h.daysOnMarket !== null && `listed ${h.daysOnMarket} days`].filter(Boolean).join(' · '),
+            cells: [h.price, n(h.bedrooms), n(h.bathrooms), n(h.carSpaces), n(h.landAreaSqm, ' m²'), n(h.daysOnMarket)],
+          })),
+          ...(note ? { note } : homes.length ? {} : { note: 'No homes match this search now.' }),
+        };
       }
     }
   };
 
   const sections: ReportSection[] = [];
-  for (const key of input.sections) sections.push(await read(key));
-  const news = sections.filter((s) => NEWS_SECTIONS.has(s.key));
+  for (const step of input.sections) sections.push(await read(step));
+  const news = sections.filter((s) => NEWS_SECTIONS.has(s.key) && !s.skipped);
   // A report of standing facts only (figures, long campaigns) is always worth sending: there is no "new" to wait for.
   const hasNews = news.length ? news.some((s) => s.rows.length) : sections.some((s) => s.rows.length);
-  return { sections: sections.map((s) => ({ ...s, title: `${s.title}${NEWS_SECTIONS.has(s.key) ? ` · ${s.rows.length}` : ''}` })), hasNews, newListingIds };
+  return { sections: sections.map((s) => ({ ...s, title: `${s.title}${NEWS_SECTIONS.has(s.key) && !s.skipped ? ` · ${s.rows.length}` : ''}` })), hasNews, newListingIds };
 }

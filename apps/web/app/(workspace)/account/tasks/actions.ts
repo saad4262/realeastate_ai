@@ -29,7 +29,11 @@ export async function createTaskAction(form: FormData): Promise<void> {
       ...(num(form.get('bedrooms')) !== undefined ? { bedrooms: num(form.get('bedrooms')) } : {}),
       ...(str(form.get('type')) ? { propertyType: str(form.get('type')) } : {}),
     },
-    sections: form.getAll('sections').map(String).filter((s) => (TASK_SECTIONS as readonly string[]).includes(s)),
+    sections: form
+      .getAll('sections')
+      .map(String)
+      .filter((s) => (TASK_SECTIONS as readonly string[]).includes(s))
+      .map((s) => (s === 'compare' ? { key: s, count: num(form.get('compareCount')), order: str(form.get('compareOrder')) } : s)),
     cadence: str(form.get('cadence')) ?? 'weekly',
     sendAtMinute: (h ?? 7) * 60 + (m ?? 0),
     ...(str(form.get('cadence')) === 'weekly' ? { sendOnWeekday: num(form.get('weekday')) ?? 1 } : {}),

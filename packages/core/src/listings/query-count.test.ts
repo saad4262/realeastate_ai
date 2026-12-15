@@ -42,7 +42,7 @@ import { planHomes } from '../inspections/homes';
 import { listNotebooks, notebooksForSummary } from '../inspections/notes';
 import { forYou, hiddenHomes, similarHomes } from '../discovery/discovery';
 import { findOpportunities } from '../buyer-opportunities/find';
-import { getTask, listTasks } from '../tasks/manage';
+import { agentRuns, getTask, latestReport, listTasks } from '../tasks/manage';
 import { buildTaskReport } from '../tasks/report';
 import { automationLog, listAutomations } from '../automation/manage';
 import { detectEvents } from '../automation/tick';
@@ -198,7 +198,7 @@ describe('reads cost a fixed number of queries', () => {
     const auto = { id, userId: 'u-1', trigger: 'price_reduced', scope: 'shortlist', searchId: null, action: 'tell', delivery: 'daily', timeZone: 'Australia/Sydney', status: 'active', checkedAt: new Date(), createdAt: new Date(), updatedAt: new Date() };
     const task = { userId: 'u-1', id, kind: 'task', name: 'T', query: {}, sections: [], cadence: 'daily', sendAtMinute: 420, sendOnWeekday: null, status: 'active', skipEmpty: true, nextRunAt: new Date(), lastRunAt: null, createdAt: new Date() };
     const cases: [(db: Db) => Promise<unknown>, unknown[], number][] = [
-      [(db) => listTasks(db, { userId: 'u-1' }), [task], 1],
+      [(db) => listTasks(db, { userId: 'u-1' }), [{ task, last: null }], 1],
       [(db) => getTask(db, { userId: 'u-1' }, id), [task], 2],
       [(db) => listAutomations(db, { userId: 'u-1' }), [{ a: auto, searchName: null }], 1],
       [(db) => automationLog(db, { userId: 'u-1' }), [{ e: { id, listingId: null, propertyId: null, text: 'x', actionTaken: null, undoneAt: null, createdAt: new Date(), emailedAt: null }, a: auto, searchName: null, address: 'A' }], 1],
@@ -215,6 +215,39 @@ describe('reads cost a fixed number of queries', () => {
     const { db, count } = countingDb([]);
     await buildTaskReport(db, { search: async () => [] }, { userId: 'u-1', query: { suburb: 'Pakenham', state: 'VIC' }, runtimeQuery: {}, sections: ['sold', 'price_reduced', 'watched', 'open_homes'], since: null, previousListingIds: [], now: new Date(), timeZone: 'Australia/Melbourne' });
     expect(count()).toBe(1 + 3 + 1 + 1);
+  });
+
+  it('ADR 0114: an agent\'s runs are one read, none for an agent no step uses or a person who is not signed in', async () => {
+    const { db, count } = countingDb([{ id: 'r', task_id: 't', name: 'T', timezone: 'Australia/Sydney', at: '2026-12-14T20:00:00Z', found: '3', skipped: false }]);
+    expect(await agentRuns(db, { userId: 'u-1' }, 'comparison')).toMatchObject([{ taskId: 't', found: 3, skipped: false }]);
+    expect(count()).toBe(1);
+    expect(await agentRuns(db, { userId: 'u-1' }, 'renovation')).toEqual([]);
+    expect(await agentRuns(db, { userId: '' }, 'comparison')).toEqual([]);
+    expect(count()).toBe(1);
+  });
+
+  it('ADR 0114: a chat about a task gets nothing from another person\'s, and stops at the first read', async () => {
+    const id = '00000000-0000-4000-8000-000000000001';
+    const { db, count } = countingDb([{ id, userId: 'u-1', query: {}, sections: [], nextRunAt: new Date(), lastRunAt: null, timezone: 'Australia/Sydney', sendAtMinute: 420, cadence: 'daily' }]);
+    expect(await latestReport(db, { userId: 'u-2' }, id)).toBeNull();
+    expect(count()).toBe(1);
+  });
+
+  it('ADR 0114: an agent that is off has its step skipped unread, and the report says so; a compare step never reads per home', async () => {
+    const input = { userId: 'u-1', query: { suburb: 'Pakenham', state: 'VIC' as const }, runtimeQuery: {}, since: null, previousListingIds: [], now: new Date(), timeZone: 'Australia/Melbourne' };
+    const off = new Map([['suburb_insights', 'switched_off'], ['comparison', 'paused']] as const);
+    const skipped = countingDb([]);
+    const report = await buildTaskReport(skipped.db, { search: async () => [] }, { ...input, sections: ['sold', { key: 'compare', count: 5, order: 'newest' }], off });
+    expect(skipped.count()).toBe(0);
+    expect(report.hasNews).toBe(false);
+    expect(report.sections.map((s) => s.note)).toEqual([expect.stringContaining('“Suburb AI” is switched off'), expect.stringContaining('“Comparison AI” is paused')]);
+    const homes = Array.from({ length: 9 }, (_, i) => ({ id: `l-${i}`, priceFrom: null, rentPw: null }));
+    for (const order of ['newest', 'price_asc'] as const) {
+      const { db, count } = countingDb([]);
+      const r = await buildTaskReport(db, { search: async () => homes as never }, { ...input, sections: [{ key: 'compare', count: 5, order }] });
+      expect(count()).toBeLessThanOrEqual(1); // no rows come back from this fake, so homeRows stops at its first read
+      if (order === 'price_asc') expect(r.sections[0]!.note).toBe('9 homes give no price in figures, so they are not in this order.');
+    }
   });
 
   it('C8: an automation’s check is one read, whatever it watches', async () => {

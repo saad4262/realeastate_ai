@@ -2,12 +2,12 @@ import { and, count, desc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { scheduleRun, searchSchedule, type Db, type DbOrTx } from '@repo/db';
 import { can, type Actor } from '../permissions';
-import { consumerSkillBlocks, consumerSkillOffMessage } from '../consumer-skills';
+import { consumerSkillBlocks, consumerSkillOffMessage, type ConsumerSkillKey } from '../consumer-skills';
 import { describeSavedQuery, savedSearchQuerySchema, type SavedSearchQuery } from '../listings/search-url';
 import { nextRunFor } from '../schedules/next-run';
 import { SAVED_QUERY_VERSION, ScheduleError } from '../schedules/manage-schedules';
 import { readProposal, signProposal } from '../acting/signed';
-import { areaQuery, MAX_TASKS, readSections, taskInputSchema, whenText, type TaskInput, type TaskSection } from './sections';
+import { areaQuery, MAX_TASKS, readSections, TASK_SECTION_TEXT, TASK_SECTIONS, taskInputSchema, whenText, type TaskInput, type TaskStep } from './sections';
 import type { TaskReport } from './report';
 
 /**
@@ -20,14 +20,20 @@ export type TaskSummary = {
   id: string;
   name: string;
   area: string;
-  sections: TaskSection[];
+  /** The buyer's own words, when the guide set it up. */
+  prompt: string;
+  sections: TaskStep[];
   when: string;
   cadence: string;
   status: 'active' | 'paused' | 'failing' | 'done';
   skipEmpty: boolean;
+  timezone: string;
   nextRunAt: Date;
   lastRunAt: Date | null;
 };
+
+/** A task in the list, with its newest run: how it ended and how many rows it found. */
+export type ListedTask = TaskSummary & { last: { at: Date; status: string; found: number } | null };
 
 export type TaskRun = { id: string; scheduledFor: Date; status: string; summary: string | null; summarySource: string; emailStatus: string; report: TaskReport | null };
 
@@ -40,11 +46,13 @@ function toSummary(row: typeof searchSchedule.$inferSelect): TaskSummary {
     id: row.id,
     name: row.name,
     area: q.success ? describeSavedQuery(q.data) : 'Your search',
+    prompt: row.prompt,
     sections: readSections(row.sections),
     when: whenText(row),
     cadence: row.cadence,
     status: row.status,
     skipEmpty: row.skipEmpty,
+    timezone: row.timezone,
     nextRunAt: asDate(row.nextRunAt),
     lastRunAt: row.lastRunAt ? asDate(row.lastRunAt) : null,
   };
@@ -66,7 +74,7 @@ export async function createTask(db: Db, actor: Actor, input: unknown, opts: { n
       userId: actor.userId,
       kind: 'task',
       name: t.name,
-      prompt: '',
+      prompt: t.prompt,
       query: areaQuery(t.area),
       promptVersion: SAVED_QUERY_VERSION,
       sections: t.sections,
@@ -81,10 +89,20 @@ export async function createTask(db: Db, actor: Actor, input: unknown, opts: { n
   return toSummary(row!);
 }
 
-export async function listTasks(db: DbOrTx, actor: Actor): Promise<TaskSummary[]> {
+/** The buyer's tasks, newest first, each with its last run. One read. */
+export async function listTasks(db: DbOrTx, actor: Actor): Promise<ListedTask[]> {
   if (!can(actor, 'schedule:read', resource(actor.userId))) return [];
-  const rows = await db.select().from(searchSchedule).where(and(eq(searchSchedule.userId, actor.userId), eq(searchSchedule.kind, 'task'))).orderBy(desc(searchSchedule.createdAt), desc(searchSchedule.id)).limit(50);
-  return rows.map(toSummary);
+  const rows = await db
+    .select({
+      task: searchSchedule,
+      // Named in full: Drizzle writes a lone table's columns bare, and a bare "id" in here is the run's own.
+      last: sql<{ at: string; status: string; found: number | null } | null>`(select jsonb_build_object('at', r.scheduled_for, 'status', r.status, 'found', r.new_count) from schedule_run r where r.schedule_id = "search_schedule"."id" order by r.scheduled_for desc, r.id desc limit 1)`,
+    })
+    .from(searchSchedule)
+    .where(and(eq(searchSchedule.userId, actor.userId), eq(searchSchedule.kind, 'task')))
+    .orderBy(desc(searchSchedule.createdAt), desc(searchSchedule.id))
+    .limit(50);
+  return rows.map((r) => ({ ...toSummary(r.task), last: r.last ? { at: new Date(r.last.at), status: r.last.status, found: r.last.found ?? 0 } : null }));
 }
 
 async function ownTask(db: DbOrTx, actor: Actor, id: string, action: 'schedule:read' | 'schedule:manage') {
@@ -104,6 +122,32 @@ export async function getTask(db: DbOrTx, actor: Actor, id: string, opts: { runs
     .orderBy(desc(scheduleRun.scheduledFor), desc(scheduleRun.id))
     .limit(opts.runs ?? 10);
   return { task: toSummary(row), runs: runs.map((r) => ({ ...r, scheduledFor: asDate(r.scheduledFor), report: (r.report as TaskReport | null) ?? null })) };
+}
+
+/** A task's newest report, for a chat about it: null when the task is not this person's, or has no report yet. */
+export async function latestReport(db: DbOrTx, actor: Actor, id: string): Promise<{ task: TaskSummary; run: TaskRun & { report: TaskReport } } | null> {
+  const found = await getTask(db, actor, id);
+  const run = found?.runs.find((r): r is TaskRun & { report: TaskReport } => r.report !== null);
+  return found && run ? { task: found.task, run } : null;
+}
+
+export type AgentRun = { id: string; taskId: string; taskName: string; at: Date; timezone: string; found: number; skipped: boolean };
+
+/** The runs of this person's tasks in which an agent had a step, newest first, at most ten. One read; none for an agent no step uses. */
+export async function agentRuns(db: DbOrTx, actor: Actor, agent: ConsumerSkillKey): Promise<AgentRun[]> {
+  const keys = TASK_SECTIONS.filter((s) => TASK_SECTION_TEXT[s].agent === agent);
+  if (!keys.length || !can(actor, 'schedule:read', resource(actor.userId))) return [];
+  const rows = (await db.execute(sql`
+    select r.id, s.id as task_id, s.name, s.timezone, r.scheduled_for as at,
+           sum(jsonb_array_length(x -> 'rows'))::int as found, bool_and(x ? 'skipped') as skipped
+    from schedule_run r
+    join search_schedule s on s.id = r.schedule_id and s.kind = 'task'
+    cross join lateral jsonb_array_elements(r.report -> 'sections') x
+    where r.user_id = ${actor.userId} and x ->> 'key' in ${keys}
+    group by r.id, s.id
+    order by r.scheduled_for desc, r.id desc
+    limit 10`)) as unknown as { id: string; task_id: string; name: string; timezone: string; at: Date | string; found: number; skipped: boolean }[];
+  return rows.map((r) => ({ id: r.id, taskId: r.task_id, taskName: r.name, at: asDate(r.at), timezone: r.timezone, found: Number(r.found), skipped: r.skipped }));
 }
 
 /** Pause or resume. Resuming re-anchors to the next real slot (the alerts' reasoning); a done task cannot resume. */
@@ -146,7 +190,7 @@ export async function countTasks(db: DbOrTx, ids: string[]): Promise<number> {
 // ── the guide's card (decision 12): a signed proposal, saved only on Accept ──
 
 /** What the card shows: the server's words for what will be saved, never the model's. Pure. */
-export function describeTaskInput(t: TaskInput): { name: string; when: string; area: string; sections: TaskSection[] } {
+export function describeTaskInput(t: TaskInput): { name: string; when: string; area: string; sections: TaskStep[] } {
   return { name: t.name, when: whenText(t), area: describeSavedQuery(areaQuery(t.area) as SavedSearchQuery), sections: t.sections };
 }
 

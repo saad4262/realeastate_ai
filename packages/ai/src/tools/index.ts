@@ -13,7 +13,7 @@ import { floorplanRoomsInput, runFloorplanRooms } from './immersive-tools';
 import { landAndZoningInput, runLandAndZoning } from './development-tools';
 import { homesThatLookLikeInput, runHomesThatLookLike } from './visual-tools';
 import { nearbyPlacesInput, runNearbyPlaces } from './nearby-places-tool';
-import { TASK_SECTIONS } from '@repo/core/tasks';
+import { COMPARE_ORDERS, TASK_SECTIONS } from '@repo/core/tasks';
 import { RENOVATION_CATEGORY_KEYS } from '@repo/core/renovation/categories';
 import { getListingInput, runGetListing } from './get-listing-tool';
 import { resolveLocationInput, runResolveLocation } from './resolve-location';
@@ -390,7 +390,7 @@ export const PROPERTY_CHAT_TOOLS: readonly ToolDefinition[] = Object.freeze([
   {
     name: 'draft_task',
     description:
-      "Propose a task: research done once or on a schedule, with a report by email — e.g. 'every Monday, new 3-bed houses in Pakenham and what sold'. Choose up to four sections from the list. It saves NOTHING: the visitor presses Accept on a card.",
+      "Propose a task: research done once or on a schedule, with a report by email — e.g. 'every Monday, new 3-bed houses in Pakenham and what sold'. Each section is one step done by one agent; choose only the ones they asked for, from one to four ('a daily update on Pakenham' is new_homes alone). If no section does what they asked, say so and do not call this. It saves NOTHING: the visitor presses Accept on a card.",
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -402,7 +402,10 @@ export const PROPERTY_CHAT_TOOLS: readonly ToolDefinition[] = Object.freeze([
         priceTo: { type: 'number', description: 'Only if they gave a ceiling. Whole dollars.' },
         bedrooms: { type: 'number', description: 'At least this many, only if they said.' },
         propertyType: { type: 'string', enum: [...PROPERTY_TYPES] },
-        sections: { type: 'array', items: { type: 'string', enum: [...TASK_SECTIONS] }, description: 'Up to four: new_homes (new homes for the search), sold, price_reduced, long_campaign, suburb_figures, open_homes (next 7 days, search and shortlist), watched (their watched addresses).' },
+        sections: { type: 'array', items: { type: 'string', enum: [...TASK_SECTIONS] }, description: 'Up to four: new_homes (new homes for the search), sold, price_reduced, long_campaign, suburb_figures, open_homes (next 7 days, search and shortlist), watched (their watched addresses), compare (homes for the search side by side, in an order they choose; never "the best").' },
+        compareCount: { type: 'number', description: 'For compare: how many homes, 2 to 10, only if they said. Otherwise 5.' },
+        compareOrder: { type: 'string', enum: [...COMPARE_ORDERS], description: 'For compare: only if they said. newest (the default), price_asc, price_desc, or reduced (latest price cut).' },
+        request: { type: 'string', description: "The visitor's own sentence that asked for this, copied word for word." },
         cadence: { type: 'string', enum: ['once', 'daily', 'weekly'] },
         atTime: { type: 'string', description: '24-hour time, e.g. "07:00". Ask if they did not say.' },
         weekday: { type: 'number', description: 'For weekly. 0 = Sunday.' },

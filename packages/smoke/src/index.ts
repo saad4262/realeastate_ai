@@ -285,7 +285,7 @@ import { addToShortlist, listShortlist, removeFromShortlist, restoreToShortlist,
 import { listWatches, localClock, runWatchTick, watchProperty } from '@repo/core/watch';
 import { editProfile, forgetProfile, loadProfile } from '@repo/core/profile';
 import { comparables, homeRows, passesVerdictRule, researchData, runResearch, suburbProfile } from '@repo/core/research';
-import { appendTurn, deleteThread, getThread, listThreads, threadAgent } from '@repo/core/chat';
+import { appendTurn, deleteThread, getThread, listThreads, threadOrigin } from '@repo/core/chat';
 import { getSiteVisitor, platformPeople } from '@repo/core/platform';
 import { createRenovationPlanner } from '@repo/ai/renovation';
 import { createResearchWriter } from '@repo/ai/research';
@@ -296,7 +296,7 @@ import { deleteInspectionPhotos, inspectionPhotoBucket, putInspectionPhoto, sign
 import { discoverToolResult, forYou, hiddenHomes, hideHome, showHomeAgain, similarHomes } from '@repo/core/discovery';
 import { findOpportunities, judgementWords, opportunityToolResult, signalLine, type OpportunityHome } from '@repo/core/buyer-opportunities';
 import { draftAgentMessage, GUIDE_MESSAGES_PER_DAY, guideDraftedThreads, sendGuideMessage } from '@repo/core/agent-messages';
-import { createTask, getTask, runTaskTick, taskSummaryPasses } from '@repo/core/tasks';
+import { agentRuns, createTask, getTask, latestReport, listTasks, runTaskTick, taskSummaryPasses } from '@repo/core/tasks';
 import { createAgentMessageWriter, createTaskSummaryWriter } from '@repo/ai/acting';
 import { automationLog, createAutomation, runAutomationTick, sendableNow, undoAutomationEvent } from '@repo/core/automation';
 import { addListingLink, floorplanRoomsSchema, floorplanToolResult, listingExtras, listingPhotos, readFloorplanBatch, removeListingExtra, roomNames, unreadFloorplans } from '@repo/core/media';
@@ -9068,6 +9068,8 @@ async function main() {
     });
   });
 
+  // Its own group, so it can be run alone: SMOKE_ONLY="Scheduled tasks" pnpm smoke.
+  group('Scheduled tasks (ADR 0114)');
   await check('Tasks (C8): only with Tasks on; the alerts’ clock with kind=task; a report from SQL; a one-off is done after; an empty run skips its email; never on /alerts', async () => {
     if (!(await actingTables())) skip('migration 0088 is not applied yet');
     return inRollback(async (t) => {
@@ -9101,10 +9103,41 @@ async function main() {
       const emptyRun = (await getTask(t, me, empty.id))?.runs[0];
       assert(emptyRun?.emailStatus === 'skipped', `empty run email: ${emptyRun?.emailStatus}`);
       assert((await runTaskTick(t, deps, { ownerId: me.userId })).claimed === 0, 'a done task ran again');
-      return 'off → refused and not run; 1 report with the sale, emailed; the empty one kept, not emailed; once → done; alerts never claim it or list it';
+
+      // ADR 0114: compare, lowest price first, at most two; the home with no figure is left out and counted; Suburb AI off → its step says so.
+      for (const [no, price] of [['11', 900000], ['12', 500000], ['13', 700000], ['14', null]] as const) {
+        const [h] = await t.execute<{ id: string }>(sql`insert into property (street_number, street, suburb, state, postcode) values (${no}, 'Task Road', ${town}, 'VIC', '3999') returning id`);
+        await t.execute(sql`insert into listing (property_id, agency_id, channel, status, price_from, price_display, published_at) values (${h!.id}, ${f.agencyId}, 'sale', 'live', ${price}, ${price === null ? 'Contact agent' : `$${price}`}, now() - interval '3 days')`);
+      }
+      const words = 'two cheapest in town, side by side';
+      const several = await createTask(t, me, { ...input, name: 'Smoke compare', prompt: words, sections: [{ key: 'compare', count: 2, order: 'price_asc' }, 'sold'] });
+      assert(several.prompt === words, 'the buyer’s words were not kept');
+      await setConsumerSkill(t, me, 'suburb_insights', false);
+      await t.execute(sql`update search_schedule set next_run_at = now() - interval '1 minute' where id = ${several.id}`);
+      assert((await runTaskTick(t, deps, { ownerId: me.userId })).delivered === 1, 'the compare task did not deliver');
+      const steps = (await getTask(t, me, several.id))?.runs[0]?.report?.sections;
+      assert(JSON.stringify(steps?.[0]?.rows.map((r) => r.text.split(' ')[0])) === '["12","13"]', `order: ${JSON.stringify(steps?.[0])}`);
+      assert(steps?.[0]?.note?.startsWith('1 home gives no price') && steps[0].rows[0]!.cells?.[0] === '$500000', `facts: ${JSON.stringify(steps?.[0])}`);
+      assert(steps?.[1]?.rows.length === 0 && /Suburb AI.*switched off/.test(steps[1].note ?? ''), `off step: ${JSON.stringify(steps?.[1])}`);
+      assert(/Suburb AI.*switched off/.test((transport.sent.at(-1) as { text: string }).text), 'the email does not say which step was skipped');
+
+      // The list's last run, an agent's own runs, and a chat about the report: each only this person's.
+      const listed = await listTasks(t, me);
+      assert(listed.find((x) => x.id === several.id)?.last?.found === 2 && listed.find((x) => x.id === empty.id)?.last?.status === 'empty', `last runs: ${JSON.stringify(listed.map((x) => x.last))}`);
+      const ran = await agentRuns(t, me, 'comparison');
+      assert(ran.length === 1 && ran[0]!.taskId === several.id && ran[0]!.found === 2 && !ran[0]!.skipped, `comparison runs: ${JSON.stringify(ran)}`);
+      const suburb = await agentRuns(t, me, 'suburb_insights');
+      assert(suburb.length === 3 && suburb.every((r) => r.skipped === (r.taskId === several.id)), 'a skipped step is not marked in the agent’s runs');
+      const [stranger] = await t.execute<{ id: string }>(sql`insert into "user" (id, email) values (gen_random_uuid(), 'taskother@e2e.test') returning id`);
+      assert((await agentRuns(t, { userId: stranger!.id }, 'comparison')).length === 0 && (await latestReport(t, { userId: stranger!.id }, several.id)) === null, 'another person read this task');
+      const chat = await appendTurn(t, me, { role: 'user', text: 'which has the most land?', scheduleId: several.id });
+      assert((await threadOrigin(t, me, chat.threadId))?.scheduleId === several.id && (await listThreads(t, me, { scheduleId: several.id })).length === 1, 'the chat lost its task');
+      assert((await listThreads(t, me, { scheduleId: task.id })).length === 0, 'a task lists another task’s chats');
+      return 'off → refused and not run; 1 report with the sale, emailed; the empty one kept, not emailed; once → done; alerts never claim it or list it; compare in price order, an off agent’s step skipped and said';
     });
   });
 
+  group('Nearby AI (ADR 0109)');
   await check('Automation (C8): a shortlisted home’s price cut and sale fire once each; "take it off" removes it and Undo restores its note; nothing reaches the agency; off → nothing checked', async () => {
     if (!(await actingTables())) skip('migration 0088 is not applied yet');
     return inRollback(async (t) => {
@@ -13415,12 +13448,12 @@ async function main() {
       const { threadId } = await appendTurn(t, me!, { role: 'user', text: 'compare two homes', agentKey: 'comparison' });
       // A later turn cannot move the chat to another agent.
       await appendTurn(t, me!, { threadId, role: 'user', text: 'and now?', agentKey: 'affordability' });
-      assert((await threadAgent(t, me!, threadId)) === 'comparison', 'the agent was lost or changed');
+      assert((await threadOrigin(t, me!, threadId))?.agentKey === 'comparison', 'the agent was lost or changed');
       assert((await listThreads(t, me!))[0]?.agentKey === 'comparison', 'the list does not say which agent');
-      assert((await threadAgent(t, other!, threadId)) === null, "another person's thread gave its agent away");
-      assert((await threadAgent(t, me!, 'not-a-uuid')) === null, 'a malformed id reached the database');
+      assert((await threadOrigin(t, other!, threadId)) === null, "another person's thread gave its agent away");
+      assert((await threadOrigin(t, me!, 'not-a-uuid')) === null, 'a malformed id reached the database');
       const plain = await appendTurn(t, me!, { role: 'user', text: 'homes in Pakenham' });
-      assert((await threadAgent(t, me!, plain.threadId)) === null, "the guide's own chat has an agent");
+      assert((await threadOrigin(t, me!, plain.threadId))?.agentKey === null, "the guide's own chat has an agent");
       return 'comparison stays; a stranger and a bad id get nothing';
     }),
   );

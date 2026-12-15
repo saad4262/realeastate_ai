@@ -4,7 +4,8 @@ import type { Db } from '@repo/db';
 import { readProposal, signProposal } from './signed';
 import { checkAgentDraft, templateMessage } from '../agent-messages/check';
 import { AgentMessageError, draftAgentMessage, sendGuideMessage } from '../agent-messages/message';
-import { areaQuery, readSections, taskInputSchema, taskSummaryPasses, taskTemplateSummary, whenText } from '../tasks/sections';
+import { isConsumerSkillKey } from '../consumer-skills/catalog';
+import { areaQuery, readSections, stepText, TASK_SECTION_TEXT, TASK_SECTIONS, taskInputSchema, taskSummaryPasses, taskTemplateSummary, whenText } from '../tasks/sections';
 import { buildTaskEmail } from '../tasks/run';
 import { automationInputSchema, describeAutomation, sendableNow, ALLOWED, ACTIONS } from '../automation/rules';
 import { AutomationError, automationLog, createAutomation, undoAutomationEvent } from '../automation/manage';
@@ -75,7 +76,19 @@ describe('Tasks: the contract (decisions 5–7)', () => {
     expect(taskInputSchema.safeParse({ ...base, area: { state: 'VIC' }, sections: ['sold'] }).success).toBe(false);
     expect(taskInputSchema.safeParse({ ...base, area: {}, sections: ['watched', 'open_homes'], cadence: 'once' }).success).toBe(true);
   });
+  it('a compare step: five, newest, unless the buyer said; two to ten; only fixed orders; needs an area', () => {
+    const steps = (x: unknown) => taskInputSchema.safeParse({ ...base, sections: [x] });
+    expect(steps({ key: 'compare' }).data?.sections).toEqual([{ key: 'compare', count: 5, order: 'newest' }]);
+    expect(stepText(steps({ key: 'compare', count: 3, order: 'price_asc' }).data!.sections[0]!)).toBe('Up to 3 homes side by side, lowest price first');
+    for (const bad of ['compare', { key: 'compare', count: 1 }, { key: 'compare', count: 11 }, { key: 'compare', order: 'best' }, { key: 'sold' }]) expect(steps(bad).success, JSON.stringify(bad)).toBe(false);
+    expect(taskInputSchema.safeParse({ ...base, area: {}, sections: [{ key: 'compare' }] }).success).toBe(false);
+    expect(taskInputSchema.safeParse({ ...base, sections: [{ key: 'compare' }, { key: 'compare', count: 3 }] }).success).toBe(false);
+  });
+  it('every step belongs to a real agent', () => {
+    for (const s of TASK_SECTIONS) expect(isConsumerSkillKey(TASK_SECTION_TEXT[s].agent), s).toBe(true);
+  });
   it('reads stored sections defensively', () => {
+    expect(readSections(['sold', { key: 'compare', count: 4, order: 'reduced' }, { key: 'compare', count: 99 }])).toEqual(['sold', { key: 'compare', count: 4, order: 'reduced' }]);
     expect(readSections(['sold', 'nonsense', 'watched'])).toEqual(['sold', 'watched']);
     expect(readSections(null)).toEqual([]);
   });
