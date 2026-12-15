@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { WebShell } from '../../components/web-shell';
-import styles from '../account/account.module.css';
+import styles from '../(workspace)/account/account.module.css';
 
 export const metadata: Metadata = { title: 'Account deleted', robots: { index: false, follow: false } };
 

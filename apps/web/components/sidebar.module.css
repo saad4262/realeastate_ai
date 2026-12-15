@@ -1,0 +1,815 @@
+/*
+ * The site's sidebar (2026-12-14): in the layout above 1024px, a drawer below it. Moved out of
+ * chat.module.css when Home, Favourites, Agents and Scheduled tasks took it too.
+ */
+.rail {
+  --rail-bg: #f7f7f7;
+  --rail-hover: rgba(0, 0, 0, 0.045);
+  --rail-ink: #202124;
+  --rail-muted: #5f5e5e;
+  display: flex;
+  flex-direction: column;
+  width: 14.5rem;
+  flex-shrink: 0;
+  min-height: 0;
+  background: var(--rail-bg);
+  border-right: 1px solid #ececec;
+  font-family: var(--font-sans);
+}
+
+/* Only exists for the drawer; the media query turns it on. */
+.railScrim {
+  display: none;
+}
+
+.railHead {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 0.75rem 0.5rem 0.875rem 1rem;
+  flex-shrink: 0;
+}
+
+.railBrand {
+  flex: 1;
+  min-width: 0;
+  /* Newsreader, as the reference's name is (site-fonts.ts); the system serif when that set is off. */
+  font-family: var(--font-brand, ui-serif), Georgia, 'Times New Roman', serif;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--rail-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.railIconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--rail-ink);
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.railIconBtn:hover {
+  background: var(--rail-hover);
+}
+
+.railIconBtnOn {
+  background: var(--color-brand-soft, #fff1f2);
+  color: var(--color-brand, #e11d48);
+}
+
+.railScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 0.5rem 0.75rem;
+}
+
+.railNav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.0625rem;
+}
+
+.railLink {
+  display: flex;
+  align-items: center;
+  gap: 0.5625rem;
+  width: 100%;
+  height: 1.9375rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--rail-ink);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.railLink:hover {
+  background: var(--rail-hover);
+}
+
+.railLinkIcon {
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--rail-ink);
+}
+
+/* Active: the site's red, as the rest of the site marks where you are. */
+.railLinkActive,
+.railLinkActive:hover {
+  background: var(--color-brand-soft, #fff1f2);
+  color: var(--color-brand, #e11d48);
+  font-weight: 500;
+}
+
+.railLinkActive .railLinkIcon {
+  color: inherit;
+}
+
+.railLinkText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.railSection {
+  margin-top: 0.875rem;
+}
+
+.railSectionLabel {
+  margin: 0 0 0.25rem;
+  padding: 0 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--rail-muted);
+}
+
+.railShowAll {
+  display: inline-flex;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+  margin-top: 0.125rem;
+  padding: 0.3125rem 0.5rem;
+  border-radius: 0.5rem;
+  color: var(--color-brand, #e11d48);
+  font-size: 0.75rem;
+  font-weight: 600;
+  transition: background 0.12s ease;
+}
+
+.railShowAll:hover,
+.railShowAllActive {
+  background: var(--color-brand-soft, #fff1f2);
+}
+
+.railSearchInput {
+  width: 100%;
+  margin: 0.125rem 0 0.375rem;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--color-line, #e2e8f0);
+  border-radius: 0.5rem;
+  background: #fff;
+  color: var(--color-ink, #0f172a);
+  font: inherit;
+  font-size: 0.8125rem;
+  outline: none;
+}
+
+.railSearchInput:focus {
+  border-color: var(--color-brand, #e11d48);
+}
+
+.railItems {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.0625rem;
+}
+
+.railItem {
+  display: block;
+  padding: 0.3125rem 0.5rem;
+  border-radius: 0.5rem;
+  color: var(--rail-ink);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.railItem:hover {
+  background: var(--rail-hover);
+}
+
+.railItemActive,
+.railItemActive:hover {
+  background: var(--color-brand-soft, #fff1f2);
+  color: var(--color-brand, #e11d48);
+  font-weight: 500;
+}
+
+.railItemTitle {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.railNoteBody {
+  margin: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--rail-muted);
+}
+
+.railNoteLink {
+  color: var(--color-brand, #e11d48);
+  font-weight: 600;
+}
+
+.railNoteLink:hover {
+  text-decoration: underline;
+}
+
+.railFoot {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem 0.5rem 0.75rem;
+  flex-shrink: 0;
+}
+
+.railMe {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem;
+  border-radius: 0.5rem;
+  color: var(--rail-ink);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  transition: background 0.12s ease;
+}
+
+.railMe:hover {
+  background: var(--rail-hover);
+}
+
+.railAvatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 9999px;
+  background: var(--color-brand, #e11d48);
+  color: var(--color-brand-ink, #fff);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.railMeName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.railSignIn {
+  flex: 1;
+  padding: 0.5rem 0.75rem;
+  border-radius: 9999px;
+  background: var(--color-brand, #e11d48);
+  color: var(--color-brand-ink, #fff);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.railSignIn:hover {
+  background: var(--color-brand-deep, #be123c);
+}
+
+/*
+ * The row you just clicked, while its conversation is still in flight.
+ *
+ * The active background comes from .railItemActive, which the row takes on
+ * immediately — the pulse is only what separates "opening" from "open", and
+ * it is on the title rather than the row so the highlight itself stays
+ * steady under it.
+ */
+.railItemOpening .railItemTitle {
+  animation: railPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes railPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.42;
+  }
+}
+
+/* A page beside the sidebar (workspace.tsx). */
+.frame {
+  display: flex;
+  min-height: 100dvh;
+}
+
+.frameMain {
+  flex: 1;
+  min-width: 0;
+}
+
+/* AppShell's article column, which these pages were laid out in. */
+.frameContent {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1.5rem 1.5rem 2rem;
+}
+
+@media (max-width: 640px) {
+  .frameContent {
+    padding: 0.5rem 1rem 1.5rem;
+  }
+}
+
+/* The menu button: always on a phone; on a desktop only once the sidebar was hidden. */
+.frameBar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  background: color-mix(in srgb, #fff 88%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+@media (min-width: 1024px) {
+  /* In the layout, it stays put while the page beside it scrolls; z-index so the bell's popup can spill over the page. */
+  .rail {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: 100dvh;
+  }
+
+  /* Its panel button hid it; the page's menu button brings it back. */
+  .railHidden {
+    display: none;
+  }
+
+  .frameBar {
+    display: none;
+  }
+
+  .frameBar.frameBarShown {
+    display: flex;
+  }
+}
+
+@media (max-width: 1023px) {
+  /*
+   * The rail leaves the flow entirely rather than collapsing to zero width.
+   * In the flow it would keep its border and its grid track, and a 1px line
+   * down the left of a phone screen is a rendering artefact nobody can
+   * explain. `visibility` as well as `transform`, so a closed drawer is not
+   * a tab stop sitting off the side of the page.
+   */
+  .rail {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 60;
+    width: min(19rem, 86vw);
+    border-right: 1px solid #ececec;
+    box-shadow: var(--shadow-float, 0 10px 28px rgba(60, 48, 30, 0.12));
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 0.22s ease, visibility 0.22s;
+  }
+
+  .railOpen {
+    transform: none;
+    visibility: visible;
+  }
+
+  .railScrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    border: 0;
+    padding: 0;
+    background: rgba(26, 26, 26, 0.38);
+    cursor: pointer;
+    /*
+     * Swallow the gesture. Without this a drag on the scrim scrolls the
+     * conversation underneath it, so the drawer looks like a transparency
+     * over a page that is still live rather than something in front of it.
+     */
+    touch-action: none;
+  }
+
+  /* And a flick inside the list stops at its ends instead of handing the
+     scroll to the page behind. */
+  .railOpen .railScroll {
+    overscroll-behavior: contain;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail {
+    transition: none;
+  }
+
+  .railItemOpening .railItemTitle {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+/* ---------- The right info panel (info-panel.tsx): an agent's, and next a scheduled task's ---------- */
+/* Measured off the reference (2026-12-14): 348px, #f7f7f7, a centred 56px avatar, pill tabs, grouped white cards. */
+
+.info {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  width: min(21.75rem, 88vw);
+  box-sizing: border-box;
+  padding: 1rem;
+  background: #f7f7f7;
+  color: var(--rail-ink);
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform 0.2s ease, visibility 0.2s;
+}
+
+.infoOpen {
+  transform: none;
+  visibility: visible;
+  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.08);
+}
+
+.infoScrim {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  background: rgba(15, 23, 42, 0.25);
+}
+
+@media (min-width: 1280px) {
+  .infoDocked {
+    position: sticky;
+    flex: 0 0 21.75rem;
+    height: 100dvh;
+    transform: none;
+    visibility: visible;
+    box-shadow: none;
+  }
+
+  .infoScrim:has(+ .infoDocked) {
+    display: none;
+  }
+}
+
+.infoClose {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: #f1f0f4;
+  color: var(--rail-muted);
+  cursor: pointer;
+}
+
+.infoClose:hover {
+  background: #e8e7ec;
+  color: var(--rail-ink);
+}
+
+.infoHead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 3rem;
+}
+
+.infoIcon {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 9999px;
+  background: var(--color-brand, #e11d48);
+  color: #fff;
+}
+
+.infoIcon svg {
+  width: 1.625rem;
+  height: 1.625rem;
+}
+
+.infoTitle {
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-heading, var(--font-display, inherit));
+  font-size: 1.25rem;
+  font-weight: var(--heading-weight, 600);
+  line-height: 1.75rem;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.infoTabs {
+  display: flex;
+  justify-content: center;
+  gap: 0.25rem;
+  margin-top: 0.75rem;
+}
+
+.infoTab {
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--rail-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.125rem;
+  cursor: pointer;
+}
+
+.infoTab:hover {
+  color: var(--rail-ink);
+}
+
+.infoTabActive {
+  background: var(--color-brand-soft, #fff1f2);
+  color: var(--color-brand, #e11d48);
+}
+
+.infoBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin-top: 1rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+/* The Library: "Today", "This week", "Older", each a white card of rows. */
+.infoGroup + .infoGroup {
+  margin-top: 0.75rem;
+}
+
+.infoGroupTitle {
+  margin: 0 0 0.25rem;
+  padding: 0 0.25rem;
+  color: var(--rail-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1rem;
+  letter-spacing: 0.006em;
+}
+
+.infoCard {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #e5e5e5;
+  border-radius: 0.75rem;
+  background: #fff;
+  list-style: none;
+}
+
+.infoCard li > a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 1.9375rem;
+  color: var(--rail-ink);
+  text-decoration: none;
+}
+
+.infoCard li > a:hover span {
+  color: var(--color-brand, #e11d48);
+}
+
+.infoCard svg {
+  flex: none;
+  color: var(--rail-muted);
+}
+
+.infoCard li > a span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.infoLabel {
+  margin: 0 0 0.25rem;
+  color: var(--rail-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.infoRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+}
+
+.infoNote {
+  margin: 0;
+  color: var(--rail-muted);
+}
+
+.infoLink {
+  color: var(--color-brand, #e11d48);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .info {
+    transition: none;
+  }
+}
+
+/* The bell's popup opens up and out of the sidebar foot, Gemini-style. */
+/* The popup anchors to the whole foot, not the bell, so it lines up with the sidebar's left edge. */
+.railFoot {
+  position: relative;
+}
+
+.bellWrap {
+  display: contents;
+}
+
+.bellWrap > button {
+  position: relative;
+}
+
+.bellDot {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--color-brand, #e11d48);
+  box-shadow: 0 0 0 2px var(--rail-bg, #f7f7f7);
+}
+
+.bellPop {
+  position: absolute;
+  bottom: calc(100% + 0.25rem);
+  left: 0.5rem;
+  z-index: 60;
+  width: min(21rem, calc(100vw - 2rem));
+  max-height: min(28rem, 70vh);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #e5e5e5;
+  border-radius: 0.875rem;
+  background: #fff;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.12);
+  overflow: hidden;
+}
+
+.bellHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 0.875rem 0.5rem;
+}
+
+.bellTitle {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #262626;
+}
+
+.bellMark,
+.bellAll {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--color-brand, #e11d48);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.bellMark:hover,
+.bellAll:hover {
+  text-decoration: underline;
+}
+
+.bellList {
+  margin: 0;
+  padding: 0 0.375rem;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.bellItem {
+  display: flex;
+  gap: 0.625rem;
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+  color: #262626;
+  text-decoration: none;
+}
+
+.bellItem:hover {
+  background: #f5f5f5;
+}
+
+.bellIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  background: var(--color-brand-soft, #fff1f2);
+  color: var(--color-brand, #e11d48);
+}
+
+.bellText {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.bellItemTitle {
+  font-size: 0.875rem;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bellNew {
+  display: inline-block;
+  margin-right: 0.375rem;
+  vertical-align: middle;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 999px;
+  background: var(--color-brand, #e11d48);
+}
+
+.bellMeta {
+  font-size: 0.75rem;
+  color: #737373;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bellEmpty {
+  margin: 0;
+  padding: 0.5rem 0.875rem 0.75rem;
+  font-size: 0.8125rem;
+  color: #737373;
+}
+
+.bellAll {
+  display: block;
+  padding: 0.625rem 0.875rem;
+  border-top: 1px solid #f0f0f0;
+  text-align: center;
+}

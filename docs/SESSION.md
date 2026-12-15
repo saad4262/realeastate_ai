@@ -3,6 +3,16 @@
 Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`. Keep this file short: when it
 passes ~10 entries, move the older ones to a new archive file.
 
+## 2026-12-15 — Claude Code (Mac) — the user side redesigned around one sidebar (ADR 0113)
+- The user gave a reference design (layout only; our name and colours) and went page by page on the local server. What was built is in STATUS.
+- Reversed here, on the user's ask: 2026-12-08's "no side menu on account pages".
+- Running the tests at the end found three real gaps: the new table was in no isolation group, its migration had no lock timeout, and
+  a test and a smoke check still named the folders from before the move to `(workspace)`.
+- Lesson: a whole smoke run against DEV takes hours now; run it by group (`SMOKE_ONLY`). Break-tests on a dev server need `/` opened
+  first, or the checks skip with "web app is not running". A new `NEXT_DIST_DIR` makes `next dev` rewrite `tsconfig.json`: reuse `.next-dev`.
+- Found for the next step: Tasks already has the schedule, the SQL report, the email and the run history, so agents as steps need no new table.
+- Waiting on the user: public pages in the sidebar, production migration 0115, push.
+
 ## 2026-12-10 — Claude Code (Mac) — latest `main` (d6b87c8) pulled under the uncommitted user-side work
 - Fast-forwarded 31 commits, then put the work back on top. Conflicts: STATUS, SESSION (both sides kept), `floorplan.ts` (the
   `llm.ts` adapter's shape with our `{ refused: true }`).

@@ -1,10 +1,33 @@
-# Status — 2026-12-10 (Claude Code, Mac)
+# Status — 2026-12-15 (Claude Code, Mac)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
-## Account page + Suburb AI discoverability (2026-12-08): branch `feat/user-account-and-suburb`, NOT committed, no migration
-The branch also carries the three skill-bug fixes below (all uncommitted).
+## The buyer's sidebar workspace (ADR 0113, 2026-12-15): branch `feat/userside_ui_redesign`, committed locally, NOT pushed, migration 0115
+- Sidebar (New search, Scheduled tasks, Agents, Home, Favourites, My agents, Searches, account, bell) on `/`, `/chat`, `/home`, `/account/*`,
+  in the route group's layout `apps/web/app/(workspace)/` (URLs unchanged). Account pages have no header. Search, listing, sold, suburb
+  and the other public pages keep the header: the user has not decided.
+- Agents page (cards, switch, heart, filter), agent chat `/chat?agent=<key>` with the Activity | Library | Details panel, bell popup with a red
+  dot ("read" is per browser, `shortcut:`), emoji picker. Account labels follow the sidebar: Favourites, Scheduled tasks, Automations, Agents.
+- Fonts: `FONT_SET` in `apps/web/app/site-fonts.ts`; `'portal'` brings the old ones back.
+- Migration **0115** (`consumer_skill_favourite`): on DEV only. **Run it on production before this branch is deployed.** Its
+  `SET LOCAL lock_timeout` line was added after DEV ran it (same tables either way).
+- Checks: `pnpm test` (3,425), typecheck, lint, both `next build`s (`/home` still static). Smoke on DEV, 13 groups this touches, on the built
+  apps: 81 of 83 pass. The 2 fails are older than this branch: `export_code` (ADR 0108) and `social_post_target` (a DEV table no code here names)
+  have no agency_id index; one leftover `e2emxgtfzz6-admin@e2e.test` auth account has no `user` row. New checks broken on purpose, red, restored.
+  "actually styled" now reads a production build's CSS. NOT run: the other smoke groups (agency side; DEV has 1,012 memberships, one
+  lead-inbox check passes 300 s there), e2e, live AI.
+- Next, in order (the user has seen this plan): `chat_thread.agent_key` + an agent held to its own tools; scheduled tasks whose steps are agents,
+  with a "compare the top five" step ranked in SQL by a rule the buyer picks; rename/delete and whole-history search; "read" stored in the
+  database and task results in the bell; mic; then production.
+- 46 untracked "… 2.*" files are Finder copies: 36 identical, 10 differ (6 are old committed versions). Not committed, not deleted.
+- The off message still says "My account → Skills" (`consumerSkillOffMessage`); change it with the next step.
+
+## Account page + Suburb AI discoverability (2026-12-08): LIVE on `main` 6be0529, 2026-12-10 (the user's go), no migration
+With the three skill-bug fixes below. Both `next build`s passed; Vercel admin, agent, agencyy, users green; live pages checked signed out.
+Smoke on dev (6 groups): all passed except 3 local-setup or check faults (no Google or revalidate key in `.env.dev`; "actually styled" cannot
+read a production build's CSS, live serves the same), and "a run that finds nothing new still sends an email" NEVER completed (the laptop
+slept mid-run; code not touched here): rerun `SMOKE_ONLY="Search schedules"`. CI on `main` fails at `pnpm audit` (cross-spawn), since before this.
 - **Account:** only `/account` itself changed (the user rejected a side menu on every account page; all 27 sub-pages are
   back to `HEAD`). `/account` in the site's Tailwind tokens: identity + Log out, saved-search count, tiles grouped from
   `lib/account-nav.ts` (incl. Opportunities, as before), a settings-style Sign-in and security list. No new DB reads.
@@ -45,7 +68,7 @@ The branch also carries the three skill-bug fixes below (all uncommitted).
 - **Not done (needs the user):** renovation ranges: open each source page and confirm before `RENOVATION_ESTIMATES=on` in production; not in the guide's chat yet; Immersive (test
   floorplans on dev, agent hint in console).
 
-## User-side skill bugs (2026-12-08): on branch `feat/user-account-and-suburb`, NOT committed, no migration
+## User-side skill bugs (2026-12-08): LIVE on `main` 6be0529, 2026-12-10, no migration
 - **Immersive:** the floorplan reader returns `{ refused: true }` on a refusal or cut-off (was a throw: paid, retried every 5 min);
   a failed call counts `attempts` in `media.ai_tags`, retried an hour apart, stops at 3; never-tried plans go first; the batch
   checks `aiBudgetAllows`. Unit + new smoke check, both broken on purpose (red), restored.

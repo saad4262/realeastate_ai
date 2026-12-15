@@ -1,5 +1,5 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import { consumerSkillSwitch, type DbOrTx } from '@repo/db';
+import { consumerSkillFavourite, consumerSkillSwitch, type DbOrTx } from '@repo/db';
 import { can, type Actor } from '../permissions';
 import {
   CONSUMER_SKILLS,
@@ -113,4 +113,30 @@ export async function usersWithConsumerSkillOff(db: DbOrTx, userIds: readonly st
     .where(and(inArray(consumerSkillSwitch.userId, [...userIds]), eq(consumerSkillSwitch.skillKey, key)));
   const stored = new Map(rows.map((r) => [r.userId, r.enabled]));
   return new Set(userIds.filter((id) => consumerSkillBlock(key, stored.get(id), true, new Set()) !== null));
+}
+
+/** The agents this buyer hearted, by key. One read, for the Agents page only: nothing else orders by it yet. */
+export async function listConsumerSkillFavourites(db: DbOrTx, actor: Actor): Promise<Set<string>> {
+  if (!can(actor, 'consumer_skill:read', { type: 'consumer_skill', ownerId: actor.userId })) {
+    throw new ConsumerSkillError('forbidden', 'Sign in to see your agents.');
+  }
+  const rows = await db
+    .select({ key: consumerSkillFavourite.skillKey })
+    .from(consumerSkillFavourite)
+    .where(eq(consumerSkillFavourite.userId, actor.userId));
+  return new Set(rows.map((r) => r.key));
+}
+
+/** Heart or un-heart one of the buyer's own agents. Changes nothing about whether it runs. */
+export async function setConsumerSkillFavourite(db: DbOrTx, actor: Actor, key: ConsumerSkillKey, favourite: boolean): Promise<void> {
+  if (!can(actor, 'consumer_skill:manage', { type: 'consumer_skill', ownerId: actor.userId })) {
+    throw new ConsumerSkillError('forbidden', 'Sign in to keep your favourite agents.');
+  }
+  if (favourite) {
+    await db.insert(consumerSkillFavourite).values({ userId: actor.userId, skillKey: key }).onConflictDoNothing();
+  } else {
+    await db
+      .delete(consumerSkillFavourite)
+      .where(and(eq(consumerSkillFavourite.userId, actor.userId), eq(consumerSkillFavourite.skillKey, key)));
+  }
 }

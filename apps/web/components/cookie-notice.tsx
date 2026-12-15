@@ -36,7 +36,7 @@ export function CookieNotice() {
   return (
     <section
       aria-label="Cookie notice"
-      className="fixed inset-x-4 top-[4.5rem] z-40 flex flex-wrap items-center gap-3 rounded-lg border border-line bg-white p-4 text-body-sm text-ink shadow-raised sm:left-auto sm:w-96"
+      className="fixed inset-x-4 top-[4.5rem] z-[70] flex flex-wrap items-center gap-3 rounded-lg border border-line bg-white p-4 text-body-sm text-ink shadow-raised sm:left-auto sm:w-96"
     >
       <p className="min-w-0 flex-1">
         We use a cookie to remember this browser, so your searches and chats with the guide are here when you come

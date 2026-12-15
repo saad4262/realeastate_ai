@@ -806,6 +806,13 @@
       "when": 1796450831412,
       "tag": "0114_visitor_history",
       "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1797259076854,
+      "tag": "0115_consumer_skill_favourite",
+      "breakpoints": true
     }
   ]
 }

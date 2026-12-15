@@ -315,3 +315,16 @@ body {
   --color-accent-fg: #ffffff;
   --color-border: #e2e8f0;
 }
+
+/*
+ * The guide redesign's typefaces (2026-12-14, app/site-fonts.ts). On <html> as data-fonts, so switching back is one
+ * word in that file. Also inside the portal wrappers, whose own block above would otherwise put Inter back.
+ * --font-brand: the name in the sidebar. --font-heading: greetings, page titles, an agent's name.
+ */
+[data-fonts='reference'],
+[data-fonts='reference'] [data-skin='portal'] {
+  --font-sans: var(--font-instrument), var(--font-inter), var(--font-source-sans), 'Segoe UI', sans-serif;
+  --font-brand: var(--font-newsreader), Georgia, serif;
+  --font-heading: var(--font-alata), var(--font-instrument), sans-serif;
+  --heading-weight: 400;
+}

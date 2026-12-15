@@ -1844,6 +1844,22 @@ export const consumerSkillSwitch = pgTable(
 );
 
 /**
+ * A buyer's favourite agents (2026-12-14): the heart on an agent's card. A row is a favourite; un-hearting deletes it.
+ * Kept apart from `consumer_skill_switch`, whose row means "changed from the default" — a favourite changes nothing.
+ */
+export const consumerSkillFavourite = pgTable(
+  'consumer_skill_favourite',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    skillKey: varchar('skill_key', { length: 40 }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.skillKey] })],
+);
+
+/**
  * An address a buyer follows (ADR 0080, C4 Property Monitor) — the address, never one ad (decision 2). `seen_*` is
  * the state last reported to them, so the next check reports only what changed; `checked_at` bounds which price
  * changes are new. Owned by a person, never an agency (ADR 0011; decision 7).

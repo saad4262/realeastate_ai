@@ -1,0 +1,1822 @@
+/*
+ * Property guide — consumer chat.
+ *
+ * Aura-inspired conversation chrome. Geometry: soft cards, pill composer,
+ * right-rail brief. Colours and type are the site skin's
+ * (apps/web/app/tailwind.css): it was cream and forest green with a Fraunces
+ * hero until 2026-11-10, when the whole public site moved to the portal look
+ * so the guide reads as the same product as /search.
+ */
+
+.page {
+  --chat-page-bg: var(--color-canvas, #f8fafc);
+  --chat-cream-deep: var(--color-sunken, #f1f5f9);
+  --chat-surface: #ffffff;
+  --chat-forest: var(--color-accent, #0b3d2e);
+  --chat-forest-soft: color-mix(in srgb, var(--chat-forest) 8%, #fff);
+  --chat-muted: var(--color-ink-soft, #475569);
+  --chat-border: color-mix(in srgb, var(--color-border, #d9d2c5) 70%, transparent);
+  --chat-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 18px 40px rgba(15, 23, 42, 0.07);
+  --chat-col: 42rem;
+  --chat-rail: 16.5rem;
+
+  /*
+   * A ROW at the top level: the conversations rail, then everything else.
+   * The column this used to be now lives on `.content`, so that the rail is
+   * outside the centring the hero does and the hero still centres against
+   * its own column rather than against what is left over.
+   */
+  display: flex;
+  flex-direction: row;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  color: var(--color-fg, #1a1a1a);
+}
+
+/* Everything that is not the rail. Positioned: the hero's menu button sits in its corner. */
+.content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pageEmpty {
+  min-height: 100dvh;
+  height: 100dvh;
+  box-sizing: border-box;
+}
+
+.pageEmpty .content {
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.5rem 3rem;
+  box-sizing: border-box;
+}
+
+.pageEmpty .split {
+  flex: 0 1 auto;
+  width: 100%;
+  max-width: var(--chat-col);
+  display: block;
+  margin: 0 auto;
+}
+
+.pageEmpty .main {
+  width: 100%;
+  min-height: 0;
+  background: transparent;
+}
+
+.pageActive {
+  height: 100dvh;
+  max-height: 100dvh;
+  /* A conversation uses the room it has, as the reference's does: less empty gutter beside the two panels. */
+  --chat-col: 48rem;
+}
+
+.pageActive .bubbleAi {
+  max-width: min(44rem, 94%);
+}
+
+.pageActive .bubbleUser {
+  max-width: min(34rem, 82%);
+}
+
+/* ---------- mobile tabs ---------- */
+
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0.75rem 1rem 0;
+  padding: 0.25rem;
+  border-radius: 9999px;
+  background: var(--chat-cream-deep);
+  flex-shrink: 0;
+}
+
+.tab {
+  flex: 1;
+  padding: 0.55rem 0.75rem;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--chat-muted);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.tabActive {
+  background: var(--chat-forest);
+  color: var(--color-accent-fg, #f7f4ef);
+  font-weight: 600;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: 1fr;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ---------- main column ---------- */
+
+.main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--chat-page-bg);
+}
+
+/* ---------- empty hero ---------- */
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.25rem;
+  padding: 0;
+  margin: 0 auto;
+  width: 100%;
+  /* The reference's box is 760px wide. */
+  max-width: 47.5rem;
+  animation: heroIn 0.55s ease-out both;
+}
+
+@keyframes heroIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* "Ready to search your dream property, Wahid?" — the reference's one line, in the site's display face. */
+.greeting {
+  margin: 0;
+  font-family: var(--font-heading, var(--font-display, sans-serif));
+  font-size: clamp(1.25rem, 2.2vw, 1.5rem);
+  font-weight: var(--heading-weight, 500);
+  line-height: 1.33;
+  letter-spacing: -0.005em;
+  color: #202124;
+  text-wrap: balance;
+}
+
+.heroComposer {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.35rem;
+}
+
+.heroComposeBox {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 1rem 1rem 0.75rem 1rem;
+  border-radius: 1rem;
+  background: var(--chat-surface);
+  border: 1px solid #e3e3e3;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  text-align: left;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.heroComposeBox:focus-within {
+  border-color: color-mix(in srgb, var(--chat-forest) 35%, var(--chat-border));
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 24px rgba(15, 23, 42, 0.07);
+}
+
+/* ---------- thread ---------- */
+
+.thread {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  padding: 1.5rem 1.25rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: var(--chat-col);
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.msg {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+}
+
+.msgUser {
+  align-items: flex-end;
+}
+
+.msgAi {
+  align-items: flex-start;
+}
+
+.msgMeta {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 0.15rem;
+}
+
+.msgUser .msgMeta {
+  flex-direction: row-reverse;
+}
+
+.avAi {
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--color-accent-fg, #f7f4ef);
+  background: var(--chat-forest);
+}
+
+.msgName {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--chat-muted);
+}
+
+.bubbleUser,
+.bubbleAi {
+  min-width: 0;
+}
+
+.bubbleUser {
+  max-width: min(28rem, 78%);
+  padding: 0.8rem 1.1rem;
+  border-radius: 1.15rem 1.15rem 0.4rem 1.15rem;
+  background: var(--chat-cream-deep);
+  /* --chat-forest is the site's accent (crimson since the portal look): a message is text, not a label. */
+  color: var(--color-ink, #0f172a);
+}
+
+.bubbleAi {
+  max-width: min(36rem, 92%);
+  padding: 1rem 1.15rem;
+  border-radius: 0.4rem 1.15rem 1.15rem 1.15rem;
+  background: var(--chat-surface);
+  border: 1px solid var(--chat-border);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/*
+ * The answer body. Now a container of blocks rather than one paragraph.
+ *
+ * `pre-wrap` moved down to the paragraphs. On the wrapper it would have made
+ * the newlines BETWEEN blocks visible as blank lines on top of the margins the
+ * blocks already have, so every gap in a multi-paragraph answer doubled.
+ */
+.msgText {
+  margin: 0;
+  line-height: 1.6;
+  font-size: 0.975rem;
+  display: grid;
+  gap: 0.625rem;
+}
+
+/* A soft-wrapped sentence the model split across two lines is one sentence,
+   and pre-wrap is what keeps its break. */
+.msgText p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.msgHeading {
+  /* Not an <h3> — see rich-text.tsx. The weight is the whole point. */
+  font-size: 1rem;
+}
+
+.msgList {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.msgList li {
+  /* A list item's own soft wraps are the author's; its marker supplies the
+     indent, so pre-wrap here would fight the padding above. */
+  white-space: normal;
+}
+
+.msgCode {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+  padding: 0.075rem 0.25rem;
+  border-radius: 0.25rem;
+  background: rgba(0, 0, 0, 0.055);
+}
+
+.searched {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--chat-border);
+}
+
+.chip {
+  font-size: 0.75rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--chat-forest) 22%, transparent);
+  color: var(--chat-forest);
+  background: var(--chat-forest-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The turn's handover to /search.
+ *
+ * Deliberately not a chip. A chip states what was searched and goes nowhere;
+ * this leaves the page, in a new tab. Making them look alike would train
+ * people to click the ones that do nothing.
+ *
+ * It carries its own top border for the case where a turn has a link but no
+ * chips — a question-only turn falling back to the accumulated brief.
+ */
+.turnLink {
+  /* inline-flex so it shrinks to its text; the block above it puts it on its
+     own line without needing a flex parent. .bubbleAi is not one. */
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0.65rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 9999px;
+  background: var(--chat-forest);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: opacity 0.15s ease;
+}
+
+.searched + .turnLink {
+  margin-top: 0.5rem;
+}
+
+/* A suburb page's link beside the search link: on the same line when it fits. */
+.turnLink + .turnLink {
+  margin-left: 0.4rem;
+}
+
+.turnLink:hover {
+  opacity: 0.9;
+}
+
+/* ---------- typing ---------- */
+
+.typing {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.typingLabel {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--chat-muted);
+}
+
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.skeletonBar {
+  display: block;
+  height: 10px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--chat-forest) 8%, #e8e4dc) 0%,
+    color-mix(in srgb, var(--chat-forest) 14%, #f4f1ea) 50%,
+    color-mix(in srgb, var(--chat-forest) 8%, #e8e4dc) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+  width: 100%;
+}
+
+.skeletonBarMid {
+  width: 82%;
+}
+
+.skeletonBarShort {
+  width: 54%;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+.error {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border-radius: 0.85rem;
+  border: 1px solid #d9a5a5;
+  background: #fdf3f3;
+  color: #7a2727;
+  font-size: 0.875rem;
+  align-self: stretch;
+}
+
+/* ---------- composer (active) ---------- */
+
+.composer {
+  flex-shrink: 0;
+  padding: 0.85rem 1.25rem 1.35rem;
+  width: 100%;
+  max-width: var(--chat-col);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  box-sizing: border-box;
+  background: linear-gradient(
+    to top,
+    var(--chat-page-bg) 70%,
+    color-mix(in srgb, var(--chat-page-bg) 0%, transparent)
+  );
+}
+
+.composeBox {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 0.35rem;
+  padding: 0.45rem 0.45rem 0.45rem 1.1rem;
+  border-radius: 9999px;
+  background: var(--chat-surface);
+  border: 1px solid var(--chat-border);
+  box-shadow: var(--chat-shadow);
+}
+
+.composeBox .input {
+  flex: 1;
+  min-width: 0;
+  min-height: 1.5rem;
+  max-height: 7rem;
+  padding: 0.55rem 0.25rem;
+  resize: none;
+}
+
+.input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.975rem;
+  line-height: 1.45;
+  outline: none;
+  resize: none;
+  field-sizing: content;
+}
+
+.input::placeholder {
+  color: #a3a8a5;
+}
+
+.input:disabled {
+  opacity: 0.65;
+}
+
+.composeToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+/* The hero box's round buttons: +, the mic, and send (2026-12-14). */
+.composeRound,
+.composeGhost,
+.sendRound {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border-radius: 9999px;
+  font: inherit;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.composeRound {
+  border: 1px solid #dcdcdc;
+  background: var(--chat-surface);
+  color: #3a3a3a;
+  cursor: pointer;
+}
+
+.composeRound:hover,
+.composeRound[aria-expanded='true'] {
+  background: #f2f2f2;
+}
+
+/* The box's "/" menu (composer.tsx): below the box on a new chat, above it under a conversation. */
+.slashMenu {
+  position: absolute;
+  top: calc(100% + 0.375rem);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  max-height: 18rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.375rem;
+  list-style: none;
+  border: 1px solid #e3e3e3;
+  border-radius: 0.875rem;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  text-align: left;
+}
+
+.slashMenuUp {
+  top: auto;
+  bottom: calc(100% + 0.375rem);
+}
+
+.slashItem {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.5rem 0.625rem;
+  border-radius: 0.5rem;
+  color: #202124;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.slashItemActive {
+  background: var(--color-brand-soft, #fff1f2);
+  color: var(--color-brand, #e11d48);
+}
+
+.slashLabel {
+  font-weight: 500;
+}
+
+.slashHint {
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: #5f5e5e;
+}
+
+.slashEmpty {
+  padding: 0.5rem 0.625rem;
+  font-size: 0.8125rem;
+  color: #5f5e5e;
+}
+
+/* The first button on the right pushes the group there. */
+.composePush {
+  margin-left: auto;
+}
+
+.heroComposeBox .input {
+  min-height: 3rem;
+  font-size: 0.9375rem;
+}
+
+.heroComposeBox .input::placeholder {
+  color: #5f5e5e;
+}
+
+.sendRound {
+  border: 0;
+  background: var(--color-brand, #e11d48);
+  color: var(--color-brand-ink, #fff);
+  cursor: pointer;
+}
+
+.sendRound:hover:not(:disabled) {
+  background: var(--color-brand-deep, #be123c);
+}
+
+.sendRound:disabled {
+  background: #ebebeb;
+  color: #3a3a3a;
+  cursor: not-allowed;
+}
+
+.chipBtn {
+  padding: 0.5rem 0.95rem;
+  border-radius: 9999px;
+  border: 1px solid var(--chat-border);
+  background: color-mix(in srgb, var(--chat-surface) 88%, transparent);
+  color: var(--color-fg, #1a1a1a);
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.chipBtn:hover:not(:disabled) {
+  border-color: var(--chat-forest);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  transform: translateY(-1px);
+}
+
+.chipBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/*
+ * The guide's offer of a next step, under an answer.
+ *
+ * Shares .chipBtn with the hero's starters, because they do the same thing —
+ * press one and it becomes your next message — and looking alike is how
+ * somebody learns that once. It does NOT share .chips: that one centres
+ * itself for the empty hero, and centred buttons under a left-aligned answer
+ * read as belonging to the page rather than to the answer above them.
+ *
+ * Its own top margin rather than a border. .turnLink above it already draws
+ * one when it is present, and two rules stacked look like a mistake.
+ */
+.suggests {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+}
+
+.sendIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--chat-muted);
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.sendIcon:hover:not(:disabled) {
+  color: var(--chat-forest);
+  background: var(--chat-forest-soft);
+}
+
+.sendIcon:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.stop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.25rem;
+  padding: 0 0.95rem;
+  border: 1px solid var(--chat-border);
+  border-radius: 9999px;
+  background: var(--chat-surface);
+  color: var(--color-fg, #1a1a1a);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---------- sidebar ---------- */
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--chat-cream-deep);
+  border-left: 1px solid var(--chat-border);
+  overflow: hidden;
+}
+
+.brief {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.25rem 1.15rem 0.85rem;
+  flex-shrink: 0;
+}
+
+.briefTitle {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-fg, #1a1a1a) 72%, transparent);
+}
+
+.briefSub {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--chat-muted);
+}
+
+.briefList {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.briefItem {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 0.55rem;
+  font-size: 0.875rem;
+  color: #a8ada9;
+}
+
+.briefFilled {
+  color: var(--color-fg, #1a1a1a);
+}
+
+.briefDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.55;
+  align-self: center;
+}
+
+.briefFilled .briefDot {
+  background: var(--chat-forest);
+  opacity: 1;
+}
+
+.briefLabel {
+  font-weight: 500;
+}
+
+.briefValue {
+  font-variant-numeric: tabular-nums;
+  color: var(--chat-forest);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  text-align: right;
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.briefFoot {
+  margin: 0.75rem 0 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--chat-border);
+  font-size: 0.6875rem;
+  line-height: 1.45;
+  color: var(--chat-muted);
+}
+
+/* ---------- results (embedded in sidebar) ---------- */
+
+.panel,
+.resultsEmbed {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.resultsEmbed {
+  flex: 1;
+  border-top: 1px solid var(--chat-border);
+  background: transparent;
+}
+
+.panel {
+  border: 1px solid var(--chat-border);
+  border-radius: 1rem;
+  background: var(--chat-surface);
+}
+
+.panelHead {
+  display: flex;
+  align-items: baseline;
+  gap: 0.65rem;
+  padding: 0.85rem 1.25rem 0.35rem;
+}
+
+.panelTitle {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-fg, #1a1a1a) 72%, transparent);
+}
+
+.panelCount {
+  font-size: 0.75rem;
+  color: var(--chat-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.35rem 1.25rem 0;
+}
+
+.panelBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem 1.1rem 1rem;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.listingWrap {
+  border-radius: 0.85rem;
+  overflow: hidden;
+  background: var(--chat-surface);
+  border: 1px solid var(--chat-border);
+}
+
+.listingWrap a {
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.panelFoot {
+  padding: 0.5rem 1.15rem 1rem;
+  flex-shrink: 0;
+}
+
+.openAll {
+  display: inline-block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--chat-forest);
+  text-decoration: none;
+}
+
+.openAll:hover {
+  text-decoration: underline;
+}
+
+.panelEmpty {
+  margin: 0;
+  padding: 1.25rem 0.25rem 1.5rem;
+  text-align: left;
+  color: var(--chat-muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.hidden {
+  display: none;
+}
+
+.hiddenMobile {
+  display: none;
+}
+
+/* ---------- responsive ---------- */
+
+@media (min-width: 1024px) {
+  .tabs {
+    display: none;
+  }
+
+  /* The rail is right there. A button to reveal it would reveal nothing — unless it was hidden. */
+  .page:not(.pageRailHidden) .toolbarRailBtn {
+    display: none;
+  }
+
+  .pageActive .split {
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 20rem);
+  }
+
+  .pageEmpty .split {
+    max-width: var(--chat-col);
+  }
+
+  .hiddenMobile {
+    display: flex;
+  }
+
+  .sidebar.hiddenMobile {
+    display: flex;
+  }
+
+  .main.hiddenMobile {
+    display: flex;
+  }
+
+  .pageActive .thread {
+    padding: 1.75rem 1.5rem 0.85rem;
+  }
+
+  .pageActive .composer {
+    padding: 0.85rem 1.5rem 1.5rem;
+  }
+
+  .pageEmpty .content {
+    padding: 3rem 2rem 4rem;
+  }
+}
+
+@media (max-width: 1023px) {
+  .pageEmpty {
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  .pageEmpty .content {
+    padding: 2.5rem 1.15rem 2.5rem;
+  }
+
+  .pageActive {
+    height: auto;
+    max-height: none;
+    min-height: 100dvh;
+  }
+
+  .split {
+    flex: 1;
+  }
+
+  .main {
+    min-height: calc(100dvh - 3.5rem);
+  }
+
+  .thread {
+    max-height: none;
+    flex: 1;
+    min-height: 50vh;
+  }
+
+  .sidebar {
+    border-left: 0;
+    min-height: calc(100dvh - 3.5rem);
+  }
+
+  .composeBox {
+    border-radius: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeletonBar {
+    animation: none;
+    opacity: 0.7;
+  }
+
+  .hero {
+    animation: none;
+  }
+
+  .thread {
+    scroll-behavior: auto;
+  }
+
+  .chipBtn:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/*
+ * The save-a-schedule control in the brief panel.
+ *
+ * Separated from the note above it by a rule rather than just space: the
+ * note is about where prices come from, and this is an action. They should
+ * not read as one block.
+ */
+.briefSave {
+  margin-top: var(--space-md, 1rem);
+  padding-top: var(--space-md, 1rem);
+  border-top: 1px solid var(--color-line-subtle);
+}
+
+/* ---------------------------------------------------------------- toolbar --
+ * The bar above the conversation. New chat, what this one is called, and —
+ * below 1024px only — the handle that pulls the rail out over the top.
+ */
+.toolbar {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.toolbarRow {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.65rem 1.15rem;
+}
+
+/* On the hero there is no transcript under it, so there is nothing for a
+   rule to separate it from. */
+.pageActive .toolbarRow,
+.pageHistory .toolbarRow {
+  border-bottom: 1px solid var(--chat-border);
+}
+
+.toolbarRailBtn,
+.toolbarNew {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--chat-border);
+  border-radius: 999px;
+  background: var(--chat-surface);
+  color: var(--color-ink, #1a1a1a);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.toolbarRailBtn:hover,
+.toolbarNew:hover {
+  border-color: color-mix(in srgb, var(--chat-forest) 40%, var(--chat-border));
+  background: var(--chat-forest-soft);
+  color: var(--chat-forest);
+}
+
+.toolbarRailBtn {
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border-color: transparent;
+  border-radius: 0.6rem;
+  background: transparent;
+}
+
+.pageEmpty .toolbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: auto;
+}
+
+.pageEmpty .toolbarNew {
+  display: none;
+}
+
+.toolbarCount {
+  min-width: 1.25rem;
+  padding: 0.05rem 0.35rem;
+  border-radius: 999px;
+  background: var(--chat-cream-deep, #f1ece3);
+  color: var(--color-ink-soft, #5c5c5c);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+/*
+ * The title takes the slack, so a long one truncates rather than shoving
+ * New chat off the end of the row. `min-width: 0` is what lets a flex item
+ * shrink below its own text — without it `text-overflow` never fires.
+ */
+.toolbarCurrent {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-ink, #1a1a1a);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Holds the gap open when there is no title, so New chat stays where it is
+   rather than sliding to the left the moment a conversation is named. */
+.toolbarSpacer {
+  flex: 1;
+  min-width: 0;
+}
+
+/*
+ * On the hero the column is centred, so the toolbar centres with it —
+ * left-aligned controls over a centred headline read as a misalignment
+ * rather than a deliberate row.
+ */
+.pageEmpty .toolbarRow {
+  padding: 0.75rem;
+}
+
+.pageEmpty .toolbarSpacer,
+.pageEmpty .toolbarCurrent {
+  display: none;
+}
+
+/* --------------------------------------------------------------- history --
+ * A screen, not a menu. The list fills the column under the toolbar and
+ * scrolls on its own, so a long history does not push the headline around.
+ */
+.pageHistory {
+  height: 100dvh;
+  max-height: 100dvh;
+  box-sizing: border-box;
+}
+
+.pageHistory .content {
+  padding: 1.25rem 1.25rem 0;
+  box-sizing: border-box;
+}
+
+.pageHistory .split {
+  width: 100%;
+  max-width: 36rem;
+  margin: 0 auto;
+  min-height: 0;
+}
+
+.pageHistory .main {
+  min-height: 0;
+}
+
+.history {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding-bottom: 2rem;
+}
+
+.historyHead {
+  padding: 0.15rem 0.15rem 0.15rem;
+}
+
+.historyTitle {
+  margin: 0;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(1.6rem, 3vw, 2rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--chat-forest);
+}
+
+.historySub {
+  margin: 0.4rem 0 0;
+  max-width: 34rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--chat-muted);
+}
+
+.historyList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.historyItem {
+  display: flex;
+  align-items: stretch;
+  gap: 0.25rem;
+  background: var(--chat-surface);
+  border: 1px solid var(--chat-border);
+  border-radius: 0.95rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.historyItemActive {
+  border-color: color-mix(in srgb, var(--chat-forest) 40%, var(--chat-border));
+  background: var(--chat-forest-soft);
+}
+
+.historyLink {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.9rem 0.85rem 0.9rem 1rem;
+  text-decoration: none;
+  color: inherit;
+  border-radius: 0.95rem;
+}
+
+.historyLink:hover .historyLinkTitle {
+  color: var(--chat-forest);
+}
+
+.historyLinkTitle {
+  font-size: 0.975rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-ink, #1a1a1a);
+}
+
+.historyLinkMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  font-size: 0.75rem;
+  color: var(--chat-muted);
+}
+
+.historyOpen {
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  background: var(--chat-forest);
+  color: var(--color-accent-fg, #f7f4ef);
+  font-weight: 600;
+}
+
+.historyDelete,
+.historyDeleteConfirm {
+  flex-shrink: 0;
+  align-self: center;
+  margin-right: 0.65rem;
+  padding: 0.35rem 0.6rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: var(--chat-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.historyDelete:hover {
+  color: var(--color-alert, #b3261e);
+  background: color-mix(in srgb, var(--color-alert, #b3261e) 8%, transparent);
+}
+
+.historyDeleteConfirm {
+  /* A flex row, so the spinner and "Deleting…" share a centre line. */
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--color-alert, #b3261e);
+  color: #fff;
+}
+
+.historyDeleteConfirm:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.historyEmpty {
+  padding: 1.5rem 1.15rem;
+  border: 1px dashed var(--chat-border);
+  border-radius: 1rem;
+  background: var(--chat-surface);
+}
+
+.historyEmptyTitle {
+  margin: 0 0 0.35rem;
+  font-weight: 600;
+  color: var(--color-ink, #1a1a1a);
+}
+
+.historyEmpty p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--chat-muted);
+}
+
+.historyPrimary {
+  display: inline-block;
+  margin-top: 0.9rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  background: var(--chat-forest);
+  color: var(--color-accent-fg, #f7f4ef);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* --------------------------------------------------------- schedule card --
+ * The confirmation sits inside a chat bubble. It used to be a generic
+ * Tailwind card, which read as a different product dropped into the thread.
+ */
+.sched,
+.schedQuiet,
+.schedDone,
+.delivery {
+  border-radius: 0.95rem;
+  border: 1px solid var(--chat-border);
+  background: var(--chat-page-bg);
+}
+
+.sched,
+.schedDone,
+.delivery {
+  padding: 0.95rem 1rem 1rem;
+}
+
+.schedQuiet {
+  padding: 0.75rem 0.9rem;
+  font-size: 0.875rem;
+  color: var(--chat-muted);
+}
+
+.schedTitle,
+.schedDoneTitle,
+.deliveryTitle {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-ink, #1a1a1a);
+}
+
+.schedHint,
+.schedDoneMeta,
+.deliveryDesc,
+.deliveryNote,
+.deliveryFoot {
+  margin: 0.25rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--chat-muted);
+}
+
+.schedList {
+  margin: 0.85rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--chat-border);
+  border-bottom: 1px solid var(--chat-border);
+}
+
+.schedRow {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+}
+
+.schedTerm {
+  width: 4.5rem;
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  color: var(--chat-muted);
+}
+
+.schedValue,
+.schedValueMuted {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.schedValueMuted {
+  color: var(--chat-muted);
+}
+
+.schedChip {
+  display: inline-flex;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--chat-surface);
+  border: 1px solid var(--chat-border);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--chat-forest);
+}
+
+.schedView {
+  color: var(--chat-forest);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.schedError {
+  margin: 0.75rem 0 0;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.65rem;
+  background: #fdf3f3;
+  color: #7a2727;
+  font-size: 0.8125rem;
+}
+
+.schedActions,
+.deliveryActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.85rem;
+}
+
+.schedPrimary,
+.schedGhost,
+.schedOff {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* Room for the spinner these grow while they are working. */
+  gap: 0.4rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.schedPrimary {
+  border: 0;
+  background: var(--chat-forest);
+  color: var(--color-accent-fg, #f7f4ef);
+}
+
+.schedPrimary:hover {
+  opacity: 0.92;
+}
+
+.schedGhost {
+  border: 1px solid var(--chat-border);
+  background: var(--chat-surface);
+  color: var(--color-ink, #1a1a1a);
+}
+
+.schedGhost:hover {
+  border-color: var(--color-line-strong, #c2b8a6);
+}
+
+.schedOff {
+  border: 0;
+  background: var(--color-ink, #0f172a);
+  color: #ffffff;
+}
+
+.schedOff:hover {
+  background: var(--chat-forest);
+}
+
+.schedPrimary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.schedDone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.75rem;
+}
+
+.schedDoneTitle {
+  color: var(--chat-forest);
+}
+
+.schedDoneMeta {
+  margin: 0;
+  flex: 1;
+}
+
+.deliveryHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+}
+
+.deliveryWhen {
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--chat-surface);
+  border: 1px solid var(--chat-border);
+  font-size: 0.6875rem;
+  color: var(--chat-muted);
+}
+
+.deliverySummary {
+  margin: 0.65rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.deliveryList {
+  margin: 0.75rem 0 0;
+  padding: 0.7rem 0 0;
+  list-style: none;
+  border-top: 1px solid var(--chat-border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.deliveryList a {
+  font-size: 0.875rem;
+  color: var(--chat-muted);
+  text-decoration: none;
+}
+
+.deliveryList a:hover {
+  color: var(--chat-forest);
+}
+
+.deliveryPrice {
+  font-weight: 600;
+  color: var(--color-ink, #1a1a1a);
+}
+
+.deliveryFoot {
+  margin-top: 0.85rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--chat-border);
+}
+
+
+/* ---------- opening another conversation ---------- */
+
+/*
+ * Everything below dresses the OpeningSkeleton in chat-view.tsx, which draws
+ * itself out of the real transcript classes so the conversation fills it in
+ * rather than replacing it. What is left over is the handful of sizes a
+ * bubble with no text in it cannot work out for itself.
+ *
+ * These rules come after .skeletonBar deliberately: same specificity, later
+ * wins, so `.skeletonBar .openingRow` is a row-height bar and not a 10px one.
+ */
+
+.openingPair {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* A bubble sized by content has none when the content is a grey bar. Uneven
+   on purpose — two identical blocks read as a loading graphic. */
+.openingUser {
+  width: min(17rem, 62%);
+}
+
+.openingAi {
+  width: min(32rem, 88%);
+}
+
+/* The "GUIDE" label beside the avatar, at the size that word actually is. */
+.openingName {
+  width: 3.25rem;
+  height: 8px;
+}
+
+/* The composer, at its real height, so it does not jump when the live one
+   mounts under the arriving transcript. */
+.openingCompose {
+  height: 3rem;
+}
+
+.openingRow {
+  height: 3.25rem;
+  border-radius: 0.9rem;
+  margin-bottom: 0.5rem;
+}
+
+.openingHeroTitle {
+  height: 1.75rem;
+  width: min(22rem, 90%);
+}
+
+.openingHeroSub {
+  height: 0.75rem;
+  width: min(26rem, 95%);
+}
+
+/* ------------------------------------------------------- recently sold -- */
+
+/*
+  Labelled apart from the matches on purpose. A sale is not something the
+  visitor can buy, and a block that looked like the listing cards above it
+  would invite a click on "Enquire" for a house somebody already owns.
+*/
+.soldBlock { display: grid; gap: 0.5rem; margin-top: 0.75rem; }
+
+.soldHead {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line, #d9d2c5);
+}
+
+.soldTitle { margin: 0; font-size: 0.8125rem; font-weight: 600; }
+.soldScope { font-size: 0.6875rem; opacity: 0.65; }
+
+ /*
+  The full list, with the same weight the live search's "View all" has. Its
+  absence is what made the guide read addresses out instead of pointing here.
+*/
+.soldAll {
+  display: flex; align-items: center; justify-content: center; gap: 0.35rem;
+  margin-top: 0.25rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--line, #d9d2c5);
+  border-radius: 0.5rem;
+  font-size: 0.75rem; font-weight: 600;
+  text-decoration: none; color: inherit;
+}
+
+.soldAll:hover { border-color: var(--ink, #1a1a1a); }
+
+/* The emoji button is a bare icon, like the reference's; the picker opens under it. */
+.composeGhost {
+  border: 0;
+  background: transparent;
+  color: #3a3a3a;
+  cursor: pointer;
+}
+
+.composeGhost:hover,
+.composeGhost[aria-expanded='true'] {
+  background: #f2f2f2;
+}
+
+.composeGhost:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.emojiMenu {
+  position: absolute;
+  top: calc(100% + 0.375rem);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(8, 2.25rem);
+  gap: 0.125rem;
+  padding: 0.375rem;
+  border: 1px solid #e3e3e3;
+  border-radius: 0.875rem;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+}
+
+.emojiItem {
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.emojiItem:hover,
+.emojiItem:focus-visible {
+  background: #f2f2f2;
+}
+
+@media (max-width: 420px) {
+  .emojiMenu {
+    grid-template-columns: repeat(6, 2.25rem);
+  }
+}
+
+/* An agent's chat: the button that brings its panel back (hidden while the panel is docked beside it). */
+.infoToggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: #3a3a3a;
+  cursor: pointer;
+}
+
+.infoToggle:hover {
+  background: #f2f2f2;
+}
+
+@media (min-width: 1280px) {
+  .infoToggleDocked {
+    display: none;
+  }
+}
+
+/* An agent's chat with its panel docked: the conversation alone in the split, no search column beside it. */
+.pageActive .splitSolo {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* An agent's opening message offers lettered answers, as the reference's question card does; pressing one sends it. */
+.introOptions {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.introOption {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.3125rem 0.375rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--color-ink, #0f172a);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.introOption:hover:not(:disabled) {
+  background: var(--color-brand-soft, #fff1f2);
+}
+
+.introOption:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.introLetter {
+  display: grid;
+  place-items: center;
+  flex: 0 0 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.375rem;
+  background: var(--color-brand, #e11d48);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 500;
+}

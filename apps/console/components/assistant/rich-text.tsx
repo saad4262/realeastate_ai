@@ -6,7 +6,7 @@ import styles from './assistant-panel.module.css';
  *
  * The answer went into one pre-wrap `<div>`, so the person read literal
  * markers — "- **Day and time:** for example…". This is the console twin of
- * apps/web/app/chat/rich-text.tsx, over the same shared parser
+ * apps/web/app/(workspace)/chat/rich-text.tsx, over the same shared parser
  * (`@repo/core/markdown`); only the styles differ, and apps never import
  * each other.
  *

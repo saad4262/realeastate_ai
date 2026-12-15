@@ -1,0 +1,77 @@
+import { listThreads, type ChatOwner } from '@repo/core/chat';
+import { CONSUMER_SKILLS, listConsumerSkills, type ConsumerSkill } from '@repo/core/consumer-skills';
+import type { SidebarAccount, SidebarData } from '../components/sidebar';
+import { getWebDb } from './db';
+import type { WebUser } from './session';
+import { cookieVisitorId } from './visitor';
+
+/**
+ * What the site's sidebar shows for whoever is looking: their name, three agents and their searches.
+ * Two reads, together: the thread list (for the account, or this browser's visitor cookie, ADR 0112)
+ * and, signed in, the buyer's skill switches.
+ */
+export async function loadSidebar(user: WebUser | null): Promise<SidebarData> {
+  const db = getWebDb();
+  const visitorId = user ? null : await cookieVisitorId();
+  const owner: ChatOwner | null = user ? { userId: user.id } : visitorId ? { visitorId } : null;
+  const [threads, skills] = await Promise.all([
+    owner ? listThreads(db, owner) : [],
+    user ? listConsumerSkills(db, { userId: user.id }) : null,
+  ]);
+  return {
+    signedIn: Boolean(user),
+    account: sidebarAccount(user),
+    agents: myAgents(skills, threads),
+    threads: threads.map((t) => ({ id: t.id, title: t.title, lastMessageAt: t.lastMessageAt.toISOString() })),
+  };
+}
+
+/** Skills that ARE the chat, so listing them as an agent beside it would say nothing. */
+const NOT_AN_AGENT = new Set(['buyer_assistant', 'property_search']);
+
+/**
+ * The agents that are running — the sidebar's "My agents" and the box's "/" menu — the most recently used first, as
+ * Gemini orders its chats: by the newest chat opened with each ("Ask {name}: …", ChatView.send), then the ones the
+ * buyer switched on themselves, then the rest in catalog order. Signed out, the catalog's that need no account.
+ * shortcut: "used" is read off chat titles, upgrade to chat_thread.agent_key when that column exists.
+ */
+export function myAgents(
+  skills: (ConsumerSkill & { on: boolean; changedAt: Date | null })[] | null,
+  threads: readonly { title: string }[] = [],
+  limit = Infinity,
+) {
+  const pool = skills
+    ? skills
+        .filter((s) => s.on && !NOT_AN_AGENT.has(s.key))
+        .sort((a, b) => Number(Boolean(b.changedAt)) - Number(Boolean(a.changedAt)))
+    : CONSUMER_SKILLS.filter((s) => s.status !== 'planned' && !s.account && !NOT_AN_AGENT.has(s.key));
+  // Threads arrive newest first, so the index of an agent's first chat is how recently it was used.
+  const lastUsed = (name: string) => {
+    const i = threads.findIndex((t) => t.title.toLowerCase().startsWith(`ask ${name.toLowerCase()}`));
+    return i === -1 ? Infinity : i;
+  };
+  return [...pool]
+    .sort((a, b) => lastUsed(a.name) - lastUsed(b.name))
+    .slice(0, limit)
+    .map((s) => ({ key: s.key, name: s.name }));
+}
+
+/** The name given at sign-up, or null when the label is only the email's local part. */
+function givenName(user: { email: string | null; label: string | null }): string | null {
+  const label = user.label?.trim();
+  if (!label || label === user.email?.split('@')[0]) return null;
+  return label;
+}
+
+function displayName(user: { email: string | null; label: string | null }): string {
+  return givenName(user) ?? user.label ?? user.email ?? 'Your account';
+}
+
+/** "Wahid Najibi" → "Wahid", for the greeting. */
+function firstName(user: { email: string | null; label: string | null }): string | null {
+  return givenName(user)?.split(/\s+/)[0] ?? null;
+}
+
+export function sidebarAccount(user: WebUser | null): SidebarAccount | null {
+  return user ? { name: displayName(user), firstName: firstName(user) } : null;
+}

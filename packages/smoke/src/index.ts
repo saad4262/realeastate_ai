@@ -1879,7 +1879,7 @@ async function main() {
        * styled AND wrong.
        */
       assert(
-        /(^|[};])\s*a\s*\{[^}]*text-decoration:\s*none/m.test(css),
+        /(^|[{};])\s*a\s*\{[^}]*text-decoration:\s*none/m.test(css),
         `${path} serves no anchor reset — preflight is off, so every link is underlined`,
       );
 
@@ -2964,14 +2964,14 @@ async function main() {
     /**
      * A source check, because the thing it guards is invisible at runtime.
      *
-     * `/` is the site's only statically rendered route. Drawing an account
+     * `/home` is a statically rendered route (it was `/` until the guide took that address). Drawing an account
      * chip means knowing whether somebody is signed in, which means reading
      * a cookie, and such a call anywhere in this tree silently opts the
      * whole route out of static rendering — no error, no warning, just the
      * 33 ms it was measured at turning into a render per visit.
      *
-     * So the chip is a prop the page passes in, `/` passes nothing, and
-     * these three files are where somebody "tidying up the inconsistency"
+     * So the sidebar asks /api/sidebar from the browser, and
+     * these files are where somebody "tidying up the inconsistency"
      * would put the read.
      *
      * Asserted on the IMPORTS, not on the text. The first version searched
@@ -2982,7 +2982,9 @@ async function main() {
      */
     const banned = ['next/headers', 'looksSignedIn', 'currentWebUser', 'requireWebUser'];
     const files = [
-      'apps/web/app/page.tsx',
+      'apps/web/app/(workspace)/home/page.tsx',
+      'apps/web/app/(workspace)/layout.tsx',
+      'apps/web/components/workspace.tsx',
       'apps/web/components/web-shell.tsx',
       'packages/ui/src/app-shell.tsx',
     ];
@@ -13397,16 +13399,13 @@ async function main() {
     assert(res.status === 200, `/chat answered ${res.status}`);
 
     const html = await res.text();
-    assert(html.includes('New chat'), '/chat has no New chat control on the empty state');
-    // The <aside> itself: the phone handle carries the same accessible name,
-    // so matching the label alone passed with the rail gone.
-    assert(
-      /<aside[^>]*aria-label="Your conversations"/.test(html),
-      '/chat has no conversations rail on the empty state',
-    );
-    assert(/>Chats</.test(html), '/chat has no Chats handle to open the rail on a phone');
+    // 2026-12-14: the rail became the site's sidebar ("Main menu"), with New search and a "Searches" list.
+    assert(html.includes('New search'), '/chat has no New search control on the empty state');
+    // The <aside> itself: the phone handle names the menu too, so matching the label alone passed with it gone.
+    assert(/<aside[^>]*aria-label="Main menu"/.test(html), '/chat has no sidebar on the empty state');
+    assert(html.includes('aria-label="Open the menu'), '/chat has no menu button to open the sidebar on a phone');
 
-    return 'New chat, the conversations rail and its phone handle all render';
+    return 'New search, the sidebar and its phone handle all render';
   });
 
   await check('ADR 0100: /api/shortlist answers a visitor with no session "signed out, nothing saved", never cached', async () => {
@@ -13418,19 +13417,41 @@ async function main() {
     return 'anon → { signedIn: false, ids: [] }, no-store';
   });
 
+  await check('/api/sidebar answers a visitor with no session "signed out", no name, no searches, never cached', async () => {
+    if (!webUp) skip('web app is not running');
+    const res = await http(`${WEB}/api/sidebar`);
+    const body = (await res.json()) as { signedIn?: unknown; account?: unknown; threads?: unknown };
+    assert(
+      res.status === 200 && body.signedIn === false && body.account === null && Array.isArray(body.threads) && body.threads.length === 0,
+      `anon: ${res.status} ${JSON.stringify(body)}`,
+    );
+    assert(/no-store/.test(res.headers.get('cache-control') ?? ''), `cache-control: ${res.headers.get('cache-control')}`);
+    return 'anon → signed out, no account, no threads, no-store';
+  });
+
+  await check('/api/notifications shows a visitor with no session nothing, never cached', async () => {
+    if (!webUp) skip('web app is not running');
+    const res = await http(`${WEB}/api/notifications`);
+    const body = (await res.json()) as { items?: unknown };
+    assert(res.status === 200 && Array.isArray(body.items) && body.items.length === 0, `anon: ${res.status} ${JSON.stringify(body)}`);
+    assert(/no-store/.test(res.headers.get('cache-control') ?? ''), `cache-control: ${res.headers.get('cache-control')}`);
+    return 'anon → no items, no-store';
+  });
+
   await check('every page offers a way into an account', async () => {
     if (!webUp) skip('web app is not running');
 
     // Deliberately neutral links rather than "Sign in" / "My alerts": telling those apart would mean
     // reading the session cookie in the shared header, and that header renders on `/home`, which is static.
-    // ADR 0110: the header's account links are Automations and Account.
-    for (const path of ['/', '/home', '/search', '/chat']) {
+    // ADR 0110: the header's account links are Automations and Account. 2026-12-14: `/`, `/home` and `/chat` have
+    // the sidebar instead, where automations sit under Scheduled tasks; `/home`'s sidebar draws a neutral Account link.
+    for (const [path, scheduled] of [['/', '/account/tasks'], ['/home', '/account/tasks'], ['/search', '/account/automations'], ['/chat', '/account/tasks']]) {
       const html = await (await http(`${WEB}${path}`)).text();
-      assert(html.includes('href="/account/automations"'), `${path} has no Automations link in the header`);
-      assert(html.includes('href="/account"') || html.includes('href="/login"'), `${path} has no Account link in the header`);
+      assert(html.includes(`href="${scheduled}"`), `${path} has no ${scheduled} link`);
+      assert(html.includes('href="/account"') || html.includes('href="/login'), `${path} has no account control`);
     }
 
-    return '/, /home, /search and /chat all link to /account/automations and an account control';
+    return '/, /home and /chat link to Scheduled tasks, /search to Automations, and all four to an account control';
   });
 
   /**

@@ -21,6 +21,7 @@ export function WebShell({
   children,
   wide = false,
   account,
+  bare = false,
 }: {
   children: ReactNode;
   /** Full-bleed content — the property guide wants the whole width. */
@@ -40,15 +41,29 @@ export function WebShell({
    * button in front of somebody who already is.
    */
   account?: { signedIn: boolean };
+  /** No header: the page draws its own navigation (the guide's sidebar, 2026-12-14). */
+  bare?: boolean;
 }) {
-  return (
-    <AppShell surface="web" wide={wide} linkAs={Link} account={account}>
+  const inner = (
+    <>
       {/* Online for the admin console (ADR 0052), signed out too (ADR 0112); not on a page that did not look. */}
       {account ? <PresencePing /> : null}
       {children}
       <CookieNotice />
       {/* Says what a heart did (ADR 0100). Reads no session, so `/` stays static. */}
       <SavedToast />
+    </>
+  );
+  // --shell-accent is what AppShell's web surface sets to the brand; pages styled against it would fall back to green.
+  if (bare)
+    return (
+      <div className="flex min-h-dvh flex-col bg-card" style={{ ['--shell-accent' as string]: 'var(--color-brand)' }}>
+        {inner}
+      </div>
+    );
+  return (
+    <AppShell surface="web" wide={wide} linkAs={Link} account={account}>
+      {inner}
     </AppShell>
   );
 }
