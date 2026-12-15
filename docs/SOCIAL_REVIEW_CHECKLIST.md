@@ -19,36 +19,46 @@ privacy email) — every reviewer reads them — and have the client's lawyer re
 
 ---
 
-## 1. Meta (Facebook Pages + Instagram) — one app, already used by the Social inbox (ADR 0115)
+## 1. Meta (Facebook Pages, and Instagram on its own login) — one Meta app, two products (ADR 0115, 0118)
 
-**Scopes** (`packages/core/src/integrations/providers.ts`, `meta_pages`): `pages_show_list`, `pages_manage_metadata`,
-`pages_read_engagement`, `pages_messaging`, `instagram_basic`, `instagram_manage_comments`,
-`instagram_manage_messages`, and for posting `pages_manage_posts`, `instagram_content_publish`.
+**Facebook Pages scopes** (`meta_pages`, Facebook Login): `pages_show_list`, `pages_manage_metadata`,
+`pages_read_engagement`, `pages_messaging`, `pages_manage_posts`.
+**Instagram scopes** (`instagram`, Instagram API with Instagram Login — no Facebook Page needed):
+`instagram_business_basic`, `instagram_business_content_publish`, `instagram_business_manage_messages`,
+`instagram_business_manage_comments`.
 
 Steps (App Dashboard, developers.facebook.com):
-1. App type Business. Add products **Facebook Login for Business** and **Instagram** (API setup with Facebook Login),
-   **Webhooks** (ADR 0115).
+1. App type Business. Add products **Facebook Login for Business**, **Instagram** (API setup with **Instagram login**)
+   and **Webhooks** (Page and Instagram).
 2. Settings → Basic: App domains `findoraaus.com.au`; Privacy Policy URL; Terms URL; **User data deletion → Data
    deletion callback URL** = the callback above; category; icon (1024×1024); contact email.
 3. Facebook Login → Settings: Valid OAuth Redirect URIs = the redirect above (exactly). Client and Web OAuth login on.
-4. **Business Verification** (Business Settings → Security Centre) — needed for Advanced Access.
-5. App Review → Permissions and features: request **Advanced Access** for each scope above. For each, write how it is
+4. Instagram → API setup with Instagram login → Business login settings: **OAuth redirect URI** = the same redirect;
+   **Deauthorize callback URL** and **Data deletion request URL** = the callback above. Copy the **Instagram App ID**
+   and **Instagram app secret** (not the Meta app's).
+5. **Business Verification** (Business Settings → Security Centre) — needed for Advanced Access.
+6. App Review → Permissions and features: request **Advanced Access** for every scope above. For each, write how it is
    used (copy the "why" text from `providers.ts`) and attach the screencast below.
-6. Vercel (Agent + Agency projects): `META_APP_ID`, `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN` (ADR 0115).
-7. After approval: switch the app to **Live**. Every agency that connected before reconnects once (new scopes).
+7. Vercel (Agent + Agency + web): `META_APP_ID`, `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN`, `INSTAGRAM_APP_ID`,
+   `INSTAGRAM_APP_SECRET`.
+8. After approval: switch the app to **Live**. Anyone who connected the old "Facebook & Instagram" card reconnects
+   Facebook Pages and connects Instagram on its own card.
 
 **Screencast script (Meta, ~3 minutes, one take, English captions on):**
-1. Sign in as an agency owner at `agency.findoraaus.com.au`. Open Connectors → "Facebook & Instagram (the agency's
-   Pages)" → Connect. Show Facebook's consent screen with every permission, approve.
-2. Social inbox → "choose its Pages" → Connect a Page that has an Instagram professional account linked
-   (`pages_show_list`, `pages_manage_metadata`, `instagram_basic`).
+1. Sign in as an agency owner at `agency.findoraaus.com.au`. Open Connectors → "Facebook Pages" (the agency's) →
+   Connect; show Facebook's consent screen with every permission, approve. Then "Instagram" → Connect; show
+   Instagram's login and consent screen, approve.
+2. Social inbox → Choose → Connect the Page (`pages_show_list`, `pages_manage_metadata`) and the Instagram account
+   (`instagram_business_basic`, `instagram_business_manage_messages`, `instagram_business_manage_comments`).
 3. Send a message and a comment to the Page from another account; show them arriving in Social inbox
-   (`pages_messaging`, `pages_read_engagement`, `instagram_manage_messages`, `instagram_manage_comments`).
+   (`pages_messaging`, `pages_read_engagement`, `instagram_business_manage_messages`, `instagram_business_manage_comments`).
 4. Social posts → New post → pick a listing → "Draft with AI" → edit the caption → add a photo → tick the Facebook
    Page and the Instagram account → show the preview → **Publish now** (say: "nothing is posted until a person
    presses Publish"). Wait for both to show "posted"; open each link and show the post on Facebook and Instagram
-   (`pages_manage_posts`, `instagram_content_publish`).
-5. Disconnect the Page; then show the data deletion page.
+   (`pages_manage_posts`, `instagram_business_content_publish`).
+5. Sign in as an agent at `agents.findoraaus.com.au`: Connectors → "Facebook Pages" (your own) → Connect → Social
+   posts → Choose → their Page; a post to it. Show that the agency's Pages are not offered to the agent.
+6. Disconnect the Page; then show the data deletion page.
 
 ## 2. LinkedIn (a member's own profile)
 
@@ -66,10 +76,25 @@ Steps (linkedin.com/developers):
 6. Before 2027-11: bump `LINKEDIN_VERSION` in `packages/core/src/social/publishers.ts` (LinkedIn retires versions
    after about a year).
 
-**Company Pages (phase 2, not built):** the **Community Management API** must be the ONLY product on its app — so a
-SECOND LinkedIn app. Apply for Development tier (limited calls), then Standard tier with a screencast of each use
-case. Then: a `linkedin_org` provider with `w_organization_social` on that app, a Page picker, and targets whose
-account id is `urn:li:organization:{id}` (the publisher already takes it — see its test).
+## 2b. LinkedIn Company Pages (the agency's, ADR 0118) — a SECOND LinkedIn app
+
+**Scopes** (`linkedin_org`): `rw_organization_admin` (list the Company Pages the member administers),
+`w_organization_social` (post as the Page). The **Community Management API** must be the only product on its app —
+so this is a separate app from the one above (no OpenID on it).
+
+Steps (linkedin.com/developers):
+1. Create a second app tied to the client's Company Page (verified by a Page admin). Products: request **Community
+   Management API** only (Development tier: 500 calls a day, no batch reads — enough to test; the code names Pages one
+   at a time).
+2. Auth: Authorized redirect URL = the redirect above. Copy Client ID / Client Secret.
+3. Vercel (Agent + Agency + web): `LINKEDIN_ORG_CLIENT_ID`, `LINKEDIN_ORG_CLIENT_SECRET`.
+4. Test as a Page admin: Connectors → "LinkedIn Company Page" → Connect → Social posts → Choose → the Company Page →
+   a text post and a photo post; they show on the Company Page as the Page (TEST-PLAN SP11).
+5. Apply for **Standard tier** (My Apps → Products → Community Management API → request): company and product overview,
+   use case "an agency posts listings it approved to its own Company Page", test credentials, privacy policy URL, and a
+   downloadable screencast: connect → choose the Company Page → New post → Publish now → the post on LinkedIn.
+6. Refresh tokens come only to approved Marketing partners; until then the card says "Expired — reconnect" after
+   60 days.
 
 ## 3. TikTok (Content Posting API, direct post)
 

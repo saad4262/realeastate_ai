@@ -3,6 +3,16 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
+## Separate accounts (ADR 0118): branch `feat/social-split` (from main 6007b11), UNCOMMITTED, migration 0120 on DEV only
+The user (2026-12-15): agents and agencies each their own accounts; Facebook and Instagram apart; LinkedIn for the agency.
+Built: Facebook Pages (`meta_pages`) a person's OR the agency's, Pages chosen on Social posts (`social_page.owner_user_id`;
+a person's own Page = posting only, never the inbox); Instagram its own login (`instagram`, graph.instagram.com, no Page,
+`INSTAGRAM_APP_ID/SECRET`), the agency's chosen on Social inbox for messages; LinkedIn Company Page (`linkedin_org`, a
+SECOND LinkedIn app `LINKEDIN_ORG_CLIENT_ID/SECRET`, Community Management API). Checks: typecheck, lint, unit core (2
+old Node 26 failures only) / db / web, smoke "Social inbox", "Social posting", "Integrations" green on DEV, two guards
+broken on purpose → red, e2e social-posting + social-inbox green (stub, port 3021), `next build` console + web exit 0.
+Before production: commit, migration 0120 (after a backup), push; then the env pairs when the apps exist.
+
 ## Social posting (ADR 0117): LIVE on `main` 6007b11 (2026-12-15, the user's go), with ADR 0113–0116's code
 **Production:** backup `prod-20261215T132625Z.dump.enc` (153 tables) → migration 0119 dry run → applied (RLS on, CHECKs valid,
 no invalid index, no anon grants) → bucket `social-media` (private, **50 MB**: the project's global upload limit refused 200 MB;

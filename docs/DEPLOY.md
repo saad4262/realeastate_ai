@@ -577,6 +577,20 @@ Off until `AGENCY_HOST_BASE` is set. Order (each step is safe alone; nobody is r
    (`https://agency.findoraaus.com.au/api/social/meta/data-deletion`). Every platform's review: `docs/SOCIAL_REVIEW_CHECKLIST.md`.
 5. Check: Social posts → New post → a text post to a connected Page → Publish now → "Posted" with an Open link.
 
+## Separate Facebook / Instagram, own Pages, LinkedIn Company Pages (ADR 0118)
+
+1. Migration 0120 (two enum values, `social_page.owner_user_id` with its two partial unique indexes, the platform and
+   owner CHECKs, the integration owner-type CHECK). Additive: every existing Page is the agency's.
+2. Environment, console projects AND web: `INSTAGRAM_APP_ID`/`INSTAGRAM_APP_SECRET` (the Instagram product's own, in
+   the same Meta app) and `LINKEDIN_ORG_CLIENT_ID`/`LINKEDIN_ORG_CLIENT_SECRET` (the second LinkedIn app) when they
+   exist; half a pair refuses to start.
+3. Meta: Instagram → API setup with Instagram login → Business login settings: OAuth redirect URI (the same return
+   URL), **Deauthorize callback URL** and **Data deletion request URL** = `https://agency.findoraaus.com.au/api/social/meta/data-deletion`;
+   Webhooks for Instagram = the same webhook URL and verify token as the Page webhooks.
+4. Anyone who connected "Facebook & Instagram" before reconnects: Facebook Pages (no Instagram scopes now) and
+   Instagram on its own card. An agency chooses its Instagram on Social inbox to receive its messages.
+5. Check (TEST-PLAN SP9–SP11).
+
 ## Ad audiences (ADR 0116)
 
 1. Migration 0118 (three nullable contact columns, its FK NOT VALID then validated; two new tables).

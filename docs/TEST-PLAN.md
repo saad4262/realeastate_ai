@@ -2710,4 +2710,7 @@ the database with the mock); e2e `social-posting.spec.ts` (DEV, INTEGRATIONS_STU
 | SP6 | A caption containing `#mockfail` (stub) | "Failed" with the reason; "Try the failed accounts again" re-sends only those |
 | SP7 | An agent opens an owner's post URL; an agent's composer | Not found; the agency's Pages are not offered |
 | SP8 | Remove the app in Facebook (live) | Meta calls the deletion callback; the Facebook connection is gone and the Pages need reconnecting; `/data-deletion?code=…` shows the code |
+| SP9 | ADR 0118: an agency owner connects **Instagram** (its own card, a professional account, no Page) → Social inbox → Choose → Connect the Instagram account; a DM and a comment from another account | Both arrive in Social inbox; `subscribed_apps` answered (check the shortcut in `pages.ts`); posting to it needs no choice — it is in New post |
+| SP10 | ADR 0118: an agent connects **Facebook Pages** under their own Connectors → Social posts → Choose → Connect their Page → New post | Their Page is offered "(yours)", the agency's never; a post goes out; messages to their Page never reach Social inbox |
+| SP11 | ADR 0118: an owner connects **LinkedIn Company Page** (second app, after Community Management approval) → Social posts → Choose → a Company Page they administer → a photo post | The post shows on the Company Page as the Page; a content admin's Page is listed by its number if LinkedIn will not name it |
 

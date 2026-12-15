@@ -3,6 +3,18 @@
 Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`. Keep this file short: when it
 passes ~10 entries, move the older ones to a new archive file.
 
+## 2026-12-15 (late) — ADR 0118: separate Facebook / Instagram, own accounts for everyone, LinkedIn Company Pages
+- Asked: agents and agencies each keep their own accounts; Facebook and Instagram not combined; LinkedIn on the agency
+  side. Chosen by the user: Instagram on its own login (not two cards over one login); build the Company Page now.
+- Built on `feat/social-split` (from main + the STATUS docs commit): migration 0120, providers `instagram` +
+  `linkedin_org`, `meta_pages` for both owners, `pages.ts` rewritten (owner-aware picker for Facebook / Instagram inbox
+  / Company Pages), worker and posting accounts per owner, Instagram publisher on graph.instagram.com, webhook + data
+  deletion take either secret, legal pages, ADR 0118, checklist, DEPLOY, TEST-PLAN SP9–SP11.
+- Mistake caught: a break-test restored `posts.ts` with `git checkout`, wiping the uncommitted change; e2e showed it,
+  restored from the backup and re-checked. Restore break-tests from a copy, never from git, while work is uncommitted.
+- `.env.local` (shared DEV) now has NEXT_PUBLIC_AGENCY_URL/AGENT_URL = the Vercel hosts: a local stub consent then goes
+  to Vercel. e2e ran with those overridden on the dev server's command line (port 3021).
+
 ## 2026-12-15 (later) — Claude Code (Mac) — ADR 0113–0117 to production on the user's go
 - Vercel env checked (names only): INTEGRATION_TOKEN_KEY, CRON_SECRET, service key on all 4; no META_*/LINKEDIN_*/
   TIKTOK_*/AGENCY_HOST_BASE; INTEGRATIONS_STUB absent (good).

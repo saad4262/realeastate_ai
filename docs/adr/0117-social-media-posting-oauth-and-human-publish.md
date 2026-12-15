@@ -1,6 +1,8 @@
 # ADR 0117 — Posting to Facebook, Instagram, LinkedIn and TikTok: OAuth connections, a human presses Publish
 
 **Status:** ACCEPTED, 2026-12-15 (ROADMAP #26, organic posts only; the user). Built on ADR 0115's Meta connection.
+**Amended by ADR 0118** (same day): Facebook Pages and Instagram are separate connections (Instagram on its own
+login), each a person's or the agency's; agents choose their own Pages; LinkedIn Company Pages are built.
 Docs read 2026-12-15: Meta Graph v27.0 (Pages posts, Page videos, Instagram content publishing, IG media,
 content_publishing_limit, data-deletion callback); LinkedIn (Sign In with OpenID Connect, Posts, Images, Videos,
 authorization code flow, Community Management overview); TikTok (Login Kit web, token/refresh/revoke, Content Posting
