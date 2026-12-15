@@ -3,7 +3,12 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
-## Separate accounts (ADR 0118): branch `feat/social-split` (from main 6007b11), UNCOMMITTED, migration 0120 on DEV only
+## Separate accounts (ADR 0118): LIVE on `main` 72743cb (2026-12-15 17:4x UTC, the user's go)
+**Production:** git tag `backup/main-before-social-split` (6007b11) → DB backup `prod-20261215T173500Z.dump.enc` (155 tables)
+→ 0120 dry run (rolled back) → applied (column, 2 partial unique indexes valid, 4 constraints valid, providers +instagram
++linkedin_org, RLS on, 0 invalid indexes) → fast-forward push → 4 Vercel deploys of 72743cb Ready → minute tick 200,
+`socialPublish` clean → smoke groups green on 72743cb. Vercel: no META_*/INSTAGRAM_*/LINKEDIN_*/TIKTOK_* on any project
+(only INTEGRATION_TOKEN_KEY): every social card says it cannot be connected here yet until the apps exist.
 The user (2026-12-15): agents and agencies each their own accounts; Facebook and Instagram apart; LinkedIn for the agency.
 Built: Facebook Pages (`meta_pages`) a person's OR the agency's, Pages chosen on Social posts (`social_page.owner_user_id`;
 a person's own Page = posting only, never the inbox); Instagram its own login (`instagram`, graph.instagram.com, no Page,
@@ -11,7 +16,7 @@ a person's own Page = posting only, never the inbox); Instagram its own login (`
 SECOND LinkedIn app `LINKEDIN_ORG_CLIENT_ID/SECRET`, Community Management API). Checks: typecheck, lint, unit core (2
 old Node 26 failures only) / db / web, smoke "Social inbox", "Social posting", "Integrations" green on DEV, two guards
 broken on purpose → red, e2e social-posting + social-inbox green (stub, port 3021), `next build` console + web exit 0.
-Before production: commit, migration 0120 (after a backup), push; then the env pairs when the apps exist.
+Next: the env pairs (console projects AND web) when each app exists — `docs/SOCIAL_REVIEW_CHECKLIST.md`.
 
 ## Social posting (ADR 0117): LIVE on `main` 6007b11 (2026-12-15, the user's go), with ADR 0113–0116's code
 **Production:** backup `prod-20261215T132625Z.dump.enc` (153 tables) → migration 0119 dry run → applied (RLS on, CHECKs valid,
