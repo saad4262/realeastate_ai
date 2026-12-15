@@ -9,7 +9,7 @@ import styles from '../account.module.css';
 export default function SkillsLoading() {
   return (
     <>
-      <main className={styles.page} aria-busy="true" aria-label="Loading your skills">
+      <main className={styles.page} aria-busy="true" aria-label="Loading your agents">
         <div className="mb-2" aria-hidden>
           <Bar w="7rem" h="0.875rem" />
         </div>

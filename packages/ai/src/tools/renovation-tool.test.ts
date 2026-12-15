@@ -37,7 +37,7 @@ describe('renovation_plan (ADR 0080, C3)', () => {
 
   it('is behind the Renovation AI switch', async () => {
     const out = await dispatchTool('renovation_plan', { categories: ['kitchen'], state: 'NSW' }, ctx({ skillBlocks: new Map([['renovation', 'switched_off']]) }));
-    expect(JSON.stringify(out.result)).toMatch(/switched off in your Skills/);
+    expect(JSON.stringify(out.result)).toMatch(/switched off in your Agents/);
   });
 
   it('prompt v13 is v12 plus the tool and its rules', () => {

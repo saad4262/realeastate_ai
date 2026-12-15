@@ -39,7 +39,7 @@ export function discoverToolResult(x: SimilarHomes | ForYou | null): DiscoverToo
       rules: RULES,
     };
   }
-  if (x.state === 'profile_off') return { found: false, reason: 'profile_off', note: "Personal Property AI is off, so there is no profile to suggest from. Say so; offer to suggest homes like a listing they name, or to switch it on in Skills. Never guess what they like." };
+  if (x.state === 'profile_off') return { found: false, reason: 'profile_off', note: "Personal Property AI is off, so there is no profile to suggest from. Say so; offer to suggest homes like a listing they name, or to switch it on in Agents. Never guess what they like." };
   if (x.state === 'gap') return { found: false, reason: 'no_suburbs', note: 'Their profile has no suburbs yet. Ask which suburbs they are looking in, or suggest homes like a listing they name.' };
   return {
     found: true,

@@ -35,7 +35,7 @@ describe('affordability_estimate (ADR 0080, C1)', () => {
 
   it('is behind the Affordability AI switch', async () => {
     const out = await dispatchTool('affordability_estimate', { state: 'QLD', price: 750_000, buyer: 'first' }, ctx(new Map([['affordability', 'switched_off']])));
-    expect(JSON.stringify(out.result)).toMatch(/switched off in your Skills/);
+    expect(JSON.stringify(out.result)).toMatch(/switched off in your Agents/);
     const on = await dispatchTool('affordability_estimate', { state: 'QLD', price: 750_000, buyer: 'first' }, ctx());
     expect(on.result).toMatchObject({ stampDuty: { amount: '$10,925' } });
   });

@@ -53,7 +53,7 @@ export default async function RenovationPage({ searchParams }: { searchParams: P
             {consumerSkillOffMessage('renovation', block)}{' '}
             {block === 'switched_off' ? (
               <Link href="/account/skills" className="font-semibold underline">
-                Open Skills
+                Open Agents
               </Link>
             ) : null}
           </p>

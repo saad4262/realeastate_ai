@@ -34,7 +34,7 @@ export function WatchButton({ propertyId, returnTo }: { propertyId: string; retu
   }
   if (!state.monitorOn && !state.watching) {
     return (
-      <Link href="/account/skills" className={`${pill} border-line text-ink-soft hover:border-ink`} title="Watching needs Property Monitor — turn it on in Skills">
+      <Link href="/account/skills" className={`${pill} border-line text-ink-soft hover:border-ink`} title="Watching needs Property Monitor — turn it on in Agents">
         <span aria-hidden>👁</span> Watch — turn on Property Monitor
       </Link>
     );
@@ -62,7 +62,7 @@ export function WatchButton({ propertyId, returnTo }: { propertyId: string; retu
       </button>
       {error ? (
         <span role="alert" className="text-label-sm text-alert">
-          {error.text} {error.skillOff ? <Link href="/account/skills" className="underline">Open Skills</Link> : null}
+          {error.text} {error.skillOff ? <Link href="/account/skills" className="underline">Open Agents</Link> : null}
         </span>
       ) : null}
     </span>

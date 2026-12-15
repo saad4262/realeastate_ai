@@ -75,7 +75,7 @@ export function AlertSections({ schedules, runs, alertsBlock }: { schedules: Sch
           {consumerSkillOffMessage('smart_alerts', alertsBlock)} Until then, none of these searches are emailed.{' '}
           {alertsBlock === 'switched_off' ? (
             <Link href="/account/skills" className="font-semibold text-brand underline">
-              Open Skills
+              Open Agents
             </Link>
           ) : null}
         </p>

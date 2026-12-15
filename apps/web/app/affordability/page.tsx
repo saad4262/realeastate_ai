@@ -65,7 +65,7 @@ export default async function AffordabilityPage({ searchParams }: { searchParams
             {consumerSkillOffMessage('affordability', block)}{' '}
             {block === 'switched_off' ? (
               <Link href="/account/skills" className="font-semibold underline">
-                Open Skills
+                Open Agents
               </Link>
             ) : null}
           </p>

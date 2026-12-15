@@ -36,9 +36,9 @@ export default async function ProfilePage() {
         {!view.on ? (
           <section className={styles.card}>
             <h2 className={styles.cardLabel}>Off</h2>
-            <p className={styles.body}>Nothing is learnt while it is off, and nothing learnt before is used. Turn it on in Skills to start — it learns only from what you do after that.</p>
+            <p className={styles.body}>Nothing is learnt while it is off, and nothing learnt before is used. Turn it on in Agents to start — it learns only from what you do after that.</p>
             <Link href="/account/skills" className={styles.secondary}>
-              Open Skills
+              Open Agents
             </Link>
           </section>
         ) : (

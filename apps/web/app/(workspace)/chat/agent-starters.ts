@@ -14,10 +14,11 @@ const STARTERS: Record<string, readonly string[]> = {
   affordability: ['What could I borrow?', 'Work out repayments for a price range', 'How much is stamp duty?'],
   renovation: ['What could a kitchen renovation involve?', 'What would updating a bathroom take?', 'Plan a renovation step by step'],
   inspection_planner: ['Plan my open homes for Saturday', 'Put my inspections in a sensible order', 'Add my open homes to my calendar'],
-  inspection_notes: ['Show my inspection notes', 'Summarise what I noted at a home', 'Give me a checklist for my next inspection'],
   smart_alerts: ['Tell me when a new home matches my search', 'Alert me to price drops', 'Which alerts do I have?'],
-  property_monitor: ['Watch an address for me', 'What changed at the homes I follow?', 'Which addresses am I watching?'],
   tasks: ['Schedule a weekly search for new homes', 'Run a one-off research task', 'Which tasks do I have?'],
+  immersive: ['What rooms does a floorplan show?', 'Find a home with a floorplan', 'Is there a 3D tour of a home?'],
+  agent_messages: ['Ask an agent a question for me', 'Write an enquiry about a home', 'Ask when a home can be inspected'],
+  nearby_places: ['What is near a home?', 'Which schools are close to an address?', 'How far is the nearest station?'],
   automation: ['Email me when a saved home changes price', 'Set up a rule for new listings', 'Which automations do I have?'],
 };
 

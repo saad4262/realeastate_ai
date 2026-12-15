@@ -44,7 +44,7 @@ export default async function WatchingPage() {
         <p className={`${styles.body} mt-1`}>
           Addresses you follow. {monitorOn ? 'We email you once a day, at 8 am, when something changes.' : 'Property Monitor is off: nothing is checked or emailed.'}{' '}
           <Link href="/account/skills" className="underline">
-            {monitorOn ? 'Manage in Skills' : 'Turn it on in Skills'}
+            {monitorOn ? 'Manage in Agents' : 'Turn it on in Agents'}
           </Link>
         </p>
         <p className="mb-3 text-xs text-ink-faint">

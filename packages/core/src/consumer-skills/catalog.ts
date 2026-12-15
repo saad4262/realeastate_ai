@@ -161,6 +161,13 @@ export const CONSUMER_SKILL_OF_TOOL: Readonly<Record<string, ConsumerSkillKey>> 
   nearby_places: 'nearby_places',
 });
 
+/** An agent the guide has no tool for does its work on its own page: its chat opens that instead of offering questions. */
+export const CONSUMER_SKILL_PAGE: Readonly<Partial<Record<ConsumerSkillKey, { href: string; label: string }>>> = Object.freeze({
+  property_monitor: { href: '/account/watching', label: 'Watching' },
+  inspection_notes: { href: '/account/inspections', label: 'Inspection notes' },
+  personal_profile: { href: '/account/profile', label: 'Personal Property AI' },
+});
+
 /** Steps every agent may take to find the home or the place it works on, and the way to stop something. */
 const AGENT_HELPERS: ReadonlySet<string> = new Set(['resolve_location', 'search_listings', 'get_listing', 'cancel_schedule']);
 
@@ -174,9 +181,9 @@ export function consumerSkillOffMessage(key: ConsumerSkillKey, block: ConsumerSk
   const name = consumerSkill(key).name;
   switch (block) {
     case 'switched_off':
-      return `“${name}” is switched off in your Skills. You can turn it back on at My account → Skills.`;
+      return `“${name}” is switched off in your Agents. You can turn it back on in Agents, in the menu.`;
     case 'needs_account':
-      return `“${name}” needs an account. Sign in, then it is in your Skills.`;
+      return `“${name}” needs an account. Sign in, then it is in your Agents.`;
     case 'paused':
       return `“${name}” is paused for everyone at the moment. Try again later.`;
     case 'not_built':

@@ -192,7 +192,7 @@ export async function GET(request: NextRequest) {
       'Unsubscribed',
       `<h1>Property Monitor is off</h1>
        <p>You will not get the daily email about the addresses you watch. Your list is kept.</p>
-       <p><a class="plain" href="/account/skills">Turn it back on</a> in your Skills whenever you like.</p>
+       <p><a class="plain" href="/account/skills">Turn it back on</a> in your Agents whenever you like.</p>
        <a class="btn" href="/account/watching">Open Watching</a>`,
     );
   }
@@ -206,7 +206,7 @@ export async function GET(request: NextRequest) {
        <a class="btn" href="/account/automations">Open Automations</a>`
         : `<h1>Automation is off</h1>
        <p>None of your automations will act or email you. They are kept, paused by the switch.</p>
-       <p><a class="plain" href="/account/skills">Turn it back on</a> in your Skills whenever you like.</p>
+       <p><a class="plain" href="/account/skills">Turn it back on</a> in your Agents whenever you like.</p>
        <a class="btn" href="/account/automations">Open Automations</a>`,
     );
   }

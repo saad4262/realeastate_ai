@@ -16,8 +16,8 @@ export type SkillActionResult = { ok: true } | { ok: false; error: string };
  */
 export async function setConsumerSkillAction(key: string, on: boolean): Promise<SkillActionResult> {
   const user = await ensureConsumerAccount();
-  if (!user) return { ok: false, error: 'Sign in to change your Skills.' };
-  if (!isConsumerSkillKey(key) || typeof on !== 'boolean') return { ok: false, error: 'That skill does not exist.' };
+  if (!user) return { ok: false, error: 'Sign in to change your agents.' };
+  if (!isConsumerSkillKey(key) || typeof on !== 'boolean') return { ok: false, error: 'That agent does not exist.' };
   try {
     await setConsumerSkill(getWebDb(), { userId: user.id }, key, on);
     await mirrorToCookie(key, on);

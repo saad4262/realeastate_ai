@@ -8393,7 +8393,7 @@ async function main() {
       await setConsumerSkill(t, actor, 'smart_alerts', false);
       assert((await count(t, sql`select count(*)::int as n from consumer_skill_switch where user_id = ${actor.userId} and skill_key = 'smart_alerts' and enabled = false`)) === 1, 'switch not stored');
       const refused = await createSchedule(t, actor, { searchPath: '/search?channel=rent&suburb=Pakenham', name: 'refused', cadence: 'daily', sendAtMinute: 1200, timezone: 'Australia/Melbourne' }).catch((e: unknown) => e as Error);
-      assert(refused instanceof Error && /switched off in your Skills/.test(refused.message), `new alert while off: ${String(refused)}`);
+      assert(refused instanceof Error && /switched off in your Agents/.test(refused.message), `new alert while off: ${String(refused)}`);
       assert((await claimDueSchedules(t, { ownerId: actor.userId })).length === 0, 'the cron claimed an alert while Smart Alerts was off');
       assert((await usersWithConsumerSkillOff(t, [actor.userId], 'smart_alerts', {})).has(actor.userId), 'job helper says on');
 

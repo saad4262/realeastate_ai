@@ -18,6 +18,8 @@ export type ChatAgent = {
   on: boolean;
   /** The buyer's own switch; null signed out, when there is no switch to show. */
   chosen: boolean | null;
+  /** Where its work is done, when the guide has no tool for it. */
+  page: { href: string; label: string } | null;
   /** Works only signed in. */
   account: boolean;
 };

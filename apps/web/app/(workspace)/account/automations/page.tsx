@@ -62,7 +62,7 @@ export default async function AutomationsPage({ searchParams }: { searchParams: 
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           {[
             { icon: 'bell' as const, n: searches.length, label: `saved ${searches.length === 1 ? 'search' : 'searches'}`, sub: `${running} on` },
-            { icon: 'bolt' as const, n: automations.length, label: automations.length === 1 ? 'automation' : 'automations', sub: block ? 'Switched off in Skills' : `${on} on, up to ${MAX_AUTOMATIONS}` },
+            { icon: 'bolt' as const, n: automations.length, label: automations.length === 1 ? 'automation' : 'automations', sub: block ? 'Switched off in Agents' : `${on} on, up to ${MAX_AUTOMATIONS}` },
           ].map((x) => (
             <div key={x.icon} className="flex items-center gap-3 rounded-2xl border border-line bg-card p-4">
               <span className="grid size-10 flex-none place-items-center rounded-xl bg-brand-soft text-brand">
@@ -90,7 +90,7 @@ export default async function AutomationsPage({ searchParams }: { searchParams: 
               {consumerSkillOffMessage('automation', block)}{' '}
               {block === 'switched_off' ? (
                 <Link href="/account/skills" className="font-semibold text-brand underline">
-                  Open Skills
+                  Open Agents
                 </Link>
               ) : null}
             </p>

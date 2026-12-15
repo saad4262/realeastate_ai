@@ -3,7 +3,7 @@ import { anthropicClient, usageOf } from '../client';
 import { anthropicTools, createLlm, type LlmMessage, type SystemBlock } from '../llm';
 import type { PublicSearchQuery } from '@repo/core/listings';
 import { searchQueryToPath } from '@repo/core/listings';
-import { consumerSkill, pausedConsumerSkills } from '@repo/core/consumer-skills/catalog';
+import { CONSUMER_SKILL_PAGE, consumerSkill, pausedConsumerSkills } from '@repo/core/consumer-skills/catalog';
 import { getModel } from '../models';
 import { catalogueBlock } from '../prompts/v10';
 import { PROMPT_VERSION, PROMPT_VERSION_NEARBY, PROPERTY_CHAT_V23, PROPERTY_CHAT_V23_NEARBY } from '../prompts/v23';
@@ -74,11 +74,13 @@ export function onScreenBlock(homes: { id: string; address: string }[] | undefin
 export function agentBlock(key: ToolContext['agent']): string | null {
   if (!key) return null;
   const a = consumerSkill(key);
+  const page = CONSUMER_SKILL_PAGE[key];
   return (
     `<agent>${a.name}: ${a.description}</agent>\n` +
     `In this conversation you are ${a.name}, one agent of this site, and you do only that work. Use search_listings, get_listing and ` +
     'resolve_location only to find the home or place it needs. Asked for anything else, say in one sentence that it is not your ' +
-    'job and that New search, in the sidebar, can do it; do not answer it yourself.'
+    'job and that New search, in the sidebar, can do it; do not answer it yourself.' +
+    (page ? ` You have no tool for your own work: it is done on this person's ${page.label} page, which the button above opens. Say so; never claim you did it here.` : '')
   );
 }
 

@@ -35,7 +35,7 @@ describe('the consumer skill gate on the property chat (ADR 0080)', () => {
   it('refuses a tool whose skill the buyer switched off, saying where to turn it back on', async () => {
     const out = await dispatchTool('search_listings', { channel: 'sale', suburb: 'Pakenham' }, ctx([['property_search', 'switched_off']]));
     expect(out.isError).toBe(true);
-    expect(JSON.stringify(out.result)).toContain('switched off in your Skills');
+    expect(JSON.stringify(out.result)).toContain('switched off in your Agents');
   });
 
   it('refuses a tool whose skill the platform paused', async () => {
@@ -51,7 +51,7 @@ describe('the consumer skill gate on the property chat (ADR 0080)', () => {
 
   it('never refuses the way to stop an alert', async () => {
     const out = await dispatchTool('cancel_schedule', {}, ctx([['smart_alerts', 'switched_off']]));
-    expect(JSON.stringify(out.result)).not.toContain('switched off in your Skills');
+    expect(JSON.stringify(out.result)).not.toContain('switched off in your Agents');
   });
 });
 

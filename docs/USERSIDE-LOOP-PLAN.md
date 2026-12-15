@@ -82,16 +82,18 @@ ANTHROPIC_API_KEY= RESEND_API_KEY= VOYAGE_API_KEY= RETELL_API_KEY= SMOKE_LIVE_AI
     `/chat` does not grow with the number of chats.
   - *Done:* seen in a browser: panel, Library and highlight after a reload, hearted agent first. One more read (hearts), fixed however many chats there are.
 
-- [ ] **2.5 The three agents with nothing to do in a chat**
+- [x] **2.5 The three agents with nothing to do in a chat**
   - `property_monitor`, `inspection_notes` and `personal_profile` have no chat tool. Their chat shows a button to their own page (Watching,
     Inspection notes, Personal Property AI) and starters the guide can really answer (`agent-starters.ts`).
   - A test fails when an agent has neither a tool nor a page, so a new one cannot be forgotten.
   - **Done when:** the test is green and all three are seen in the browser.
+  - *Done:* the chat of those three shows a button to their page instead of starters; the guard test was broken on purpose and went red; all three opened in a browser.
 
-- [ ] **2.6 "Skills" becomes "Agents" in what a buyer reads**
+- [x] **2.6 "Skills" becomes "Agents" in what a buyer reads**
   - `consumerSkillOffMessage` (says "My account → Skills"), its tests, the smoke check that reads it, `app/unsubscribe/route.ts`.
     Buyer side only: the agency console keeps "Skills".
   - **Done when:** no buyer-facing "Skills" is left in `apps/web`. Smoke: `Consumer skills (ADR 0080)`.
+  - *Done:* buyer text and the messages core sends it; the URL stays /account/skills, and the agency console is untouched.
 
 ## Phase 3: scheduled tasks that use several agents
 

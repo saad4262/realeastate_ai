@@ -40,7 +40,7 @@ describe('due_diligence (ADR 0080, C2)', () => {
 
   it('is behind the Due-Diligence AI switch', async () => {
     const out = await dispatchTool('due_diligence', { listingId: ID }, ctx({ skillBlocks: new Map([['due_diligence', 'switched_off']]) }));
-    expect(JSON.stringify(out.result)).toMatch(/switched off in your Skills/);
+    expect(JSON.stringify(out.result)).toMatch(/switched off in your Agents/);
   });
 
   it('prompt v12 is v11 plus the tool and its rules', () => {

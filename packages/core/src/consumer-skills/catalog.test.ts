@@ -3,6 +3,7 @@ import {
   CONSUMER_SKILL_GROUPS,
   CONSUMER_SKILL_KEYS,
   CONSUMER_SKILL_OF_TOOL,
+  CONSUMER_SKILL_PAGE,
   CONSUMER_SKILLS,
   consumerSkillBlock,
   consumerSkillDefault,
@@ -58,8 +59,14 @@ describe('the consumer skill catalog (ADR 0080)', () => {
     expect(CONSUMER_SKILL_OF_TOOL.resolve_location).toBeUndefined();
   });
 
+  it('gives every agent something to do in its chat: a tool of its own, or its own page (the guide itself has all of them)', () => {
+    const withTool = new Set(Object.values(CONSUMER_SKILL_OF_TOOL));
+    const idle = CONSUMER_SKILLS.filter((s) => s.key !== 'buyer_assistant' && !withTool.has(s.key) && !CONSUMER_SKILL_PAGE[s.key]);
+    expect(idle.map((s) => s.key)).toEqual([]);
+  });
+
   it('says where to turn a skill back on', () => {
-    expect(consumerSkillOffMessage('smart_alerts', 'switched_off')).toContain('My account → Skills');
+    expect(consumerSkillOffMessage('smart_alerts', 'switched_off')).toContain('Agents, in the menu');
     expect(consumerSkillOffMessage('smart_alerts', 'needs_account')).toContain('Sign in');
   });
 });

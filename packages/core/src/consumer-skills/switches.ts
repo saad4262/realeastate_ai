@@ -74,7 +74,7 @@ export async function isConsumerSkillOn(db: DbOrTx, actor: Actor | null, key: Co
 /** The Skills page: every skill in catalog order, with this buyer's state. A skill behind a flag that is off is not shown. */
 export async function listConsumerSkills(db: DbOrTx, actor: Actor, env: Env = process.env): Promise<ConsumerSkillView[]> {
   if (!can(actor, 'consumer_skill:read', { type: 'consumer_skill', ownerId: actor.userId })) {
-    throw new ConsumerSkillError('forbidden', 'Sign in to see your Skills.');
+    throw new ConsumerSkillError('forbidden', 'Sign in to see your agents.');
   }
   const stored = await storedSwitches(db, actor.userId);
   const paused = pausedConsumerSkills(env);
@@ -88,7 +88,7 @@ export async function listConsumerSkills(db: DbOrTx, actor: Actor, env: Env = pr
 /** Flip one of the buyer's own switches. Only a built skill has one. */
 export async function setConsumerSkill(db: DbOrTx, actor: Actor, key: ConsumerSkillKey, on: boolean): Promise<void> {
   if (!can(actor, 'consumer_skill:manage', { type: 'consumer_skill', ownerId: actor.userId })) {
-    throw new ConsumerSkillError('forbidden', 'Sign in to change your Skills.');
+    throw new ConsumerSkillError('forbidden', 'Sign in to change your agents.');
   }
   if (!isSwitchable(key)) throw new ConsumerSkillError('not_found', `“${consumerSkill(key).name}” is not available yet.`);
   await db

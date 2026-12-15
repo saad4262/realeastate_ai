@@ -1111,11 +1111,18 @@ export function ChatView({
                         Hi{account?.firstName ? ` ${account.firstName}` : ''}, I&apos;m {agent.name}. {agent.description}
                       </p>
                       <p className="m-0 mt-2">
-                        {agent.on
-                          ? 'What would you like me to do? Pick one below, or ask in your own words.'
-                          : "I'm switched off for you right now. Switch me on in Agents and then ask away."}
+                        {agent.page
+                          ? 'I work on my own page, not in a chat. Open it here.'
+                          : agent.on
+                            ? 'What would you like me to do? Pick one below, or ask in your own words.'
+                            : "I'm switched off for you right now. Switch me on in Agents and then ask away."}
                       </p>
-                      {agent.on && turns.length === 0 ? (
+                      {agent.page ? (
+                        <Link href={agent.page.href} className={styles.historyPrimary}>
+                          Open {agent.page.label}
+                        </Link>
+                      ) : null}
+                      {agent.on && !agent.page && turns.length === 0 ? (
                         <ul className={styles.introOptions}>
                           {agentStarters(agent.key).map((text, i) => (
                             <li key={text}>

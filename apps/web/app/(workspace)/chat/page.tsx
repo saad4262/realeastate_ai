@@ -7,7 +7,7 @@ import type { PublicListingSummary } from '@repo/core/listings';
 import { describeSavedQuery, savedQueryToPath, savedSearchQuerySchema } from '@repo/core/listings/url';
 import { getThread, listThreads, type ChatOwner, type StoredTurn } from '@repo/core/chat';
 import { listRunsForUser } from '@repo/core/schedules';
-import { CONSUMER_SKILLS, listConsumerSkillFavourites, listConsumerSkills, type ConsumerSkillView } from '@repo/core/consumer-skills';
+import { CONSUMER_SKILL_PAGE, CONSUMER_SKILLS, listConsumerSkillFavourites, listConsumerSkills, type ConsumerSkillView } from '@repo/core/consumer-skills';
 import { WebShell } from '../../../components/web-shell';
 import { ChatView, type DeliveredRunSeed } from './chat-view';
 import type { ChatAgent } from './agent-panel';
@@ -186,6 +186,7 @@ function chatAgent(key: string, skills: ConsumerSkillView[] | null): ChatAgent |
     // Signed out: what needs no account and answers is on by default (ADR 0080); the guide still decides per turn.
     on: own ? own.on : !skill.account && skill.kind === 'answers',
     chosen: own ? own.chosen : null,
+    page: CONSUMER_SKILL_PAGE[skill.key] ?? null,
     account: skill.account,
   };
 }
