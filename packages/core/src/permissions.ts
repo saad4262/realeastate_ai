@@ -483,6 +483,8 @@ export type Action =
   | 'consumer_skill:read'
   /** Flip one of them. Only the buyer whose switch it is; no agency role reaches it. */
   | 'consumer_skill:manage'
+  /** When one last pressed "Mark all read" on the public site's bell: see it, move it. The account's own only. */
+  | 'notification:manage_own'
   /** A buyer's own shortlist (ADR 0080 C4): see it. The owner only. */
   | 'shortlist:read'
   /** Save, remove, note. The owner only; no agency role reaches it (C4 decision 7). */
@@ -1088,6 +1090,7 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
     case 'schedule:manage':
     case 'consumer_skill:read':
     case 'consumer_skill:manage':
+    case 'notification:manage_own':
     case 'shortlist:read':
     case 'shortlist:manage':
     case 'property_watch:read':

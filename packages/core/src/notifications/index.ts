@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { notification, type DbOrTx } from '@repo/db';
+import { notification, user, type DbOrTx } from '@repo/db';
 import { can, type Actor } from '../permissions';
 
 /**
@@ -103,4 +103,20 @@ export async function notifyMyself(
     .onConflictDoNothing()
     .returning({ id: notification.id });
   return n ?? null;
+}
+
+/** The public site's bell keeps one time per account, not a row per notice: what happened after it is new. */
+const ownBell = (actor: Actor) => can(actor, 'notification:manage_own', { type: 'notification', ownerId: actor.userId });
+
+export async function notificationsSeenAt(db: DbOrTx, actor: Actor): Promise<Date | null> {
+  if (!ownBell(actor)) return null;
+  const [row] = await db.select({ at: user.notificationsSeenAt }).from(user).where(eq(user.id, actor.userId));
+  return row?.at ?? null;
+}
+
+/** "Mark all read", on every device. False when nobody is signed in. */
+export async function markNotificationsSeen(db: DbOrTx, actor: Actor): Promise<boolean> {
+  if (!ownBell(actor)) return false;
+  await db.update(user).set({ notificationsSeenAt: sql`now()`, updatedAt: sql`now()` }).where(eq(user.id, actor.userId));
+  return true;
 }

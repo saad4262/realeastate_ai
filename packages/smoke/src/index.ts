@@ -198,7 +198,7 @@ import {
   tellTeamMeeting,
   type SyncDeps,
 } from '@repo/core/appointments';
-import { listNotifications, markNotificationsRead } from '@repo/core/notifications';
+import { listNotifications, markNotificationsRead, markNotificationsSeen, notificationsSeenAt } from '@repo/core/notifications';
 import {
   completeConnect,
   disconnectIntegration,
@@ -296,7 +296,7 @@ import { deleteInspectionPhotos, inspectionPhotoBucket, putInspectionPhoto, sign
 import { discoverToolResult, forYou, hiddenHomes, hideHome, showHomeAgain, similarHomes } from '@repo/core/discovery';
 import { findOpportunities, judgementWords, opportunityToolResult, signalLine, type OpportunityHome } from '@repo/core/buyer-opportunities';
 import { draftAgentMessage, GUIDE_MESSAGES_PER_DAY, guideDraftedThreads, sendGuideMessage } from '@repo/core/agent-messages';
-import { agentRuns, createTask, getTask, latestReport, listTasks, runTaskTick, taskSummaryPasses } from '@repo/core/tasks';
+import { agentRuns, finishedRuns, createTask, getTask, latestReport, listTasks, runTaskTick, taskSummaryPasses } from '@repo/core/tasks';
 import { createAgentMessageWriter, createTaskSummaryWriter } from '@repo/ai/acting';
 import { automationLog, createAutomation, runAutomationTick, sendableNow, undoAutomationEvent } from '@repo/core/automation';
 import { addListingLink, floorplanRoomsSchema, floorplanToolResult, listingExtras, listingPhotos, readFloorplanBatch, removeListingExtra, roomNames, unreadFloorplans } from '@repo/core/media';
@@ -9133,6 +9133,14 @@ async function main() {
       const chat = await appendTurn(t, me, { role: 'user', text: 'which has the most land?', scheduleId: several.id });
       assert((await threadOrigin(t, me, chat.threadId))?.scheduleId === several.id && (await listThreads(t, me, { scheduleId: several.id })).length === 1, 'the chat lost its task');
       assert((await listThreads(t, me, { scheduleId: task.id })).length === 0, 'a task lists another task’s chats');
+
+      // The public bell: reports with news and failed runs, never an empty one; "Mark all read" moves one person's own time.
+      await t.execute(sql`update schedule_run set status = 'failed' where schedule_id = ${several.id}`);
+      const bell = await finishedRuns(t, me, 5);
+      assert(bell.length === 2 && bell.find((r) => r.taskId === several.id)?.failed === true && bell.find((r) => r.taskId === task.id)?.found === 1, `bell runs: ${JSON.stringify(bell)}`);
+      assert((await finishedRuns(t, { userId: stranger!.id }, 5)).length === 0, 'another person’s bell shows this task');
+      assert((await notificationsSeenAt(t, me)) === null && (await markNotificationsSeen(t, me)), 'the bell mark did not start empty');
+      assert((await notificationsSeenAt(t, me)) instanceof Date && (await notificationsSeenAt(t, { userId: stranger!.id })) === null, 'the bell mark is missing, or moved for somebody else');
       return 'off → refused and not run; 1 report with the sale, emailed; the empty one kept, not emailed; once → done; alerts never claim it or list it; compare in price order, an off agent’s step skipped and said';
     });
   });

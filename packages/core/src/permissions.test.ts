@@ -483,6 +483,15 @@ describe('can()', () => {
     });
   });
 
+  /** The public site's bell: "read up to here" is one time on the person's own account. */
+  it('lets a person move their own bell mark, and nobody else', () => {
+    const own = { type: 'notification', ownerId: 'buyer-1' };
+    expect(can({ userId: 'buyer-1' }, 'notification:manage_own', own)).toBe(true);
+    expect(can({ userId: 'buyer-2' }, 'notification:manage_own', own)).toBe(false);
+    expect(can({ userId: 'owner-a', agencyId: agencyA, membershipRole: 'owner' }, 'notification:manage_own', own)).toBe(false);
+    expect(can({ userId: '' }, 'notification:manage_own', { type: 'notification' })).toBe(false);
+  });
+
   /** ADR 0080: a buyer's consumer-skill switches are theirs alone, exactly as their schedules are. */
   describe('consumer skills', () => {
     const buyer: Actor = { userId: 'buyer-1' };

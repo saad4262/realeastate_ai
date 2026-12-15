@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { scheduleRun, searchSchedule, type Db, type DbOrTx } from '@repo/db';
 import { can, type Actor } from '../permissions';
@@ -129,6 +129,21 @@ export async function latestReport(db: DbOrTx, actor: Actor, id: string): Promis
   const found = await getTask(db, actor, id);
   const run = found?.runs.find((r): r is TaskRun & { report: TaskReport } => r.report !== null);
   return found && run ? { task: found.task, run } : null;
+}
+
+export type FinishedRun = { id: string; taskId: string; taskName: string; at: Date; failed: boolean; found: number };
+
+/** This person's latest task runs that have something to say, newest first: a report with news, or one that could not run. One read. */
+export async function finishedRuns(db: DbOrTx, actor: Actor, limit: number): Promise<FinishedRun[]> {
+  if (!can(actor, 'schedule:read', resource(actor.userId))) return [];
+  const rows = await db
+    .select({ id: scheduleRun.id, taskId: searchSchedule.id, taskName: searchSchedule.name, at: scheduleRun.finishedAt, status: scheduleRun.status, found: scheduleRun.newCount })
+    .from(scheduleRun)
+    .innerJoin(searchSchedule, eq(searchSchedule.id, scheduleRun.scheduleId))
+    .where(and(eq(scheduleRun.userId, actor.userId), eq(searchSchedule.kind, 'task'), inArray(scheduleRun.status, ['delivered', 'failed']), isNotNull(scheduleRun.finishedAt)))
+    .orderBy(desc(scheduleRun.finishedAt), desc(scheduleRun.id))
+    .limit(limit);
+  return rows.map((r) => ({ id: r.id, taskId: r.taskId, taskName: r.taskName, at: asDate(r.at!), failed: r.status === 'failed', found: r.found ?? 0 }));
 }
 
 export type AgentRun = { id: string; taskId: string; taskName: string; at: Date; timezone: string; found: number; skipped: boolean };

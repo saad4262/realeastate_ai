@@ -1,33 +1,26 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LocalTime } from '@repo/ui';
+import { markNotificationsSeenAction } from '../lib/notification-action';
 import type { Notice } from '../lib/notifications';
-import { Glyph, Icon } from './icons';
+import { Glyph, Icon, type IconName } from './icons';
 import styles from './sidebar.module.css';
 
-// shortcut: "read" lives in this browser's localStorage, so another device shows the dot again; move it to a
-// user column when notifications grow past meetings and emails.
-const SEEN = 'pp:notifications-seen';
-
-function readSeen(): Set<string> {
-  try {
-    return new Set(JSON.parse(localStorage.getItem(SEEN) ?? '[]') as string[]);
-  } catch {
-    return new Set();
-  }
-}
+const KIND: Record<Notice['kind'], { icon: IconName; label: string }> = {
+  meeting: { icon: 'calendar', label: 'Meeting · ' },
+  email: { icon: 'mail', label: '' },
+  task: { icon: 'doc', label: 'Scheduled task · ' },
+};
 
 /** The sidebar's bell: a red dot while something is unseen, a popup of the latest, "See all" for the full page. */
 export function NotificationBell({ onNavigate }: { onNavigate?: () => void }) {
   const [items, setItems] = useState<Notice[] | null>(null);
-  const [seen, setSeen] = useState<Set<string>>(() => new Set());
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setSeen(readSeen());
     let live = true;
     fetch('/api/notifications')
       .then((r) => (r.ok ? r.json() : { items: [] }))
@@ -50,13 +43,12 @@ export function NotificationBell({ onNavigate }: { onNavigate?: () => void }) {
     };
   }, [open]);
 
-  const markAll = useCallback(() => {
-    const keys = (items ?? []).map((n) => n.key);
-    localStorage.setItem(SEEN, JSON.stringify(keys));
-    setSeen(new Set(keys));
-  }, [items]);
+  // The dots go when the server has saved it; a failed press leaves them, to press again.
+  const markAll = async () => {
+    if (await markNotificationsSeenAction().catch(() => false)) setItems((now) => now && now.map((n) => ({ ...n, isNew: false })));
+  };
 
-  const unread = (items ?? []).filter((n) => !seen.has(n.key)).length;
+  const unread = (items ?? []).filter((n) => n.isNew).length;
   const go = () => {
     setOpen(false);
     onNavigate?.();
@@ -89,22 +81,22 @@ export function NotificationBell({ onNavigate }: { onNavigate?: () => void }) {
           {items === null ? (
             <p className={styles.bellEmpty}>Loading…</p>
           ) : items.length === 0 ? (
-            <p className={styles.bellEmpty}>Nothing new. Meetings and emails from agencies show up here.</p>
+            <p className={styles.bellEmpty}>Nothing new. Meetings, emails from agencies and your scheduled tasks&rsquo; reports show up here.</p>
           ) : (
             <ul className={styles.bellList}>
               {items.map((n) => (
                 <li key={n.key}>
                   <Link href={n.href} className={styles.bellItem} onClick={go}>
                     <span className={styles.bellIcon} aria-hidden>
-                      <Icon name={n.kind === 'meeting' ? 'calendar' : 'mail'} className="size-4" />
+                      <Icon name={KIND[n.kind].icon} className="size-4" />
                     </span>
                     <span className={styles.bellText}>
                       <span className={styles.bellItemTitle}>
-                        {seen.has(n.key) ? null : <span className={styles.bellNew} aria-label="New" />}
+                        {n.isNew ? <span className={styles.bellNew} role="img" aria-label="New" /> : null}
                         {n.title}
                       </span>
                       <span className={styles.bellMeta}>
-                        {n.kind === 'meeting' ? 'Meeting · ' : ''}
+                        {KIND[n.kind].label}
                         {n.detail} · <LocalTime iso={n.at} style="short" />
                       </span>
                     </span>

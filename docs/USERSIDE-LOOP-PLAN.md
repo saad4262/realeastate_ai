@@ -173,14 +173,16 @@ Already built, do not rebuild: the clock and claim, the SQL report, the email, t
 
 ## Phase 5: notifications
 
-- [ ] **5.1 Task results in the bell**
+- [x] **5.1 Task results in the bell**
   - `apps/web/lib/notifications.ts`: the last few finished task runs, linking to the task. One more read.
   - **Done when:** the loader's test covers signed out, a task run, and a failed run.
+  - *Done:* finishedRuns in core; loader test covers signed out, a report, a failed run; seen in the browser.
 
-- [ ] **5.2 "Read" follows the person to every device**
+- [x] **5.2 "Read" follows the person to every device**
   - Use `user.notifications_seen_at`. Something is new when it **happened** after that time, so a meeting needs its invitation time, not its start
     time (`listCustomerMeetings` must return it). "Mark all read" is one server action on the caller's own row. Delete the browser storage.
   - **Done when:** a permission test for the write, and the red dot is gone in a second browser after "Mark all read".
+  - *Done:* isNew from user.notifications_seen_at (meeting by invitation, email by unread + last activity); dot gone in a second browser; localStorage code deleted; three checks broken on purpose, red.
 
 ## Phase 6: the mic
 

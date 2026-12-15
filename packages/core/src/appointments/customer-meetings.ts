@@ -31,6 +31,8 @@ export type CustomerMeeting = {
   meetingUrl: string | null;
   agencyName: string;
   agentName: string | null;
+  /** When the agency told them about it. */
+  invitedAt: Date;
 };
 
 export type CustomerMeetingList = { rows: CustomerMeeting[]; addressProved: boolean };
@@ -61,6 +63,7 @@ export async function listCustomerMeetings(
       meetingUrl: appointment.meetingUrl,
       agencyName: agency.name,
       agentName: user.name,
+      invitedAt: appointment.invitationSentAt,
     })
     .from(appointment)
     .innerJoin(contact, eq(contact.id, appointment.contactId))
