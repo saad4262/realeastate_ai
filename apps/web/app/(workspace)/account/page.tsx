@@ -81,7 +81,7 @@ export default async function AccountPage() {
 
   return (
     <AppFrame wide>
-      <main className="mx-auto w-full max-w-5xl pb-16 pt-8">
+      <main className="mx-auto w-full max-w-5xl px-4 pb-16 pt-8">
         <header className="flex flex-wrap items-center gap-4 rounded-3xl border border-line bg-card p-6">
           <span className="grid size-16 flex-none place-items-center rounded-full bg-brand font-display text-3xl font-semibold text-brand-ink" aria-hidden>
             {initial}

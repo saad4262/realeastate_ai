@@ -4,7 +4,7 @@ import { Bar } from '../../../../components/skeletons';
 export default function AutomationsLoading() {
   return (
     <>
-      <main className="mx-auto w-full max-w-3xl pb-16 pt-8" aria-busy="true" aria-label="Loading your automations">
+      <main className="mx-auto w-full max-w-3xl px-4 pb-16 pt-10 sm:px-0 sm:pt-14" aria-busy="true" aria-label="Loading your automations">
         <Bar w="7rem" h="0.875rem" />
         <div className="mt-3">
           <Bar w="10rem" h="1.875rem" />

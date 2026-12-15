@@ -34,7 +34,7 @@ import { ACCOUNT_NAV } from '../../../lib/account-nav';
 export default function AccountLoading() {
   return (
     <WebShell bare account={{ signedIn: true }}>
-      <main className="mx-auto w-full max-w-5xl pb-16 pt-8" aria-busy="true" aria-label="Loading your account">
+      <main className="mx-auto w-full max-w-5xl px-4 pb-16 pt-8" aria-busy="true" aria-label="Loading your account">
         <header className="flex flex-wrap items-center gap-4 rounded-3xl border border-line bg-card p-6" aria-hidden>
           <span className="size-16 flex-none rounded-full bg-brand" />
           <div className="min-w-0 flex-1">

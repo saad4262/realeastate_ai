@@ -1920,7 +1920,7 @@ async function main() {
      * attribute from the real page left this check green. So it matches the
      * one element that carries both attributes.
      */
-    const wrapper = /<div[^>]*data-page="search-results"[^>]*>/.exec(html);
+    const wrapper = /<main[^>]*data-page="search-results"[^>]*>/.exec(html);
     assert(
       wrapper !== null,
       '/search renders no results wrapper at all — did the page fail to stream?',
@@ -2070,7 +2070,7 @@ async function main() {
     assert(res.ok, `the listing page returned HTTP ${res.status}`);
     const html = await res.text();
 
-    const wrapper = /<div[^>]*data-page="listing-detail"[^>]*>/.exec(html);
+    const wrapper = /<main[^>]*data-page="listing-detail"[^>]*>/.exec(html);
     assert(wrapper !== null, 'the property page renders no wrapper — did it fail to stream?');
     assert(
       /data-skin="portal"/.test(wrapper[0]),
@@ -2172,7 +2172,7 @@ async function main() {
     assert(res.ok, `the off-market page returned HTTP ${res.status}`);
     const html = await res.text();
 
-    const wrapper = /<div[^>]*data-page="property-detail"[^>]*>/.exec(html);
+    const wrapper = /<main[^>]*data-page="property-detail"[^>]*>/.exec(html);
     assert(wrapper !== null, 'the off-market page did not render — it may be 404ing');
     assert(
       /data-skin="portal"/.test(wrapper[0]),

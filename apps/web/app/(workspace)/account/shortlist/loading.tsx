@@ -4,7 +4,7 @@ import { Bar } from '../../../../components/skeletons';
 export default function ShortlistLoading() {
   return (
     <>
-      <main className="mx-auto w-full max-w-5xl pb-xl pt-md" aria-busy="true" aria-label="Loading your saved homes">
+      <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-2 sm:px-8 lg:pt-8" aria-busy="true" aria-label="Loading your saved homes">
         <Bar w="7rem" h="0.875rem" />
         <div className="mt-2">
           <Bar w="13rem" h="2.25rem" />

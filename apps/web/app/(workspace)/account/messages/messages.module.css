@@ -3,7 +3,7 @@
  * /account and /alerts — they are one account area.
  */
 
-.page { width: 100%; max-width: 42rem; margin: 0 auto; padding: 1rem 0 2rem; box-sizing: border-box; }
+.page { width: 100%; max-width: 44rem; margin: 0 auto; padding: 1rem 1rem 2rem; box-sizing: border-box; }
 
 .back { display: inline-block; margin-bottom: 0.75rem; font-size: 0.875rem; color: var(--color-muted, #5c5c5c); text-decoration: none; }
 .back:hover { color: var(--color-ink, #1a1a1a); }
