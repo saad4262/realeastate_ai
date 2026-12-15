@@ -1,0 +1,19 @@
+/* ADR 0117: the post composer and list. Layout only; colours and controls come from contacts.module.css. */
+/* Room under the buttons: the floating Help launcher (bottom right) must never sit on Publish now. */
+.composer { display: grid; gap: 1rem; max-width: 60rem; padding-bottom: 6rem; }
+.accounts { display: grid; gap: 0.75rem; }
+.account { display: grid; gap: 0.5rem; }
+.tiktok { display: grid; gap: 0.5rem; padding: 0.75rem; margin-left: 1.5rem; border-left: 2px solid var(--border-default); }
+.aiRow { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.media { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.thumb { margin: 0; display: grid; gap: 0.25rem; width: 7.5rem; }
+.thumb img, .thumb video { width: 7.5rem; height: 7.5rem; object-fit: cover; border-radius: 0.5rem; border: 1px solid var(--border-default); background: var(--surface-canvas); }
+.previews { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.75rem; }
+.preview { display: grid; gap: 0.5rem; align-content: start; padding: 0.75rem; border: 1px solid var(--border-default); border-radius: 0.75rem; background: var(--surface-canvas); }
+.preview img, .preview video { width: 100%; max-height: 16rem; object-fit: cover; border-radius: 0.5rem; }
+.previewText { margin: 0; white-space: pre-wrap; font-size: 0.8125rem; overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; }
+.spacer { flex: 1 1 auto; }
+.targets { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.caption { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+@media (max-width: 40rem) { .tiktok { margin-left: 0; } }

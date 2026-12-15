@@ -63,6 +63,15 @@ export default function TermsOfServicePage() {
           not responsible for outages or changes at those providers.
         </p>
 
+        <p>
+          <strong>Social media accounts.</strong> An agency may connect its Facebook Pages and linked Instagram
+          accounts, and an agent their own LinkedIn profile or a TikTok account, to publish posts written in our
+          software. A post is published only when you press Publish or Schedule; a caption the AI suggests is a
+          draft you are responsible for checking. You are responsible for what you publish and for following
+          Meta’s, LinkedIn’s and TikTok’s own terms and the Australian Consumer Law. Until TikTok approves our app,
+          TikTok posts can only be private.
+        </p>
+
         <h2>6. Acceptable use</h2>
         <p>You must not:</p>
         <ul>

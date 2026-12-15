@@ -60,6 +60,9 @@ const ICONS: Partial<Record<IntegrationSlot['provider'], string>> = {
   // ADR 0076: the console's own glyphs, never a brand logo.
   outlook_mail: 'outgoing_mail',
   outlook_calendar: 'event',
+  // ADR 0117: generic glyphs, never the platforms' logos.
+  linkedin: 'work',
+  tiktok: 'smart_display',
 };
 
 /** The card's icon tile; the dot says "connected" at a glance, the pill beside it says it in words. */
