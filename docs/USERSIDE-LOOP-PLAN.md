@@ -208,5 +208,6 @@ Already built, do not rebuild: the clock and claim, the SQL report, the email, t
 
 ## Phase 8: public pages in the sidebar (do this before 7.1)
 
-- [ ] **8.1 Into the workspace.** Search, sold, suburb, listing, property and compare move into `(workspace)`. They must stay as fast and as cached
+- [x] **8.1 Into the workspace.** Search, sold, suburb, listing, property and compare move into `(workspace)`. They must stay as fast and as cached
   as today (no session read in them), and Google must still see the same content and links.
+  - *Done:* Six pages moved by git mv; same status, titles, meta, h1 and page links before/after (only the old header's own links went); no session read added; two columns start at xl, beside the sidebar; sticky bars sit under the menu bar; rename works from a listing page; 1440/1280/1024/390 checked, no overflow.

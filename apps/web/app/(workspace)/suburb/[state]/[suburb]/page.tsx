@@ -3,10 +3,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CENSUS_SOURCE, isKnownSuburb, MEDIAN_MIN_SALES, MEDIAN_WINDOW_MONTHS, type SuburbProfile } from '@repo/core/research';
 import { pausedConsumerSkills } from '@repo/core/consumer-skills/catalog';
-import { WebShell } from '../../../../components/web-shell';
-import { HideIfSkillOff } from '../../../../components/hide-if-skill-off';
-import { ResearchAi } from '../../../../components/research-ai';
-import { cachedSuburbProfile } from '../../../../lib/cached';
+import { WebShell } from '../../../../../components/web-shell';
+import { HideIfSkillOff } from '../../../../../components/hide-if-skill-off';
+import { ResearchAi } from '../../../../../components/research-ai';
+import { cachedSuburbProfile } from '../../../../../lib/cached';
 
 /** Cached and sessionless, as the listing pages: the hour matches the readers' (ADR 0080 C5 decision 6). */
 export const revalidate = 3600;
@@ -112,7 +112,7 @@ export default async function SuburbPage({ params, searchParams }: Params) {
   const paused = pausedConsumerSkills().has('suburb_insights');
 
   return (
-    <WebShell>
+    <WebShell bare>
       <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6">
         <h1 className="font-display text-3xl font-semibold tracking-tight text-ink">
           {p.suburb}, {p.state}
@@ -129,7 +129,7 @@ export default async function SuburbPage({ params, searchParams }: Params) {
           <button type="submit" className="rounded-full border border-line bg-white px-3 py-1 font-semibold">Compare</button>
         </form>
 
-        <div className={`mt-6 grid gap-4 ${other && other !== 'down' ? 'lg:grid-cols-2' : 'lg:grid-cols-[minmax(0,1fr)_340px]'}`}>
+        <div className={`mt-6 grid gap-4 ${other && other !== 'down' ? 'xl:grid-cols-2' : 'xl:grid-cols-[minmax(0,1fr)_340px]'}`}>
           <div>
             {other && other !== 'down' ? <h2 className="mb-2 text-lg font-semibold text-ink">{p.suburb}</h2> : null}
             <OurFigures p={p} />

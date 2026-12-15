@@ -90,7 +90,7 @@ export type TickReport = {
  * once instead of leaving them all stale.
  *
  * A geocoder outage costs the radius, not the search — exactly the fallback
- * apps/web/app/search/page.tsx already takes.
+ * apps/web/app/(workspace)/search/page.tsx already takes.
  */
 export async function toRuntimeQuery(
   stored: SavedSearchQuery,

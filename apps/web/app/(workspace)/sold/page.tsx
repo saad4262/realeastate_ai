@@ -4,19 +4,19 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import type { SoldCard } from '@repo/ai/chat-events';
 import { nearSchema } from '@repo/core/geo/schema';
-import { WebShell } from '../../components/web-shell';
-import { SoldResultRow } from '../../components/sold-row';
-import { ResultsMap } from '../../components/results-map';
+import { WebShell } from '../../../components/web-shell';
+import { SoldResultRow } from '../../../components/sold-row';
+import { ResultsMap } from '../../../components/results-map';
 import { Panel, SuburbProfilePanel } from '../search/sidebar';
-import { ResultsSearch } from '../../components/results-search';
+import { ResultsSearch } from '../../../components/results-search';
 import { formatLoc, normalisePlaces, parseLoc, placesPhrase, type PlaceRef } from '@repo/core/listings/url';
 import { PROPERTY_TYPES } from '@repo/core/listings/schema';
-import { SearchBarSkeleton } from '../../components/skeletons';
+import { SearchBarSkeleton } from '../../../components/skeletons';
 import { Refreshing, SortBar, SortingProvider } from '../search/sorting';
 import type { RecentSalesSort } from '@repo/core/listings';
-import { looksSignedIn } from '../../lib/session';
-import { cachedPlace, cachedRecentSalesPage } from '../../lib/cached';
-import { portalFonts } from '../portal-fonts';
+import { looksSignedIn } from '../../../lib/session';
+import { cachedPlace, cachedRecentSalesPage } from '../../../lib/cached';
+import { portalFonts } from '../../portal-fonts';
 
 export const dynamic = 'force-dynamic';
 
@@ -329,9 +329,9 @@ export default async function SoldPage({
   const currentSort = sort === 'newest' && !(near && !several) ? '' : (sort ?? '');
 
   return (
-    <WebShell wide account={{ signedIn }}>
+    <WebShell bare account={{ signedIn }}>
       <SortingProvider>
-      <div
+      <main
         data-skin="portal"
         data-page="sold-index"
         className={`${portalFonts} min-h-screen bg-canvas`}
@@ -373,8 +373,8 @@ export default async function SoldPage({
             <SortBar options={sorts} current={currentSort} />
           </div>
 
-          <div className="grid items-start gap-lg pt-lg lg:grid-cols-12">
-            <section className="lg:col-span-8">
+          <div className="grid items-start gap-lg pt-lg xl:grid-cols-12">
+            <section className="xl:col-span-8">
               <Refreshing>
               {sales.length === 0 ? (
                 <div className="rounded-lg border border-dashed border-line px-md py-xl text-center">
@@ -436,7 +436,7 @@ export default async function SoldPage({
               </Refreshing>
             </section>
 
-            <aside className="grid gap-md lg:sticky lg:top-lg lg:col-span-4">
+            <aside className="grid gap-md xl:sticky xl:top-lg xl:col-span-4">
               <Panel title={suburb ? `Buying in ${suburb}?` : 'Buying?'}>
                 <div className="grid gap-sm px-md py-sm">
                   <p className="text-body-sm text-ink-soft">
@@ -466,7 +466,7 @@ export default async function SoldPage({
             </aside>
           </div>
         </div>
-      </div>
+      </main>
       </SortingProvider>
     </WebShell>
   );

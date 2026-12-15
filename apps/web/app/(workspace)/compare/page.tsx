@@ -2,10 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { MAX_COMPARE, MIN_COMPARE, type BuyerType, type HomeRow } from '@repo/core/research';
 import { pausedConsumerSkills } from '@repo/core/consumer-skills/catalog';
-import { WebShell } from '../../components/web-shell';
-import { HideIfSkillOff } from '../../components/hide-if-skill-off';
-import { ResearchAi } from '../../components/research-ai';
-import { cachedHomeRows } from '../../lib/cached';
+import { WebShell } from '../../../components/web-shell';
+import { HideIfSkillOff } from '../../../components/hide-if-skill-off';
+import { ResearchAi } from '../../../components/research-ai';
+import { cachedHomeRows } from '../../../lib/cached';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Compare homes', robots: { index: false, follow: true } };
@@ -40,7 +40,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
   const ROWS: [string, string][] = [['price', 'Price'], ['rooms', 'Beds · baths · cars'], ['land', 'Land'], ['days', 'On the market'], ['changes', 'Price changes'], ['last', 'Last sale here'], ['duty', 'Stamp duty (estimate)']];
 
   return (
-    <WebShell>
+    <WebShell bare>
       <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6">
         <h1 className="font-display text-3xl font-semibold tracking-tight text-ink">Compare homes</h1>
         {shown.length < MIN_COMPARE ? (

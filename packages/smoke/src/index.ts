@@ -13528,15 +13528,14 @@ async function main() {
 
     // Deliberately neutral links rather than "Sign in" / "My alerts": telling those apart would mean
     // reading the session cookie in the shared header, and that header renders on `/home`, which is static.
-    // ADR 0110: the header's account links are Automations and Account. 2026-12-14: `/`, `/home` and `/chat` have
-    // the sidebar instead, where automations sit under Scheduled tasks; `/home`'s sidebar draws a neutral Account link.
-    for (const [path, scheduled] of [['/', '/account/tasks'], ['/home', '/account/tasks'], ['/search', '/account/automations'], ['/chat', '/account/tasks']]) {
+    // The sidebar (ADR 0113) carries both on every one of these; the public pages joined it on 2026-12-15.
+    for (const path of ['/', '/home', '/search', '/sold', '/chat']) {
       const html = await (await http(`${WEB}${path}`)).text();
-      assert(html.includes(`href="${scheduled}"`), `${path} has no ${scheduled} link`);
+      assert(html.includes('href="/account/tasks"'), `${path} has no Scheduled tasks link`);
       assert(html.includes('href="/account"') || html.includes('href="/login'), `${path} has no account control`);
     }
 
-    return '/, /home and /chat link to Scheduled tasks, /search to Automations, and all four to an account control';
+    return '/, /home, /search, /sold and /chat link to Scheduled tasks and to an account control';
   });
 
   /**

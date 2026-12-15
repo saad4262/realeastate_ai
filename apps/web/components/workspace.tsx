@@ -131,7 +131,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
           onOpen={chat?.onOpen ?? go}
           onThreadChanged={changeThread}
         />
-        <div className={styles.frameMain}>
+        <div className={`${styles.frameMain} ${hidden ? styles.frameMainBar : ''}`}>
           {isChat ? null : (
             <div className={`${styles.frameBar} ${hidden ? styles.frameBarShown : ''}`}>
               <button type="button" className={styles.railIconBtn} aria-label="Open the menu" onClick={openRail}>

@@ -86,7 +86,7 @@ export function Card({
   return (
     <section
       id={id}
-      className="scroll-mt-28 rounded-xl border border-line-subtle bg-card p-lg shadow-card sm:p-margin"
+      className="scroll-mt-[calc(var(--frame-bar)+4rem)] rounded-xl border border-line-subtle bg-card p-lg shadow-card sm:p-margin"
     >
       <div className="mb-md flex flex-wrap items-start justify-between gap-sm">
         <div>

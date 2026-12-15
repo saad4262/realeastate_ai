@@ -3,10 +3,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { landLabel } from '@repo/core/listings/format';
-import { WebShell } from '../../../components/web-shell';
-import { currentWebUser } from '../../../lib/session';
-import { ListingMap } from '../../../components/listing-map';
-import { OfferLink, PrivateOfferForm } from '../../../components/private-offer-form';
+import { WebShell } from '../../../../components/web-shell';
+import { currentWebUser } from '../../../../lib/session';
+import { ListingMap } from '../../../../components/listing-map';
+import { OfferLink, PrivateOfferForm } from '../../../../components/private-offer-form';
 import {
   AgentPanel,
   Card,
@@ -16,13 +16,13 @@ import {
   SpecBar,
   Timeline,
   type SpecTile,
-} from '../../../components/listing-sections';
-import { Icon } from '../../../components/icons';
-import { BeforeYouBuy } from '../../../components/before-you-buy';
-import { LandAndZoningSection } from '../../../components/land-and-zoning';
-import { WatchButton } from '../../../components/watch-button';
-import { ListingMedia } from '../../../components/listing-card';
-import { portalFonts } from '../../portal-fonts';
+} from '../../../../components/listing-sections';
+import { Icon } from '../../../../components/icons';
+import { BeforeYouBuy } from '../../../../components/before-you-buy';
+import { LandAndZoningSection } from '../../../../components/land-and-zoning';
+import { WatchButton } from '../../../../components/watch-button';
+import { ListingMedia } from '../../../../components/listing-card';
+import { portalFonts } from '../../../portal-fonts';
 import {
   cachedAgentCards,
   cachedListingPhotos,
@@ -30,7 +30,7 @@ import {
   cachedOffMarketProperty,
   cachedDueDiligence,
   cachedTimeline,
-} from '../../../lib/cached';
+} from '../../../../lib/cached';
 
 /**
  * An address that is not for sale.
@@ -171,7 +171,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
   ].filter((t): t is { href: string; label: string } => t !== null);
 
   return (
-    <WebShell wide account={{ signedIn: Boolean(user) }}>
+    <WebShell bare account={{ signedIn: Boolean(user) }}>
       {/*
         The /listing/[id] layout, deliberately: gallery, strip, sticky bar,
         price card, sidebar. A visitor should not learn a second detail page.
@@ -179,7 +179,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
         where the guide was, the history section, and an offer instead of an
         enquiry.
       */}
-      <div
+      <main
         data-skin="portal"
         data-page="property-detail"
         className={`${portalFonts} min-h-screen bg-canvas`}
@@ -290,7 +290,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
             ) : null}
           </div>
 
-          <div className="sticky top-16 z-30 -mx-gutter mb-lg border-y border-line-subtle bg-card px-gutter shadow-card">
+          <div className="sticky top-(--frame-bar) z-30 -mx-gutter mb-lg border-y border-line-subtle bg-card px-gutter shadow-card">
             <div className="flex items-center justify-between gap-md overflow-x-auto">
               <nav aria-label="On this page" className="flex h-12 items-center gap-lg whitespace-nowrap">
                 {tabs.map((t) =>
@@ -312,7 +312,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
                   ),
                 )}
               </nav>
-              <div className="hidden shrink-0 items-center gap-sm lg:flex">
+              <div className="hidden shrink-0 items-center gap-sm xl:flex">
                 {soldPrice ? (
                   <span className="font-display text-headline-md text-ink">Sold {soldPrice}</span>
                 ) : null}
@@ -323,11 +323,11 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
             </div>
           </div>
 
-          <div className="grid items-start gap-lg lg:grid-cols-12">
-            <div className="grid gap-lg lg:col-span-8">
+          <div className="grid items-start gap-lg xl:grid-cols-12">
+            <div className="grid gap-lg xl:col-span-8">
               <section
                 id="overview"
-                className="scroll-mt-28 rounded-xl border border-line-subtle bg-card p-lg shadow-card sm:p-margin"
+                className="scroll-mt-[calc(var(--frame-bar)+4rem)] rounded-xl border border-line-subtle bg-card p-lg shadow-card sm:p-margin"
               >
                 <div className="flex flex-wrap items-start justify-between gap-sm">
                   <div>
@@ -401,7 +401,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
               <DueDiligence state={property.state} />
             </div>
 
-            <aside className="grid gap-lg lg:sticky lg:top-32 lg:col-span-4">
+            <aside className="grid gap-lg xl:sticky xl:top-[calc(var(--frame-bar)+4rem)] xl:col-span-4">
               {last ? <AgentPanel agents={agents} agencyName={last.agencyName} sold /> : null}
               <PrivateOfferForm
                 propertyId={property.id}
@@ -411,7 +411,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
             </aside>
           </div>
         </div>
-      </div>
+      </main>
     </WebShell>
   );
 }

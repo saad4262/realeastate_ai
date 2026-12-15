@@ -3,9 +3,9 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import type { ListingChannel, PublicSearchQuery, SearchSort } from '@repo/core/listings';
 import { nearSchema } from '@repo/core/geo/schema';
-import { WebShell } from '../../components/web-shell';
-import { ResultsSearch } from '../../components/results-search';
-import { SearchBarSkeleton, ResultListSkeleton, PanelSkeleton } from '../../components/skeletons';
+import { WebShell } from '../../../components/web-shell';
+import { ResultsSearch } from '../../../components/results-search';
+import { SearchBarSkeleton, ResultListSkeleton, PanelSkeleton } from '../../../components/skeletons';
 import { ResultsList, ResultsSummary } from './results';
 import { Refreshing, SortBar, SortingProvider } from './sorting';
 import { NearbySuburbsPanel, SuburbProfilePanel, TopAgentsPanel } from './sidebar';
@@ -19,12 +19,12 @@ import {
 } from '@repo/core/listings/url';
 import type { SearchPlace } from '@repo/core/listings';
 import { PROPERTY_TYPES } from '@repo/core/listings/schema';
-import { SaveSearch } from '../../components/save-search';
-import { ActivityBeacon } from '../../components/activity-beacon';
-import { looksSignedIn } from '../../lib/session';
-import { cachedPlace } from '../../lib/cached';
-import { portalFonts } from '../portal-fonts';
-import { suburbPath } from '../../lib/suburb-slug';
+import { SaveSearch } from '../../../components/save-search';
+import { ActivityBeacon } from '../../../components/activity-beacon';
+import { looksSignedIn } from '../../../lib/session';
+import { cachedPlace } from '../../../lib/cached';
+import { portalFonts } from '../../portal-fonts';
+import { suburbPath } from '../../../lib/suburb-slug';
 
 export const dynamic = 'force-dynamic';
 
@@ -371,7 +371,7 @@ export default async function SearchPage({
     // Outside the middleware matcher, so this is `looksSignedIn()` — a cookie
     // sniff, good enough to choose which of two links to draw and never
     // trusted for anything else. Both destinations re-check on the server.
-    <WebShell wide account={{ signedIn }}>
+    <WebShell bare account={{ signedIn }}>
       {/* Counted after render, off this page's path (ADR 0051). The first page only: paging is not a new search. */}
       {page === 1 ? (
         <ActivityBeacon
@@ -400,11 +400,11 @@ export default async function SearchPage({
         crimson as the brand, no serif — so the utilities and the CSS Modules
         below both change together without a single class being renamed.
 
-        It is here rather than on <body> because the header above it is
-        AppShell's and shared with / and /chat, which keep the warm green.
+        It is here rather than on <body> because the sidebar beside it is
+        shared with / and /chat, which draw their own.
       */}
       <SortingProvider>
-        <div
+        <main
           data-skin="portal"
           /* Marks THIS element as the page's own wrapper.
 
@@ -425,11 +425,8 @@ export default async function SearchPage({
             order, and the reverse of what this page did. The box is what a
             visitor came to use; the sentence is the answer to it.
 
-            NOT sticky. AppShell's header already is (top: 0, z-index: 20), and
-            a second sticky bar under it has to know that header's height to sit
-            below it — a number that lives in another package and changes with
-            its padding. One sticky element, and it is the one with the nav in
-            it.
+            NOT sticky: the workspace's menu bar already is, on a phone. One
+            sticky element, and it is the one with the menu in it.
           */}
             <div className="py-md">
               {/* Inside a boundary: the box reads useSearchParams, which requires one. */}
@@ -494,8 +491,8 @@ export default async function SearchPage({
             is as tall as the results column, and a sticky element inside
             something that tall never has anywhere to stick to.
           */}
-            <div className="grid items-start gap-lg pt-lg lg:grid-cols-12">
-              <section className="lg:col-span-8">
+            <div className="grid items-start gap-lg pt-lg xl:grid-cols-12">
+              <section className="xl:col-span-8">
                 {/*
                 Two loading states, for two different events, and they never
                 both run.
@@ -525,7 +522,7 @@ export default async function SearchPage({
               arrive — which is the right priority, because nobody came here
               for the sidebar.
             */}
-              <aside className="grid gap-md lg:sticky lg:top-lg lg:col-span-4">
+              <aside className="grid gap-md xl:sticky xl:top-lg xl:col-span-4">
                 <Suspense key={`s-${searchKey}`} fallback={<PanelSkeleton rows={3} />}>
                   <SuburbProfilePanel suburb={severalPlaces ? undefined : suburb} state={state} />
                 </Suspense>
@@ -548,7 +545,7 @@ export default async function SearchPage({
               </aside>
             </div>
           </div>
-        </div>
+        </main>
       </SortingProvider>
     </WebShell>
   );

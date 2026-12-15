@@ -122,8 +122,8 @@ export function ListingSkeleton() {
         ))}
       </div>
 
-      <div className="grid items-start gap-lg lg:grid-cols-12">
-        <div className="grid gap-lg lg:col-span-8">
+      <div className="grid items-start gap-lg xl:grid-cols-12">
+        <div className="grid gap-lg xl:col-span-8">
           <div className="grid gap-sm rounded-xl border border-line-subtle bg-card p-lg shadow-card">
             <Bar w="7rem" h="0.6875rem" />
             <Bar w="14rem" h="2rem" />
@@ -151,7 +151,7 @@ export function ListingSkeleton() {
           </div>
         </div>
 
-        <div className="grid gap-md rounded-xl border border-line-subtle bg-card p-lg shadow-card lg:col-span-4">
+        <div className="grid gap-md rounded-xl border border-line-subtle bg-card p-lg shadow-card xl:col-span-4">
           <Bar w="8rem" h="0.6875rem" />
           <Bar w="70%" h="1.125rem" />
           <div className="flex items-start gap-sm pt-sm">

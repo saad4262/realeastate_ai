@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import { isKnownSuburb } from '@repo/core/research';
-import { cachedSuburbProfile } from '../../../../lib/cached';
+import { cachedSuburbProfile } from '../../../../../lib/cached';
 
 const STATES = new Set(['nsw', 'vic', 'qld', 'wa', 'sa', 'tas', 'act', 'nt']);
 

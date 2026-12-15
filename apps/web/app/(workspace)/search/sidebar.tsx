@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import type { PublicSearchQuery } from '@repo/core/listings';
 import { isKnownSuburb } from '@repo/core/research';
-import { cachedNearbySuburbs, cachedSuburbProfile, cachedTopAgents } from '../../lib/cached';
-import { suburbPath } from '../../lib/suburb-slug';
+import { cachedNearbySuburbs, cachedSuburbProfile, cachedTopAgents } from '../../../lib/cached';
+import { suburbPath } from '../../../lib/suburb-slug';
 
 /**
  * What a portal puts beside its results, minus everything this database cannot

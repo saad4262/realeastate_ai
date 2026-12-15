@@ -1,10 +1,10 @@
-import { WebShell } from '../../components/web-shell';
-import { Bar } from '../../components/skeletons';
+import { WebShell } from '../../../components/web-shell';
+import { Bar } from '../../../components/skeletons';
 
 /** § 10 — Compare with its text removed: title, the buyer line, the table card. */
 export default function CompareLoading() {
   return (
-    <WebShell>
+    <WebShell bare>
       <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6" aria-busy="true" aria-label="Loading the comparison">
         <Bar w="14rem" h="2.25rem" />
         <div className="mt-2">

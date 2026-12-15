@@ -50,17 +50,17 @@ const visitorPages = (p) => (p.visitors * PER_MIN.page);
 export const ENDPOINTS = [
   // Public visitor
   { kind: 'visitor_listing', role: 'visitor', method: 'GET', path: '/listing/{listing}', perMin: (p) => visitorPages(p) * 0.4, budget: 200,
-    does: 'Opens a listing ad: the listing, photos, agents, inspections, nearby sales (cached 60 s per listing)', code: 'apps/web/app/listing/[id]/page.tsx' },
+    does: 'Opens a listing ad: the listing, photos, agents, inspections, nearby sales (cached 60 s per listing)', code: 'apps/web/app/(workspace)/listing/[id]/page.tsx' },
   { kind: 'visitor_search', role: 'visitor', method: 'GET', path: '/search?q={suburb}', perMin: (p) => visitorPages(p) * 0.25, budget: 500,
-    does: 'Searches a suburb: matching listings and facets (cached 30 s per query)', code: 'apps/web/app/search/page.tsx, core/listings/search-listings.ts' },
+    does: 'Searches a suburb: matching listings and facets (cached 30 s per query)', code: 'apps/web/app/(workspace)/search/page.tsx, core/listings/search-listings.ts' },
   { kind: 'visitor_home', role: 'visitor', method: 'GET', path: '/', perMin: (p) => visitorPages(p) * 0.1, budget: 200,
     does: 'The home page (ISR, rebuilt every 5 minutes)', code: 'apps/web/app/page.tsx' },
   { kind: 'visitor_sold', role: 'visitor', method: 'GET', path: '/sold?q={suburb}', perMin: (p) => visitorPages(p) * 0.1, budget: 500,
-    does: 'Recent sales in a suburb', code: 'apps/web/app/sold/page.tsx' },
+    does: 'Recent sales in a suburb', code: 'apps/web/app/(workspace)/sold/page.tsx' },
   { kind: 'visitor_property', role: 'visitor', method: 'GET', path: '/property/{property}', perMin: (p) => visitorPages(p) * 0.1, budget: 500,
-    does: 'An address\'s history page: past campaigns, sales, timeline', code: 'apps/web/app/property/[id]/page.tsx' },
+    does: 'An address\'s history page: past campaigns, sales, timeline', code: 'apps/web/app/(workspace)/property/[id]/page.tsx' },
   { kind: 'visitor_suburb', role: 'visitor', method: 'GET', path: '{suburbPath}', perMin: (p) => visitorPages(p) * 0.05, budget: 200,
-    does: 'A suburb profile page (ISR, rebuilt hourly)', code: 'apps/web/app/suburb/[state]/[suburb]/page.tsx' },
+    does: 'A suburb profile page (ISR, rebuilt hourly)', code: 'apps/web/app/(workspace)/suburb/[state]/[suburb]/page.tsx' },
   { kind: 'visitor_beacon', role: 'visitor', method: 'POST', path: '/api/activity', perMin: (p) => visitorPages(p) * 0.65, budget: 100,
     does: 'The browser\'s activity beacon after a listing view or a search: one insert into site_activity', code: 'apps/web/app/api/activity/route.ts' },
 

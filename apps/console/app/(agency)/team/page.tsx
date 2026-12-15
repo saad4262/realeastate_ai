@@ -43,7 +43,7 @@ export default async function TeamPage({
    * transition, so the roster you are looking at stays on screen and is
    * replaced when the re-render lands, instead of blinking through a loader.
    *
-   * Contrast apps/web/app/search/page.tsx, where the params ARE the query and
+   * Contrast apps/web/app/(workspace)/search/page.tsx, where the params ARE the query and
    * keying is correct.
    */
   return (

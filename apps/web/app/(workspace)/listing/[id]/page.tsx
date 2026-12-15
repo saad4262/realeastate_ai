@@ -10,23 +10,23 @@ import {
   priceLabel,
   specLine,
 } from '@repo/core/listings/format';
-import { WebShell } from '../../../components/web-shell';
-import { looksSignedIn } from '../../../lib/session';
-import { ActivityBeacon } from '../../../components/activity-beacon';
-import { ListingMap } from '../../../components/listing-map';
-import { EnquiryForm } from '../../../components/enquiry-form';
-import { CostsToBuy } from '../../../components/costs-to-buy';
-import { PlanRenovationLink } from '../../../components/plan-renovation-link';
-import { ShortlistHeart } from '../../../components/shortlist-heart';
-import { WatchButton } from '../../../components/watch-button';
-import { ExplainHome } from '../../../components/explain-home';
-import { SimilarHomes } from '../../../components/similar-homes';
-import { Immersive } from '../../../components/immersive';
-import { LookLikeThis } from '../../../components/look-like-this';
-import { suburbPath } from '../../../lib/suburb-slug';
-import { BeforeYouBuy } from '../../../components/before-you-buy';
-import { LandAndZoningSection } from '../../../components/land-and-zoning';
-import { ListingReviews } from '../../../components/listing-reviews';
+import { WebShell } from '../../../../components/web-shell';
+import { looksSignedIn } from '../../../../lib/session';
+import { ActivityBeacon } from '../../../../components/activity-beacon';
+import { ListingMap } from '../../../../components/listing-map';
+import { EnquiryForm } from '../../../../components/enquiry-form';
+import { CostsToBuy } from '../../../../components/costs-to-buy';
+import { PlanRenovationLink } from '../../../../components/plan-renovation-link';
+import { ShortlistHeart } from '../../../../components/shortlist-heart';
+import { WatchButton } from '../../../../components/watch-button';
+import { ExplainHome } from '../../../../components/explain-home';
+import { SimilarHomes } from '../../../../components/similar-homes';
+import { Immersive } from '../../../../components/immersive';
+import { LookLikeThis } from '../../../../components/look-like-this';
+import { suburbPath } from '../../../../lib/suburb-slug';
+import { BeforeYouBuy } from '../../../../components/before-you-buy';
+import { LandAndZoningSection } from '../../../../components/land-and-zoning';
+import { ListingReviews } from '../../../../components/listing-reviews';
 import {
   AgentPanel,
   Timeline,
@@ -38,10 +38,10 @@ import {
   NotConnected,
   SpecBar,
   type SpecTile,
-} from '../../../components/listing-sections';
-import { Icon } from '../../../components/icons';
-import { ListingMedia } from '../../../components/listing-card';
-import { portalFonts } from '../../portal-fonts';
+} from '../../../../components/listing-sections';
+import { Icon } from '../../../../components/icons';
+import { ListingMedia } from '../../../../components/listing-card';
+import { portalFonts } from '../../../portal-fonts';
 import {
   cachedAgentCards,
   cachedComparables,
@@ -53,7 +53,7 @@ import {
   cachedFormerListingDestination,
   cachedListingPhotos,
   cachedTimeline,
-} from '../../../lib/cached';
+} from '../../../../lib/cached';
 
 /**
  * Rendered per request, deliberately, and not for the reason it first looked.
@@ -151,8 +151,8 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
     cachedAgentCards(listing.id),
     cachedListingPhotos(listing.id),
     // A cookie sniff, not a session: this route is outside the middleware
-    // matcher. It reads no network and only decides which header link to
-    // draw — see looksSignedIn().
+    // matcher. It reads no network and only decides whether the visit
+    // is counted — see looksSignedIn().
     looksSignedIn(),
     cachedTimeline(listing.propertyId),
     cachedDueDiligence(listing.propertyId, listing.id),
@@ -218,7 +218,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
   ].filter((t): t is { href: string; label: string } => t !== null);
 
   return (
-    <WebShell wide account={{ signedIn }}>
+    <WebShell bare account={{ signedIn }}>
       {/* Counted after render, off this page's path (ADR 0051). */}
       <ActivityBeacon kind="listing_view" listingId={listing.id} />
       {/*
@@ -230,7 +230,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
         streams into the same response, so "is data-skin anywhere in the HTML"
         is a question the skeleton can answer on its own. It did, once.
       */}
-      <div
+      <main
         data-skin="portal"
         data-page="listing-detail"
         className={`${portalFonts} min-h-screen bg-canvas`}
@@ -381,16 +381,16 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
           {/*
             The sticky in-page bar.
 
-            `top-16` rather than the mock's `top-28`: AppShell's header is this
-            site's, not the mock's, and it is the other sticky element on the
-            page. Anything that scrolls to an anchor needs the `scroll-mt-28`
-            that Card sets, or every heading lands underneath this bar.
+            It sits under the workspace's menu bar, `--frame-bar` tall (zero
+            while the sidebar is open on a desktop). Anything that scrolls to
+            an anchor needs the scroll margin that Card sets, or every heading
+            lands underneath this bar.
 
             Anchors, not tabs — no JavaScript, works from a shared link, and
             the browser's own scrolling is smoother than anything this would
             reimplement.
           */}
-          <div className="sticky top-16 z-30 -mx-gutter mb-lg border-y border-line-subtle bg-card px-gutter shadow-card">
+          <div className="sticky top-(--frame-bar) z-30 -mx-gutter mb-lg border-y border-line-subtle bg-card px-gutter shadow-card">
             <div className="flex items-center justify-between gap-md overflow-x-auto">
               <nav aria-label="On this page" className="flex h-12 items-center gap-lg whitespace-nowrap">
                 {tabs.map((t) => (
@@ -403,7 +403,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
                   </a>
                 ))}
               </nav>
-              <div className="hidden shrink-0 items-center gap-sm lg:flex">
+              <div className="hidden shrink-0 items-center gap-sm xl:flex">
                 <span className="font-display text-headline-md text-ink">{price}</span>
                 <a
                   href="#enquire"
@@ -415,15 +415,15 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
             </div>
           </div>
 
-          <div className="grid items-start gap-lg lg:grid-cols-12">
+          <div className="grid items-start gap-lg xl:grid-cols-12">
             {/* ------------------------------------------------ main column -- */}
-            <div className="grid gap-lg lg:col-span-8">
+            <div className="grid gap-lg xl:col-span-8">
               {/* The price card. The mock leads with the guide label, then the
                   figure, then the address — price first, because that is the
                   question a listing page is opened to answer. */}
               <section
                 id="overview"
-                className="scroll-mt-28 rounded-xl border border-line-subtle bg-card p-lg shadow-card sm:p-margin"
+                className="scroll-mt-[calc(var(--frame-bar)+4rem)] rounded-xl border border-line-subtle bg-card p-lg shadow-card sm:p-margin"
               >
                 <div className="flex flex-wrap items-start justify-between gap-sm">
                   <div>
@@ -531,18 +531,18 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
             </div>
 
             {/* --------------------------------------------- sticky sidebar --
-                `top-32` clears both the site header and the in-page bar above
+                The top offset clears the menu bar and the in-page bar above
                 it. `items-start` on the grid is what lets it stick at all — a
                 stretched grid item is as tall as the column beside it, and a
                 sticky element inside something that tall never has anywhere to
                 stick to. */}
-            <aside className="grid gap-lg lg:sticky lg:top-32 lg:col-span-4">
+            <aside className="grid gap-lg xl:sticky xl:top-[calc(var(--frame-bar)+4rem)] xl:col-span-4">
               <AgentPanel agents={agents} agencyName={listing.agencyName} />
               <EnquiryForm listingId={listing.id} agencyName={listing.agencyName} />
             </aside>
           </div>
         </div>
-      </div>
+      </main>
     </WebShell>
   );
 }

@@ -1,6 +1,6 @@
-import { WebShell } from '../../../components/web-shell';
-import { ListingSkeleton } from '../../../components/skeletons';
-import { portalFonts } from '../../portal-fonts';
+import { WebShell } from '../../../../components/web-shell';
+import { ListingSkeleton } from '../../../../components/skeletons';
+import { portalFonts } from '../../../portal-fonts';
 
 /**
  * The same skeleton the listing page uses.
@@ -13,10 +13,10 @@ import { portalFonts } from '../../portal-fonts';
  */
 export default function PropertyLoading() {
   return (
-    <WebShell wide>
-      <div data-skin="portal" className={`${portalFonts} min-h-screen bg-canvas`}>
+    <WebShell bare>
+      <main data-skin="portal" className={`${portalFonts} min-h-screen bg-canvas`}>
         <ListingSkeleton />
-      </div>
+      </main>
     </WebShell>
   );
 }

@@ -27,7 +27,7 @@ export {
  * search page parses — a key it does not recognise is silently dropped, and a
  * filter the visitor watched the chat apply disappears on the way.
  *
- * Three things now write this vocabulary: apps/web/app/search/page.tsx parses
+ * Three things now write this vocabulary: apps/web/app/(workspace)/search/page.tsx parses
  * it, apps/web/components/home-search.tsx builds it, and this builds it again.
  * That is one too many, and this constant exists so the drift is findable when
  * somebody comes to fix it.
@@ -183,7 +183,7 @@ export function normalisePlaces<T extends { suburb?: string; state?: string; pos
  * "Pakenham" plus "pool" — still filters, because only the place's own name is
  * treated as a label rather than a term.
  *
- * This is the rule apps/web/app/search/page.tsx applies to a shared link; the
+ * This is the rule apps/web/app/(workspace)/search/page.tsx applies to a shared link; the
  * chat applies it before the search runs, because a model asked for "homes in
  * Pakenham" will reach for both fields.
  */
@@ -334,7 +334,7 @@ function numOf(value: string | null): number | undefined {
  * The inverse of `searchQueryToParams`, and the reason this module's header
  * note existed: three places wrote this vocabulary and nothing read it, so
  * "what did the visitor actually ask for" could only be recovered by
- * reimplementing the parse. apps/web/app/search/page.tsx still has its own
+ * reimplementing the parse. apps/web/app/(workspace)/search/page.tsx still has its own
  * copy — it also resolves the centre and pages the results, which is more
  * than this does — but a new reader should use this one.
  *

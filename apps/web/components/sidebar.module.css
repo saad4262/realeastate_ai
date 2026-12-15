@@ -401,6 +401,8 @@
 }
 
 .frameMain {
+  /* How much of the top the menu button's bar covers: what a page's own sticky bar sits under. */
+  --frame-bar: 3rem;
   flex: 1;
   min-width: 0;
 }
@@ -426,7 +428,8 @@
   z-index: 20;
   display: flex;
   align-items: center;
-  padding: 0.5rem 0.75rem;
+  height: var(--frame-bar);
+  padding: 0 0.75rem;
   background: color-mix(in srgb, #fff 88%, transparent);
   backdrop-filter: blur(6px);
 }
@@ -443,6 +446,10 @@
   /* Its panel button hid it; the page's menu button brings it back. */
   .railHidden {
     display: none;
+  }
+
+  .frameMain:not(.frameMainBar) {
+    --frame-bar: 0px;
   }
 
   .frameBar {

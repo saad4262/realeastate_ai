@@ -3,10 +3,10 @@ import Link from 'next/link';
 import type { PublicListingSummary, PublicSearchQuery } from '@repo/core/listings';
 import { PAGE_GAP, pageWindow } from '@repo/core/listings/pagination';
 import type { Near } from '@repo/core/geo/schema';
-import { ResultRow } from '../../components/result-row';
-import { ResultsMap } from '../../components/results-map';
-import { PrefetchOnIntent } from '../../components/prefetch-on-intent';
-import { cachedSearch } from '../../lib/cached';
+import { ResultRow } from '../../../components/result-row';
+import { ResultsMap } from '../../../components/results-map';
+import { PrefetchOnIntent } from '../../../components/prefetch-on-intent';
+import { cachedSearch } from '../../../lib/cached';
 
 /**
  * The search, run once per request however many components ask for it.
