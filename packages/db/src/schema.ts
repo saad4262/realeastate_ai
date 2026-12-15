@@ -129,6 +129,8 @@ export const user = pgTable('user', {
   blockedReason: text('blocked_reason'),
   /** ADR 0107: their own booking page (Calendly or any https link), set on their Connectors page; `{{booking_link}}` in a template. */
   bookingUrl: text('booking_url'),
+  /** When they last pressed "Mark all read" on the public site's bell; what happened after it is new. Null: never. */
+  notificationsSeenAt: timestamp('notifications_seen_at', { withTimezone: true }),
   ...timestamps,
 });
 
@@ -1750,6 +1752,10 @@ export const chatThread = pgTable(
     userId: uuid('user_id').references(() => user.id, { onDelete: 'cascade' }),
     /** The signed-out visitor who started it (ADR 0112); kept after they sign in, for the admin's visitor counts. */
     visitorId: uuid('visitor_id').references(() => siteVisitor.id, { onDelete: 'set null' }),
+    /** The agent it was opened with (a consumer skill key, ADR 0113); null is the guide itself. Set once, with the thread. */
+    agentKey: varchar('agent_key', { length: 40 }),
+    /** The scheduled task it is about, for that task's Library. The chat outlives the task. */
+    scheduleId: uuid('schedule_id').references(() => searchSchedule.id, { onDelete: 'set null' }),
     /** Derived from the first message. A person renames it by never seeing it. */
     title: text('title').notNull(),
     /**
@@ -1762,6 +1768,7 @@ export const chatThread = pgTable(
   (t) => [
     index('chat_thread_user_idx').on(t.userId, t.lastMessageAt),
     index('chat_thread_visitor_idx').on(t.visitorId, t.lastMessageAt).where(sql`${t.visitorId} is not null`),
+    index('chat_thread_schedule_idx').on(t.scheduleId).where(sql`${t.scheduleId} is not null`),
   ],
 );
 
