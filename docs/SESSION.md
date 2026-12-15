@@ -3,6 +3,15 @@
 Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`. Keep this file short: when it
 passes ~10 entries, move the older ones to a new archive file.
 
+## 2026-12-15 (later) — Claude Code (Mac) — the rest of the user-side plan, worked to the end
+- The user answered one round of questions and asked for the whole of `docs/USERSIDE-LOOP-PLAN.md` without stopping. All done but 7.3 and 7.4, theirs.
+- The user's rule: an agent does only its own skill's work; New search does everything; a scheduled task is a different thing from an agent.
+- The live run (US$0.165 of the US$0.50 allowed) found five faults no offline test had. Two lessons: a tool's error text must say what to call
+  next, not "offer"; and calls in one round run together, so one that needs another's result must wait (`dispatchTools`).
+- A rule in a tool's note did not stop the guide giving a range from the 8 sales it was handed. Figures have to come from SQL.
+- Lesson: check that a break really hit the line meant. One replaced the first match, another line, and the test stayed green.
+- Waiting on the user: migrations 0115 + 0116 on production, push and PR, `_duplicates/`.
+
 ## 2026-12-15 — Claude Code (Mac) — the user side redesigned around one sidebar (ADR 0113)
 - The user gave a reference design (layout only; our name and colours) and went page by page on the local server. What was built is in STATUS.
 - Reversed here, on the user's ask: 2026-12-08's "no side menu on account pages".

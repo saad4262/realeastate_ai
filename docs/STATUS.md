@@ -3,25 +3,26 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
-## The buyer's sidebar workspace (ADR 0113, 2026-12-15): branch `feat/userside_ui_redesign`, committed locally, NOT pushed, migration 0115
-- Sidebar (New search, Scheduled tasks, Agents, Home, Favourites, My agents, Searches, account, bell) on `/`, `/chat`, `/home`, `/account/*`,
-  in the route group's layout `apps/web/app/(workspace)/` (URLs unchanged). Account pages have no header. Search, listing, sold, suburb
-  and the other public pages keep the header: the user has not decided.
-- Agents page (cards, switch, heart, filter), agent chat `/chat?agent=<key>` with the Activity | Library | Details panel, bell popup with a red
-  dot ("read" is per browser, `shortcut:`), emoji picker. Account labels follow the sidebar: Favourites, Scheduled tasks, Automations, Agents.
+## The buyer's sidebar workspace (ADR 0113, 0114, 2026-12-15): branch `feat/userside_ui_redesign`, committed locally, NOT pushed, migrations 0115 + 0116
+- Every task in `docs/USERSIDE-LOOP-PLAN.md` is done except the two that wait on the user: 7.3 (production, push, PR) and 7.4 (`_duplicates/`).
+- **Before deploying: run 0115 (`consumer_skill_favourite`) and 0116 (`agents_tasks_and_read`) on production.** Both are on DEV only.
+- The sidebar is on `/`, `/chat`, `/home`, `/account/*`, search, sold, suburb, listing, property and compare (`apps/web/app/(workspace)/`, URLs
+  unchanged). Still with the old header: the 404 and error pages, Affordability, the Agents directory and the other public pages.
+- An agent's chat is stored with its agent and held to that agent's own tools, on the server. New search can use all of them.
+- A task is one to four steps, each done by one agent, with "compare" ranked in SQL by an order the buyer picks. A report can be asked about in chat.
+- Sidebar searches: rename, delete, search the whole history. The bell shows tasks' reports; "Mark all read" is kept on the account.
+- The message box takes speech where the browser can listen (`use-dictation.ts`). Chrome sends that sound to Google: the privacy policy may need a line.
 - Fonts: `FONT_SET` in `apps/web/app/site-fonts.ts`; `'portal'` brings the old ones back.
-- Migration **0115** (`consumer_skill_favourite`): on DEV only. **Run it on production before this branch is deployed.** Its
-  `SET LOCAL lock_timeout` line was added after DEV ran it (same tables either way).
-- Checks: `pnpm test` (3,425), typecheck, lint, both `next build`s (`/home` still static). Smoke on DEV, 13 groups this touches, on the built
-  apps: 81 of 83 pass. The 2 fails are older than this branch: `export_code` (ADR 0108) and `social_post_target` (a DEV table no code here names)
-  have no agency_id index; one leftover `e2emxgtfzz6-admin@e2e.test` auth account has no `user` row. New checks broken on purpose, red, restored.
-  "actually styled" now reads a production build's CSS. NOT run: the other smoke groups (agency side; DEV has 1,012 memberships, one
-  lead-inbox check passes 300 s there), e2e, live AI.
-- Next, in order (the user has seen this plan): `chat_thread.agent_key` + an agent held to its own tools; scheduled tasks whose steps are agents,
-  with a "compare the top five" step ranked in SQL by a rule the buyer picks; rename/delete and whole-history search; "read" stored in the
-  database and task results in the bell; mic; then production.
-- 46 untracked "… 2.*" files are Finder copies: 36 identical, 10 differ (6 are old committed versions). Not committed, not deleted.
-- The off message still says "My account → Skills" (`consumerSkillOffMessage`); change it with the next step.
+- Live AI on DEV (Haiku 4.5), US$0.165 in all from `ai_run`: an agent refused another's work, a one-step and a several-step task each became one
+  right card, a question about a report was answered right. Found and fixed there: no card when search and schedule came in one round, a budget asked
+  for that a task does not need, "8 sold" of 100, "60 homes" of 300, "houses" not kept on a task.
+- **Open:** the guide still gives the price range of the 8 newest sales as if it were all of them; the lowest and highest should come from SQL.
+- Checks: `pnpm test`, typecheck, lint and both production builds on the final code. The smoke groups this touches ran before the last two
+  `packages/ai` commits; smoke fails only for local setup (Maps key, `REVALIDATE_SECRET`) and the old `e2emxgtfzz6-admin@e2e.test` account.
+- e2e, buyer files: pass after fixes. Five console tests fail waiting for "networkidle", which the console's live stream never reaches; this branch
+  changes only comments there. Not compared with `main`. NOT tried: real speech, a real phone, the smoke groups for the agency side.
+- Older contrast faults remain on listing cards' chip, some search/sold links and one disabled control. Manual steps: TEST-PLAN section DJ.
+- 46 Finder copies ("… 2.*") are in `_duplicates/` (ignored by git): 36 identical, 10 differ.
 
 ## Account page + Suburb AI discoverability (2026-12-08): LIVE on `main` 6be0529, 2026-12-10 (the user's go), no migration
 With the three skill-bug fixes below. Both `next build`s passed; Vercel admin, agent, agencyy, users green; live pages checked signed out.

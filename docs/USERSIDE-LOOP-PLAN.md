@@ -196,13 +196,16 @@ Already built, do not rebuild: the clock and claim, the SQL report, the email, t
 
 ## Phase 7: finish
 
-- [ ] **7.1 Everything once more**
+- [x] **7.1 Everything once more**
   - `pnpm test`, typecheck, lint, both builds, `/home` still static. Smoke in the groups phases 2 to 5 name plus `Consumer site (HTTP)`, `Speed`,
     `Consumer accounts (HTTP, signed out)` and `Account deletion`. Every page in the sidebar at both widths.
   - Manual steps for the user in `docs/TEST-PLAN.md`. STATUS and SESSION updated. `/ponytail-review` on the branch's diff, real findings fixed.
+  - *Done:* tests, typecheck, lint, both builds; `/home` static; smoke groups pass but for local setup and one old account; 24 pages at both widths; review found no bug; manual steps in TEST-PLAN DJ.
 
-- [ ] **7.2 Live AI on DEV, at most US$0.50:** an agent staying in its job, a one-step and a several-step task each becoming one right card, a question
+- [x] **7.2 Live AI on DEV, at most US$0.50:** an agent staying in its job, a one-step and a several-step task each becoming one right card, a question
   about a report. Cost read from `ai_run` and reported.
+  - *Done:* US$0.165 from `ai_run`. All four right after five fixes; also the plain "email me" with Tasks off. Left: a price range taken from the 8 newest sales (STATUS, Open).
+
 - [ ] **7.3 WAITING, the user:** migrations 0115 and 0116 on production **before** the deploy, then push and PR.
 - [ ] **7.4 WAITING, the user:** look through `_duplicates/` (36 identical, 10 differ) and delete it.
 
