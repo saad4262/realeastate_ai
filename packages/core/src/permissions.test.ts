@@ -1262,3 +1262,44 @@ describe('the social inbox (ADR 0115)', () => {
     expect(can(member('owner'), 'social:manage', { type: 'social' })).toBe(false);
   });
 });
+
+describe('social posts (ADR 0117)', () => {
+  const agency = 'agency-posts';
+  const member = (membershipRole: Actor['membershipRole'], userId = `u-${membershipRole}`, agencyId = agency): Actor => ({ userId, agencyId, membershipRole });
+  const mine = (a: Actor) => ({ type: 'social_post', agencyId: agency, ownerId: a.userId });
+  const theirs = { type: 'social_post', agencyId: agency, ownerId: 'someone-else' };
+
+  it('any member who may write drafts a post; a read-only member does not', () => {
+    for (const role of ['owner', 'admin', 'agent', 'assistant', 'property_manager'] as const) expect(can(member(role), 'social_post:create', { type: 'social_post', agencyId: agency })).toBe(true);
+    expect(can(member('read_only'), 'social_post:create', { type: 'social_post', agencyId: agency })).toBe(false);
+  });
+
+  it('the author reads and manages their own; owners and admins every post; an agent never someone else’s', () => {
+    const agent = member('agent');
+    expect(can(agent, 'social_post:read', mine(agent))).toBe(true);
+    expect(can(agent, 'social_post:manage', mine(agent))).toBe(true);
+    expect(can(agent, 'social_post:read', theirs)).toBe(false);
+    expect(can(agent, 'social_post:manage', theirs)).toBe(false);
+    for (const role of ['owner', 'admin'] as const) {
+      expect(can(member(role), 'social_post:read', theirs)).toBe(true);
+      expect(can(member(role), 'social_post:manage', theirs)).toBe(true);
+    }
+    // A read-only member who wrote one (before being made read-only) may see it, not send it.
+    const ro = member('read_only');
+    expect(can(ro, 'social_post:read', mine(ro))).toBe(true);
+    expect(can(ro, 'social_post:manage', mine(ro))).toBe(false);
+  });
+
+  it('never across agencies, never an agency Page for an agent, never a write from a platform view', () => {
+    const other = member('owner', 'u-x', 'other-agency');
+    expect(can(other, 'social_post:read', theirs)).toBe(false);
+    expect(can(other, 'social_post:manage', theirs)).toBe(false);
+    expect(can(member('agent'), 'social:manage', { type: 'social', agencyId: agency })).toBe(false);
+    const view: Actor = { ...member('owner'), via: 'platform' };
+    expect(can(view, 'social_post:read', theirs)).toBe(true);
+    expect(can(view, 'social_post:manage', theirs)).toBe(false);
+    expect(can(view, 'social_post:create', { type: 'social_post', agencyId: agency })).toBe(false);
+    expect(can({ userId: 'nobody' }, 'social_post:read', theirs)).toBe(false);
+  });
+});
+

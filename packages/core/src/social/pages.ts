@@ -6,6 +6,7 @@ import { IntegrationError } from '../integrations/accounts';
 import { tokensForUse } from '../integrations/accounts';
 import { decryptToken, encryptToken, type TokenKeys } from '../integrations/crypto';
 import { graphCall, metaClientFromEnv, type MetaClient } from '../integrations/meta-oauth';
+import { isStubToken, stubEnabled } from '../integrations/oauth';
 import type { Fetch } from '../integrations/provider-http';
 
 /**
@@ -50,7 +51,6 @@ function mayManage(actor: Actor): string {
 
 /** The Pages the agency's connected Facebook account manages, with their tokens (server only). */
 async function managedPages(db: Db, actor: Actor, agencyId: string, d: SocialDeps): Promise<{ pages: ManagedPage[]; accountId: string }> {
-  const { client, fetchImpl } = deps(d);
   const [account] = await db
     .select({ id: integrationAccount.id })
     .from(integrationAccount)
@@ -63,6 +63,12 @@ async function managedPages(db: Db, actor: Actor, agencyId: string, d: SocialDep
   } catch (err) {
     throw new SocialError('not_connected', err instanceof IntegrationError ? err.message : 'The Facebook connection could not be read');
   }
+  // ADR 0117: a connection made through the dev stub (INTEGRATIONS_STUB=1, never production) manages two pretend Pages.
+  if (isStubToken(token)) {
+    if (!stubEnabled()) throw new SocialError('not_connected', 'This Facebook connection was made in test mode. Reconnect it.');
+    return { pages: stubPages(agencyId), accountId: account.id };
+  }
+  const { client, fetchImpl } = deps(d);
   const { json } = await graphCall(client, fetchImpl, 'Facebook', 'GET', '/me/accounts', token, { fields: 'id,name,access_token,instagram_business_account{id,username}', limit: '100' });
   const data = Array.isArray(json?.data) ? (json.data as Record<string, unknown>[]) : [];
   const pages = data.flatMap((p): ManagedPage[] => {
@@ -76,6 +82,15 @@ async function managedPages(db: Db, actor: Actor, agencyId: string, d: SocialDep
     }];
   });
   return { pages, accountId: account.id };
+}
+
+/** Two pretend Pages per agency (one with Instagram), ids unique to the agency so two test agencies never collide. */
+function stubPages(agencyId: string): ManagedPage[] {
+  const tag = agencyId.slice(0, 8);
+  return [
+    { id: `stub-page-${tag}-1`, name: 'Test Page (stub)', token: `stub-page-${tag}-1`, instagram: { id: `stub-ig-${tag}-1`, username: 'test.agency.stub' } },
+    { id: `stub-page-${tag}-2`, name: 'Second test Page (stub)', token: `stub-page-${tag}-2`, instagram: null },
+  ];
 }
 
 export async function listAvailablePages(db: Db, actor: Actor, d: SocialDeps): Promise<AvailablePage[]> {
@@ -99,15 +114,17 @@ export async function listAvailablePages(db: Db, actor: Actor, d: SocialDeps): P
  */
 export async function connectPage(db: Db, actor: Actor, pageId: string, d: SocialDeps): Promise<{ facebook: string; instagram: string | null }> {
   const agencyId = mayManage(actor);
-  const { client, fetchImpl } = deps(d);
   const { pages, accountId } = await managedPages(db, actor, agencyId, d);
   const page = pages.find((p) => p.id === pageId);
   if (!page) throw new SocialError('not_found', 'That Page is not one the connected Facebook account manages');
   const [taken] = await db.select({ agencyId: socialPage.agencyId }).from(socialPage).where(and(eq(socialPage.platform, 'facebook'), eq(socialPage.externalId, page.id))).limit(1);
   if (taken && taken.agencyId !== agencyId) throw new SocialError('taken', 'That Page is connected to another agency on this platform');
 
-  // Network first, never inside the transaction.
-  await graphCall(client, fetchImpl, 'Facebook', 'POST', `/${encodeURIComponent(page.id)}/subscribed_apps`, page.token, { subscribed_fields: 'messages,feed' });
+  // Network first, never inside the transaction. A stub Page has nothing to subscribe.
+  if (!isStubToken(page.token)) {
+    const { client, fetchImpl } = deps(d);
+    await graphCall(client, fetchImpl, 'Facebook', 'POST', `/${encodeURIComponent(page.id)}/subscribed_apps`, page.token, { subscribed_fields: 'messages,feed' });
+  }
   const now = new Date();
   return db.transaction(async (tx) => {
     const put = async (row: { platform: 'facebook' | 'instagram'; externalId: string; parent: string | null; name: string; subscribedAt: Date | null }) => {
@@ -155,7 +172,7 @@ export async function disconnectPage(db: Db, actor: Actor, socialPageId: string,
     try {
       const { client, fetchImpl } = deps(d);
       const token = decryptToken(row.pageTokenEnc, { rowId: row.id, column: 'page_token' }, d.keys);
-      await graphCall(client, fetchImpl, 'Facebook', 'DELETE', `/${encodeURIComponent(row.externalId)}/subscribed_apps`, token);
+      if (!isStubToken(token)) await graphCall(client, fetchImpl, 'Facebook', 'DELETE', `/${encodeURIComponent(row.externalId)}/subscribed_apps`, token);
     } catch (err) {
       console.error('[social] could not unsubscribe the Page; removing it here anyway', err instanceof Error ? err.message : err);
     }

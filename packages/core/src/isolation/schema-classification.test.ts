@@ -42,6 +42,9 @@ const OWN_AGENCY = [
   'social_page',
   'social_identity',
   'social_message',
+  // ADR 0117: the agency's and its people's social posts, and where each went.
+  'social_post',
+  'social_post_target',
   // ADR 0116: the agency's own ad destinations and what was sent to them.
   'ad_destination',
   'ad_event',

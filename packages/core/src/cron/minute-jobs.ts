@@ -20,6 +20,7 @@ import { billingReconcileHandler, enqueueBillingReconcile, stripeEventHandler } 
 import type { StripeApi } from '../billing/stripe';
 import { EXPORT_JOB_KIND, expireExports, exportJobHandler, realExportDeps } from '../exports/full';
 import { runSocialUnderstanding, type SocialClassifier } from '../social/understand';
+import { runSocialPublishing } from '../social/worker';
 import { sendDueMetaEvents } from '../adtech/meta-capi';
 import { tokenKeysFromEnv } from '../integrations/crypto';
 import { AGENCY_HOST_JOB_KIND, agencyHostHandler, enqueueMissingAgencyHosts } from '../agency/host';
@@ -227,6 +228,13 @@ export function minuteJobs(db: Db, deps: MinuteDeps, now: () => Date = () => new
       mode: 'once',
       everyMinutes: 10,
       run: async () => ({ result: { enqueued: await enqueueMissingAgencyHosts(db) }, more: false }),
+    },
+    {
+      // ADR 0117: social posts a person published or scheduled — a few targets a tick, each stepped once (uploads and
+      // platform processing span ticks). Once a tick, late: a step can move megabytes, so the time-critical jobs go first.
+      name: 'socialPublish',
+      mode: 'once',
+      run: async () => ({ result: await runSocialPublishing(db, { keys: tokenKeysFromEnv(), now }), more: false }),
     },
     {
       // The job queue's urgent lane (PLATFORM-PLAN 3.1): a fair share per agency per round.

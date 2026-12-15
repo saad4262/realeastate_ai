@@ -136,7 +136,9 @@
     "./lifecycle": "./src/lifecycle/index.ts",
     "./observability/health": "./src/observability/health.ts",
     "./jobs": "./src/jobs/index.ts",
-    "./billing": "./src/billing/index.ts"
+    "./billing": "./src/billing/index.ts",
+    "./social/schema": "./src/social/post-schema.ts",
+    "./assistant/social-tools": "./src/assistant/social-tools.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

@@ -513,6 +513,10 @@ export const NOT_IN_MEMBER_EXPORT: Record<string, string> = {
   social_page: 'Page tokens (secrets)',
   social_identity: 'senders to the agency’s Pages; the messages stay in Facebook/Instagram',
   social_message: 'messages to the agency’s Pages; the originals stay in Facebook/Instagram',
+  // ADR 0117. shortcut: posts are not in the CSV yet — each one is on the platforms it went to; add social_posts.csv
+  // when an agency asks for it.
+  social_post: 'social posts; each one is on the platforms it went to',
+  social_post_target: 'where each social post went, and the platforms’ ids',
   ad_destination: 'an ad account’s token (secret)',
   ad_event: 'a send log: which lead went to the agency’s ad account',
   phone_account: 'Twilio keys (secrets)',

@@ -7,7 +7,7 @@ import { can, type Actor } from '../permissions';
  * The agency's audit log (PLATFORM-PLAN 1.20). Callers write inside the transaction that makes the change, so
  * a change and its record land together or not at all. `detail` holds field names and ids, never personal values.
  */
-export type AuditAction = 'member_removed' | 'member_restored' | 'member_edited' | 'invite_sent' | 'invite_withdrawn' | 'invite_claimed' | 'listing_deleted' | 'sends_paused' | 'sends_resumed' | 'agency_closed' | 'data_exported' | 'export_code_sent' | 'export_code_locked';
+export type AuditAction = 'member_removed' | 'member_restored' | 'member_edited' | 'invite_sent' | 'invite_withdrawn' | 'invite_claimed' | 'listing_deleted' | 'sends_paused' | 'sends_resumed' | 'agency_closed' | 'data_exported' | 'export_code_sent' | 'export_code_locked' | 'social_post_approved';
 
 export type AuditEntry = {
   agencyId: string;
@@ -78,6 +78,10 @@ export function auditSentence(r: Pick<AuditRow, 'action' | 'subjectName' | 'deta
       return `Sends paused automatically${typeof d.reason === 'string' ? `: ${d.reason}` : ''}`;
     case 'sends_resumed':
       return 'Resumed sends';
+    case 'social_post_approved': {
+      const where = Array.isArray(d.platforms) ? d.platforms.join(', ') : 'social media';
+      return `${d.scheduled ? 'Scheduled' : 'Published'} a social post to ${where}`;
+    }
     case 'agency_closed':
       return 'Closed the agency';
     case 'data_exported': {
