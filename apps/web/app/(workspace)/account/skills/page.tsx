@@ -83,9 +83,9 @@ export default async function AgentsPage({ searchParams }: { searchParams: Promi
           </form>
           <Link
             href={href(params, { active: activeOnly ? '' : '1' })}
-            aria-pressed={activeOnly}
+            aria-current={activeOnly ? 'true' : undefined}
             className={`box-border inline-flex h-9 flex-none items-center gap-2 rounded-lg border px-3 text-sm no-underline transition-colors ${
-              activeOnly ? 'border-brand bg-brand-soft font-medium text-brand' : 'border-line bg-card text-ink-soft hover:text-ink'
+              activeOnly ? 'border-brand bg-brand-soft font-medium text-brand-deep' : 'border-line bg-card text-ink-soft hover:text-ink'
             }`}
           >
             <span className={`size-2 rounded-full ${activeOnly ? 'bg-brand' : 'bg-line-strong'}`} aria-hidden />
@@ -145,7 +145,7 @@ function AgentCard({ skill, favourite }: { skill: ConsumerSkillView; favourite: 
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-center gap-2">
           <h2 className="m-0 truncate text-[0.9375rem] font-semibold leading-snug text-ink">{skill.name}</h2>
-          {skill.on ? <span className="size-1.5 flex-none rounded-full bg-[#16a34a]" title="Active" aria-label="Active" /> : null}
+          {skill.on ? <span className="size-1.5 flex-none rounded-full bg-[#16a34a]" role="img" title="Active" aria-label="Active" /> : null}
         </div>
         <p className="m-0 mt-1 line-clamp-2 text-[0.8125rem] leading-relaxed text-ink-soft">{skill.description}</p>
         <div className="mt-auto flex flex-wrap gap-1 pt-3">

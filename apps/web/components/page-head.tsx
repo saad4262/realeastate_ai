@@ -15,7 +15,7 @@ export function PageHead({ title, tabs = [] }: { title: string; tabs?: { href: s
             href={tab.href}
             aria-current={tab.active ? 'page' : undefined}
             className={`rounded-lg px-3 py-1.5 text-sm transition-colors ${
-              tab.active ? 'bg-brand-soft font-medium text-brand' : 'text-ink-soft hover:bg-sunken hover:text-ink'
+              tab.active ? 'bg-brand-soft font-medium text-brand-deep' : 'text-ink-soft hover:bg-sunken hover:text-ink'
             }`}
           >
             {tab.label}

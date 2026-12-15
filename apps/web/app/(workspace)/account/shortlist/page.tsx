@@ -120,7 +120,7 @@ export default async function ShortlistPage({
                   href={s === 'newest' ? '/account/shortlist' : `/account/shortlist?sort=${s}`}
                   aria-current={s === sort ? 'page' : undefined}
                   scroll={false}
-                  className={`rounded-lg px-3 py-1.5 text-sm transition-colors ${s === sort ? 'bg-brand-soft font-medium text-brand' : 'text-ink-soft hover:bg-sunken hover:text-ink'}`}
+                  className={`rounded-lg px-3 py-1.5 text-sm transition-colors ${s === sort ? 'bg-brand-soft font-medium text-brand-deep' : 'text-ink-soft hover:bg-sunken hover:text-ink'}`}
                 >
                   {SORTS[s]}
                 </Link>

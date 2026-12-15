@@ -2640,3 +2640,23 @@ Migration 0114 applied. Public site in a private window (signed out), admin cons
 | DI9 | A fresh private window: ask one question, then Forgot password and open the emailed link in that window (or confirm a sign-up by email, if confirmation is on) | After the link, that question's chat is in the account |
 | DI10 | Account → Delete account (DI7's account) | Admin: the visitor from DI2 is gone from Not signed in |
 | DI11 | Privacy policy | "If you are not signed in" section: cookie, chats kept, joined on sign-in, removed on sign-out; 90 days for chats, 13 months for visitors |
+
+## DJ — The buyer's workspace: one sidebar, agents, scheduled tasks, bell, mic (ADR 0113, 0114)
+Migrations 0115 and 0116 applied. Public site, signed in as a buyer, once on a computer and once on a phone. The database half is in smoke
+("Scheduled tasks (ADR 0114)", "Chat history").
+
+| # | Do | Expect |
+|---|---|---|
+| DJ1 | Open New search, Home, a search, a listing, Sold, a suburb, Agents, Account, one after another | The sidebar stays where it is and only the page changes; on a phone it is behind the ☰ button |
+| DJ2 | A listing: press Overview, About, Location; then hide the sidebar and press them again | Each heading lands just under the page's own bar, never behind it |
+| DJ3 | Agents → Comparison AI → Chat now; ask "what did homes sell for in Berwick?" | It says in one sentence that this is not its job and that New search can do it |
+| DJ4 | Agents → switch Tasks on. New search: "every Monday at 7am email me new 3-bed houses in Pakenham" | One card with one step and its agent; nothing is saved until Accept; then it is under Scheduled tasks |
+| DJ5 | "Every Friday at 6pm, the 3 cheapest houses in Pakenham side by side, and what sold" | One card with two steps, each with its agent: up to 3 homes side by side, lowest price first; what sold |
+| DJ6 | Switch Suburb AI off, wait for DJ5's run | The report and the email say the "what sold" step was skipped because Suburb AI is off |
+| DJ7 | Scheduled tasks → the task → Ask about this report: "which has the most land?" | It answers from the report's own figures; the chat is in the task's Library |
+| DJ8 | Sidebar search row → … → Rename, then Delete | The name changes at once; Delete asks first; deleting the open chat goes to a blank one |
+| DJ9 | Sidebar 🔍, a word from a chat older than the 30 listed | It is found |
+| DJ10 | After a task has run: the bell | A red dot; the task with how many it found, or "Could not run"; pressing it opens that report |
+| DJ11 | Mark all read, then the same account on another device | No red dot there either |
+| DJ12 | New search: press the mic in Chrome or Safari, allow it, speak | The words appear in the box and nothing is sent until you press send. In Firefox there is no mic |
+| DJ13 | DJ12 with the microphone blocked for the site | A line under the box says the browser is blocking it |

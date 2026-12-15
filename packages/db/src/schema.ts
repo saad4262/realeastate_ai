@@ -1756,7 +1756,7 @@ export const chatThread = pgTable(
     agentKey: varchar('agent_key', { length: 40 }),
     /** The scheduled task it is about, for that task's Library. The chat outlives the task. */
     scheduleId: uuid('schedule_id').references(() => searchSchedule.id, { onDelete: 'set null' }),
-    /** Derived from the first message. A person renames it by never seeing it. */
+    /** Derived from the first message, until its owner renames it. */
     title: text('title').notNull(),
     /**
      * Sorted on, so it is stored rather than derived from a join to the last

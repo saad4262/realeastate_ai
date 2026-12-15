@@ -111,7 +111,7 @@ export default async function HomePage() {
         without a class being renamed. It costs `/` the two portal fonts on
         its critical path; the user chose the look.
       */}
-      <div data-skin="portal" data-page="home" className={`${portalFonts} min-h-screen bg-canvas`}>
+      <main data-skin="portal" data-page="home" className={`${portalFonts} min-h-screen bg-canvas`}>
         <div className="mx-auto w-full max-w-[1100px] px-gutter py-xl">
           <HomeSearch starters={STARTERS} />
 
@@ -164,7 +164,7 @@ export default async function HomePage() {
             )}
           </section>
         </div>
-      </div>
+      </main>
     </AppFrame>
   );
 }

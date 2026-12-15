@@ -1006,7 +1006,7 @@ export function ChatView({
             : styles.pageActive
       } ${railHidden ? styles.pageRailHidden : ''}`}
     >
-      <div className={styles.content}>
+      <main className={styles.content}>
       {shape === 'thread' && !agentDocked ? (
         <div className={styles.tabs} role="tablist" aria-label="Chat or search">
           <button
@@ -1326,7 +1326,7 @@ export function ChatView({
 
         {shape === 'thread' && !agentDocked ? sidebar : null}
       </div>
-      </div>
+      </main>
       {agent ? (
         <AgentPanel agent={agent} runs={agentRuns} threads={threads} docked={agentDocked} open={infoOpen} onClose={closeInfo} />
       ) : null}

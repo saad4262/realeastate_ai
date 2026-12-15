@@ -37,7 +37,7 @@ export default async function Loading() {
   return (
     <WebShell bare account={{ signedIn: Boolean(user) }}>
       <div className={`${styles.page} ${styles.pageEmpty}`} aria-busy="true">
-        <div className={styles.content}>
+        <main className={styles.content}>
           <div className={styles.split}>
             <section className={styles.main} aria-label="Loading the property guide">
               <div className={styles.hero}>
@@ -48,7 +48,7 @@ export default async function Loading() {
               </div>
             </section>
           </div>
-        </div>
+        </main>
       </div>
     </WebShell>
   );

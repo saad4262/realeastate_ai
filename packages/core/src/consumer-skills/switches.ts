@@ -115,7 +115,7 @@ export async function usersWithConsumerSkillOff(db: DbOrTx, userIds: readonly st
   return new Set(userIds.filter((id) => consumerSkillBlock(key, stored.get(id), true, new Set()) !== null));
 }
 
-/** The agents this buyer hearted, by key. One read, for the Agents page only: nothing else orders by it yet. */
+/** The agents this buyer hearted, by key. One read: the Agents page, and the sidebar's order. */
 export async function listConsumerSkillFavourites(db: DbOrTx, actor: Actor): Promise<Set<string>> {
   if (!can(actor, 'consumer_skill:read', { type: 'consumer_skill', ownerId: actor.userId })) {
     throw new ConsumerSkillError('forbidden', 'Sign in to see your agents.');

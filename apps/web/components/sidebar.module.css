@@ -116,7 +116,7 @@
 .railLinkActive,
 .railLinkActive:hover {
   background: var(--color-brand-soft, #fff1f2);
-  color: var(--color-brand, #e11d48);
+  color: var(--color-brand-deep, #be123c);
   font-weight: 500;
 }
 
@@ -153,7 +153,7 @@
   margin-top: 0.125rem;
   padding: 0.3125rem 0.5rem;
   border-radius: 0.5rem;
-  color: var(--color-brand, #e11d48);
+  color: var(--color-brand-deep, #be123c);
   font-size: 0.75rem;
   font-weight: 600;
   transition: background 0.12s ease;
@@ -207,7 +207,7 @@
 .railItemActive,
 .railItemActive:hover {
   background: var(--color-brand-soft, #fff1f2);
-  color: var(--color-brand, #e11d48);
+  color: var(--color-brand-deep, #be123c);
   font-weight: 500;
 }
 
@@ -303,7 +303,7 @@
 }
 
 .railNoteLink {
-  color: var(--color-brand, #e11d48);
+  color: var(--color-brand-deep, #be123c);
   font-weight: 600;
 }
 
@@ -655,7 +655,7 @@
 
 .infoTabActive {
   background: var(--color-brand-soft, #fff1f2);
-  color: var(--color-brand, #e11d48);
+  color: var(--color-brand-deep, #be123c);
 }
 
 .infoBody {
@@ -701,7 +701,7 @@
 }
 
 .infoCard li > a:hover span {
-  color: var(--color-brand, #e11d48);
+  color: var(--color-brand-deep, #be123c);
 }
 
 .infoCard svg {
@@ -737,7 +737,7 @@
 }
 
 .infoLink {
-  color: var(--color-brand, #e11d48);
+  color: var(--color-brand-deep, #be123c);
   font-weight: 500;
   text-decoration: none;
 }
@@ -809,7 +809,7 @@
   padding: 0;
   font: inherit;
   font-size: 0.8125rem;
-  color: var(--color-brand, #e11d48);
+  color: var(--color-brand-deep, #be123c);
   cursor: pointer;
   text-decoration: none;
 }

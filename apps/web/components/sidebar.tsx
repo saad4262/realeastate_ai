@@ -24,18 +24,6 @@ import styles from './sidebar.module.css';
  * room for both at once, so the list stopped being a destination and became
  * furniture.
  *
- * ## Why the grouping arrives as a prop
- *
- * Each row carries its own `group` label, computed on the server in
- * page.tsx. Working it out here instead would mean comparing
- * `lastMessageAt` against `Date.now()` during render — which runs once on
- * the server and again during hydration, in two different time zones. That
- * does not produce a wrong label so much as a DIFFERENT SET OF GROUPS
- * between the two passes, which is a structural hydration mismatch rather
- * than a text one, and React cannot patch over it. The relative time on each
- * row is still local and still `suppressHydrationWarning`, because that one
- * is only ever a text node.
- *
  * ## Why this is memoised
  *
  * ChatView re-renders on every token of a streaming answer — dozens of times
