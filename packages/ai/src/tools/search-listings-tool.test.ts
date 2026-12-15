@@ -110,6 +110,8 @@ describe('search_listings — the gate that makes it ask', () => {
     const result = out.result as Record<string, unknown>;
     expect(result.tooBroad).toBe(false);
     expect((result.listings as unknown[]).length).toBe(8);
+    // The count stops at 60; the guide said "60 homes" of 300 (live, 2026-12-15).
+    expect(result.note).toContain('more than 60');
     // The model sees 8; the visitor sees 24. Keeps the prompt small and stops
     // the model narrating a list already on screen.
     expect(out.resultsFrame?.listings.length).toBe(24);

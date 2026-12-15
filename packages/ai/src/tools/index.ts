@@ -390,7 +390,7 @@ export const PROPERTY_CHAT_TOOLS: readonly ToolDefinition[] = Object.freeze([
   {
     name: 'draft_task',
     description:
-      "Propose a task: research done once or on a schedule, with a report by email — e.g. 'every Monday, new 3-bed houses in Pakenham and what sold'. Each section is one step done by one agent; choose only the ones they asked for, from one to four ('a daily update on Pakenham' is new_homes alone). If no section does what they asked, say so and do not call this. It saves NOTHING: the visitor presses Accept on a card.",
+      "Propose a task: research done once or on a schedule, with a report by email — e.g. 'every Monday, new 3-bed houses in Pakenham and what sold'. Each section is one step done by one agent; choose only the ones they asked for, from one to four ('a daily update on Pakenham' is new_homes alone). If no section does what they asked, say so and do not call this. The task finds the homes itself each time it runs: do not search first, and do not ask for a budget. It saves NOTHING: the visitor presses Accept on a card.",
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -401,7 +401,7 @@ export const PROPERTY_CHAT_TOOLS: readonly ToolDefinition[] = Object.freeze([
         channel: { type: 'string', enum: ['sale', 'rent'] },
         priceTo: { type: 'number', description: 'Only if they gave a ceiling. Whole dollars.' },
         bedrooms: { type: 'number', description: 'At least this many, only if they said.' },
-        propertyType: { type: 'string', enum: [...PROPERTY_TYPES] },
+        propertyType: { type: 'string', enum: [...PROPERTY_TYPES], description: 'Only if they said: "houses" is house.' },
         sections: { type: 'array', items: { type: 'string', enum: [...TASK_SECTIONS] }, description: 'Up to four: new_homes (new homes for the search), sold, price_reduced, long_campaign, suburb_figures, open_homes (next 7 days, search and shortlist), watched (their watched addresses), compare (homes for the search side by side, in an order they choose; never "the best").' },
         compareCount: { type: 'number', description: 'For compare: how many homes, 2 to 10, only if they said. Otherwise 5.' },
         compareOrder: { type: 'string', enum: [...COMPARE_ORDERS], description: 'For compare: only if they said. newest (the default), price_asc, price_desc, or reduced (latest price cut).' },
@@ -526,6 +526,21 @@ export type ToolName =
   | 'get_listing'
   | 'draft_schedule'
   | 'cancel_schedule';
+
+/**
+ * Run one round's tool calls together, answers in the order they were asked.
+ *
+ * `draft_schedule` goes last: it schedules the search that has just run, and the model often sends
+ * both in one round (live, 2026-12-15: it found no search, and the rounds ran out with no card).
+ */
+export async function dispatchTools<T extends { name: string; input: unknown }>(uses: T[], ctx: ToolContext) {
+  const done = new Map<T, ToolOutcome>();
+  for (const last of [false, true]) {
+    const now = uses.filter((use) => (use.name === 'draft_schedule') === last);
+    await Promise.all(now.map(async (use) => done.set(use, await dispatchTool(use.name, use.input, ctx))));
+  }
+  return uses.map((use) => ({ use, outcome: done.get(use)! }));
+}
 
 /**
  * Run one tool call.

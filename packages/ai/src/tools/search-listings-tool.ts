@@ -336,7 +336,7 @@ export async function runSearchListings(
       missing,
       filters,
       listings: rows.slice(0, MODEL_LIMIT).map(compactRow),
-      note: `The visitor can see ${panel.length} results beside the conversation. Mention two or three worth a look; do not list them all. Copy every price and distance exactly as written above.`,
+      note: `${capped ? `The count stops at ${COUNT_CAP}: say "more than ${COUNT_CAP}", never "${COUNT_CAP}". ` : ''}The visitor can see ${panel.length} results beside the conversation. Mention two or three worth a look; do not list them all. Copy every price and distance exactly as written above.`,
     },
     resultsFrame: { query, deepLink, matched, capped, listings: panel },
     facts: factsFor(matched),

@@ -86,6 +86,12 @@ describe('the recent sales tool', () => {
     expect(JSON.stringify(result)).not.toContain('812000');
   });
 
+  it('tells the model how many sold in all, not how many it was handed', async () => {
+    const { context } = ctx([sale()], { recentSales: async () => ({ rows: [sale()], total: 100 }) });
+    const outcome = await runRecentSales({ suburb: 'Pakenham' }, context);
+    expect(outcome.result).toMatchObject({ found: 100, newestShown: 1 });
+  });
+
   it('puts the link on the CARD, not in the text the model reads', async () => {
     /**
      * The bug this replaces: the tool handed the model a `historyPath`, the

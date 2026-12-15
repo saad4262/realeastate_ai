@@ -2,6 +2,7 @@ import { MIN_INTERVAL_MINUTES, verifyScheduleDraft } from '@repo/core/schedules'
 import type { Db } from '@repo/db';
 import { describe, expect, it, vi } from 'vitest';
 import type { ToolContext } from './context';
+import { dispatchTools } from './index';
 import { runCancelSchedule, runDraftSchedule } from './schedule-tools';
 
 const SECRET = 'tool-test-secret';
@@ -65,6 +66,16 @@ describe('draft_schedule', () => {
     expect(claim.ok && claim.draft.searchPath).toContain('suburb=Pakenham');
     expect(claim.ok && claim.draft.searchPath).toContain('channel=rent');
     expect(claim.ok && claim.draft.searchPath).toContain('beds=3');
+  });
+
+  it('waits for a search sent in the same round, and answers in the order asked', async () => {
+    const c = ctx({ lastSearch: undefined });
+    const done = await dispatchTools([
+      { name: 'draft_schedule', input: { cadence: 'weekly', weekday: 1, atTime: '07:00' } },
+      { name: 'search_listings', input: { channel: 'sale', suburb: 'Pakenham', state: 'VIC' } },
+    ], c);
+    expect(done.map((d) => d.use.name)).toEqual(['draft_schedule', 'search_listings']);
+    expect(done[0]?.outcome.scheduleDraft?.searchPath).toContain('suburb=Pakenham');
   });
 
   it('refuses when no search has run, rather than inventing one', async () => {

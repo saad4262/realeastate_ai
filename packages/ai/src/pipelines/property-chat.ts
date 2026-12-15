@@ -11,7 +11,7 @@ import { slotsToQuery } from '../schemas/chat-request';
 import type { ChatEvent } from '../schemas/chat-events';
 import { MAX_HISTORY_CHARS, toClientSlots, type ChatRequest, type ChatTurn } from '../schemas/chat-request';
 import { buildSuggestions } from '../suggestions';
-import { dispatchTool, PROPERTY_CHAT_TOOLS, PROPERTY_CHAT_TOOLS_WITHOUT_NEARBY, type ToolContext, type TurnFacts } from '../tools';
+import { dispatchTools, PROPERTY_CHAT_TOOLS, PROPERTY_CHAT_TOOLS_WITHOUT_NEARBY, type ToolContext, type TurnFacts } from '../tools';
 import { trackAiRunQuietly } from '../usage';
 
 const FEATURE = 'property-chat';
@@ -421,12 +421,7 @@ export async function* runPropertyChat(
       const uses = message.toolCalls;
       if (uses.length === 0) break;
 
-      const outcomes = await Promise.all(
-        uses.map(async (use) => {
-          const outcome = await dispatchTool(use.name, use.input, tools);
-          return { use, outcome };
-        }),
-      );
+      const outcomes = await dispatchTools(uses, tools);
 
       // Emitted after dispatch rather than before: a tool that answers from
       // place_cache finishes in a millisecond, and a "running" flash for
@@ -718,12 +713,7 @@ export async function* runPropertyChatLegacy(
       );
       if (uses.length === 0) break;
 
-      const outcomes = await Promise.all(
-        uses.map(async (use) => {
-          const outcome = await dispatchTool(use.name, use.input, tools);
-          return { use, outcome };
-        }),
-      );
+      const outcomes = await dispatchTools(uses, tools);
 
       // Emitted after dispatch rather than before: a tool that answers from
       // place_cache finishes in a millisecond, and a "running" flash for

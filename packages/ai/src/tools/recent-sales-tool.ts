@@ -210,7 +210,9 @@ export async function runRecentSales(
       })),
     },
     result: {
-      found: sales.length,
+      // The whole count, not the page: told only the page, the guide said "8 homes sold" of 100 (live, 2026-12-15).
+      found: page.total,
+      newestShown: sales.length,
       searched: where,
       months,
       /**
@@ -243,7 +245,7 @@ export async function runRecentSales(
         ...(s.onMarketNow ? { note: 'This address is on the market again right now.' } : {}),
       })),
       distanceIs: near ? 'straight-line distance, not drive time' : undefined,
-      note: 'These are completed sales, not listings the visitor can buy. Do not offer to arrange an inspection for one. The visitor can see these beside the conversation, each with a link to that address\'s full history — point them there rather than writing out an address list. If they want something they can buy, run search_listings.',
+      note: 'These are completed sales, not listings the visitor can buy. Do not offer to arrange an inspection for one. The visitor can see these beside the conversation, each with a link to that address\'s full history — point them there rather than writing out an address list. If they want something they can buy, run search_listings. `sales` holds only the newest few of `found`.',
     },
     /**
      * Slots, so the sidebar and the deep link follow the conversation — the
