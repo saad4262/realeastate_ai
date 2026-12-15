@@ -30,8 +30,9 @@ export default async function DataDeletionPage({ searchParams }: { searchParams:
 
         <h2>Social media accounts you connected</h2>
         <ul>
-          <li><strong>Disconnect it here</strong>: in the console, open Connectors (agents) or Social inbox (an agency’s Facebook Pages) and press Disconnect. We delete the stored access tokens at once.</li>
-          <li><strong>Facebook and Instagram</strong>: you can also remove our app in Facebook → Settings &amp; privacy → Settings → Apps and websites. Facebook tells us, and we delete that connection and the Page access it gave straight away.</li>
+          <li><strong>Disconnect it here</strong>: in the console, open Connectors and press Disconnect (a single Page: Social posts, or Social inbox for an agency’s Pages). We delete the stored access tokens at once.</li>
+          <li><strong>Facebook</strong>: you can also remove our app in Facebook → Settings &amp; privacy → Settings → Apps and websites. Facebook tells us, and we delete that connection and the Page access it gave straight away.</li>
+          <li><strong>Instagram</strong>: you can also remove our app in Instagram → Settings → Website permissions → Apps and websites. Instagram tells us, and we delete that connection straight away.</li>
           <li><strong>LinkedIn</strong>: remove our app in LinkedIn → Settings → Data privacy → Permitted services, then disconnect it here so our copy of the token is deleted too.</li>
           <li><strong>TikTok</strong>: disconnecting here also tells TikTok to revoke our access. You can also remove it in TikTok → Settings and privacy → Security → Manage app permissions.</li>
         </ul>

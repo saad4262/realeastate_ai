@@ -142,7 +142,7 @@ export function Composer(props: {
         <div className={styles.section} style={{ borderTop: 0 }}>
           <h2 id="compose-where" className={styles.sectionTitle}>Post to</h2>
           {props.accounts.length === 0 ? (
-            <p className={styles.emptyHint}>No accounts yet. Connect LinkedIn or TikTok under Connectors — an owner or admin connects the agency’s Facebook Pages on Social inbox.</p>
+            <p className={styles.emptyHint}>No accounts yet. Connect Facebook Pages, Instagram, LinkedIn or TikTok under Connectors; Facebook and LinkedIn Company Pages are then chosen on Social posts.</p>
           ) : (
             <div className={local.accounts}>
               {props.accounts.map((a) => {

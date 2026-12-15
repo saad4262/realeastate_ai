@@ -140,12 +140,15 @@ export default function PrivacyPolicyPage() {
 
         <h2 id="social-posting">Connected social media accounts (Facebook, Instagram, LinkedIn, TikTok)</h2>
         <p>
-          An agency can connect its own Facebook Pages and the Instagram accounts linked to them, and an agent can
-          connect their own LinkedIn profile or a TikTok account, so that posts they write in our software can be
-          published there. We ask only for these permissions:
+          An agency can connect its own Facebook Pages, Instagram professional account, LinkedIn Company Pages and
+          TikTok account, and an agent can connect their own Facebook Pages, Instagram professional account, LinkedIn
+          profile and TikTok account, so that posts they write in our software can be published there. We ask only for
+          these permissions:
         </p>
         <ul>
-          <li><strong>Facebook and Instagram</strong>: to list the Pages you manage and the Instagram account linked to each, to receive the messages and comments people send those Pages, and to publish the posts you approve to them (<code>pages_show_list</code>, <code>pages_manage_metadata</code>, <code>pages_read_engagement</code>, <code>pages_messaging</code>, <code>pages_manage_posts</code>, <code>instagram_basic</code>, <code>instagram_manage_comments</code>, <code>instagram_manage_messages</code>, <code>instagram_content_publish</code>).</li>
+          <li><strong>Facebook</strong>: to list the Pages you manage so you choose which to use, to publish the posts you approve to them, and, for an agency’s own Pages only, to receive the messages and comments people send them (<code>pages_show_list</code>, <code>pages_manage_metadata</code>, <code>pages_read_engagement</code>, <code>pages_messaging</code>, <code>pages_manage_posts</code>).</li>
+          <li><strong>Instagram</strong> (signed in with Instagram, no Facebook Page needed): your Instagram username and account id, permission to publish the posts you approve, and, for an agency’s own account only, to receive its direct messages and comments (<code>instagram_business_basic</code>, <code>instagram_business_content_publish</code>, <code>instagram_business_manage_messages</code>, <code>instagram_business_manage_comments</code>).</li>
+          <li><strong>LinkedIn Company Pages</strong> (agencies): the Company Pages you are an admin of, so you choose which to use, and permission to publish the posts you approve as that Page (<code>rw_organization_admin</code>, <code>w_organization_social</code>).</li>
           <li><strong>LinkedIn</strong>: your name and LinkedIn member id, to show which account is connected and to post as you; and permission to publish the posts you approve to your own profile (<code>openid</code>, <code>profile</code>, <code>w_member_social</code>).</li>
           <li><strong>TikTok</strong>: your TikTok display name and account id, and permission to publish the videos you approve (<code>user.info.basic</code>, <code>video.publish</code>). Before each TikTok post we ask TikTok which privacy settings your account allows and show your TikTok name.</li>
         </ul>
@@ -154,13 +157,13 @@ export default function PrivacyPolicyPage() {
           presses Publish or Schedule, and we keep a record of who did. The photos and videos you upload for a post
           are kept in private storage; Facebook and Instagram fetch them from a link that expires after a day, and we
           send them directly to LinkedIn and TikTok. We do not read your feed, your followers or your private
-          messages on any of these services, other than messages people send to an agency’s own Page.
+          messages on any of these services, other than messages people send to an agency’s own Page or Instagram account.
         </p>
         <p>
           Access tokens are encrypted before they are stored, are never shown in the browser, and are used only by
-          our servers to publish what you approved. Disconnect an account at any time in Connectors (or, for an
-          agency’s Pages, on Social inbox), which deletes the stored tokens. If you remove our app from your Facebook
-          account, Facebook tells us and we delete that connection and the Page access it gave straight away. How to
+          our servers to publish what you approved. Disconnect an account at any time in Connectors (a single Page under
+          Social posts or Social inbox), which deletes the stored tokens. If you remove our app from your Facebook or
+          Instagram account, Meta tells us and we delete that connection and the Page access it gave straight away. How to
           ask for deletion is on our <a href="/data-deletion">data deletion page</a>.
         </p>
 

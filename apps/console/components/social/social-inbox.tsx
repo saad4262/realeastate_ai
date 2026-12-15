@@ -1,17 +1,17 @@
 import Link from 'next/link';
 import { LocalTime } from '@repo/ui';
 import { can } from '@repo/core/permissions';
-import { tokenKeysFromEnv } from '@repo/core/integrations';
-import { listAvailablePages, listConnectedPages, listSocialMessages, SocialError, SOCIAL_INTENTS, type AvailablePage, type SocialIntent, type SocialMessageRow } from '@repo/core/social';
+import { listSocialMessages, SOCIAL_INTENTS, type SocialIntent, type SocialMessageRow } from '@repo/core/social';
 import styles from '@/components/contacts/contacts.module.css';
 import { getConsoleDb } from '@/lib/db';
-import { connectPageAction, disconnectPageAction, linkSenderAction } from '@/lib/social-actions';
+import { linkSenderAction } from '@/lib/social-actions';
+import { PagePicker } from './page-picker';
 import type { ConsoleSession } from '@/lib/require-console-access';
 
 const INTENT_WORD: Record<SocialIntent, string> = { selling: 'Selling', buying: 'Buying', renting: 'Renting', other: 'Other' };
 const OK_WORD: Record<string, string> = {
-  connected: 'Page connected. New messages and comments will arrive here.',
-  connected_both: 'Page and its Instagram account connected. New messages and comments will arrive here.',
+  connected_facebook: 'Page connected. New messages and comments will arrive here.',
+  connected_instagram: 'Instagram account connected. New messages and comments will arrive here.',
   disconnected: 'Disconnected. Its messages were removed here; Facebook stops sending.',
   linked: 'Tied to the contact. Their messages now show on the contact too.',
   unlinked: 'No longer tied to a contact.',
@@ -41,17 +41,8 @@ export async function SocialInbox({ session, searchParams }: { session: ConsoleS
   const ok = first(sp.ok);
   const error = first(sp.error);
 
-  const keys = tokenKeysFromEnv();
-  let available: AvailablePage[] | null = null;
-  let availableError: string | null = null;
-  const [connected, messages] = await Promise.all([listConnectedPages(db, actor), listSocialMessages(db, actor, { intent })]);
-  if (mayManage && first(sp.add) === '1') {
-    try {
-      available = keys ? await listAvailablePages(db, actor, { keys }) : [];
-    } catch (err) {
-      availableError = err instanceof SocialError ? err.message : 'Facebook could not be reached. Try again.';
-    }
-  }
+  const add = first(sp.add);
+  const messages = await listSocialMessages(db, actor, { intent });
 
   return (
     <div className={styles.wrap}>
@@ -67,61 +58,20 @@ export async function SocialInbox({ session, searchParams }: { session: ConsoleS
       {ok && OK_WORD[ok] ? <p role="status" className={styles.sub}>{OK_WORD[ok]}</p> : null}
       {error ? <p role="alert" className={styles.sub} style={{ color: 'var(--rose)' }}>{error}</p> : null}
 
-      <section className={styles.card} aria-labelledby="social-pages">
-        <div className={styles.section} style={{ borderTop: 0 }}>
-          <h2 id="social-pages" className={styles.sectionTitle}>Connected Pages</h2>
-          {connected.length === 0 ? (
-            <p className={styles.emptyHint}>
-              None yet. {mayManage ? <>First connect the agency’s Facebook account under <Link href="/settings/integrations">Connectors</Link>, then <Link href="/social?add=1">choose its Pages</Link>.</> : 'An owner or admin connects them.'}
-            </p>
-          ) : (
-            <table className={styles.table}>
-              <tbody>
-                {connected.map((p) => (
-                  <tr key={p.id}>
-                    <td>{p.platform === 'facebook' ? 'Facebook' : 'Instagram'}</td>
-                    <td>{p.name}</td>
-                    <td>since <LocalTime iso={p.createdAt.toISOString()} /></td>
-                    <td>
-                      {mayManage ? (
-                        <form action={disconnectPageAction}>
-                          <input type="hidden" name="socialPageId" value={p.id} />
-                          <button type="submit" className={styles.btn}>Disconnect</button>
-                        </form>
-                      ) : null}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          {mayManage && connected.length > 0 && !available ? <p className={styles.sub}><Link href="/social?add=1">Add another Page</Link></p> : null}
-          {availableError ? <p role="alert" className={styles.sub}>{availableError}</p> : null}
-          {available ? (
-            available.length === 0 ? (
-              <p className={styles.emptyHint}>The connected Facebook account manages no Pages.</p>
-            ) : (
-              <table className={styles.table}>
-                <caption className={styles.sub} style={{ textAlign: 'left' }}>Pages the connected Facebook account manages</caption>
-                <tbody>
-                  {available.map((p) => (
-                    <tr key={p.id}>
-                      <td>{p.name}{p.instagram ? <span className={styles.sub}> · Instagram {p.instagram.username ? `@${p.instagram.username}` : 'linked'}</span> : null}</td>
-                      <td>
-                        {p.connected ? 'Connected' : p.elsewhere ? 'Connected to another agency' : (
-                          <form action={connectPageAction}>
-                            <input type="hidden" name="pageId" value={p.id} />
-                            <button type="submit" className={styles.btn}>Connect</button>
-                          </form>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )
-          ) : null}
-        </div>
+      <section className={styles.card} aria-label="Connected Pages">
+        {mayManage ? (
+          <PagePicker
+            actor={actor}
+            owner="agency"
+            platforms={['facebook', 'instagram']}
+            back="/social"
+            open={add === '1' || add === 'agency'}
+            title="Connected Pages and accounts"
+            none={<>None yet. Connect the agency’s Facebook Pages or Instagram under <Link href="/settings/integrations">Connectors</Link>, then choose them here.</>}
+          />
+        ) : (
+          <p className={styles.emptyHint}>An owner or admin chooses the agency’s Pages.</p>
+        )}
       </section>
 
       <nav aria-label="Filter by intent" className={styles.sub} style={{ display: 'flex', gap: '0.75rem' }}>

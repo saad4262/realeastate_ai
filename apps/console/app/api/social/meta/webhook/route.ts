@@ -20,11 +20,14 @@ export function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const secret = process.env.META_APP_SECRET?.trim();
-  if (!secret) return new NextResponse('Not configured', { status: 503 });
+  // ADR 0118: Facebook Pages' deliveries are signed with the Meta app secret; Instagram-login accounts' with the
+  // Instagram app secret (shortcut: Meta's Instagram webhook setup page was unreachable 2026-12-15; either secret is ours).
+  const secrets = [process.env.META_APP_SECRET?.trim(), process.env.INSTAGRAM_APP_SECRET?.trim()].filter((s): s is string => Boolean(s));
+  if (!secrets.length) return new NextResponse('Not configured', { status: 503 });
   const raw = await request.text();
   if (raw.length > MAX_BODY) return new NextResponse('Too large', { status: 413 });
-  if (!verifyMetaSignature(raw, request.headers.get('x-hub-signature-256'), secret)) return new NextResponse('Forbidden', { status: 403 });
+  const signature = request.headers.get('x-hub-signature-256');
+  if (!secrets.some((s) => verifyMetaSignature(raw, signature, s))) return new NextResponse('Forbidden', { status: 403 });
   let body: unknown;
   try {
     body = JSON.parse(raw);
