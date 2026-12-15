@@ -35,6 +35,15 @@ export function graphCall(client: MetaClient, fetchImpl: Fetch, what: string, me
   return call(fetchImpl, what, `${META_GRAPH}${path}?${q.toString()}`, { method });
 }
 
+/**
+ * A Graph POST with its fields in a form body (ADR 0117): a caption can be thousands of characters, too long for a
+ * query string. The token and its proof travel in the body too.
+ */
+export function graphPostForm(client: MetaClient, fetchImpl: Fetch, what: string, path: string, token: string, fields: Record<string, string>) {
+  const body = new URLSearchParams({ ...fields, access_token: token, appsecret_proof: appSecretProof(token, client.appSecret) });
+  return call(fetchImpl, what, `${META_GRAPH}${path}`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body });
+}
+
 export function metaAdapter(client: MetaClient, fetchImpl: Fetch = fetch): OAuthAdapter {
   const tokenCall = (params: Record<string, string>) =>
     call(fetchImpl, 'Facebook sign-in', `${META_GRAPH}/oauth/access_token?${new URLSearchParams({ client_id: client.appId, client_secret: client.appSecret, ...params }).toString()}`, { method: 'GET' });

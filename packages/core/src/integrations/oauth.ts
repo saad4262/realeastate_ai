@@ -8,6 +8,8 @@ import { googleAdapter, googleClientFromEnv } from './google-oauth';
 import { zoomAdapter, zoomClientFromEnv } from './zoom-oauth';
 import { microsoftAdapter, microsoftClientFromEnv } from './microsoft-oauth';
 import { metaAdapter, metaClientFromEnv } from './meta-oauth';
+import { linkedinAdapter, linkedinClientFromEnv } from './linkedin-oauth';
+import { tiktokAdapter, tiktokClientFromEnv } from './tiktok-oauth';
 import {
   PROVIDERS,
   requiredScopes,
@@ -139,6 +141,15 @@ export function realAdapterFor(provider: IntegrationProvider, env: NodeJS.Proces
   if (provider === 'meta_pages') {
     const client = metaClientFromEnv(env);
     return client ? metaAdapter(client, fetchImpl) : null;
+  }
+  // ADR 0117.
+  if (provider === 'linkedin') {
+    const client = linkedinClientFromEnv(env);
+    return client ? linkedinAdapter(client, fetchImpl) : null;
+  }
+  if (provider === 'tiktok') {
+    const client = tiktokClientFromEnv(env);
+    return client ? tiktokAdapter(client, fetchImpl) : null;
   }
   return null;
 }

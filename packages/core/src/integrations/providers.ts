@@ -10,7 +10,7 @@
  * This file is the one place a scope changes.
  */
 
-export const INTEGRATION_PROVIDERS = ['google_calendar', 'zoom', 'google_sheets', 'google_reviews', 'gmail', 'outlook_mail', 'outlook_calendar', 'meta_pages'] as const;
+export const INTEGRATION_PROVIDERS = ['google_calendar', 'zoom', 'google_sheets', 'google_reviews', 'gmail', 'outlook_mail', 'outlook_calendar', 'meta_pages', 'linkedin', 'tiktok'] as const;
 export type IntegrationProvider = (typeof INTEGRATION_PROVIDERS)[number];
 export type IntegrationOwnerType = 'user' | 'agency';
 export type IntegrationStatus = 'connected' | 'expired' | 'error' | 'permission_missing';
@@ -98,16 +98,40 @@ export const PROVIDERS: Record<IntegrationProvider, ProviderInfo> = {
   // business does not manage, and Business Verification for Advanced Access.
   meta_pages: {
     label: 'Facebook & Instagram (the agency’s Pages)',
-    purpose: 'Messages and comments people send the agency’s own Facebook Page and Instagram account arrive here, so nobody misses a buyer or a seller.',
+    purpose: 'Messages and comments people send the agency’s own Facebook Page and Instagram account arrive here, and the posts you approve go out to them.',
     ownerTypes: ['agency'],
     scopes: [
       { scope: 'pages_show_list', why: 'To list the Pages you manage, so you choose which to connect.' },
-      { scope: 'pages_manage_metadata', why: 'To turn on notifications from the Pages you choose. Nothing is posted or changed on them.' },
+      { scope: 'pages_manage_metadata', why: 'To turn on notifications from the Pages you choose.' },
       { scope: 'pages_read_engagement', why: 'To read comments people leave on your Pages’ posts.' },
       { scope: 'pages_messaging', why: 'To receive the messages people send your Pages. Replying stays in Facebook for now.' },
       { scope: 'instagram_basic', why: 'To find the Instagram account linked to a Page.' },
       { scope: 'instagram_manage_comments', why: 'To read comments on that Instagram account’s posts.' },
       { scope: 'instagram_manage_messages', why: 'To receive that Instagram account’s direct messages.' },
+      // ADR 0117 (checked 2026-12-15): posting. Nothing is posted until a person presses Publish or Schedule here.
+      { scope: 'pages_manage_posts', why: 'To post to your Pages the posts you approve here — never anything you did not press Publish or Schedule for.' },
+      { scope: 'instagram_content_publish', why: 'To post the photos and videos you approve here to that Instagram account.' },
+    ],
+  },
+  // ADR 0117 (learn.microsoft.com, 2026-12-15): "Sign In with LinkedIn using OpenID Connect" for who the member is,
+  // "Share on LinkedIn" (w_member_social) to post as them. Their own profile only: a Company Page is a separate app.
+  linkedin: {
+    label: 'LinkedIn (your profile)',
+    purpose: 'Post the photos and videos you approve here to your own LinkedIn profile.',
+    ownerTypes: ['user'],
+    scopes: [
+      { scope: 'openid profile', why: 'To show which LinkedIn account is connected, and post as you.' },
+      { scope: 'w_member_social', why: 'To post the posts you approve here. Nothing is posted until you press Publish or Schedule.' },
+    ],
+  },
+  // ADR 0117 (developers.tiktok.com, 2026-12-15): Login Kit + Content Posting API's direct post.
+  tiktok: {
+    label: 'TikTok',
+    purpose: 'Post the videos you approve here to a TikTok account. Until TikTok approves this app, every post is private (only the account can see it).',
+    ownerTypes: ['user', 'agency'],
+    scopes: [
+      { scope: 'user.info.basic', why: 'To show which TikTok account is connected.' },
+      { scope: 'video.publish', why: 'To post the videos you approve here. Nothing is posted until you press Publish or Schedule.' },
     ],
   },
   google_reviews: {
@@ -139,6 +163,8 @@ export const MICROSOFT_PROVIDERS: readonly IntegrationProvider[] = ['outlook_mai
 const GRAPH = 'https://graph.microsoft.com/';
 /** Microsoft does not reliably list these in a token's `scope`; they are asked for, not checked. */
 const MICROSOFT_UNREPORTED = new Set(['openid', 'email', 'profile', 'offline_access']);
+/** ADR 0117: LinkedIn's OpenID scopes only say who signed in; posting (w_member_social) is the one that must be granted. */
+const UNREPORTED: Partial<Record<IntegrationProvider, ReadonlySet<string>>> = { linkedin: new Set(['openid', 'profile']) };
 
 /** One spelling per scope: Google's long OIDC names, and Microsoft's Graph scopes with or without the prefix, any case. */
 function scopeKey(provider: IntegrationProvider, s: string): string {
@@ -151,7 +177,7 @@ function scopeKey(provider: IntegrationProvider, s: string): string {
 export function missingScopes(provider: IntegrationProvider, granted: readonly string[]): string[] {
   const have = new Set(granted.flatMap((g) => g.split(' ')).map((s) => scopeKey(provider, s)));
   return requiredScopes(provider).filter(
-    (s) => !(MICROSOFT_PROVIDERS.includes(provider) && MICROSOFT_UNREPORTED.has(s)) && !have.has(scopeKey(provider, s)),
+    (s) => !(MICROSOFT_PROVIDERS.includes(provider) && MICROSOFT_UNREPORTED.has(s)) && !UNREPORTED[provider]?.has(s) && !have.has(scopeKey(provider, s)),
   );
 }
 

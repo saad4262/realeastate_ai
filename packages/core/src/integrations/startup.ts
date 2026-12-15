@@ -18,12 +18,15 @@ export function integrationStartupProblems(env: NodeJS.ProcessEnv = process.env)
     problems.push('INTEGRATIONS_STUB=1 is set in production — remove it (it is a development-only pretend provider).');
   }
   // Half a client is a typo, not a choice: the provider would silently fall back.
-  for (const name of ['GOOGLE', 'ZOOM'] as const) {
-    const id = Boolean(env[`${name}_OAUTH_CLIENT_ID`]?.trim());
-    const secret = Boolean(env[`${name}_OAUTH_CLIENT_SECRET`]?.trim());
-    if (id !== secret) {
-      problems.push(`${name}_OAUTH_CLIENT_ID and ${name}_OAUTH_CLIENT_SECRET must be set together (only one is).`);
-    }
+  const pairs: [string, string][] = [
+    ['GOOGLE_OAUTH_CLIENT_ID', 'GOOGLE_OAUTH_CLIENT_SECRET'],
+    ['ZOOM_OAUTH_CLIENT_ID', 'ZOOM_OAUTH_CLIENT_SECRET'],
+    // ADR 0117.
+    ['LINKEDIN_CLIENT_ID', 'LINKEDIN_CLIENT_SECRET'],
+    ['TIKTOK_CLIENT_KEY', 'TIKTOK_CLIENT_SECRET'],
+  ];
+  for (const [a, b] of pairs) {
+    if (Boolean(env[a]?.trim()) !== Boolean(env[b]?.trim())) problems.push(`${a} and ${b} must be set together (only one is).`);
   }
   try {
     const keys = tokenKeysFromEnv(env);

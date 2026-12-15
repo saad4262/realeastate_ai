@@ -204,8 +204,8 @@ export async function disconnectAndRevoke(
         const t = await loadTokenRow(db, keys, actor, row.id);
         const adapter = adapterForTokens(t.provider, t.access, deps.env ?? process.env, deps.fetch ?? fetch);
         if (adapter) {
-          // Revoking the refresh token ends the whole grant (Google); Zoom takes the access token.
-          await adapter.revoke(t.provider === 'zoom' ? t.access : (t.refresh ?? t.access));
+          // Revoking the refresh token ends the whole grant (Google); Zoom and TikTok take the access token.
+          await adapter.revoke(t.provider === 'zoom' || t.provider === 'tiktok' ? t.access : (t.refresh ?? t.access));
           revoked = true;
         }
       } catch {

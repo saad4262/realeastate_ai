@@ -36,7 +36,7 @@ export class ProviderError extends Error {
 
 export const PROVIDER_TIMEOUT_MS = 10_000;
 
-export type CallResult = { status: number; json: Record<string, unknown> | null; etag: string | null };
+export type CallResult = { status: number; json: Record<string, unknown> | null; etag: string | null; headers: Headers };
 
 /** A provider's own short error word, if it gave one — never the whole body. */
 function errorWord(json: Record<string, unknown> | null): string | null {
@@ -84,7 +84,7 @@ export async function call(
       json = null;
     }
   }
-  const result = { status: res.status, json, etag: res.headers.get('etag') };
+  const result = { status: res.status, json, etag: res.headers.get('etag'), headers: res.headers };
   if ((res.status >= 200 && res.status < 300) || res.status === 304 || okStatuses.includes(res.status)) return result;
   const word = errorWord(json);
   throw new ProviderError(kindForStatus(res.status), `${what} answered ${res.status}${word ? ` (${word})` : ''}`, res.status);

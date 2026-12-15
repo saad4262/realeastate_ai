@@ -13,6 +13,9 @@ const SIGNATURES: Record<string, (h: Uint8Array) => boolean> = {
   'image/webp': (h) => ascii(h, 0, 'RIFF') && ascii(h, 8, 'WEBP'),
   'image/avif': (h) => ascii(h, 4, 'ftyp') && ['avif', 'avis', 'mif1'].some((brand) => ascii(h, 8, brand)),
   'application/pdf': (h) => ascii(h, 0, '%PDF-'),
+  // ADR 0117: an MP4 is an ISO box file, `ftyp` first; a QuickTime .mov may open with another box.
+  'video/mp4': (h) => ascii(h, 4, 'ftyp'),
+  'video/quicktime': (h) => ['ftyp', 'moov', 'wide', 'mdat', 'free', 'skip'].some((box) => ascii(h, 4, box)),
   // A .docx is a zip.
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': (h) => starts(h, [0x50, 0x4b, 0x03, 0x04]),
 };
