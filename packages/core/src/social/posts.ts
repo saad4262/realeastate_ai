@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { integrationAccount, listing, property, socialPage, socialPost, socialPostTarget, type Db, type DbOrTx, type SocialPostMedia } from '@repo/db';
 import { formatAddress } from '../listings/listing-schema';
 import { can, type Actor } from '../permissions';
@@ -37,26 +37,37 @@ export type PostingAccount = {
 const resourceOf = (p: { agencyId: string; createdBy: string | null }) => ({ type: 'social_post', agencyId: p.agencyId, ownerId: p.createdBy ?? undefined });
 
 /**
- * The accounts this person may post to: the agency's Pages (owners and admins), and connected LinkedIn/TikTok
- * accounts they may use (their own; the agency's TikTok for owners and admins). Two statements.
+ * The accounts this person may post to (ADR 0118): the agency's Facebook Pages and LinkedIn Company Pages (owners and
+ * admins), their own Facebook Pages, and connected Instagram / LinkedIn / TikTok accounts they may use (their own; the
+ * agency's for owners and admins). Two statements.
  */
 export async function listPostingAccounts(db: DbOrTx, actor: Actor): Promise<PostingAccount[]> {
   const agencyId = actor.agencyId;
   if (!agencyId || !can(actor, 'social_post:create', { type: 'social_post', agencyId })) return [];
   const out: PostingAccount[] = [];
-  if (can(actor, 'social:manage', { type: 'social', agencyId })) {
-    const pages = await db
-      .select({ id: socialPage.id, platform: socialPage.platform, name: socialPage.name })
-      .from(socialPage)
-      .where(and(eq(socialPage.agencyId, agencyId), sql`${socialPage.pageTokenEnc} is not null`))
-      // Each Page before its Instagram account ('facebook' < 'instagram'), oldest first.
-      .orderBy(socialPage.platform, socialPage.createdAt, socialPage.id);
-    for (const p of pages) out.push({ ref: `page:${p.id}`, platform: p.platform as SocialPostPlatform, name: p.name, owner: 'agency' });
+  const agencyPages = can(actor, 'social:manage', { type: 'social', agencyId });
+  const pages = await db
+    .select({ id: socialPage.id, platform: socialPage.platform, name: socialPage.name, ownerUserId: socialPage.ownerUserId })
+    .from(socialPage)
+    .where(
+      and(
+        eq(socialPage.agencyId, agencyId),
+        // An Instagram row is only the agency's inbox: Instagram is posted to as its connection (below).
+        inArray(socialPage.platform, ['facebook', 'linkedin']),
+        // A Page posts with its own token; a Company Page with its connection's.
+        or(sql`${socialPage.pageTokenEnc} is not null`, sql`${socialPage.integrationAccountId} is not null`),
+        agencyPages ? or(isNull(socialPage.ownerUserId), eq(socialPage.ownerUserId, actor.userId)) : eq(socialPage.ownerUserId, actor.userId),
+      ),
+    )
+    .orderBy(socialPage.platform, socialPage.createdAt, socialPage.id);
+  for (const p of pages) {
+    const owner = p.ownerUserId ? 'user' : 'agency';
+    out.push({ ref: `page:${p.id}`, platform: p.platform as SocialPostPlatform, name: `${p.name} (${owner === 'agency' ? 'the agency’s' : 'yours'})`, owner });
   }
   const accounts = await db
     .select({ id: integrationAccount.id, provider: integrationAccount.provider, ownerType: integrationAccount.ownerType, ownerId: integrationAccount.ownerId, label: integrationAccount.externalAccountLabel })
     .from(integrationAccount)
-    .where(and(eq(integrationAccount.agencyId, agencyId), inArray(integrationAccount.provider, ['linkedin', 'tiktok']), eq(integrationAccount.status, 'connected')))
+    .where(and(eq(integrationAccount.agencyId, agencyId), inArray(integrationAccount.provider, ['instagram', 'linkedin', 'tiktok']), eq(integrationAccount.status, 'connected')))
     .orderBy(integrationAccount.createdAt, integrationAccount.id);
   for (const a of accounts) {
     if (!can(actor, 'integration:use', integrationResource({ agencyId, ownerType: a.ownerType, ownerId: a.ownerId }))) continue;

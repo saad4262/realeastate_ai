@@ -68,6 +68,9 @@ describe('parseMetaWebhook', () => {
   it('reads Instagram the same way, and refuses what is not Meta\'s', () => {
     const ig = parseMetaWebhook({ object: 'instagram', entry: [{ id: 'IG1', time: 1765324800, changes: [{ field: 'comments', value: { id: 'ig_c', text: 'Price?', from: { id: 'igu', username: 'jsmith' }, media: { id: 'med' } } }], messaging: [{ sender: { id: 'igu' }, timestamp: 1765324800000, message: { mid: 'ig_m', text: 'Selling soon' } }] }] }, now);
     expect(ig.map((e) => [e.platform, e.kind, e.externalId, e.senderName])).toEqual([['instagram', 'dm', 'ig_m', null], ['instagram', 'comment', 'ig_c', 'jsmith']]);
+    // ADR 0118: Instagram's own login — the change sits on the entry itself.
+    const flat = parseMetaWebhook({ object: 'instagram', entry: [{ id: 'IG1', time: 1765324800, field: 'comments', value: { id: 'ig_c2', text: 'Still available?', from: { id: 'igu', username: 'jsmith' } } }] }, now);
+    expect(flat.map((e) => [e.accountId, e.kind, e.externalId, e.text])).toEqual([['IG1', 'comment', 'ig_c2', 'Still available?']]);
     expect(parseMetaWebhook({ object: 'whatsapp_business_account', entry: [] }, now)).toEqual([]);
     expect(parseMetaWebhook('nope', now)).toEqual([]);
     expect(parseMetaWebhook({ object: 'page', entry: [{ id: 'P', messaging: [{ sender: { id: 'x' }, message: { mid: 'm', text: 'a'.repeat(9000) } }] }] }, now)[0]!.text.length).toBe(4000);

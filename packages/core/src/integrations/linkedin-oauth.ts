@@ -23,7 +23,22 @@ export function linkedinClientFromEnv(env: NodeJS.ProcessEnv = process.env): Lin
   return clientId && clientSecret ? { clientId, clientSecret } : null;
 }
 
-export function linkedinAdapter(client: LinkedInClient, fetchImpl: Fetch = fetch): OAuthAdapter {
+/**
+ * ADR 0118: the Company Page app (Community Management API, which must be the only product on its app — so no OpenID
+ * Connect there). Its own client id and secret.
+ */
+export function linkedinOrgClientFromEnv(env: NodeJS.ProcessEnv = process.env): LinkedInClient | null {
+  const clientId = env.LINKEDIN_ORG_CLIENT_ID?.trim();
+  const clientSecret = env.LINKEDIN_ORG_CLIENT_SECRET?.trim();
+  return clientId && clientSecret ? { clientId, clientSecret } : null;
+}
+
+/**
+ * `member: false` is the Company Page app: no OpenID, so no "who signed in" — the Pages chosen afterwards carry the
+ * ids that posts go out under (`urn:li:organization:{id}`).
+ */
+export function linkedinAdapter(client: LinkedInClient, fetchImpl: Fetch = fetch, opts: { member?: boolean } = {}): OAuthAdapter {
+  const member = opts.member ?? true;
   const tokenCall = (body: Record<string, string>) =>
     call(fetchImpl, 'LinkedIn sign-in', LINKEDIN_TOKEN_URL, {
       method: 'POST',
@@ -44,6 +59,9 @@ export function linkedinAdapter(client: LinkedInClient, fetchImpl: Fetch = fetch
       const { json } = await tokenCall({ grant_type: 'authorization_code', code, redirect_uri: redirectUri }).catch(fail);
       const accessToken = str(json?.access_token);
       if (!json || !accessToken) throw new IntegrationError('invalid', 'LinkedIn sent back something unexpected');
+      if (!member) {
+        return { accessToken, refreshToken: str(json.refresh_token), expiresAt: expiresAtFrom(json), grantedScopes: scopeList(json.scope), accountLabel: null, externalAccountId: null };
+      }
       const me = await call(fetchImpl, 'LinkedIn', LINKEDIN_USERINFO_URL, { method: 'GET', headers: { authorization: `Bearer ${accessToken}` } }).catch(fail);
       const sub = str(me.json?.sub);
       if (!sub) throw new IntegrationError('invalid', 'LinkedIn did not say who signed in');

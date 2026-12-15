@@ -10,7 +10,7 @@
  * This file is the one place a scope changes.
  */
 
-export const INTEGRATION_PROVIDERS = ['google_calendar', 'zoom', 'google_sheets', 'google_reviews', 'gmail', 'outlook_mail', 'outlook_calendar', 'meta_pages', 'linkedin', 'tiktok'] as const;
+export const INTEGRATION_PROVIDERS = ['google_calendar', 'zoom', 'google_sheets', 'google_reviews', 'gmail', 'outlook_mail', 'outlook_calendar', 'meta_pages', 'linkedin', 'tiktok', 'instagram', 'linkedin_org'] as const;
 export type IntegrationProvider = (typeof INTEGRATION_PROVIDERS)[number];
 export type IntegrationOwnerType = 'user' | 'agency';
 export type IntegrationStatus = 'connected' | 'expired' | 'error' | 'permission_missing';
@@ -96,21 +96,32 @@ export const PROVIDERS: Record<IntegrationProvider, ProviderInfo> = {
   // ADR 0115 (checked against developers.facebook.com 2026-12-10): the least that lists the agency's Pages, subscribes
   // them to webhooks and reads what people send them. Every one needs Meta's App Review for Pages the app's own
   // business does not manage, and Business Verification for Advanced Access.
+  // ADR 0118: Facebook Pages only (Instagram is its own login below). The agency's Pages feed the Social inbox and take
+  // its posts; a person's own Pages take only their posts (never subscribed, never in the inbox).
   meta_pages: {
-    label: 'Facebook & Instagram (the agency’s Pages)',
-    purpose: 'Messages and comments people send the agency’s own Facebook Page and Instagram account arrive here, and the posts you approve go out to them.',
-    ownerTypes: ['agency'],
+    label: 'Facebook Pages',
+    purpose: 'Post the photos and videos you approve here to the Facebook Pages you choose. For the agency’s Pages, messages and comments people send them also arrive in Social inbox.',
+    ownerTypes: ['user', 'agency'],
     scopes: [
       { scope: 'pages_show_list', why: 'To list the Pages you manage, so you choose which to connect.' },
-      { scope: 'pages_manage_metadata', why: 'To turn on notifications from the Pages you choose.' },
-      { scope: 'pages_read_engagement', why: 'To read comments people leave on your Pages’ posts.' },
-      { scope: 'pages_messaging', why: 'To receive the messages people send your Pages. Replying stays in Facebook for now.' },
-      { scope: 'instagram_basic', why: 'To find the Instagram account linked to a Page.' },
-      { scope: 'instagram_manage_comments', why: 'To read comments on that Instagram account’s posts.' },
-      { scope: 'instagram_manage_messages', why: 'To receive that Instagram account’s direct messages.' },
+      { scope: 'pages_manage_metadata', why: 'To turn on notifications from the agency Pages you choose.' },
+      { scope: 'pages_read_engagement', why: 'To read comments people leave on the agency Pages’ posts.' },
+      { scope: 'pages_messaging', why: 'To receive the messages people send the agency Pages. Replying stays in Facebook for now.' },
       // ADR 0117 (checked 2026-12-15): posting. Nothing is posted until a person presses Publish or Schedule here.
       { scope: 'pages_manage_posts', why: 'To post to your Pages the posts you approve here — never anything you did not press Publish or Schedule for.' },
-      { scope: 'instagram_content_publish', why: 'To post the photos and videos you approve here to that Instagram account.' },
+    ],
+  },
+  // ADR 0118 (developers.facebook.com, "Instagram API with Instagram Login", 2026-12-15): a professional (Business or
+  // Creator) account, no Facebook Page needed. Its own "Instagram App ID" and secret in the same Meta app.
+  instagram: {
+    label: 'Instagram',
+    purpose: 'Post the photos and videos you approve here to an Instagram professional account. For the agency’s account, its messages and comments also arrive in Social inbox.',
+    ownerTypes: ['user', 'agency'],
+    scopes: [
+      { scope: 'instagram_business_basic', why: 'To show which Instagram account is connected.' },
+      { scope: 'instagram_business_content_publish', why: 'To post the photos and videos you approve here. Nothing is posted until you press Publish or Schedule.' },
+      { scope: 'instagram_business_manage_messages', why: 'To receive the agency account’s direct messages in Social inbox. Replying stays in Instagram for now.' },
+      { scope: 'instagram_business_manage_comments', why: 'To read comments on the agency account’s posts in Social inbox.' },
     ],
   },
   // ADR 0117 (learn.microsoft.com, 2026-12-15): "Sign In with LinkedIn using OpenID Connect" for who the member is,
@@ -122,6 +133,17 @@ export const PROVIDERS: Record<IntegrationProvider, ProviderInfo> = {
     scopes: [
       { scope: 'openid profile', why: 'To show which LinkedIn account is connected, and post as you.' },
       { scope: 'w_member_social', why: 'To post the posts you approve here. Nothing is posted until you press Publish or Schedule.' },
+    ],
+  },
+  // ADR 0118 (learn.microsoft.com, Community Management API, 2026-12-15): the agency's LinkedIn Company Pages. A
+  // SECOND LinkedIn app (Community Management must be alone on its app), its own LINKEDIN_ORG_CLIENT_ID/SECRET.
+  linkedin_org: {
+    label: 'LinkedIn Company Page',
+    purpose: 'Post the photos and videos you approve here to the agency’s LinkedIn Company Pages you choose.',
+    ownerTypes: ['agency'],
+    scopes: [
+      { scope: 'rw_organization_admin', why: 'To list the Company Pages you are an admin of, so you choose which to post to.' },
+      { scope: 'w_organization_social', why: 'To post the posts you approve here as the Company Page. Nothing is posted until you press Publish or Schedule.' },
     ],
   },
   // ADR 0117 (developers.tiktok.com, 2026-12-15): Login Kit + Content Posting API's direct post.

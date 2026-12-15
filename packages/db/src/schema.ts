@@ -1473,11 +1473,14 @@ export const integrationProviderEnum = pgEnum('integration_provider', [
   // ADR 0076: Microsoft's, beside Google's.
   'outlook_mail',
   'outlook_calendar',
-  // ADR 0115: the agency's own Facebook Pages (and their linked Instagram accounts), agency-owned only.
+  // ADR 0115: Facebook Pages (ADR 0118: a person's or the agency's; Instagram is its own login now).
   'meta_pages',
   // ADR 0117: a person's own LinkedIn profile, and a TikTok account (a person's or the agency's).
   'linkedin',
   'tiktok',
+  // ADR 0118: Instagram's own login (a professional account, no Facebook Page), and LinkedIn Company Pages (the agency's).
+  'instagram',
+  'linkedin_org',
 ]);
 export const integrationOwnerTypeEnum = pgEnum('integration_owner_type', ['user', 'agency']);
 /** No row means "not connected". */
@@ -4086,8 +4089,10 @@ export const socialPage = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     agencyId: uuid('agency_id').notNull().references(() => agency.id, { onDelete: 'cascade' }),
     integrationAccountId: uuid('integration_account_id').references(() => integrationAccount.id, { onDelete: 'set null' }),
-    /** `facebook` or `instagram` (a CHECK). */
+    /** `facebook`, `instagram` or `linkedin` (a Company Page) — a CHECK. */
     platform: varchar('platform', { length: 16 }).notNull(),
+    /** ADR 0118: a person's own Page (posting only, never the inbox); null = the agency's. */
+    ownerUserId: uuid('owner_user_id').references(() => user.id, { onDelete: 'cascade' }),
     /** The Page id, or the Instagram account id. */
     externalId: text('external_id').notNull(),
     /** For Instagram: the Page it is linked to (its token is that Page's). */
@@ -4099,7 +4104,12 @@ export const socialPage = pgTable(
     subscribedAt: timestamp('subscribed_at', { withTimezone: true }),
     ...timestamps,
   },
-  (t) => [uniqueIndex('social_page_external_idx').on(t.platform, t.externalId), index('social_page_agency_idx').on(t.agencyId)],
+  (t) => [
+    // One agency owns a Page for the inbox (webhooks route by it); a person may also post to the same Page as theirs.
+    uniqueIndex('social_page_external_idx').on(t.platform, t.externalId).where(sql`${t.ownerUserId} is null`),
+    uniqueIndex('social_page_owner_external_idx').on(t.ownerUserId, t.platform, t.externalId).where(sql`${t.ownerUserId} is not null`),
+    index('social_page_agency_idx').on(t.agencyId),
+  ],
 );
 
 /**

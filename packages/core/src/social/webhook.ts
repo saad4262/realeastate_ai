@@ -57,7 +57,7 @@ const messaging = z.object({
   message: z.object({ mid: z.string(), text: z.string().optional(), is_echo: z.boolean().optional() }).optional(),
 });
 const change = z.object({ field: z.string(), value: z.record(z.unknown()) });
-const entry = z.object({ id, time: z.number().optional(), messaging: z.array(z.unknown()).optional(), changes: z.array(z.unknown()).optional() });
+const entry = z.object({ id, time: z.number().optional(), messaging: z.array(z.unknown()).optional(), changes: z.array(z.unknown()).optional(), field: z.string().optional(), value: z.unknown().optional() });
 const envelope = z.object({ object: z.string(), entry: z.array(z.unknown()) });
 
 const MAX_TEXT = 4000;
@@ -97,7 +97,9 @@ export function parseMetaWebhook(body: unknown, now = new Date()): SocialEvent[]
       if (!m.success || !m.data.message || m.data.message.is_echo || !text || m.data.sender.id === accountId) continue;
       out.push({ platform, accountId, kind: 'dm', externalId: m.data.message.mid, senderId: m.data.sender.id, senderName: null, text, sentAt: when(m.data.timestamp, now) });
     }
-    for (const raw of e.data.changes ?? []) {
+    // ADR 0118: Instagram's own login puts one change straight on the entry (`field`, `value`), not in `changes[]`.
+    const changes = e.data.changes ?? (e.data.field ? [{ field: e.data.field, value: e.data.value }] : []);
+    for (const raw of changes) {
       const c = change.safeParse(raw);
       if (!c.success) continue;
       const v = c.data.value;

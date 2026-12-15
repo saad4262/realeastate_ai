@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { SocialPostMedia } from '@repo/db/schema';
+import { igCall, igPostForm } from '../integrations/instagram-oauth';
 import { graphCall, graphPostForm, type MetaClient } from '../integrations/meta-oauth';
 import { call, kindForStatus, ProviderError, str, type Fetch } from '../integrations/provider-http';
 import { TIKTOK_API, tiktokError } from '../integrations/tiktok-oauth';
@@ -31,7 +32,7 @@ export class PublishRefused extends Error {
 export type PublishContext = {
   platform: SocialPostPlatform;
   token: string;
-  /** Facebook: the Page id. Instagram: the IG user id. LinkedIn: the member's `sub` (or an organization URN). TikTok: open_id. */
+  /** Facebook: the Page id. Instagram: the IG user id (`user_id`). LinkedIn: the member's `sub`, or a Company Page's `urn:li:organization:{id}`. TikTok: open_id. */
   accountId: string;
   caption: string;
   media: readonly SocialPostMedia[];
@@ -141,14 +142,13 @@ const facebook: SocialPublisher = {
   },
 };
 
-// ── Instagram (containers, status_code, media_publish) ───────────────────────────────────────────────────────────
+// ── Instagram (ADR 0118: its own login, graph.instagram.com; containers, status_code, media_publish) ───────────────────────────────────────────────────────────
 
 const instagram: SocialPublisher = {
   async publishPost(ctx) {
-    const meta = metaOf(ctx);
     const ig = encodeURIComponent(ctx.accountId);
     const create = async (fields: Record<string, string>) => {
-      const { json } = await graphPostForm(meta, ctx.fetch, 'Instagram', `/${ig}/media`, ctx.token, fields).catch((e) => refusedOr(e, 'Instagram'));
+      const { json } = await igPostForm(ctx.fetch, 'Instagram', `/${ig}/media`, ctx.token, fields).catch((e) => refusedOr(e, 'Instagram'));
       const id = str(json?.id);
       if (!id) throw new PublishRefused('Instagram did not return a container');
       return id;
@@ -167,19 +167,18 @@ const instagram: SocialPublisher = {
     return { kind: 'processing', state: { container, startedAt: ctx.now().toISOString() }, checkInMs: 15_000 };
   },
   async checkPublishStatus(ctx) {
-    const meta = metaOf(ctx);
     const container = str(ctx.state.container);
     if (!container) return this.publishPost(ctx);
-    const { json } = await graphCall(meta, ctx.fetch, 'Instagram', 'GET', `/${encodeURIComponent(container)}`, ctx.token, { fields: 'status_code' }).catch((e) => refusedOr(e, 'Instagram'));
+    const { json } = await igCall(ctx.fetch, 'Instagram', 'GET', `/${encodeURIComponent(container)}`, ctx.token, { fields: 'status_code' }).catch((e) => refusedOr(e, 'Instagram'));
     const status = str(json?.status_code);
     if (status === 'ERROR' || status === 'EXPIRED') throw new PublishRefused(status === 'EXPIRED' ? 'Instagram let the upload expire (it was not published within 24 hours)' : 'Instagram could not process the photo or video');
     if (status !== 'FINISHED' && status !== 'PUBLISHED') return { kind: 'processing', state: ctx.state, checkInMs: 60_000 };
-    const { json: pub } = await graphPostForm(meta, ctx.fetch, 'Instagram', `/${encodeURIComponent(ctx.accountId)}/media_publish`, ctx.token, { creation_id: container }).catch((e) => refusedOr(e, 'Instagram'));
+    const { json: pub } = await igPostForm(ctx.fetch, 'Instagram', `/${encodeURIComponent(ctx.accountId)}/media_publish`, ctx.token, { creation_id: container }).catch((e) => refusedOr(e, 'Instagram'));
     const id = str(pub?.id);
     if (!id) throw new PublishRefused('Instagram did not return the post');
     let url: string | null = null;
     try {
-      const { json: m } = await graphCall(meta, ctx.fetch, 'Instagram', 'GET', `/${encodeURIComponent(id)}`, ctx.token, { fields: 'permalink' });
+      const { json: m } = await igCall(ctx.fetch, 'Instagram', 'GET', `/${encodeURIComponent(id)}`, ctx.token, { fields: 'permalink' });
       url = str(m?.permalink);
     } catch {
       url = null; // it is published; the link is a courtesy

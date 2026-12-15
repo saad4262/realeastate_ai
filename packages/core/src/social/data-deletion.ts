@@ -1,5 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { integrationAccount, socialPage, type Db } from '@repo/db';
 
 /**
@@ -11,6 +11,9 @@ import { integrationAccount, socialPage, type Db } from '@repo/db';
  * What we hold about that person: the agency's `meta_pages` connection they made (their name, their token). It is
  * deleted, and the Page tokens it handed out are cleared — the agency reconnects with someone else's login. The
  * messages people sent the agency's Pages are the agency's records, not this person's, and stay.
+ * ADR 0118: Pages a person chose as their own go with their connection. Instagram's login has its own deletion
+ * callback setting, signed with the Instagram app secret; its `user_id` is the Instagram account's, and only that
+ * connection is deleted.
  */
 
 const b64urlDecode = (s: string) => Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
@@ -33,14 +36,15 @@ export function parseSignedRequest(signedRequest: string, appSecret: string): { 
 }
 
 /** Delete what a Facebook user's grant left here. Returns a code to show them; nothing is kept to look it up by. */
-export async function deleteMetaUserData(db: Db, facebookUserId: string): Promise<{ confirmationCode: string; connections: number }> {
+export async function deleteMetaUserData(db: Db, facebookUserId: string, provider: 'meta_pages' | 'instagram' = 'meta_pages'): Promise<{ confirmationCode: string; connections: number }> {
   const connections = await db.transaction(async (tx) => {
     const accounts = await tx
       .select({ id: integrationAccount.id })
       .from(integrationAccount)
-      .where(and(eq(integrationAccount.provider, 'meta_pages'), eq(integrationAccount.externalAccountId, facebookUserId)));
+      .where(and(eq(integrationAccount.provider, provider), eq(integrationAccount.externalAccountId, facebookUserId)));
     if (!accounts.length) return 0;
     const ids = accounts.map((a) => a.id);
+    await tx.delete(socialPage).where(and(inArray(socialPage.integrationAccountId, ids), isNotNull(socialPage.ownerUserId)));
     // The Page tokens first: deleting the account sets their link to null, and then they could not be found.
     await tx.update(socialPage).set({ pageTokenEnc: null }).where(inArray(socialPage.integrationAccountId, ids));
     await tx.delete(integrationAccount).where(inArray(integrationAccount.id, ids));

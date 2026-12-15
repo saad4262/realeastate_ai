@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { instagramAdapter } from './instagram-oauth';
 import { linkedinAdapter } from './linkedin-oauth';
 import { tiktokAdapter, tiktokError } from './tiktok-oauth';
 import { fakeFetch } from './fake-fetch';
@@ -86,7 +87,73 @@ describe('configuration', () => {
     expect(integrationStartupProblems({ TIKTOK_CLIENT_KEY: 'a' } as NodeJS.ProcessEnv)).toContain('TIKTOK_CLIENT_KEY and TIKTOK_CLIENT_SECRET must be set together (only one is).');
     expect(integrationStartupProblems({ LINKEDIN_CLIENT_SECRET: 'a' } as NodeJS.ProcessEnv)).toContain('LINKEDIN_CLIENT_ID and LINKEDIN_CLIENT_SECRET must be set together (only one is).');
   });
-  it('Facebook asks for posting too', () => {
-    expect(requiredScopes('meta_pages')).toEqual(expect.arrayContaining(['pages_manage_posts', 'instagram_content_publish']));
+  it('Facebook asks for posting too, and nothing of Instagram (its own login, ADR 0118)', () => {
+    expect(requiredScopes('meta_pages')).toContain('pages_manage_posts');
+    expect(requiredScopes('meta_pages').filter((s) => s.startsWith('instagram'))).toEqual([]);
+    expect(realAdapterFor('instagram', { INSTAGRAM_APP_ID: 'a', INSTAGRAM_APP_SECRET: 'b' } as NodeJS.ProcessEnv)?.kind).toBe('real');
+    expect(realAdapterFor('linkedin_org', { LINKEDIN_CLIENT_ID: 'a', LINKEDIN_CLIENT_SECRET: 'b' } as NodeJS.ProcessEnv)).toBeNull();
+    expect(integrationStartupProblems({ INSTAGRAM_APP_ID: 'a' } as NodeJS.ProcessEnv)).toContain('INSTAGRAM_APP_ID and INSTAGRAM_APP_SECRET must be set together (only one is).');
+  });
+});
+
+describe('Instagram sign-in (ADR 0118: Instagram Login, no Facebook Page)', () => {
+  const client = { appId: 'ig-id', appSecret: 'ig-secret' };
+
+  it('www.instagram.com/oauth/authorize with comma-separated instagram_business_* scopes', () => {
+    const url = new URL(instagramAdapter(client).authorizeUrl({ state: 'st', redirectUri: 'https://agency.example/r', scopes: requiredScopes('instagram'), surface: 'agent', codeChallenge: 'cc' }));
+    expect(url.origin + url.pathname).toBe('https://www.instagram.com/oauth/authorize');
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      client_id: 'ig-id',
+      redirect_uri: 'https://agency.example/r',
+      response_type: 'code',
+      scope: 'instagram_business_basic,instagram_business_content_publish,instagram_business_manage_messages,instagram_business_manage_comments',
+      state: 'st',
+    });
+  });
+
+  it('code (without "#_") → one-hour token → 60-day token; user_id is the account; the token renews itself', async () => {
+    const { impl, calls } = fakeFetch([
+      { status: 200, body: { data: [{ access_token: 'SHORT', user_id: '1789', permissions: 'instagram_business_basic,instagram_business_content_publish,instagram_business_manage_messages,instagram_business_manage_comments' }] } },
+      { status: 200, body: { access_token: 'LONG', token_type: 'bearer', expires_in: 5184000 } },
+      { status: 200, body: { data: [{ user_id: '1789', username: 'harbour.homes' }] } },
+    ]);
+    const got = await instagramAdapter(client, impl).exchange({ code: 'CODE#_', redirectUri: 'https://r', codeVerifier: 'v' });
+    expect(got).toMatchObject({ accessToken: 'LONG', refreshToken: 'LONG', accountLabel: '@harbour.homes', externalAccountId: '1789' });
+    expect(missingScopes('instagram', got.grantedScopes)).toEqual([]);
+    expect(calls[0]!.url).toBe('https://api.instagram.com/oauth/access_token');
+    expect(Object.fromEntries(new URLSearchParams(calls[0]!.body))).toEqual({ client_id: 'ig-id', client_secret: 'ig-secret', grant_type: 'authorization_code', redirect_uri: 'https://r', code: 'CODE' });
+    expect(Object.fromEntries(new URL(calls[1]!.url).searchParams)).toEqual({ grant_type: 'ig_exchange_token', client_secret: 'ig-secret', access_token: 'SHORT' });
+    expect(new URL(calls[2]!.url).pathname).toBe('/v27.0/me');
+
+    const r = fakeFetch([{ status: 200, body: { access_token: 'LONG2', expires_in: 5184000 } }]);
+    expect(await instagramAdapter(client, r.impl).refresh('LONG')).toMatchObject({ accessToken: 'LONG2', refreshToken: 'LONG2' });
+    expect(Object.fromEntries(new URL(r.calls[0]!.url).searchParams)).toEqual({ grant_type: 'ig_refresh_token', access_token: 'LONG' });
+    const dead = fakeFetch([{ status: 400, body: { error: { message: 'expired' } } }]);
+    await expect(instagramAdapter(client, dead.impl).refresh('LONG')).rejects.toMatchObject({ kind: 'revoked' });
+  });
+
+  it('a scope unticked is missing', async () => {
+    const { impl } = fakeFetch([
+      { status: 200, body: { access_token: 'SHORT', user_id: 1789, permissions: 'instagram_business_basic' } },
+      { status: 200, body: { access_token: 'LONG', expires_in: 5184000 } },
+      { status: 200, body: { user_id: '1789', username: 'h' } },
+    ]);
+    const got = await instagramAdapter(client, impl).exchange({ code: 'C', redirectUri: 'https://r', codeVerifier: 'v' });
+    expect(missingScopes('instagram', got.grantedScopes)).toContain('instagram_business_content_publish');
+  });
+});
+
+describe('LinkedIn Company Page sign-in (ADR 0118: its own app, no OpenID)', () => {
+  it('asks for the organization scopes on the second app, and never calls userinfo', async () => {
+    const env = { LINKEDIN_ORG_CLIENT_ID: 'org-id', LINKEDIN_ORG_CLIENT_SECRET: 'org-secret' } as NodeJS.ProcessEnv;
+    const { impl, calls } = fakeFetch([{ status: 200, body: { access_token: 'AT', expires_in: 5184000, refresh_token: 'RT', scope: 'rw_organization_admin,w_organization_social' } }]);
+    const adapter = realAdapterFor('linkedin_org', env, impl)!;
+    const url = new URL(adapter.authorizeUrl({ state: 'st', redirectUri: 'https://r', scopes: requiredScopes('linkedin_org'), surface: 'agency', codeChallenge: 'cc' }));
+    expect(url.searchParams.get('client_id')).toBe('org-id');
+    expect(url.searchParams.get('scope')).toBe('rw_organization_admin w_organization_social');
+    const got = await adapter.exchange({ code: 'C', redirectUri: 'https://r', codeVerifier: 'v' });
+    expect(got).toMatchObject({ accessToken: 'AT', refreshToken: 'RT', externalAccountId: null });
+    expect(missingScopes('linkedin_org', got.grantedScopes)).toEqual([]);
+    expect(calls).toHaveLength(1);
   });
 });

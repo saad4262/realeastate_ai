@@ -841,6 +841,13 @@
       "when": 1797334076205,
       "tag": "0119_social_posting",
       "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1797350329602,
+      "tag": "0120_social_split",
+      "breakpoints": true
     }
   ]
 }

@@ -25,7 +25,7 @@ export async function ingestSocialEvents(db: Db, events: readonly SocialEvent[])
     let stored = 0;
     let unknownPage = 0;
     for (const e of events) {
-      const [page] = await tx.select({ id: socialPage.id, agencyId: socialPage.agencyId }).from(socialPage).where(and(eq(socialPage.platform, e.platform), eq(socialPage.externalId, e.accountId))).limit(1);
+      const [page] = await tx.select({ id: socialPage.id, agencyId: socialPage.agencyId }).from(socialPage).where(and(eq(socialPage.platform, e.platform), eq(socialPage.externalId, e.accountId), isNull(socialPage.ownerUserId))).limit(1);
       if (!page) {
         unknownPage++;
         continue;

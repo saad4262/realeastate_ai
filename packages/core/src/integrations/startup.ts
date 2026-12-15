@@ -24,6 +24,10 @@ export function integrationStartupProblems(env: NodeJS.ProcessEnv = process.env)
     // ADR 0117.
     ['LINKEDIN_CLIENT_ID', 'LINKEDIN_CLIENT_SECRET'],
     ['TIKTOK_CLIENT_KEY', 'TIKTOK_CLIENT_SECRET'],
+    // ADR 0118.
+    ['INSTAGRAM_APP_ID', 'INSTAGRAM_APP_SECRET'],
+    ['LINKEDIN_ORG_CLIENT_ID', 'LINKEDIN_ORG_CLIENT_SECRET'],
+    ['META_APP_ID', 'META_APP_SECRET'],
   ];
   for (const [a, b] of pairs) {
     if (Boolean(env[a]?.trim()) !== Boolean(env[b]?.trim())) problems.push(`${a} and ${b} must be set together (only one is).`);

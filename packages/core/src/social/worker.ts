@@ -155,9 +155,14 @@ async function withCredentials(db: Db, deps: SocialWorkerDeps, actor: Actor, t: 
   if (!deps.keys) throw new IntegrationError('unavailable', 'Connectors are not set up on this server (INTEGRATION_TOKEN_KEY)');
   if (t.social_page_id) {
     const [page] = await db.select().from(socialPage).where(and(eq(socialPage.id, t.social_page_id), eq(socialPage.agencyId, t.agency_id))).limit(1);
-    if (!page || !page.pageTokenEnc) throw new PublishRefused('That Page is no longer connected. Connect it again on Social inbox, then publish again.');
-    if (!can(actor, 'social:manage', { type: 'social', agencyId: t.agency_id })) throw new PublishRefused('The person who approved this post may no longer post to the agency’s Pages.');
-    return use(decryptToken(page.pageTokenEnc, { rowId: page.id, column: 'page_token' }, deps.keys), page.externalId);
+    if (!page || (!page.pageTokenEnc && !page.integrationAccountId)) throw new PublishRefused('That Page is no longer connected. Choose it again under Social posts, then publish again.');
+    // ADR 0118: a person's own Page is theirs alone; the agency's needs social:manage — both asked as the approver.
+    if (page.ownerUserId ? page.ownerUserId !== actor.userId : !can(actor, 'social:manage', { type: 'social', agencyId: t.agency_id })) {
+      throw new PublishRefused('The person who approved this post may no longer post to that Page.');
+    }
+    if (page.pageTokenEnc) return use(decryptToken(page.pageTokenEnc, { rowId: page.id, column: 'page_token' }, deps.keys), page.externalId);
+    // A LinkedIn Company Page: its connection's token (renewed, integration:use asked), posting as the Page's URN.
+    return withAccessToken(db, deps.keys, actor, page.integrationAccountId!, { env, fetch: deps.fetch }, (token) => use(token, page.externalId));
   }
   if (t.integration_account_id) {
     const [acc] = await db.select({ externalAccountId: integrationAccount.externalAccountId }).from(integrationAccount).where(eq(integrationAccount.id, t.integration_account_id)).limit(1);

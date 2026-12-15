@@ -74,13 +74,15 @@ describe('Instagram', () => {
   it('container → IN_PROGRESS → FINISHED → media_publish, with the permalink', async () => {
     let status = 'IN_PROGRESS';
     const { fetchImpl, seen } = fakePlatform([
-      ['POST https://graph.facebook.com/v27.0/ACC/media_publish', () => ({ body: { id: 'IG1' } })],
-      ['POST https://graph.facebook.com/v27.0/ACC/media', () => ({ body: { id: 'C1' } })],
-      ['GET https://graph.facebook.com/v27.0/C1', () => ({ body: { status_code: status } })],
-      ['GET https://graph.facebook.com/v27.0/IG1', () => ({ body: { permalink: 'https://instagram.com/p/x' } })],
+      ['POST https://graph.instagram.com/v27.0/ACC/media_publish', () => ({ body: { id: 'IG1' } })],
+      ['POST https://graph.instagram.com/v27.0/ACC/media', () => ({ body: { id: 'C1' } })],
+      ['GET https://graph.instagram.com/v27.0/C1', () => ({ body: { status_code: status } })],
+      ['GET https://graph.instagram.com/v27.0/IG1', () => ({ body: { permalink: 'https://instagram.com/p/x' } })],
     ]);
-    const start = await PUBLISHERS.instagram.publishPost(ctx({ platform: 'instagram', fetch: fetchImpl, media: [vid()] }));
+    // ADR 0118: Instagram's own login — no Meta app (no appsecret_proof), the account's token on graph.instagram.com.
+    const start = await PUBLISHERS.instagram.publishPost(ctx({ platform: 'instagram', fetch: fetchImpl, media: [vid()], meta: null }));
     expect(start).toMatchObject({ kind: 'processing', state: { container: 'C1' } });
+    expect(form(seen[0]!).has('appsecret_proof')).toBe(false);
     expect(Object.fromEntries(form(seen[0]!))).toMatchObject({ media_type: 'REELS', video_url: 'https://storage.example/signed/posts/a/v.mp4' });
     const state = (start as Extract<StepResult, { kind: 'processing' }>).state;
     expect(await PUBLISHERS.instagram.checkPublishStatus(ctx({ platform: 'instagram', fetch: fetchImpl, state }))).toMatchObject({ kind: 'processing', checkInMs: 60_000 });
@@ -93,7 +95,7 @@ describe('Instagram', () => {
     let n = 0;
     const { fetchImpl, seen } = fakePlatform([
       ['/ACC/media', () => ({ body: { id: `c${++n}` } })],
-      ['GET https://graph.facebook.com/v27.0/c3', () => ({ body: { status_code: 'ERROR' } })],
+      ['GET https://graph.instagram.com/v27.0/c3', () => ({ body: { status_code: 'ERROR' } })],
     ]);
     const start = await PUBLISHERS.instagram.publishPost(ctx({ platform: 'instagram', fetch: fetchImpl, media: [img(1), img(2)] }));
     expect(seen.slice(0, 2).every((s) => form(s).get('is_carousel_item') === 'true')).toBe(true);
