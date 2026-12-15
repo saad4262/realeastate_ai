@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, isNull, lt, sql } from 'drizzle-orm';
 import { chatMessage, chatThread, type Db, type DbOrTx } from '@repo/db';
 import { isConsumerSkillKey, type ConsumerSkillKey } from '../consumer-skills/catalog';
 import { can, type Actor } from '../permissions';
@@ -25,7 +25,7 @@ const UUID = /^[0-9a-f-]{36}$/i;
 export class ChatError extends Error {
   constructor(
     message: string,
-    readonly code: 'refused' | 'not_found',
+    readonly code: 'refused' | 'not_found' | 'invalid',
   ) {
     super(message);
     this.name = 'ChatError';
@@ -125,9 +125,10 @@ export function titleFrom(text: string): string {
 export async function listThreads(
   db: Db,
   owner: ChatOwner,
-  opts: { limit?: number; scheduleId?: string } = {},
+  opts: { limit?: number; scheduleId?: string; query?: string } = {},
 ): Promise<ThreadSummary[]> {
   if (isVisitor(owner) ? !owner.visitorId : !can(owner, 'chat:read', resourceFor(owner.userId))) return [];
+  const needle = opts.query?.trim().slice(0, 80);
 
   const rows = await db
     .select({
@@ -139,7 +140,14 @@ export async function listThreads(
       createdAt: chatThread.createdAt,
     })
     .from(chatThread)
-    .where(and(ownedBy(owner), opts.scheduleId ? eq(chatThread.scheduleId, opts.scheduleId) : undefined))
+    .where(
+      and(
+        ownedBy(owner),
+        opts.scheduleId ? eq(chatThread.scheduleId, opts.scheduleId) : undefined,
+        // `%` and `_` are what the person typed, not wildcards.
+        needle ? ilike(chatThread.title, `%${needle.replace(/[\\%_]/g, '\\$&')}%`) : undefined,
+      ),
+    )
     // lastMessageAt is not unique, so the id is the tiebreaker (§ 5).
     .orderBy(desc(chatThread.lastMessageAt), desc(chatThread.id))
     .limit(opts.limit ?? 30);
@@ -309,20 +317,30 @@ export async function appendTurn(
   return { threadId };
 }
 
+/** Throws unless `owner` may change this stored thread. */
+async function requireOwnThread(db: DbOrTx, owner: ChatOwner, threadId: string): Promise<void> {
+  const [existing] = UUID.test(threadId)
+    ? await db
+        .select({ id: chatThread.id, userId: chatThread.userId, visitorId: chatThread.visitorId })
+        .from(chatThread)
+        .where(eq(chatThread.id, threadId))
+        .limit(1)
+    : [];
+  // Same message for a missing row and somebody else's: "you may not touch this" confirms it exists.
+  if (!existing || !ownsThread(owner, existing, 'chat:write')) throw new ChatError('No such conversation', 'not_found');
+}
+
+/** Give a chat another name. Its place in the list stays: a rename is not activity. */
+export async function renameThread(db: DbOrTx, owner: ChatOwner, threadId: string, title: string): Promise<string> {
+  const name = title.trim().replace(/\s+/g, ' ');
+  if (!name || name.length > 80) throw new ChatError('Give it a name of up to 80 characters', 'invalid');
+  await requireOwnThread(db, owner, threadId);
+  await db.update(chatThread).set({ title: name, updatedAt: sql`now()` }).where(eq(chatThread.id, threadId));
+  return name;
+}
+
 export async function deleteThread(db: Db, owner: ChatOwner, threadId: string): Promise<void> {
-  const [existing] = await db
-    .select({ id: chatThread.id, userId: chatThread.userId, visitorId: chatThread.visitorId })
-    .from(chatThread)
-    .where(eq(chatThread.id, threadId))
-    .limit(1);
-
-  if (!existing) throw new ChatError('No such conversation', 'not_found');
-  if (!ownsThread(owner, existing, 'chat:write')) {
-    // Same message as a missing row: "you may not touch this" confirms it
-    // exists and belongs to somebody.
-    throw new ChatError('No such conversation', 'not_found');
-  }
-
+  await requireOwnThread(db, owner, threadId);
   await db.delete(chatThread).where(eq(chatThread.id, threadId));
 }
 

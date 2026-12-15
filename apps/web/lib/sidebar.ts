@@ -2,8 +2,18 @@ import { listThreads, type ChatOwner } from '@repo/core/chat';
 import { CONSUMER_SKILLS, listConsumerSkillFavourites, listConsumerSkills, type ConsumerSkill } from '@repo/core/consumer-skills';
 import type { SidebarAccount, SidebarData } from '../components/sidebar';
 import { getWebDb } from './db';
-import type { WebUser } from './session';
+import { looksSignedIn, verifiedWebUserForAction, type WebUser } from './session';
 import { cookieVisitorId } from './visitor';
+
+/** Whose chats this request is about: the account's, or, signed out, this browser's visitor cookie's (ADR 0112). */
+export async function chatOwner(user: WebUser | null): Promise<ChatOwner | null> {
+  if (user) return { userId: user.id };
+  const visitorId = await cookieVisitorId();
+  return visitorId ? { visitorId } : null;
+}
+
+/** The same for a sidebar action: it can be pressed on `/home`, outside the middleware, so the session is verified here. */
+export const currentChatOwner = async () => chatOwner((await looksSignedIn()) ? await verifiedWebUserForAction() : null);
 
 /**
  * What the site's sidebar shows for whoever is looking: their name, three agents and their searches.
@@ -12,8 +22,7 @@ import { cookieVisitorId } from './visitor';
  */
 export async function loadSidebar(user: WebUser | null): Promise<SidebarData> {
   const db = getWebDb();
-  const visitorId = user ? null : await cookieVisitorId();
-  const owner: ChatOwner | null = user ? { userId: user.id } : visitorId ? { visitorId } : null;
+  const owner = await chatOwner(user);
   const [threads, skills, favourites] = await Promise.all([
     owner ? listThreads(db, owner) : [],
     user ? listConsumerSkills(db, { userId: user.id }) : null,

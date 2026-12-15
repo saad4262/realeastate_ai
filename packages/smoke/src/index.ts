@@ -285,7 +285,7 @@ import { addToShortlist, listShortlist, removeFromShortlist, restoreToShortlist,
 import { listWatches, localClock, runWatchTick, watchProperty } from '@repo/core/watch';
 import { editProfile, forgetProfile, loadProfile } from '@repo/core/profile';
 import { comparables, homeRows, passesVerdictRule, researchData, runResearch, suburbProfile } from '@repo/core/research';
-import { appendTurn, deleteThread, getThread, listThreads, threadOrigin } from '@repo/core/chat';
+import { appendTurn, deleteThread, getThread, listThreads, renameThread, threadOrigin } from '@repo/core/chat';
 import { getSiteVisitor, platformPeople } from '@repo/core/platform';
 import { createRenovationPlanner } from '@repo/ai/renovation';
 import { createResearchWriter } from '@repo/ai/research';
@@ -13457,6 +13457,33 @@ async function main() {
       return 'comparison stays; a stranger and a bad id get nothing';
     }),
   );
+
+  await check('search over every kept chat: past the first 30, only the owner\'s, with % and _ as plain characters; rename keeps its place', async () =>
+    inRollback(async (t) => {
+      const people = await t.execute<{ id: string }>(sql`insert into "user" (id, email) select gen_random_uuid(), 'agentsearch' || n || '@e2e.test' from generate_series(1, 2) n returning id`);
+      const [me, other] = people.map((p) => ({ userId: p.id }));
+      await t.execute(sql`insert into chat_thread (user_id, title, last_message_at) select ${me!.userId}, 'Chat number ' || n, now() - n * interval '1 hour' from generate_series(1, 35) n`);
+      const [old] = await t.execute<{ id: string }>(sql`insert into chat_thread (user_id, title, last_message_at) values (${me!.userId}, 'Deposit of 10% in old_town', now() - interval '80 days') returning id`);
+      const ids = async (query: string, who = me!) => (await listThreads(t, who, { query })).map((x) => x.id);
+      assert((await listThreads(t, me!)).every((x) => x.id !== old!.id), 'the old chat is already in the first 30: the check proves nothing');
+      assert((await ids('10% IN old_'))[0] === old!.id, 'an old chat is not found');
+      assert((await ids('%')).length === 1 && (await ids('_')).length === 1, `wildcards: % found ${(await ids('%')).length}, _ found ${(await ids('_')).length}`);
+      assert((await ids('old_town', other!)).length === 0, "another person found this chat");
+      const second = (await listThreads(t, me!))[1]!;
+      await renameThread(t, me!, second.id, 'Homes for mum');
+      assert((await listThreads(t, me!))[1]?.title === 'Homes for mum', 'a rename moved the chat or did not save');
+      return 'found 80 days back; % and _ literal; a stranger finds nothing; renamed in place';
+    }),
+  );
+
+  await check('/api/searches answers a visitor with no cookie with nothing, never cached', async () => {
+    if (!webUp) skip('web app is not running');
+    const res = await http(`${WEB}/api/searches?q=a`);
+    const body = (await res.json()) as { threads?: unknown[] };
+    assert(res.status === 200 && Array.isArray(body.threads) && body.threads.length === 0, `answered ${res.status} ${JSON.stringify(body)}`);
+    assert(/no-store/.test(res.headers.get('cache-control') ?? ''), `cache-control: ${res.headers.get('cache-control')}`);
+    return 'empty, no-store';
+  });
 
   await check('ADR 0100: /api/shortlist answers a visitor with no session "signed out, nothing saved", never cached', async () => {
     if (!webUp) skip('web app is not running');

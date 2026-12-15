@@ -6,6 +6,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEven
 import { agentGlyph, agentIcon } from './agent-icons';
 import { NotificationBell } from './notification-bell';
 import { Glyph, Icon, type GlyphName } from './icons';
+import { SidebarSearches } from './sidebar-searches';
 import styles from './sidebar.module.css';
 
 /**
@@ -34,14 +35,6 @@ import styles from './sidebar.module.css';
  * than a text one, and React cannot patch over it. The relative time on each
  * row is still local and still `suppressHydrationWarning`, because that one
  * is only ever a text node.
- *
- * ## Why there is no delete button here
- *
- * `deleteThreadAction` redirects to the History screen when it is done,
- * which is right for the screen and wrong for a rail you are reading beside
- * an open chat. Rather than change what the action does, the rail links to
- * the screen and the screen keeps the destructive control. One place to
- * delete a thing is also simply better than two.
  *
  * ## Why this is memoised
  *
@@ -86,6 +79,7 @@ export const Sidebar = memo(function Sidebar({
   onNewChat,
   pendingHref,
   onOpen,
+  onThreadChanged,
 }: {
   threads: SidebarThread[];
   signedIn: boolean;
@@ -131,6 +125,8 @@ export const Sidebar = memo(function Sidebar({
   pendingHref: string | null;
   /** Navigate inside a transition — see the note in ChatView. */
   onOpen: (href: string) => void;
+  /** A past search was renamed, or (null) deleted. */
+  onThreadChanged: (id: string, title: string | null) => void;
 }) {
   const path = usePathname();
   const [filter, setFilter] = useState('');
@@ -194,15 +190,29 @@ export const Sidebar = memo(function Sidebar({
   }, [open, onClose]);
 
   /**
-   * Filtering is local and titles-only, on a list that is already here.
-   *
-   * `listThreads` has a cap and the rail renders whatever it returned, so
-   * this narrows what is on screen rather than searching the archive.
+   * The rows already here answer at once; the server's answer, over every kept chat and not only these, replaces them
+   * after a pause in typing.
    */
+  const needle = filter.trim();
+  const [found, setFound] = useState<{ for: string; threads: SidebarThread[] } | null>(null);
+  useEffect(() => {
+    if (!needle) return;
+    const stop = new AbortController();
+    const wait = setTimeout(() => {
+      fetch(`/api/searches?q=${encodeURIComponent(needle)}`, { signal: stop.signal })
+        .then((r) => (r.ok ? (r.json() as Promise<{ threads: SidebarThread[] }>) : null))
+        .then((r) => r && setFound({ for: needle, threads: r.threads }))
+        .catch(() => {});
+    }, 250);
+    return () => {
+      clearTimeout(wait);
+      stop.abort();
+    };
+  }, [needle, threads]);
   const matching = useMemo(() => {
-    const needle = filter.trim().toLowerCase();
-    return needle ? threads.filter((thread) => thread.title.toLowerCase().includes(needle)) : threads;
-  }, [filter, threads]);
+    if (!needle) return threads;
+    return found?.for === needle ? found.threads : threads.filter((thread) => thread.title.toLowerCase().includes(needle.toLowerCase()));
+  }, [needle, found, threads]);
 
   const initial = (account?.name.trim()[0] ?? '?').toUpperCase();
 
@@ -316,7 +326,7 @@ export const Sidebar = memo(function Sidebar({
                 value={filter}
                 onChange={(event) => setFilter(event.target.value)}
                 placeholder="Search your searches"
-                aria-label="Filter your searches by title"
+                aria-label="Search your searches by title"
               />
             ) : null}
 
@@ -328,37 +338,12 @@ export const Sidebar = memo(function Sidebar({
                 </Link>{' '}
                 to keep them on any device.
               </p>
-            ) : threads.length === 0 ? (
+            ) : threads.length === 0 && !needle ? (
               <p className={styles.railNoteBody}>Ask the guide something and it will show up here.</p>
             ) : matching.length === 0 ? (
-              <p className={styles.railNoteBody}>No search matches “{filter.trim()}”.</p>
+              <p className={styles.railNoteBody}>No search matches “{needle}”.</p>
             ) : (
-              <ul className={styles.railItems}>
-                {matching.map((thread) => {
-                  const href = `/chat?thread=${thread.id}`;
-                  const active = !historyOpen && thread.id === activeId;
-                  // Marked the moment it is clicked: a click that leaves no mark for two seconds is made twice.
-                  const opening = pendingHref === href;
-                  return (
-                    <li key={thread.id}>
-                      <Link
-                        href={href}
-                        className={`${styles.railItem} ${active || opening ? styles.railItemActive : ''} ${
-                          opening ? styles.railItemOpening : ''
-                        }`}
-                        aria-current={active ? 'page' : undefined}
-                        aria-busy={opening || undefined}
-                        onClick={(event) => openHref(event, href)}
-                        title={thread.title}
-                        // /chat is force-dynamic: prefetching every row would render one guide per conversation.
-                        prefetch={false}
-                      >
-                        <span className={styles.railItemTitle}>{thread.title}</span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+              <SidebarSearches threads={matching} activeId={historyOpen ? null : activeId} pendingHref={pendingHref} onOpen={openHref} onChanged={onThreadChanged} />
             )}
 
           </section>

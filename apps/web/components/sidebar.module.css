@@ -211,6 +211,83 @@
   font-weight: 500;
 }
 
+/* A past search and its "…": drawn on hover or keyboard focus, always on a touch screen. */
+.railRow {
+  position: relative;
+}
+
+.railRow .railItem {
+  padding-right: 1.875rem;
+}
+
+.railMore {
+  position: absolute;
+  top: 50%;
+  right: 0.25rem;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--rail-muted);
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.railMore:hover {
+  background: rgb(0 0 0 / 0.07);
+  color: var(--rail-ink);
+}
+
+@media (hover: hover) {
+  .railMore {
+    opacity: 0;
+  }
+
+  .railRow:hover .railMore,
+  .railRow:focus-within .railMore {
+    opacity: 1;
+  }
+}
+
+.railMenu {
+  position: fixed;
+  inset: auto;
+  width: 9rem;
+  margin: 0;
+  padding: 0.25rem;
+  border: 1px solid #e5e5e5;
+  border-radius: 0.625rem;
+  background: #fff;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.12);
+}
+
+.railMenu button {
+  display: block;
+  width: 100%;
+  padding: 0.375rem 0.625rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--color-ink, #0f172a);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.railMenu button:hover,
+.railMenu button:focus-visible {
+  background: #f2f2f2;
+}
+
+.railMenu .railMenuDanger {
+  color: var(--color-danger, #b42318);
+}
+
 .railItemTitle {
   display: block;
   overflow: hidden;

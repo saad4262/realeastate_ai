@@ -157,17 +157,19 @@ Already built, do not rebuild: the clock and claim, the SQL report, the email, t
 
 ## Phase 4: searches
 
-- [ ] **4.1 Rename and delete from the sidebar**
+- [x] **4.1 Rename and delete from the sidebar**
   - Core `renameThread` (`chat:write`, owner only, 1–80 characters) beside the existing `deleteThread`. A "…" menu on each row: Rename, Delete
     with a confirm. Works by keyboard, and for a signed-out visitor's own chats.
   - Today's delete action sends the person to the history screen: from the sidebar, stay on the page unless the open chat was deleted.
   - **Done when:** permission tests for rename; both seen in the browser at both widths. Smoke: `Chat history`.
+  - *Done:* core test: owner only, bad id, 1 to 80 characters (broken on purpose, red). In a browser: rename on /home, delete by keyboard alone, deleting the open chat goes to a new one; menu seen at 1440 and 390. The actions verify the session themselves, because /home is outside the middleware: the first version refused everyone there. Not tried: a signed-out visitor in a browser (the unit test covers the rule).
 
-- [ ] **4.2 Search the whole history**
+- [x] **4.2 Search the whole history**
   - Titles of all the person's chats (kept 90 days), not only the 30 loaded: `listThreads` takes a query; one GET endpoint, answering only
     about the caller, at most 30 rows; the box waits for a pause in typing.
   - **Done when:** a smoke check shows a signed-out caller with no cookie gets nothing, `%` and `_` are searched as plain characters, and an old
     chat outside the first 30 is found.
+  - *Done:* `GET /api/searches?q=`. Smoke: a chat 80 days old outside the first 30 is found, `%` and `_` are plain characters (broken on purpose, red), a stranger and a visitor with no cookie get nothing.
 
 ## Phase 5: notifications
 

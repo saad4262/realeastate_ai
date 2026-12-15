@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { can, type Actor } from '../permissions';
-import { CHAT_RETENTION_DAYS, ownsThread, titleFrom, toModelTurns, type StoredTurn } from './threads';
+import { CHAT_RETENTION_DAYS, ownsThread, renameThread, titleFrom, toModelTurns, type ChatOwner, type StoredTurn } from './threads';
 
 const me: Actor = { userId: 'buyer-1' };
 const someoneElse: Actor = { userId: 'buyer-2' };
@@ -156,5 +156,38 @@ describe('toModelTurns', () => {
 
     expect(projected).toHaveLength(12);
     expect(projected[projected.length - 1]?.text).toBe('turn 29');
+  });
+});
+
+describe('renaming a chat', () => {
+  const ID = '11111111-1111-4111-8111-111111111111';
+  const row = { id: ID, userId: 'buyer-1', visitorId: null };
+  /** One stored thread; `set` collects what would be written. */
+  const fake = (stored: object[] = [row]) => {
+    const set: { title: string }[] = [];
+    const db = {
+      select: () => ({ from: () => ({ where: () => ({ limit: async () => stored }) }) }),
+      update: () => ({ set: (v: { title: string }) => (set.push(v), { where: async () => undefined }) }),
+    } as unknown as Parameters<typeof renameThread>[0];
+    return { db, set };
+  };
+
+  it('its owner may, and the name is tidied', async () => {
+    const { db, set } = fake();
+    expect(await renameThread(db, me, ID, '  Homes   for mum ')).toBe('Homes for mum');
+    expect(set[0]?.title).toBe('Homes for mum');
+  });
+
+  it('another account, a visitor, a missing row and a bad id all read as missing, and nothing is written', async () => {
+    const cases: [ChatOwner, object[], string][] = [[someoneElse, [row], ID], [{ visitorId: ID }, [row], ID], [me, [], ID], [me, [row], 'nope']];
+    for (const [who, stored, id] of cases) {
+      const { db, set } = fake(stored);
+      await expect(renameThread(db, who, id, 'Mine now')).rejects.toMatchObject({ code: 'not_found' });
+      expect(set).toEqual([]);
+    }
+  });
+
+  it('a name is 1 to 80 characters', async () => {
+    for (const bad of ['   ', 'x'.repeat(81)]) await expect(renameThread(fake().db, me, ID, bad)).rejects.toMatchObject({ code: 'invalid' });
   });
 });

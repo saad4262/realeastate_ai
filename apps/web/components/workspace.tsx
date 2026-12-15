@@ -94,6 +94,15 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     setHidden(true);
   }, []);
   const newChat = useCallback(() => router.push('/chat'), [router]);
+  const activeId = chat?.activeId ?? null;
+  const changeThread = useCallback(
+    (id: string, title: string | null) => {
+      // At once here; the chat's own page re-reads its rows (the action revalidates it).
+      setData((d) => d && { ...d, threads: title === null ? d.threads.filter((t) => t.id !== id) : d.threads.map((t) => (t.id === id ? { ...t, title } : t)) });
+      if (title === null && id === activeId) router.push('/chat');
+    },
+    [router, activeId],
+  );
   const go = useCallback((href: string) => router.push(href), [router]);
 
   const workspace = useMemo(() => ({ seed, bindChat, openRail, closeRail, hidden }), [seed, bindChat, openRail, closeRail, hidden]);
@@ -109,7 +118,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
           account={data?.account ?? null}
           agents={data?.agents ?? []}
           loading={!data}
-          activeId={chat?.activeId ?? null}
+          activeId={activeId}
           historyOpen={chat?.historyOpen ?? false}
           newActive={chat?.newActive ?? false}
           activeAgent={chat?.activeAgent ?? null}
@@ -120,6 +129,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
           onNewChat={chat?.onNewChat ?? newChat}
           pendingHref={chat?.pendingHref ?? null}
           onOpen={chat?.onOpen ?? go}
+          onThreadChanged={changeThread}
         />
         <div className={styles.frameMain}>
           {isChat ? null : (

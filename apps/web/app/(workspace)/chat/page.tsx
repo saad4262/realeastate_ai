@@ -5,7 +5,7 @@ import type { ResultsEvent, SalesEvent } from '@repo/ai/chat-events';
 import { priceLabel } from '@repo/core/listings/format';
 import type { PublicListingSummary } from '@repo/core/listings';
 import { describeSavedQuery, savedQueryToPath, savedSearchQuerySchema } from '@repo/core/listings/url';
-import { getThread, listThreads, type ChatOwner, type StoredTurn } from '@repo/core/chat';
+import { getThread, listThreads, type StoredTurn } from '@repo/core/chat';
 import { listRunsForUser } from '@repo/core/schedules';
 import { agentRuns, latestReport } from '@repo/core/tasks';
 import { CONSUMER_SKILL_PAGE, CONSUMER_SKILLS, listConsumerSkillFavourites, listConsumerSkills, type ConsumerSkillView } from '@repo/core/consumer-skills';
@@ -14,8 +14,7 @@ import { ChatView, type DeliveredRunSeed } from './chat-view';
 import type { ChatAgent } from './agent-panel';
 import { getWebDb } from '../../../lib/db';
 import { currentWebUser } from '../../../lib/session';
-import { cookieVisitorId } from '../../../lib/visitor';
-import { myAgents, sidebarAccount } from '../../../lib/sidebar';
+import { chatOwner, myAgents, sidebarAccount } from '../../../lib/sidebar';
 
 export const dynamic = 'force-dynamic';
 
@@ -62,8 +61,7 @@ export default async function ChatPage({
    * need the open thread — it is a list.
    */
   const db = getWebDb();
-  const visitorId = user ? null : await cookieVisitorId();
-  const owner: ChatOwner | null = user ? { userId: user.id } : visitorId ? { visitorId } : null;
+  const owner = await chatOwner(user);
 
   const [[threads, opened], skills, favourites] = await Promise.all([
     owner
