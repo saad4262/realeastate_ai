@@ -7,7 +7,7 @@ import { InfoPanel } from '../../../components/info-panel';
 import styles from '../../../components/sidebar.module.css';
 import { SkillSwitch } from '../account/skills/skill-switch';
 
-/** The agent a chat was opened with (`/chat?agent=…`), resolved on the server (page.tsx). */
+/** The agent a chat was opened with (`/chat?agent=…`, or stored on the thread), resolved on the server (page.tsx). */
 export type ChatAgent = {
   key: string;
   name: string;
@@ -22,12 +22,6 @@ export type ChatAgent = {
   account: boolean;
 };
 
-/**
- * Its chats, until a thread records which agent it was opened with: they all start "Ask {name}:" (ChatView.send).
- * shortcut: a renamed or re-worded first message drops out, upgrade to a chat_thread.agent_key column.
- */
-const isAgentThread = (title: string, name: string) => title.toLowerCase().startsWith(`ask ${name.toLowerCase()}`);
-
 /** The reference's Library headings, from the day groups the page already worked out on the server (page.tsx). */
 const LIBRARY_GROUPS = ['Today', 'This week', 'Older'] as const;
 const libraryGroup = (group: string) => (group === 'Today' ? 'Today' : group === 'Yesterday' || group === 'Previous 7 days' ? 'This week' : 'Older');
@@ -40,13 +34,13 @@ export function AgentPanel({
   onClose,
 }: {
   agent: ChatAgent;
-  threads: { id: string; title: string; group: string }[];
+  threads: { id: string; title: string; agentKey: string | null; group: string }[];
   docked: boolean;
   open: boolean;
   onClose: () => void;
 }) {
   const glyph = agentGlyph(agent.key);
-  const library = threads.filter((t) => isAgentThread(t.title, agent.name));
+  const library = threads.filter((t) => t.agentKey === agent.key);
 
   return (
     <InfoPanel
@@ -80,7 +74,7 @@ export function AgentPanel({
                       <li key={t.id}>
                         <Link href={`/chat?thread=${t.id}`} onClick={onClose} title={t.title}>
                           <Glyph name="chat_bubble" className="size-[17px]" />
-                          <span>{t.title.replace(/^ask [^:]+:\s*/i, '')}</span>
+                          <span>{t.title}</span>
                         </Link>
                       </li>
                     ))}
@@ -114,7 +108,7 @@ export function AgentPanel({
                     ? `${agent.name} needs an account. `
                     : 'Sign in to switch it on or off. '
                   : agent.on
-                    ? 'Everything you ask here goes to the property guide, which hands it to this agent. '
+                    ? `Here ${agent.name} does only its own work. For anything else, use New search. `
                     : "It is off, so the guide will say it can't help with this until you switch it on. "}
                 {agent.chosen === null ? (
                   <Link href={`/login?next=${encodeURIComponent(`/chat?agent=${agent.key}`)}`} className={styles.infoLink}>

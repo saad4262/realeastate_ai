@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, isNull, lt, sql } from 'drizzle-orm';
 import { chatMessage, chatThread, type Db, type DbOrTx } from '@repo/db';
+import { isConsumerSkillKey, type ConsumerSkillKey } from '../consumer-skills/catalog';
 import { can, type Actor } from '../permissions';
 
 /**
@@ -19,6 +20,8 @@ export const CHAT_RETENTION_DAYS = 90;
 /** Turns kept per thread when replaying to the model. Matches the client's cap. */
 const MAX_REPLAY_TURNS = 12;
 
+const UUID = /^[0-9a-f-]{36}$/i;
+
 export class ChatError extends Error {
   constructor(
     message: string,
@@ -32,6 +35,8 @@ export class ChatError extends Error {
 export type ThreadSummary = {
   id: string;
   title: string;
+  /** The agent it was opened with (ADR 0113); null is the guide itself, or a key the catalog no longer has. */
+  agentKey: ConsumerSkillKey | null;
   lastMessageAt: Date;
   createdAt: Date;
 };
@@ -85,6 +90,22 @@ function ownedBy(owner: ChatOwner) {
     : eq(chatThread.userId, owner.userId);
 }
 
+const agentOf = (key: string | null): ConsumerSkillKey | null => (isConsumerSkillKey(key) ? key : null);
+
+/**
+ * The agent a stored thread was opened with, for a later turn of it: read from the row, never taken from the browser.
+ * Null for the guide itself, and for a thread that is not `owner`'s.
+ */
+export async function threadAgent(db: DbOrTx, owner: ChatOwner, threadId: string): Promise<ConsumerSkillKey | null> {
+  if (!UUID.test(threadId)) return null;
+  const [row] = await db
+    .select({ id: chatThread.id, userId: chatThread.userId, visitorId: chatThread.visitorId, agentKey: chatThread.agentKey })
+    .from(chatThread)
+    .where(eq(chatThread.id, threadId))
+    .limit(1);
+  return row && ownsThread(owner, row, 'chat:read') ? agentOf(row.agentKey) : null;
+}
+
 function asDate(value: Date | string): Date {
   return value instanceof Date ? value : new Date(value);
 }
@@ -107,6 +128,7 @@ export async function listThreads(
     .select({
       id: chatThread.id,
       title: chatThread.title,
+      agentKey: chatThread.agentKey,
       lastMessageAt: chatThread.lastMessageAt,
       createdAt: chatThread.createdAt,
     })
@@ -118,6 +140,7 @@ export async function listThreads(
 
   return rows.map((row) => ({
     ...row,
+    agentKey: agentOf(row.agentKey),
     lastMessageAt: asDate(row.lastMessageAt),
     createdAt: asDate(row.createdAt),
   }));
@@ -148,6 +171,7 @@ export async function getThread(
     thread: {
       id: thread.id,
       title: thread.title,
+      agentKey: agentOf(thread.agentKey),
       lastMessageAt: asDate(thread.lastMessageAt),
       createdAt: asDate(thread.createdAt),
     },
@@ -211,6 +235,8 @@ export type AppendTurnInput = {
   resultsFrame?: unknown;
   salesFrame?: unknown;
   deepLink?: string | null;
+  /** Kept only when this turn creates the thread: a chat's agent never changes. */
+  agentKey?: ConsumerSkillKey | null;
 };
 
 /**
@@ -249,7 +275,7 @@ export async function appendTurn(
   } else {
     const [created] = await db
       .insert(chatThread)
-      .values({ userId, visitorId: isVisitor(owner) ? owner.visitorId : null, title: titleFrom(input.text) })
+      .values({ userId, visitorId: isVisitor(owner) ? owner.visitorId : null, title: titleFrom(input.text), agentKey: input.agentKey ?? null })
       .returning({ id: chatThread.id });
 
     if (!created) throw new ChatError('Could not start a conversation', 'not_found');

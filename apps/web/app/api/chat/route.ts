@@ -7,7 +7,7 @@ import {
   type ChatTurnResult,
   type ToolContext,
 } from '@repo/ai/chat';
-import { appendTurn, type ChatOwner } from '@repo/core/chat';
+import { appendTurn, threadAgent, type ChatOwner } from '@repo/core/chat';
 import { loadProfile, profileLine } from '@repo/core/profile';
 import { buildPlan, planToolResult } from '@repo/core/inspections';
 import { discoverToolResult, forYou, similarHomes, SIGNED_OUT_DISCOVERY } from '@repo/core/discovery';
@@ -17,7 +17,7 @@ import { agentMessageWriterFromEnv } from '@repo/ai/acting';
 import { floorplanToolResult, listingExtras } from '@repo/core/media';
 import { landAndZoningToolResult } from '@repo/core/development';
 import { lookPageHref, lookToolResult } from '@repo/core/visual-search';
-import { consumerSkillBlocks, consumerSkillOffMessage, type ConsumerSkillBlock, type ConsumerSkillKey } from '@repo/core/consumer-skills';
+import { consumerSkillBlocks, consumerSkillOffMessage, isConsumerSkillKey, type ConsumerSkillBlock, type ConsumerSkillKey } from '@repo/core/consumer-skills';
 import {
   listSchedules,
   requireDraftSecret,
@@ -320,6 +320,7 @@ async function persistTurn(input: {
   /** Signed out: the visitor's cookie id (ADR 0112), whose row `takeGuideQuestion` already made. */
   visitorId: string | null;
   threadId: string | null;
+  agentKey: ConsumerSkillKey | null;
   userMessage: string;
   answer: string;
   citations: { query: unknown; matched: number; shown: number }[];
@@ -349,6 +350,7 @@ async function persistTurn(input: {
         threadId: input.threadId,
         role: 'user',
         text: input.userMessage,
+        agentKey: input.agentKey,
       });
 
       await appendTurn(tx, owner, {
@@ -510,6 +512,11 @@ export async function POST(request: NextRequest) {
    */
   const threadId = request.headers.get('x-chat-thread')?.trim() || null;
 
+  // ADR 0113: the agent this chat is with. The browser names it once, on the first message, by catalog key; after that the stored thread says.
+  const asked = request.headers.get('x-chat-agent');
+  const owner: ChatOwner | null = sessionUserId ? { userId: sessionUserId } : visitor?.id ? { visitorId: visitor.id } : null;
+  const agentKey = threadId ? (owner ? await threadAgent(db, owner, threadId).catch(() => null) : null) : isConsumerSkillKey(asked) && asked !== 'buyer_assistant' ? asked : null;
+
   /**
    * Personal Property AI (ADR 0080, C4): only for a signed-in visitor who switched it on — the skill block says.
    * A failed read costs the line, never the turn.
@@ -530,7 +537,7 @@ export async function POST(request: NextRequest) {
     onScreen,
     request: parsed.data,
     catalogue,
-    tools,
+    tools: { ...tools, agent: agentKey },
     signal: request.signal,
     track: (row) =>
       trackAiRunQuietly(db, {
@@ -645,6 +652,7 @@ export async function POST(request: NextRequest) {
           userId: sessionUserId,
           visitorId: visitor?.id ?? null,
           threadId,
+          agentKey,
           userMessage: parsed.data.message,
           answer,
           citations,

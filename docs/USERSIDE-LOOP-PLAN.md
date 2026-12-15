@@ -57,14 +57,15 @@ ANTHROPIC_API_KEY= RESEND_API_KEY= VOYAGE_API_KEY= RETELL_API_KEY= SMOKE_LIVE_AI
   - **Done when:** applied on DEV, the columns seen there, `pnpm --filter @repo/db test` green. Smoke: `Data layout`, `Foreign key indexes`.
   - *Done:* on DEV; the three columns and the index seen there; db tests green. Smoke's one failure is the old one (export_code, social_post_target).
 
-- [ ] **2.2 A chat saves its agent**
+- [x] **2.2 A chat saves its agent**
   - Where: `packages/core/src/chat/threads.ts` (`appendTurn` writes it only when it creates the thread; `getThread` and `listThreads` return it),
     `packages/ai/src/schemas/chat-request.ts` (optional `agent`, a catalog key), `apps/web/app/api/chat/route.ts` (`persistTurn`).
   - On later turns the server takes the agent from the stored thread, never from the browser, and only for the thread's owner.
   - **Done when:** tests show an unknown key is refused, a later turn cannot change the agent, and another person's thread id gives nothing.
     Smoke: `Chat history`, `Visitor history`.
+  - *Done:* the agent travels in the `x-chat-agent` header like the thread id, not in the body (the body is what the model is given), and an unknown key is ignored. Smoke: set once, owner only, bad id. Its one other failure is the leftover e2e account.
 
-- [ ] **2.3 An agent keeps to its own tools**
+- [x] **2.3 An agent keeps to its own tools**
   - Where: `dispatchTool` in `packages/ai/src/tools/index.ts`, beside the switch gate, using `CONSUMER_SKILL_OF_TOOL`. Both chat loops call it.
   - Everyone also gets the helpers `resolve_location`, `search_listings`, `get_listing` and `cancel_schedule`.
   - Return an error result, as the switch gate does. Do not shorten the tool list: it is the cached prefix.
@@ -72,12 +73,14 @@ ANTHROPIC_API_KEY= RESEND_API_KEY= VOYAGE_API_KEY= RETELL_API_KEY= SMOKE_LIVE_AI
     in `chat-view.tsx` goes.
   - **Done when:** tests cover a blocked tool, a helper, and no agent (everything allowed); parity snapshots change only for an agent's chat.
     Not proven without a live model: add that to 7.2.
+  - *Done:* gate broken on purpose and seen red; agent block tested in both loops; the "Ask X:" prefix is gone. Whether the model obeys is for 7.2.
 
-- [ ] **2.4 The screens read the saved agent**
+- [x] **2.4 The screens read the saved agent**
   - `/chat?thread=…` brings the agent's panel back after a reload. Library comes from `agent_key`. `myAgents` (`apps/web/lib/sidebar.ts`):
     favourites first, then most recently used. Delete the code that reads agents off titles, and its `shortcut:` notes.
   - **Done when:** `lib/sidebar.test.ts` covers the order; a browser run shows reload, Library and the highlighted agent. Query count on
     `/chat` does not grow with the number of chats.
+  - *Done:* seen in a browser: panel, Library and highlight after a reload, hearted agent first. One more read (hearts), fixed however many chats there are.
 
 - [ ] **2.5 The three agents with nothing to do in a chat**
   - `property_monitor`, `inspection_notes` and `personal_profile` have no chat tool. Their chat shows a button to their own page (Watching,

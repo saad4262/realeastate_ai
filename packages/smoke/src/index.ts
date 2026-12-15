@@ -285,7 +285,7 @@ import { addToShortlist, listShortlist, removeFromShortlist, restoreToShortlist,
 import { listWatches, localClock, runWatchTick, watchProperty } from '@repo/core/watch';
 import { editProfile, forgetProfile, loadProfile } from '@repo/core/profile';
 import { comparables, homeRows, passesVerdictRule, researchData, runResearch, suburbProfile } from '@repo/core/research';
-import { appendTurn, deleteThread, getThread, listThreads } from '@repo/core/chat';
+import { appendTurn, deleteThread, getThread, listThreads, threadAgent } from '@repo/core/chat';
 import { getSiteVisitor, platformPeople } from '@repo/core/platform';
 import { createRenovationPlanner } from '@repo/ai/renovation';
 import { createResearchWriter } from '@repo/ai/research';
@@ -13407,6 +13407,23 @@ async function main() {
 
     return 'New search, the sidebar and its phone handle all render';
   });
+
+  await check('a chat keeps the agent it was opened with (ADR 0113): set once, read from the row, and only for its owner', async () =>
+    inRollback(async (t) => {
+      const people = await t.execute<{ id: string }>(sql`insert into "user" (id, email) select gen_random_uuid(), 'agentchat' || n || '@e2e.test' from generate_series(1, 2) n returning id`);
+      const [me, other] = people.map((p) => ({ userId: p.id }));
+      const { threadId } = await appendTurn(t, me!, { role: 'user', text: 'compare two homes', agentKey: 'comparison' });
+      // A later turn cannot move the chat to another agent.
+      await appendTurn(t, me!, { threadId, role: 'user', text: 'and now?', agentKey: 'affordability' });
+      assert((await threadAgent(t, me!, threadId)) === 'comparison', 'the agent was lost or changed');
+      assert((await listThreads(t, me!))[0]?.agentKey === 'comparison', 'the list does not say which agent');
+      assert((await threadAgent(t, other!, threadId)) === null, "another person's thread gave its agent away");
+      assert((await threadAgent(t, me!, 'not-a-uuid')) === null, 'a malformed id reached the database');
+      const plain = await appendTurn(t, me!, { role: 'user', text: 'homes in Pakenham' });
+      assert((await threadAgent(t, me!, plain.threadId)) === null, "the guide's own chat has an agent");
+      return 'comparison stays; a stranger and a bad id get nothing';
+    }),
+  );
 
   await check('ADR 0100: /api/shortlist answers a visitor with no session "signed out, nothing saved", never cached', async () => {
     if (!webUp) skip('web app is not running');

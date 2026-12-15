@@ -7,7 +7,7 @@ import type { PublicListingSummary } from '@repo/core/listings';
 import { describeSavedQuery, savedQueryToPath, savedSearchQuerySchema } from '@repo/core/listings/url';
 import { getThread, listThreads, type ChatOwner, type StoredTurn } from '@repo/core/chat';
 import { listRunsForUser } from '@repo/core/schedules';
-import { CONSUMER_SKILLS, listConsumerSkills, type ConsumerSkillView } from '@repo/core/consumer-skills';
+import { CONSUMER_SKILLS, listConsumerSkillFavourites, listConsumerSkills, type ConsumerSkillView } from '@repo/core/consumer-skills';
 import { WebShell } from '../../../components/web-shell';
 import { ChatView, type DeliveredRunSeed } from './chat-view';
 import type { ChatAgent } from './agent-panel';
@@ -64,7 +64,7 @@ export default async function ChatPage({
   const visitorId = user ? null : await cookieVisitorId();
   const owner: ChatOwner | null = user ? { userId: user.id } : visitorId ? { visitorId } : null;
 
-  const [[threads, opened], skills] = await Promise.all([
+  const [[threads, opened], skills, favourites] = await Promise.all([
     owner
       ? Promise.all([
           listThreads(db, owner),
@@ -73,6 +73,7 @@ export default async function ChatPage({
       : Promise.resolve([[], null] as const),
     // The sidebar's "My agents": the buyer's own switches, one indexed read; signed out, the catalog.
     user ? listConsumerSkills(db, { userId: user.id }) : null,
+    user ? listConsumerSkillFavourites(db, { userId: user.id }) : undefined,
   ]);
 
   // A thread id that is not this person's reads as missing, not as refused.
@@ -80,10 +81,11 @@ export default async function ChatPage({
 
   const restored = opened ? reopenFrom(opened.turns) : { results: null, sales: null, slots: null };
 
-  // `/chat?agent=…` from the sidebar's "My agents" or an agent's card: a new chat only, and only a real agent.
-  const agent = !showHistory && !params.thread && params.agent ? chatAgent(params.agent, skills) : null;
+  // A stored chat's own agent, or `/chat?agent=…` from the sidebar's "My agents" or an agent's card for a new one.
+  const agentKey = showHistory ? null : opened ? opened.thread.agentKey : params.agent;
+  const agent = agentKey ? chatAgent(agentKey, skills) : null;
   const firstName = sidebarAccount(user)?.firstName ?? null;
-  const agents = myAgents(skills, threads);
+  const agents = myAgents(skills, threads, favourites);
 
   /**
    * The rail's date headings, decided here rather than in the browser.
@@ -145,6 +147,7 @@ export default async function ChatPage({
         threads={threads.map((thread) => ({
           id: thread.id,
           title: thread.title,
+          agentKey: thread.agentKey,
           lastMessageAt: thread.lastMessageAt.toISOString(),
           group: groupFor(thread.lastMessageAt, now),
         }))}

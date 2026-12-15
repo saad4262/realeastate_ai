@@ -54,3 +54,29 @@ describe('the consumer skill gate on the property chat (ADR 0080)', () => {
     expect(JSON.stringify(out.result)).not.toContain('switched off in your Skills');
   });
 });
+
+describe('an agent keeps to its own work (ADR 0113)', () => {
+  const as = (agent: ConsumerSkillKey, blocks: [ConsumerSkillKey, ConsumerSkillBlock][] = []): ToolContext => ({ ...ctx(blocks), agent });
+  const refused = (out: { result?: unknown }) => JSON.stringify(out.result).includes('notThisAgent');
+
+  it("refuses another agent's tool, naming whose it is, before the tool reads anything", async () => {
+    const out = await dispatchTool('recent_sales', { suburb: 'Pakenham' }, as('comparison'));
+    expect(out).toMatchObject({ isError: true, result: { notThisAgent: true } });
+    expect(JSON.stringify(out.result)).toContain("Suburb AI's work, not Comparison AI's");
+  });
+
+  it('lets it use its own tool and the helpers, and the guide use all of them', async () => {
+    for (const tool of PROPERTY_CHAT_TOOLS.map((t) => t.name)) {
+      const mine = CONSUMER_SKILL_OF_TOOL[tool] === 'comparison' || ['resolve_location', 'search_listings', 'get_listing', 'cancel_schedule'].includes(tool);
+      // `{}` is a bad input for most tools: past the gate they answer about the input, which is enough to tell.
+      const out = await dispatchTool(tool, {}, as('comparison')).catch(() => ({ result: 'ran' }));
+      expect(refused(out), tool).toBe(!mine);
+      expect(refused(await dispatchTool(tool, {}, ctx([])).catch(() => ({ result: 'ran' }))), tool).toBe(false);
+    }
+  });
+
+  it('a helper whose own skill is off stays off', async () => {
+    const out = await dispatchTool('search_listings', { channel: 'sale', suburb: 'Pakenham' }, as('comparison', [['property_search', 'switched_off']]));
+    expect(out.result).toMatchObject({ skillOff: true });
+  });
+});

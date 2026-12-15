@@ -885,6 +885,23 @@ describe('Nearby AI and the homes on screen (ADR 0109)', () => {
     expect(system[2]?.text).toContain('never ask for the address again');
   });
 
+  it.each(['adapter', 'legacy'])('tells the model which agent it is, after the cached blocks, and only in an agent\'s chat (%s loop)', async (loop) => {
+    const run = async (agent?: 'comparison') => {
+      const { client, calls } = fakeClient([{ events: [], final: message({ content: [] }) }]);
+      const track = trackSpy();
+      await collect(runPropertyChat({ apiKey: 'k', client, env: { ...OFF, LLM_AGENT_LOOP: loop }, request: { message: 'hi', turns: [] }, catalogue: { suburbs: [], propertyTypes: [] }, tools: { ...tools(), agent }, track }));
+      return { system: calls[0]?.system as { text: string; cache_control?: unknown }[], version: track.mock.calls[0]![0].promptVersion };
+    };
+    const guide = await run();
+    const agent = await run('comparison');
+    expect(guide.system).toHaveLength(2);
+    expect(guide.version).toBe('property-chat@v23');
+    expect(agent.system.slice(0, 2)).toEqual(guide.system);
+    expect(agent.system[2]?.cache_control).toBeUndefined();
+    expect(agent.system[2]?.text).toContain('you are Comparison AI');
+    expect(agent.version).toBe('property-chat@v23+agent');
+  });
+
   it('"near this house" runs nearby_places on the on-screen home, at the listing\'s own coordinates', async () => {
     const call: Anthropic.ToolUseBlock = { type: 'tool_use', id: 'toolu_n', name: 'nearby_places', caller: { type: 'direct' }, input: { listingId: LISTING.id, types: ['school', 'bank'], lat: 1, lng: 2 } };
     const { client, calls } = fakeClient([

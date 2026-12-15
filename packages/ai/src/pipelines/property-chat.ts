@@ -3,7 +3,7 @@ import { anthropicClient, usageOf } from '../client';
 import { anthropicTools, createLlm, type LlmMessage, type SystemBlock } from '../llm';
 import type { PublicSearchQuery } from '@repo/core/listings';
 import { searchQueryToPath } from '@repo/core/listings';
-import { pausedConsumerSkills } from '@repo/core/consumer-skills/catalog';
+import { consumerSkill, pausedConsumerSkills } from '@repo/core/consumer-skills/catalog';
 import { getModel } from '../models';
 import { catalogueBlock } from '../prompts/v10';
 import { PROMPT_VERSION, PROMPT_VERSION_NEARBY, PROPERTY_CHAT_V23, PROPERTY_CHAT_V23_NEARBY } from '../prompts/v23';
@@ -67,6 +67,18 @@ export function onScreenBlock(homes: { id: string; address: string }[] | undefin
     'The homes in the visitor\'s results panel right now, from their latest search, in the order shown. "This house", ' +
     '"these", "the first one" or one of these addresses means these homes: pass the id to a tool directly and never ask ' +
     'for the address again. Addresses only — call a tool for anything else about them.'
+  );
+}
+
+/** The agent this chat was opened with (ADR 0113), as operator text from the catalog. Null for the guide itself. */
+export function agentBlock(key: ToolContext['agent']): string | null {
+  if (!key) return null;
+  const a = consumerSkill(key);
+  return (
+    `<agent>${a.name}: ${a.description}</agent>\n` +
+    `In this conversation you are ${a.name}, one agent of this site, and you do only that work. Use search_listings, get_listing and ` +
+    'resolve_location only to find the home or place it needs. Asked for anything else, say in one sentence that it is not your ' +
+    'job and that New search, in the sidebar, can do it; do not answer it yourself.'
   );
 }
 
@@ -217,7 +229,7 @@ export async function* runPropertyChat(
   const model = getModel(FEATURE, env ?? process.env);
   const turnId = crypto.randomUUID();
   const nearby = nearbyOn(env ?? process.env);
-  const promptVersion = nearby ? PROMPT_VERSION_NEARBY : PROMPT_VERSION;
+  const promptVersion = `${nearby ? PROMPT_VERSION_NEARBY : PROMPT_VERSION}${input.tools.agent ? '+agent' : ''}`;
 
   /**
    * Seed the schedulable search from the brief the client carries.
@@ -274,6 +286,8 @@ export async function* runPropertyChat(
   if (profile) system.push({ text: profile });
   const onScreen = onScreenBlock(input.onScreen);
   if (onScreen) system.push({ text: onScreen });
+  const agent = agentBlock(tools.agent);
+  if (agent) system.push({ text: agent });
 
   let slots: PublicSearchQuery = { ...(request.slots as PublicSearchQuery | undefined) };
   /**
@@ -482,7 +496,7 @@ export async function* runPropertyChat(
     facts,
     slots,
     scheduling: tools.scheduling.state,
-    alertsOff: ['switched_off', 'paused'].includes(tools.skillBlocks.get('smart_alerts') ?? ''),
+    alertsOff: ['switched_off', 'paused'].includes(tools.skillBlocks.get('smart_alerts') ?? '') || Boolean(tools.agent && tools.agent !== 'smart_alerts'),
     scheduleOffered,
     failed,
   });
@@ -504,7 +518,7 @@ export async function* runPropertyChatLegacy(
   const model = getModel(FEATURE, env ?? process.env);
   const turnId = crypto.randomUUID();
   const nearby = nearbyOn(env ?? process.env);
-  const promptVersion = nearby ? PROMPT_VERSION_NEARBY : PROMPT_VERSION;
+  const promptVersion = `${nearby ? PROMPT_VERSION_NEARBY : PROMPT_VERSION}${input.tools.agent ? '+agent' : ''}`;
 
   /**
    * Seed the schedulable search from the brief the client carries.
@@ -565,6 +579,8 @@ export async function* runPropertyChatLegacy(
   if (profile) system.push({ type: 'text', text: profile });
   const onScreen = onScreenBlock(input.onScreen);
   if (onScreen) system.push({ type: 'text', text: onScreen });
+  const agent = agentBlock(tools.agent);
+  if (agent) system.push({ type: 'text', text: agent });
 
   let slots: PublicSearchQuery = { ...(request.slots as PublicSearchQuery | undefined) };
   /**
@@ -775,7 +791,7 @@ export async function* runPropertyChatLegacy(
     facts,
     slots,
     scheduling: tools.scheduling.state,
-    alertsOff: ['switched_off', 'paused'].includes(tools.skillBlocks.get('smart_alerts') ?? ''),
+    alertsOff: ['switched_off', 'paused'].includes(tools.skillBlocks.get('smart_alerts') ?? '') || Boolean(tools.agent && tools.agent !== 'smart_alerts'),
     scheduleOffered,
     failed,
   });

@@ -360,7 +360,7 @@ export function ChatView({
   menuAgents?: SidebarAgent[];
   /** A new chat's opening line, chosen on the server (page.tsx). */
   greeting?: string;
-  /** The agent this chat was opened with (`/chat?agent=…`), and its right-hand panel. */
+  /** The agent this chat was opened with (`/chat?agent=…`, or the one stored on the thread), and its right-hand panel. */
   agent?: ChatAgent | null;
   /** `/chat?history=1` — the list, instead of the hero or a transcript. */
   historyOpen?: boolean;
@@ -383,7 +383,7 @@ export function ChatView({
    * and it is computed on the server for the hydration reason set out in
    * components/sidebar.tsx.
    */
-  threads?: { id: string; title: string; lastMessageAt: string; group: string }[];
+  threads?: { id: string; title: string; agentKey: string | null; lastMessageAt: string; group: string }[];
   /**
    * A sentence typed on the home page, to be sent on arrival.
    *
@@ -505,11 +505,8 @@ export function ChatView({
 
   const send = useCallback(
     async (message: string) => {
-      const typed = message.trim();
-      if (!typed || streaming) return;
-      // An agent's chat names the agent once, at the start, for the guide to hand it on (and for the chat's title).
-      const lead = agent ? `Ask ${agent.name}` : null;
-      const text = lead && turns.length === 0 && !typed.toLowerCase().startsWith(lead.toLowerCase()) ? `${lead}: ${typed}` : typed;
+      const text = message.trim();
+      if (!text || streaming) return;
 
       setError(null);
       setStreaming(true);
@@ -536,6 +533,8 @@ export function ChatView({
              * forged one appends nothing.
              */
             ...(threadIdRef.current ? { 'x-chat-thread': threadIdRef.current } : {}),
+            // Only a chat not stored yet needs it: after that the server reads the agent off the thread.
+            ...(agent ? { 'x-chat-agent': agent.key } : {}),
           },
           signal: controller.signal,
           body: JSON.stringify({

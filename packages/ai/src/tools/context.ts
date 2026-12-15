@@ -144,6 +144,8 @@ export type ToolContext = {
    * `dispatchTool` refuses a tool whose skill is here.
    */
   skillBlocks: ReadonlyMap<ConsumerSkillKey, ConsumerSkillBlock>;
+  /** The agent this chat was opened with (ADR 0113): `dispatchTool` keeps it to its own tools. Absent, the guide: every tool. */
+  agent?: ConsumerSkillKey | null;
 };
 
 export type SchedulingContext =

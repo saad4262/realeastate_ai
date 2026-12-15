@@ -1,6 +1,6 @@
 import type { ToolDefinition } from '../llm';
 import { AU_STATES, PROPERTY_TYPES, SORT_OPTIONS } from '@repo/core/listings';
-import { CONSUMER_SKILL_OF_TOOL, consumerSkillOffMessage } from '@repo/core/consumer-skills/catalog';
+import { agentMayUse, CONSUMER_SKILL_OF_TOOL, consumerSkill, consumerSkillOffMessage } from '@repo/core/consumer-skills/catalog';
 import { affordabilityInput, runAffordability } from './affordability-tool';
 import { cheapestNearInput, runCheapestNear } from './cheapest-near';
 import { dueDiligenceInput, runDueDiligence } from './due-diligence-tool';
@@ -547,6 +547,17 @@ export async function dispatchTool(
    * to sign in, in their own words.
    */
   const skill = CONSUMER_SKILL_OF_TOOL[name];
+  // An agent does its own skill's work only (ADR 0113). Refused here, not left out of the list, for the same cache reason.
+  if (ctx.agent && !agentMayUse(ctx.agent, name)) {
+    return {
+      isError: true,
+      result: {
+        error: `That is ${skill ? `${consumerSkill(skill).name}'s` : "another agent's"} work, not ${consumerSkill(ctx.agent).name}'s.`,
+        notThisAgent: true,
+        instruction: 'Say this in one sentence and that New search can do it. Do not try another tool to do the same thing.',
+      },
+    };
+  }
   const block = skill ? ctx.skillBlocks.get(skill) : undefined;
   if (skill && block && block !== 'needs_account') {
     return {

@@ -1,5 +1,5 @@
 import { listThreads, type ChatOwner } from '@repo/core/chat';
-import { CONSUMER_SKILLS, listConsumerSkills, type ConsumerSkill } from '@repo/core/consumer-skills';
+import { CONSUMER_SKILLS, listConsumerSkillFavourites, listConsumerSkills, type ConsumerSkill } from '@repo/core/consumer-skills';
 import type { SidebarAccount, SidebarData } from '../components/sidebar';
 import { getWebDb } from './db';
 import type { WebUser } from './session';
@@ -7,21 +7,22 @@ import { cookieVisitorId } from './visitor';
 
 /**
  * What the site's sidebar shows for whoever is looking: their name, three agents and their searches.
- * Two reads, together: the thread list (for the account, or this browser's visitor cookie, ADR 0112)
- * and, signed in, the buyer's skill switches.
+ * Three reads, together: the thread list (for the account, or this browser's visitor cookie, ADR 0112)
+ * and, signed in, the buyer's agent switches and hearts.
  */
 export async function loadSidebar(user: WebUser | null): Promise<SidebarData> {
   const db = getWebDb();
   const visitorId = user ? null : await cookieVisitorId();
   const owner: ChatOwner | null = user ? { userId: user.id } : visitorId ? { visitorId } : null;
-  const [threads, skills] = await Promise.all([
+  const [threads, skills, favourites] = await Promise.all([
     owner ? listThreads(db, owner) : [],
     user ? listConsumerSkills(db, { userId: user.id }) : null,
+    user ? listConsumerSkillFavourites(db, { userId: user.id }) : undefined,
   ]);
   return {
     signedIn: Boolean(user),
     account: sidebarAccount(user),
-    agents: myAgents(skills, threads),
+    agents: myAgents(skills, threads, favourites),
     threads: threads.map((t) => ({ id: t.id, title: t.title, lastMessageAt: t.lastMessageAt.toISOString() })),
   };
 }
@@ -30,15 +31,14 @@ export async function loadSidebar(user: WebUser | null): Promise<SidebarData> {
 const NOT_AN_AGENT = new Set(['buyer_assistant', 'property_search']);
 
 /**
- * The agents that are running — the sidebar's "My agents" and the box's "/" menu — the most recently used first, as
- * Gemini orders its chats: by the newest chat opened with each ("Ask {name}: …", ChatView.send), then the ones the
- * buyer switched on themselves, then the rest in catalog order. Signed out, the catalog's that need no account.
- * shortcut: "used" is read off chat titles, upgrade to chat_thread.agent_key when that column exists.
+ * The agents that are running — the sidebar's "My agents" and the box's "/" menu: the hearted ones first, then by the
+ * newest chat opened with each, then the ones the buyer switched on themselves, then the rest in catalog order.
+ * Signed out, the catalog's that need no account.
  */
 export function myAgents(
   skills: (ConsumerSkill & { on: boolean; changedAt: Date | null })[] | null,
-  threads: readonly { title: string }[] = [],
-  limit = Infinity,
+  threads: readonly { agentKey: string | null }[] = [],
+  favourites: ReadonlySet<string> = new Set(),
 ) {
   const pool = skills
     ? skills
@@ -46,13 +46,12 @@ export function myAgents(
         .sort((a, b) => Number(Boolean(b.changedAt)) - Number(Boolean(a.changedAt)))
     : CONSUMER_SKILLS.filter((s) => s.status !== 'planned' && !s.account && !NOT_AN_AGENT.has(s.key));
   // Threads arrive newest first, so the index of an agent's first chat is how recently it was used.
-  const lastUsed = (name: string) => {
-    const i = threads.findIndex((t) => t.title.toLowerCase().startsWith(`ask ${name.toLowerCase()}`));
-    return i === -1 ? Infinity : i;
+  const lastUsed = (key: string) => {
+    const i = threads.findIndex((t) => t.agentKey === key);
+    return i === -1 ? threads.length : i;
   };
   return [...pool]
-    .sort((a, b) => lastUsed(a.name) - lastUsed(b.name))
-    .slice(0, limit)
+    .sort((a, b) => Number(favourites.has(b.key)) - Number(favourites.has(a.key)) || lastUsed(a.key) - lastUsed(b.key))
     .map((s) => ({ key: s.key, name: s.name }));
 }
 

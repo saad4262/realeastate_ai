@@ -161,6 +161,14 @@ export const CONSUMER_SKILL_OF_TOOL: Readonly<Record<string, ConsumerSkillKey>> 
   nearby_places: 'nearby_places',
 });
 
+/** Steps every agent may take to find the home or the place it works on, and the way to stop something. */
+const AGENT_HELPERS: ReadonlySet<string> = new Set(['resolve_location', 'search_listings', 'get_listing', 'cancel_schedule']);
+
+/** Whether a chat opened with this agent may use a tool: its own skill's, or a helper (ADR 0113). */
+export function agentMayUse(agent: ConsumerSkillKey, tool: string): boolean {
+  return CONSUMER_SKILL_OF_TOOL[tool] === agent || AGENT_HELPERS.has(tool);
+}
+
 /** The words every refusal uses, so the buyer (and the guide) know why and where to change it. */
 export function consumerSkillOffMessage(key: ConsumerSkillKey, block: ConsumerSkillBlock): string {
   const name = consumerSkill(key).name;
