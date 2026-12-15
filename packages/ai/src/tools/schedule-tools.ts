@@ -125,7 +125,7 @@ export async function runDraftSchedule(
       isError: true,
       result: {
         error:
-          'No search has run yet in this conversation. Search for what the visitor wants first, then offer to schedule it.',
+          'No search has run yet in this conversation. Call search_listings now for what the visitor asked for, then call draft_schedule again in this same turn: without that second call there is no card.',
       },
     };
   }

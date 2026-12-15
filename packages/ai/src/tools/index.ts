@@ -434,7 +434,7 @@ export const PROPERTY_CHAT_TOOLS: readonly ToolDefinition[] = Object.freeze([
   {
     name: 'draft_schedule',
     description:
-      "Propose running the CURRENT search on a repeating schedule and emailing the visitor what is new. Call this when they ask to be sent results regularly — 'send me this daily', 'every two hours', 'each Saturday morning'. A search must already have run in this conversation; this uses that exact search, so do not describe the filters yourself. It SAVES NOTHING: it puts a confirmation card on screen and the visitor must press Accept. Never tell them it is running.",
+      "Propose running the CURRENT search on a repeating schedule and emailing the visitor what is new. Call this when homes are already on screen and they ask to be sent them regularly — 'send me this daily', 'each Saturday morning' — or for a gap in hours or minutes ('every two hours'). When their message itself says what to look for and the day or time ('every Monday, new houses in Pakenham'), call draft_task instead. A search must already have run in this conversation; this uses that exact search, so do not describe the filters yourself. It SAVES NOTHING: it puts a confirmation card on screen and the visitor must press Accept. Never tell them it is running.",
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -563,9 +563,17 @@ export async function dispatchTool(
   }
   const block = skill ? ctx.skillBlocks.get(skill) : undefined;
   if (skill && block && block !== 'needs_account') {
+    // Tasks is off until a buyer turns it on; the plain "email me new homes" it is most often asked for also works as an alert.
+    const alertInstead = name === 'draft_task' && !ctx.agent && !ctx.skillBlocks.has('smart_alerts');
     return {
       isError: true,
-      result: { error: consumerSkillOffMessage(skill, block), skillOff: true, instruction: 'Tell the visitor this in one sentence. Do not try another tool to do the same thing.' },
+      result: {
+        error: consumerSkillOffMessage(skill, block),
+        skillOff: true,
+        instruction: alertInstead
+          ? 'If new homes for one search is all they asked for, call search_listings and then draft_schedule now, which does not need Tasks. For anything more, tell the visitor this in one sentence.'
+          : 'Tell the visitor this in one sentence. Do not try another tool to do the same thing.',
+      },
     };
   }
 

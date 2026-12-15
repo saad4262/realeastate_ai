@@ -49,6 +49,13 @@ describe('the consumer skill gate on the property chat (ADR 0080)', () => {
     expect(out.result).not.toHaveProperty('skillOff');
   });
 
+  it('with Tasks off, points a plain "email me new homes" at the alert, unless alerts are off too or it is an agent’s chat', async () => {
+    const told = async (c: ToolContext) => JSON.stringify((await dispatchTool('draft_task', {}, c)).result);
+    expect(await told(ctx([['tasks', 'switched_off']]))).toContain('draft_schedule now');
+    expect(await told(ctx([['tasks', 'switched_off'], ['smart_alerts', 'switched_off']]))).not.toContain('draft_schedule');
+    expect(await told({ ...ctx([['tasks', 'switched_off']]), agent: 'tasks' })).not.toContain('draft_schedule');
+  });
+
   it('never refuses the way to stop an alert', async () => {
     const out = await dispatchTool('cancel_schedule', {}, ctx([['smart_alerts', 'switched_off']]));
     expect(JSON.stringify(out.result)).not.toContain('switched off in your Agents');

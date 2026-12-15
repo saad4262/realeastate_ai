@@ -73,6 +73,8 @@ describe('draft_schedule', () => {
     expect(outcome.isError).toBe(true);
     expect(outcome.scheduleDraft).toBeUndefined();
     expect(JSON.stringify(outcome.result)).toMatch(/No search has run/);
+    // Told only to "offer" it, the guide searched, said it would set it up, and stopped with no card (live, 2026-12-15).
+    expect(JSON.stringify(outcome.result)).toMatch(/call draft_schedule again in this same turn/);
   });
 
   it('turns hours into an interval', async () => {
