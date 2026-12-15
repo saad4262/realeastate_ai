@@ -209,7 +209,7 @@ export const CHAT_SCOPE_RULES: Readonly<Record<ChatScope, ScopeRule>> = Object.f
     refusedWorkflowSteps: ['send_template_email', 'draft_email'],
   },
   listing_copy: {
-    tools: [...EVERY_CHAT, 'find_listings', 'find_contacts', 'create_listing_draft', 'update_listing', 'withdraw_listing', 'submit_listing'],
+    tools: [...EVERY_CHAT, 'find_listings', 'find_contacts', 'create_listing_draft', 'update_listing', 'withdraw_listing', 'submit_listing', 'draft_social_post'],
     skill: 'ai_listing_copy',
   },
   dashboards: {

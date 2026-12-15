@@ -52,6 +52,7 @@ import { agentsNamedTwice, dataDictionary, missingAgents, OPEN_QUERY_LIMITS, run
 import { listConversationCards } from './card-updates';
 import { findListings, proposeAssignLead, proposeCancelTask, proposeCreateContact, proposeCreateLead, proposeCreateReminder, proposeInviteAgent, proposeSetLeadStatus } from './crm-tools';
 import { proposeCreateListingDraft, proposeSubmitListing, proposeUpdateListing, proposeWithdrawListing } from './listing-tools';
+import { proposeDraftSocialPost } from './social-tools';
 import { proposePlanTask } from './plan-task';
 import { findSavedLists } from './list-send';
 import { findBuyers } from './buyer-tools';
@@ -194,6 +195,7 @@ const LABELS: Record<AssistantToolName, string> = {
   update_listing: 'Preparing the listing change for you to approve…',
   withdraw_listing: 'Preparing the withdrawal for you to approve…',
   submit_listing: 'Preparing to send the listing for approval…',
+  draft_social_post: 'Preparing the social post draft…',
   invite_agent: 'Preparing the invite for you to approve…',
   create_template: 'Writing the template for you to check…',
 };
@@ -361,6 +363,8 @@ export async function runAssistantTool(ctx: ToolContext, name: string, rawInput:
       return proposeWithdrawListing(ctx, parsed.data as z.infer<typeof ASSISTANT_TOOL_INPUTS.withdraw_listing>, label);
     case 'submit_listing':
       return proposeSubmitListing(ctx, parsed.data as z.infer<typeof ASSISTANT_TOOL_INPUTS.submit_listing>, label);
+    case 'draft_social_post':
+      return proposeDraftSocialPost(ctx, parsed.data as z.infer<typeof ASSISTANT_TOOL_INPUTS.draft_social_post>, label);
     case 'invite_agent':
       return proposeInviteAgent(ctx, parsed.data as z.infer<typeof ASSISTANT_TOOL_INPUTS.invite_agent>, label);
     case 'report_missing_data':

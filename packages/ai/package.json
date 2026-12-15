@@ -33,7 +33,8 @@
     "./contact-summary": "./src/pipelines/contact-summary.ts",
     "./lead-understand": "./src/pipelines/lead-understand.ts",
     "./social-intent": "./src/pipelines/social-intent.ts",
-    "./search-understand": "./src/pipelines/search-understand.ts"
+    "./search-understand": "./src/pipelines/search-understand.ts",
+    "./social-caption": "./src/pipelines/social-caption.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

@@ -644,6 +644,19 @@ export const ASSISTANT_TOOLS: readonly ToolDefinition[] = Object.freeze([
     inputSchema: { type: 'object', additionalProperties: false, properties: { listing: { type: 'string', description: 'A P reference from find_listings.' } }, required: ['listing'] },
   },
   {
+    name: 'draft_social_post',
+    description: `Propose saving a social media post caption you wrote as a DRAFT in Social posts (Facebook, Instagram, LinkedIn, TikTok). Write it from the listing's facts as find_listings gave them; never invent a figure. Approving only saves the draft: you never post anything — the person adds photos, chooses the accounts and presses Publish themselves in Social posts. ${PROPOSES}`,
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        caption: { type: 'string', description: 'The caption, up to 2,200 characters, hashtags on the last line.' },
+        listing: { type: 'string', description: 'A P reference from find_listings, when the post is about a listing.' },
+      },
+      required: ['caption'],
+    },
+  },
+  {
     name: 'check_cards',
     description:
       'How the cards you proposed in this conversation stand, from the console’s records: approved and done (with what happened), failed (with the reason), rejected, cancelled, expired, scheduled, or still waiting. Use it before continuing a task that depended on an earlier card. You cannot approve or reject anything.',
