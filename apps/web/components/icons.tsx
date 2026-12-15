@@ -49,6 +49,7 @@ const PATHS = {
   menu: 'M4 7h16M4 12h16M4 17h16',
   more: 'M6 12h.01M12 12h.01M18 12h.01',
   plus: 'M12 5v14M5 12h14',
+  mic: 'M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm-6-3.5a6 6 0 0 0 12 0M12 17.5V21',
   arrowUp: 'M12 19V5m-6 6 6-6 6 6',
   arrowLeft: 'M19 12H5m6-6-6 6 6 6',
   chart: 'M5 19V11m4.5 8V7m4.5 12v-6m4-8 2 14',

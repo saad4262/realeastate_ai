@@ -186,12 +186,13 @@ Already built, do not rebuild: the clock and claim, the SQL report, the email, t
 
 ## Phase 6: the mic
 
-- [ ] **6.1 Speak instead of type**
+- [x] **6.1 Speak instead of type**
   - The browser's own speech recognition; the button is not shown where the browser has none. The words go in the box; the person presses send.
   - `packages/core/src/http/security-headers.ts` blocks the microphone on every app. Allow it for our own origin on the web app only; agent,
     agency and admin stay blocked, and the test says so.
   - Chrome sends the sound to Google to turn it into words. Put that in the report to the user: the privacy policy may need a line.
   - **Done when:** the header tests cover both cases and the box works with the browser API faked.
+  - *Done:* use-dictation.ts; header (self) on web only, console test broken on purpose → red; faked speech in the browser: words join, typing takes over, blocked mic explained, hidden when unsupported.
 
 ## Phase 7: finish
 

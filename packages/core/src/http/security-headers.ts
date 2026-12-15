@@ -92,8 +92,8 @@ export function securityHeaders(app: SecurityApp, env: NodeJS.ProcessEnv = proce
     // Two years. No includeSubDomains or preload: those bind every subdomain of the apex for good,
     // and that is a decision for the DNS cutover, not this file.
     { key: 'Strict-Transport-Security', value: 'max-age=63072000' },
-    // Nothing in either app asks for these. fullscreen and autoplay are left alone: the listing's
-    // video and tour embeds use both.
-    { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
+    // The public site's message box listens when its mic is pressed, on its own origin only;
+    // nothing else asks for these. fullscreen and autoplay are left alone: the listing's video and tour embeds use both.
+    { key: 'Permissions-Policy', value: `camera=(), microphone=${app === 'web' ? '(self)' : '()'}, geolocation=(), payment=(), usb=()` },
   ];
 }

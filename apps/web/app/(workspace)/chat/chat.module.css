@@ -615,6 +615,20 @@
   color: #5f5e5e;
 }
 
+/* Listening. */
+.composeGhost.micOn,
+.composeGhost.micOn:hover {
+  background: var(--color-brand-soft, #fff1f2);
+  color: var(--color-brand, #e11d48);
+}
+
+.micError {
+  margin: 0.5rem 0 0;
+  font-size: 0.8125rem;
+  text-align: center;
+  color: var(--color-brand-deep, #be123c);
+}
+
 /* The first button on the right pushes the group there. */
 .composePush {
   margin-left: auto;

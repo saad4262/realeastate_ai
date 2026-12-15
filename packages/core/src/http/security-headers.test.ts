@@ -39,7 +39,7 @@ describe.each<SecurityApp>(['web', 'console'])('securityHeaders(%s)', (app) => {
     expect(header(app, 'Referrer-Policy')).toBe('strict-origin-when-cross-origin');
     expect(Number(header(app, 'Strict-Transport-Security')?.match(/max-age=(\d+)/)?.[1])).toBeGreaterThanOrEqual(31_536_000);
     const perms = header(app, 'Permissions-Policy') ?? '';
-    for (const p of ['camera=()', 'microphone=()', 'geolocation=()']) expect(perms).toContain(p);
+    for (const p of ['camera=()', app === 'web' ? 'microphone=(self)' : 'microphone=()', 'geolocation=()']) expect(perms).toContain(p);
     // The video embeds go fullscreen and autoplay on a click: never switched off here.
     expect(perms).not.toMatch(/fullscreen|autoplay/);
   });
