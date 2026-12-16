@@ -52,7 +52,11 @@ export type SidebarAgent = { key: string; name: string };
 /** `tag` names the agent the chat was with, or "Scheduled"; null for New search. */
 export type SidebarThread = { id: string; title: string; tag: string | null; lastMessageAt: string };
 /** Everything the sidebar shows that depends on who is looking (lib/sidebar.ts). */
-export type SidebarData = { signedIn: boolean; account: SidebarAccount | null; agents: SidebarAgent[]; threads: SidebarThread[] };
+/**
+ * `unsure`: nobody could be confirmed, but this browser holds a session. The Auth server or the database did not answer
+ * in time; a session that is really over has its cookie removed. Never drawn as signed out (the shell asks again).
+ */
+export type SidebarData = { signedIn: boolean; unsure?: boolean; account: SidebarAccount | null; agents: SidebarAgent[]; threads: SidebarThread[] };
 
 export const Sidebar = memo(function Sidebar({
   threads,

@@ -329,6 +329,7 @@ export type DeliveredRunSeed = {
 export function ChatView({
   delivered = null,
   signedIn = false,
+  unsure = false,
   account = null,
   agents = [],
   menuAgents = NO_AGENTS,
@@ -348,6 +349,8 @@ export function ChatView({
   initialAsk = null,
 }: {
   delivered?: DeliveredRunSeed | null;
+  /** This browser has a session that could not be confirmed just now (components/sidebar.tsx). */
+  unsure?: boolean;
   /** Who is signed in: the sidebar's foot and the greeting's first name. */
   account?: SidebarAccount | null;
   /** The sidebar's "My agents". */
@@ -998,6 +1001,7 @@ export function ChatView({
   useEffect(() => {
     workspace?.bindChat({
       signedIn,
+      unsure,
       account,
       agents,
       threads,
@@ -1009,7 +1013,7 @@ export function ChatView({
       onOpen: go,
       onNewChat: startNew,
     });
-  }, [workspace, signedIn, account, agents, threads, initialThreadId, historyOpen, shape, agent, pendingHref, go, startNew]);
+  }, [workspace, signedIn, unsure, account, agents, threads, initialThreadId, historyOpen, shape, agent, pendingHref, go, startNew]);
   useEffect(() => () => workspace?.bindChat(null), [workspace]);
 
   return (

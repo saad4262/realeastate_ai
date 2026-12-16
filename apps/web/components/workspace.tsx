@@ -10,6 +10,8 @@ import styles from './sidebar.module.css';
 /** What the guide's page tells the sidebar while it is on screen: its own rows, and how to open and start chats. */
 export type ChatBinding = {
   signedIn: boolean;
+  /** See SidebarData. */
+  unsure: boolean;
   account: SidebarAccount | null;
   agents: SidebarAgent[];
   threads: SidebarThread[];
@@ -31,6 +33,9 @@ type Workspace = {
   /** Desktop: hidden by its panel button. */
   hidden: boolean;
 };
+
+/** How long to wait before each new try at confirming a session. */
+const RETRY_MS = [1_500, 4_000, 10_000, 30_000];
 
 const WorkspaceContext = createContext<Workspace | null>(null);
 
@@ -68,7 +73,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     setChat(binding);
     if (binding) {
       seeded.current = true;
-      setData({ signedIn: binding.signedIn, account: binding.account, agents: binding.agents, threads: binding.threads });
+      setData({ signedIn: binding.signedIn, unsure: binding.unsure, account: binding.account, agents: binding.agents, threads: binding.threads });
     }
   }, []);
 
@@ -84,6 +89,36 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       live = false;
     };
   }, []);
+
+  // A session that could not be confirmed is asked about again, a few times and further apart; once it is, the page is
+  // read again too, as it was drawn for nobody. A failed answer leaves the neutral "Account" at the foot.
+  const unsure = data?.unsure ?? false;
+  useEffect(() => {
+    if (!unsure) return;
+    let live = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const waits = RETRY_MS.values();
+    const next = () => {
+      const wait = waits.next();
+      if (wait.done) return;
+      timer = setTimeout(() => {
+        fetch('/api/sidebar')
+          .then((res) => (res.ok ? (res.json() as Promise<SidebarData>) : null))
+          .catch(() => null)
+          .then((rows) => {
+            if (!live) return;
+            if (!rows || rows.unsure) return next();
+            setData(rows);
+            if (rows.signedIn) router.refresh();
+          });
+      }, wait.value);
+    };
+    next();
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [unsure, router]);
 
   const openRail = useCallback(() => {
     setOpen(true);
@@ -118,7 +153,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
           signedIn={data?.signedIn ?? false}
           account={data?.account ?? null}
           agents={data?.agents ?? []}
-          loading={!data}
+          loading={!data || unsure}
           activeId={activeId}
           historyOpen={chat?.historyOpen ?? false}
           newActive={chat?.newActive ?? false}

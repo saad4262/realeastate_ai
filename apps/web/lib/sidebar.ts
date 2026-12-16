@@ -30,6 +30,7 @@ export async function loadSidebar(user: WebUser | null): Promise<SidebarData> {
   ]);
   return {
     signedIn: Boolean(user),
+    unsure: !user && (await looksSignedIn()),
     account: sidebarAccount(user),
     agents: myAgents(skills, threads, favourites),
     threads: threads.map(sidebarThread),

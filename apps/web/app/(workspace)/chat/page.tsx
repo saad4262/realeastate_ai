@@ -13,7 +13,7 @@ import { WebShell } from '../../../components/web-shell';
 import { ChatView, type DeliveredRunSeed } from './chat-view';
 import type { ChatAgent } from './agent-panel';
 import { getWebDb } from '../../../lib/db';
-import { currentWebUser } from '../../../lib/session';
+import { currentWebUser, looksSignedIn } from '../../../lib/session';
 import { daysApart } from '../../../lib/days';
 import { loadScheduled, NO_SCHEDULED } from '../../../lib/scheduled';
 import { chatOwner, myAgents, sidebarAccount, sidebarThread } from '../../../lib/sidebar';
@@ -134,6 +134,7 @@ export default async function ChatPage({
         key={showHistory ? 'history' : (opened?.thread.id ?? (agent ? `agent:${agent.key}:${params.open ?? threads[0]?.id ?? ''}` : about ? `task:${about.task.id}` : 'new'))}
         delivered={delivered}
         signedIn={Boolean(user)}
+        unsure={!user && (await looksSignedIn())}
         account={sidebarAccount(user)}
         agents={agents}
         menuAgents={agents}
