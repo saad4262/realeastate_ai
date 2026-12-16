@@ -60,8 +60,9 @@ export function useAssistant({ contactId, newChatScope = null }: { contactId: st
 
   const update = (key: string, fn: (t: Turn) => Turn) => setTurns((all) => all.map((t) => (t.key === key ? fn(t) : t)));
 
-  const send = useCallback(async () => {
-    const message = draft.trim();
+  /** `text`: a skill chat's option, sent as it is; otherwise what is typed. */
+  const send = useCallback(async (text?: string) => {
+    const message = (text ?? draft).trim();
     if (!message || busy) return;
     const key = `${Date.now()}`;
     setDraft('');
