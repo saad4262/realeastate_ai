@@ -22,12 +22,12 @@ export type TurnEvent = { type: 'turn'; id: string };
 /** A piece of the assistant's reply. Concatenate into the open bubble. */
 export type TextEvent = { type: 'text'; delta: string };
 
-/** A tool started. The only signal while the model is thinking. */
+/** A tool started (`running`), then finished (`done`, with the same id): the live steps while the answer is being made. */
 export type ToolEvent = {
   type: 'tool';
   toolUseId: string;
   name: string;
-  status: 'running';
+  status: 'running' | 'done';
   /** Something short and human: "Searching Pakenham…". Server-authored. */
   label: string;
 };
@@ -166,7 +166,17 @@ export type ChatSuggestionKind =
   /** Listings inside the radius that say "contact agent" and were not ranked. */
   | 'unpriced'
   /** Run this same search on a schedule and email what is new. */
-  | 'schedule';
+  | 'schedule'
+  /** The first homes found, side by side. */
+  | 'compare_homes'
+  /** What to check before buying a home that was found or opened. */
+  | 'before_buying'
+  /** What sold where they just searched. */
+  | 'sold_here'
+  /** This suburb beside another. */
+  | 'compare_suburbs'
+  /** What a purchase here could cost each month. */
+  | 'repayments';
 
 export type ChatSuggestion = {
   kind: ChatSuggestionKind;

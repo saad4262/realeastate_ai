@@ -37,7 +37,7 @@ export function ActingCard({
   if (state === 'dismissed') return <div className={`${box} text-ink-soft`}>{draft.kind === 'message' ? 'Not sent.' : 'Not started.'} Ask the guide again any time.</div>;
   if (state === 'done') {
     return (
-      <p className="my-2 flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-ink-soft">
+      <p className="my-2 flex flex-wrap items-center justify-center gap-1.5 text-center text-[0.8125rem] text-ink-soft">
         {draft.kind === 'message' ? (
           `Sent to ${draft.to}.`
         ) : draft.kind === 'watch' ? (

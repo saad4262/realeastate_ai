@@ -11,6 +11,7 @@ import { slotsToQuery } from '../schemas/chat-request';
 import type { ChatEvent } from '../schemas/chat-events';
 import { MAX_HISTORY_CHARS, toClientSlots, type ChatRequest, type ChatTurn } from '../schemas/chat-request';
 import { buildSuggestions } from '../suggestions';
+import { startingLabel } from '../tools/labels';
 import { dispatchTools, PROPERTY_CHAT_TOOLS, PROPERTY_CHAT_TOOLS_WITHOUT_NEARBY, type ToolContext, type TurnFacts } from '../tools';
 import { trackAiRunQuietly } from '../usage';
 import { agentScope, handOver } from './agent-scope';
@@ -355,6 +356,8 @@ export async function* runPropertyChat(
    * facts about THIS turn only and are thrown away after the chips are built.
    */
   let facts: TurnFacts = {};
+  /** The tools this turn ran, for the same chips. */
+  const ran = new Set<string>();
   /** A confirmation card went on screen. The chips must not offer a second. */
   let scheduleOffered = false;
   /** The turn ended in an error frame, so there is nothing to offer next. */
@@ -450,19 +453,12 @@ export async function* runPropertyChat(
       const uses = message.toolCalls;
       if (uses.length === 0) break;
 
+      // Before they run, so the visitor sees what is happening while it happens; again when each is done.
+      for (const use of uses) yield { type: 'tool', toolUseId: use.id, name: use.name, status: 'running', label: startingLabel(use.name, use.input) };
       const outcomes = await dispatchTools(uses, tools);
-
-      // Emitted after dispatch rather than before: a tool that answers from
-      // place_cache finishes in a millisecond, and a "running" flash for
-      // something already done is noise.
       for (const { use, outcome } of outcomes) {
-        yield {
-          type: 'tool',
-          toolUseId: use.id,
-          name: use.name,
-          status: 'running',
-          label: outcome.label ?? 'Working…',
-        };
+        ran.add(use.name);
+        yield { type: 'tool', toolUseId: use.id, name: use.name, status: 'done', label: outcome.label ?? startingLabel(use.name, use.input) };
       }
 
       for (const { use, outcome } of outcomes) {
@@ -551,6 +547,9 @@ export async function* runPropertyChat(
     alertsOff: ['switched_off', 'paused'].includes(tools.skillBlocks.get('smart_alerts') ?? '') || Boolean(tools.agent && tools.agent !== 'smart_alerts'),
     scheduleOffered,
     failed,
+    ran,
+    agent: tools.agent ?? null,
+    blocked: (skill) => tools.skillBlocks.has(skill),
   });
   if (suggestions.length > 0) yield { type: 'suggestions', items: suggestions };
 
@@ -645,6 +644,8 @@ export async function* runPropertyChatLegacy(
    * facts about THIS turn only and are thrown away after the chips are built.
    */
   let facts: TurnFacts = {};
+  /** The tools this turn ran, for the same chips. */
+  const ran = new Set<string>();
   /** A confirmation card went on screen. The chips must not offer a second. */
   let scheduleOffered = false;
   /** The turn ended in an error frame, so there is nothing to offer next. */
@@ -742,19 +743,12 @@ export async function* runPropertyChatLegacy(
       );
       if (uses.length === 0) break;
 
+      // Before they run, so the visitor sees what is happening while it happens; again when each is done.
+      for (const use of uses) yield { type: 'tool', toolUseId: use.id, name: use.name, status: 'running', label: startingLabel(use.name, use.input) };
       const outcomes = await dispatchTools(uses, tools);
-
-      // Emitted after dispatch rather than before: a tool that answers from
-      // place_cache finishes in a millisecond, and a "running" flash for
-      // something already done is noise.
       for (const { use, outcome } of outcomes) {
-        yield {
-          type: 'tool',
-          toolUseId: use.id,
-          name: use.name,
-          status: 'running',
-          label: outcome.label ?? 'Working…',
-        };
+        ran.add(use.name);
+        yield { type: 'tool', toolUseId: use.id, name: use.name, status: 'done', label: outcome.label ?? startingLabel(use.name, use.input) };
       }
 
       for (const { use, outcome } of outcomes) {
@@ -843,6 +837,9 @@ export async function* runPropertyChatLegacy(
     alertsOff: ['switched_off', 'paused'].includes(tools.skillBlocks.get('smart_alerts') ?? '') || Boolean(tools.agent && tools.agent !== 'smart_alerts'),
     scheduleOffered,
     failed,
+    ran,
+    agent: tools.agent ?? null,
+    blocked: (skill) => tools.skillBlocks.has(skill),
   });
   if (suggestions.length > 0) yield { type: 'suggestions', items: suggestions };
 

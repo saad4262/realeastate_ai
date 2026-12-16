@@ -1,5 +1,6 @@
 import { priceBoundLabel, type PublicSearchQuery } from '@repo/core/listings';
 import type { ChatSuggestion, ChatSuggestionKind } from './schemas/chat-events';
+import type { ConsumerSkillKey } from '@repo/core/consumer-skills/catalog';
 import type { SchedulingContext, TurnFacts } from './tools/context';
 
 /**
@@ -34,14 +35,14 @@ import type { SchedulingContext, TurnFacts } from './tools/context';
  */
 
 /**
- * Three, and the cap is the point.
+ * Four, and the cap is the point: they sit in one row inside the message box (2026-12-16).
  *
  * Pressing a chip posts a message, which is a full billed turn. Six plausible
- * chips is a menu that costs money to browse; three is a next step. Order in
+ * chips is a menu that costs money to browse; four is a next step. Order in
  * `buildSuggestions` is therefore priority order, not display order — the tail
  * is dropped, so the most useful offer has to be written first.
  */
-export const MAX_SUGGESTIONS = 3;
+export const MAX_SUGGESTIONS = 4;
 
 /**
  * How far to offer to look when a named suburb came back empty.
@@ -65,6 +66,27 @@ export type SuggestionInput = {
   scheduleOffered: boolean;
   /** The turn ended in an error frame. */
   failed: boolean;
+  /** The tools this turn ran. */
+  ran?: ReadonlySet<string>;
+  /** The agent whose chat this is: it is offered its own work only, or pressing a chip would be refused (ADR 0115). */
+  agent?: ConsumerSkillKey | null;
+  /** Whether a skill is off, paused or needs an account for this visitor. */
+  blocked?: (skill: ConsumerSkillKey) => boolean;
+};
+
+/** Whose work each chip asks for. */
+const SKILL_OF: Record<ChatSuggestionKind, ConsumerSkillKey> = {
+  nearby_cheaper: 'property_search',
+  widen_radius: 'property_search',
+  drop_filter: 'property_search',
+  cheapest_first: 'property_search',
+  unpriced: 'property_search',
+  schedule: 'smart_alerts',
+  compare_homes: 'comparison',
+  before_buying: 'due_diligence',
+  sold_here: 'suburb_insights',
+  compare_suburbs: 'suburb_insights',
+  repayments: 'affordability',
 };
 
 /**
@@ -133,6 +155,8 @@ export function buildSuggestions(input: SuggestionInput): ChatSuggestion[] {
   const seen = new Set<ChatSuggestionKind>();
   const push = (s: ChatSuggestion) => {
     if (out.length >= MAX_SUGGESTIONS || seen.has(s.kind)) return;
+    const skill = SKILL_OF[s.kind];
+    if (input.agent ? input.agent !== skill : input.blocked?.(skill)) return;
     seen.add(s.kind);
     out.push(s);
   };
@@ -228,6 +252,16 @@ export function buildSuggestions(input: SuggestionInput): ChatSuggestion[] {
       send: 'Email me new listings for this search every day.',
     });
   }
+
+  /** 7. What people do next with what this turn put in front of them. No figures: each is a plain question. */
+  const ran = input.ran ?? new Set<string>();
+  const suburb = slots.suburb;
+  if (matched !== null && matched > 1) push({ kind: 'compare_homes', label: 'Compare the first two', send: 'Compare the first two of these homes side by side.' });
+  if ((matched !== null && matched > 0 && slots.channel !== 'rent') || ran.has('get_listing') || ran.has('explain_home'))
+    push({ kind: 'before_buying', label: 'What to check', send: ran.has('get_listing') || ran.has('explain_home') ? 'What should I check before buying this home?' : 'What should I check before buying the first one?' });
+  if (suburb && !ran.has('recent_sales') && slots.channel !== 'rent') push({ kind: 'sold_here', label: `Sold in ${suburb}`, send: `What has sold in ${suburb} lately?` });
+  if (suburb && (ran.has('recent_sales') || ran.has('suburb_profile'))) push({ kind: 'compare_suburbs', label: 'Compare suburbs', send: `How does ${suburb} compare with the suburbs next to it?` });
+  if (ran.has('affordability_estimate')) push({ kind: 'repayments', label: 'Try another price', send: 'Show me the repayments for a lower price.' });
 
   return out;
 }

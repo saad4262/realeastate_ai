@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useTransition,
@@ -32,6 +33,7 @@ import { ScheduledIntro } from './scheduled-intro';
 import { scheduledAction } from '../../../lib/scheduled-actions';
 import type { ScheduledData } from '../../../lib/scheduled';
 import { agentStarters } from './agent-starters';
+import { StepList, type Step } from './step-list';
 import { Glyph } from '../../../components/icons';
 import { RichText } from './rich-text';
 import styles from './chat.module.css';
@@ -89,6 +91,10 @@ type Turn = {
     cadence: string;
     searchPath: string;
   };
+  /** What the guide did for this answer, as it happened; not stored, so a reopened chat has none. */
+  steps?: Step[];
+  /** Words have arrived since the last step began. */
+  writing?: boolean;
   /** ADR 0080, C8: the guide's message, task or automation cards on this turn — nothing done until their button. */
   actingDrafts?: Omit<ActingDraftEvent, 'type' | 'toolUseId'>[];
   /** Pages of this site the answer leads to (a suburb's page, or the chat whose work it is, ADR 0115), built by the server. */
@@ -165,19 +171,6 @@ const BRIEF_FIELDS: { id: string; label: string; format: (slots: Slots) => strin
   },
 ];
 
-
-function TypingSkeleton({ label }: { label: string }) {
-  return (
-    <div className={styles.typing} aria-busy="true" aria-label={label}>
-      <p className={styles.typingLabel}>{label}</p>
-      <div className={styles.skeleton} aria-hidden>
-        <span className={styles.skeletonBar} />
-        <span className={`${styles.skeletonBar} ${styles.skeletonBarMid}`} />
-        <span className={`${styles.skeletonBar} ${styles.skeletonBarShort}`} />
-      </div>
-    </div>
-  );
-}
 
 /**
  * The screen you asked for, before the server has it.
@@ -412,7 +405,6 @@ export function ChatView({
 }) {
   const [turns, setTurns] = useState<Turn[]>(initialTurns);
   const [streaming, setStreaming] = useState(false);
-  const [working, setWorking] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // ADR 0111: signed out and the free questions are used up — the error line offers sign-up and sign-in.
   const [needsAccount, setNeedsAccount] = useState(false);
@@ -524,7 +516,7 @@ export function ChatView({
   useEffect(() => {
     const el = threadRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [turns, working]);
+  }, [turns]);
 
   // A turn still running when the page goes away is a turn still being billed.
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -536,7 +528,6 @@ export function ChatView({
 
       setError(null);
       setStreaming(true);
-      setWorking(null);
       setTab('chat');
 
       const history = turns.slice(-MAX_TURNS);
@@ -626,14 +617,22 @@ export function ChatView({
               setTurns((prev) => {
                 const next = [...prev];
                 const last = next[next.length - 1];
-                if (last) next[next.length - 1] = { ...last, text: last.text + event.delta };
+                if (last) next[next.length - 1] = { ...last, text: last.text + event.delta, writing: true };
                 return next;
               });
-              setWorking(null);
               break;
 
             case 'tool':
-              setWorking(event.label);
+              setTurns((prev) => {
+                const next = [...prev];
+                const last = next[next.length - 1];
+                if (!last) return prev;
+                const step = { id: event.toolUseId, label: event.label, done: event.status === 'done' };
+                const steps = last.steps ?? [];
+                const known = steps.some((s) => s.id === step.id);
+                next[next.length - 1] = { ...last, writing: false, steps: known ? steps.map((s) => (s.id === step.id ? step : s)) : [...steps, step] };
+                return next;
+              });
               break;
 
             case 'results':
@@ -767,7 +766,6 @@ export function ChatView({
         }
       } finally {
         setStreaming(false);
-        setWorking(null);
         abortRef.current = null;
         // An answer that never arrived leaves an empty bubble behind.
         setTurns((prev) => {
@@ -802,10 +800,6 @@ export function ChatView({
     void send(initialAsk);
   }, [initialAsk, send, agentKey]);
 
-  const last = turns[turns.length - 1];
-  const awaitingReply =
-    streaming && last?.role === 'assistant' && !last.text && !last.results && !working;
-
   /**
    * Stable, so `memo` on Composer is worth having.
    *
@@ -829,7 +823,6 @@ export function ChatView({
     setSlots(null);
     setResults(null);
     setError(null);
-    setWorking(null);
     threadIdRef.current = null;
     if (window.location.pathname + window.location.search !== '/chat') {
       window.history.replaceState(window.history.state, '', '/chat');
@@ -931,12 +924,23 @@ export function ChatView({
     </p>
   ) : null;
 
+  /**
+   * The buttons in the box: what the server offered after the last answer, or, in a reopened chat, what this chat is
+   * good at. A new chat has none: an agent's opening message already offers them. Each costs a turn to press, so the box hides them while an answer is on its way.
+   */
+  const lastTurn = turns[turns.length - 1];
+  const next = useMemo(
+    () => lastTurn?.suggestions?.map((s) => ({ label: s.label, send: s.send })) ?? (!lastTurn || (agent && !agent.on) ? [] : agentStarters(agent?.key ?? 'guide').map((text) => ({ label: text, send: text }))),
+    [lastTurn?.suggestions, agent],
+  );
+
   const composer = (
     <Composer
       ref={inputRef}
       empty={empty && !agent}
       streaming={streaming}
       agents={menuAgents}
+      next={next}
       placeholder={agent && empty ? (agent.scheduler ? 'Say what you want done, and when' : `Ask ${agent.name} anything`) : undefined}
       onSend={send}
       onStop={onStop}
@@ -1191,16 +1195,8 @@ export function ChatView({
                 ) : null}
                 {turns.map((turn, i) => {
                   const isUser = turn.role === 'user';
-                  const isStreamingTail =
-                    streaming &&
-                    i === turns.length - 1 &&
-                    !isUser &&
-                    !turn.text &&
-                    !turn.results &&
-                    !turn.sales;
-
-                  // Empty assistant shell while waiting — typing row handles it.
-                  if (isStreamingTail) return null;
+                  // The answer being made right now: its steps show as they happen.
+                  const live = streaming && i === turns.length - 1 && !isUser;
 
                   return (
                     <div
@@ -1216,6 +1212,8 @@ export function ChatView({
                         <span className={styles.msgName}>{isUser ? 'You' : (agent?.name ?? 'Guide')}</span>
                       </div>
                       <div className={isUser ? styles.bubbleUser : styles.bubbleAi}>
+                        {!isUser && (live || turn.steps?.length) ? <StepList steps={turn.steps ?? []} live={live} waiting={live && !turn.writing} /> : null}
+
                         {turn.text ? <RichText text={turn.text} /> : null}
 
                         {turn.results ? (
@@ -1303,54 +1301,10 @@ export function ChatView({
                             onStarted={onStarted}
                           />
                         ) : null}
-
-                        {/*
-                          The server's offer of a next step.
-
-                          Only on the LAST turn, and never while a reply is
-                          streaming. Chips on every answer turn the transcript
-                          into a wall of buttons, and the ones higher up are
-                          stale: they describe a search two questions ago.
-                          Sending a new message makes this turn no longer last,
-                          so the old chips retire by themselves.
-
-                          Every one of these costs a billed turn to press, so
-                          they are disabled while one is in flight — the same
-                          rule the composer's own chips follow.
-                        */}
-                        {turn.suggestions?.length && i === turns.length - 1 && !streaming ? (
-                          <div className={styles.suggests}>
-                            {turn.suggestions.map((s) => (
-                              <button
-                                key={s.kind}
-                                type="button"
-                                className={styles.chipBtn}
-                                onClick={() => send(s.send)}
-                                disabled={streaming}
-                              >
-                                {s.label}
-                              </button>
-                            ))}
-                          </div>
-                        ) : null}
                       </div>
                     </div>
                   );
                 })}
-
-                {working || awaitingReply ? (
-                  <div className={`${styles.msg} ${styles.msgAi}`}>
-                    <div className={styles.msgMeta}>
-                      <span className={styles.avAi} aria-hidden>
-                        {agent?.name.charAt(0) ?? 'P'}
-                      </span>
-                      <span className={styles.msgName}>{agent?.name ?? 'Guide'}</span>
-                    </div>
-                    <div className={styles.bubbleAi}>
-                      <TypingSkeleton label={working ?? 'Reading your answer…'} />
-                    </div>
-                  </div>
-                ) : null}
 
                 {errorLine}
               </div>

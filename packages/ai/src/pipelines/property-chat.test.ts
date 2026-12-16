@@ -194,6 +194,8 @@ describe('runPropertyChat', () => {
      */
     expect(events.map((e) => e.type)).toEqual([
       'turn',
+      // Started, then done.
+      'tool',
       'tool',
       'results',
       'text',

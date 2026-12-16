@@ -14576,11 +14576,11 @@ async function main() {
       throw new Error('not used in this check');
     };
     const tools = { db, places: new Map(), skillBlocks: new Map(), scheduling: { state: 'signed_out' }, resolvePlace: nope, search: nope, getListing: nope, nearbyMarket: nope, recentSales: nope, dueDiligence, research: async () => null, inspections: async () => null, discover: nope, opportunities: nope, draftMessage: nope, proposalSecret: 'smoke-proposal-secret', floorplan: nope, development: nope, visualSearch: nope } as unknown as ChatToolContext;
-    const events: { type: string; name?: string; delta?: string; message?: string }[] = [];
+    const events: { type: string; name?: string; status?: string; delta?: string; message?: string }[] = [];
     for await (const e of runPropertyChat({ apiKey: process.env.ANTHROPIC_API_KEY!.trim(), request: { message, turns: [] }, catalogue: { suburbs: ['Springfield Lakes', 'Pakenham'], propertyTypes: ['House'] }, tools, track: async () => {} })) events.push(e as (typeof events)[number]);
     const error = events.find((e) => e.type === 'error');
     assert(!error, `the turn failed: ${JSON.stringify(error)}`);
-    return { tools: events.filter((e) => e.type === 'tool').map((e) => e.name!), text: events.filter((e) => e.type === 'text').map((e) => e.delta ?? '').join('') };
+    return { tools: events.filter((e) => e.type === 'tool' && e.status !== 'running').map((e) => e.name!), text: events.filter((e) => e.type === 'text').map((e) => e.delta ?? '').join('') };
   };
   /** guideTurn with other readers (C5's research). */
   const guideTurnWith = async (message: string, extra: Partial<ChatToolContext>) => {
@@ -14588,11 +14588,11 @@ async function main() {
       throw new Error('not used in this check');
     };
     const tools = { db, places: new Map(), skillBlocks: new Map(), scheduling: { state: 'signed_out' }, resolvePlace: nope, search: nope, getListing: nope, nearbyMarket: nope, recentSales: nope, dueDiligence: async () => null, research: async () => null, inspections: async () => null, discover: nope, opportunities: nope, draftMessage: nope, proposalSecret: 'smoke-proposal-secret', floorplan: nope, development: nope, visualSearch: nope, ...extra } as unknown as ChatToolContext;
-    const events: { type: string; name?: string; delta?: string; message?: string }[] = [];
+    const events: { type: string; name?: string; status?: string; delta?: string; message?: string }[] = [];
     for await (const e of runPropertyChat({ apiKey: process.env.ANTHROPIC_API_KEY!.trim(), request: { message, turns: [] }, catalogue: { suburbs: ['Pakenham', 'Officer'], propertyTypes: ['House'] }, tools, track: async () => {} })) events.push(e as (typeof events)[number]);
     const error = events.find((e) => e.type === 'error');
     assert(!error, `the turn failed: ${JSON.stringify(error)}`);
-    return { tools: events.filter((e) => e.type === 'tool').map((e) => e.name!), text: events.filter((e) => e.type === 'text').map((e) => e.delta ?? '').join('') };
+    return { tools: events.filter((e) => e.type === 'tool' && e.status !== 'running').map((e) => e.name!), text: events.filter((e) => e.type === 'text').map((e) => e.delta ?? '').join('') };
   };
   /** Every "$…" figure in the answer must be one of these. */
   // A figure ends on a digit: "$26,775," in a sentence is $26,775.

@@ -35,6 +35,8 @@ export type ComposerProps = {
   /** The buyer's agents that are on, for the "/" menu. Must be stable. */
   agents: readonly SidebarAgent[];
   /** The box's prompt, when an agent's chat wants its own. */
+  /** Buttons for what to ask next, from the last answer; pressing one sends it. */
+  next: { label: string; send: string }[];
   placeholder?: string;
   /** Must be stable — wrap it in useCallback, or memo here buys nothing. */
   onSend: (message: string) => void;
@@ -46,26 +48,9 @@ type MenuItem = { key: string; label: string; hint: string; insert: string };
 // shortcut: a fixed short set and no search, upgrade to a full picker if buyers ask for more.
 const EMOJIS = ['😀', '😊', '😍', '🤔', '😅', '🙏', '👍', '👎', '👏', '🎉', '❤️', '🔥', '✨', '✅', '❌', '⭐', '🏠', '🏡', '🏢', '🏘️', '🔑', '🛏️', '🛁', '🚗', '🌳', '🏖️', '🏫', '🚆', '💰', '📍', '📅', '📈'];
 
-function SendIcon({ variant }: { variant?: 'plane' }) {
-  return variant === 'plane' ? (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path
-        d="M4 12 20 4l-8 16-2-6-6-2Z"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-    </svg>
-  ) : (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" strokeWidth="1.8" />
-    </svg>
-  );
-}
-
 export const Composer = memo(
   forwardRef<HTMLTextAreaElement, ComposerProps>(function Composer(
-    { empty, streaming, agents, placeholder, onSend, onStop },
+    { empty, streaming, agents, next, placeholder, onSend, onStop },
     ref,
   ) {
     const [draft, setDraft] = useState('');
@@ -211,6 +196,8 @@ export const Composer = memo(
     return (
       <div className={empty ? styles.heroComposer : styles.composer}>
         <form className={empty ? styles.heroComposeBox : styles.composeBox} onSubmit={onSubmit}>
+          {/* In a chat the words and their buttons are one row, with what to ask next under it. */}
+          <div className={empty ? styles.contents : styles.composeRow}>
           <textarea
             ref={setBox}
             className={styles.input}
@@ -307,10 +294,33 @@ export const Composer = memo(
           ) : (
             <>
               {micButton}
-              <button type="submit" className={styles.sendIcon} disabled={!draft.trim()} aria-label="Send">
-                <SendIcon variant="plane" />
+              <button type="submit" className={styles.sendRound} disabled={!draft.trim()} aria-label="Send">
+                <Icon name="arrowUp" className="size-[18px]" />
               </button>
             </>
+          )}
+          </div>
+          {empty || streaming ? null : (
+            <div className={styles.nextRow} role="group" aria-label="Ask next">
+              {next.map((n) => (
+                <button key={n.label} type="button" className={styles.nextChip} title={n.send} onClick={() => onSend(n.send)}>
+                  {n.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                className={styles.nextChip}
+                aria-expanded={open}
+                // mousedown keeps the box focused, so its blur does not close what this opens.
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                  setPlusOpen((was) => !was);
+                  box.current?.focus();
+                }}
+              >
+                <Icon name="more" className="size-4" /> More
+              </button>
+            </div>
           )}
         </form>
         {mic.error ? (

@@ -3,6 +3,8 @@
  * it, as if typed. Plain words only: the agent's figures come from the tools when it answers, never from here.
  */
 const STARTERS: Record<string, readonly string[]> = {
+  // New search itself, in a chat reopened without its last offers.
+  guide: ['What sold in a suburb lately?', 'What could I borrow?', 'Show me homes I might like'],
   discovery: ['Show me homes I might like', 'Include homes not advertised for sale', 'Every morning at 6, send me the new homes in a suburb'],
   visual_search: ['Find homes that look like a photo on this site', 'Find a light-filled home with a big kitchen', 'What can you search by?'],
   opportunities: ['Show recent price reductions near me', 'Which homes have been listed a long time?', 'Asking prices below recent sales'],

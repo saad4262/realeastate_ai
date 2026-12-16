@@ -605,7 +605,7 @@ export async function POST(request: NextRequest) {
           // Name and label only. The tool's RESULT is never collected — it is
           // the model's working, not the visitor's answer, and some of it
           // (coordinates, ids) is deliberately kept out of reach.
-          collected.tools.push({ name: event.name, label: event.label });
+          if (event.status === 'done') collected.tools.push({ name: event.name, label: event.label });
           break;
         case 'state':
           collected.state = event;
