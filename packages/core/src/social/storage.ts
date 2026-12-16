@@ -87,6 +87,28 @@ export async function readSocialRange(key: string, from: number, to: number): Pr
   return res.status === 206 ? bytes : bytes.subarray(from, to + 1);
 }
 
+/**
+ * ADR 0119: a listing photo (the media bucket, read with the service key at `sourceUrl`) copied to `key` here, then
+ * checked like any upload. Nothing is left behind when the check fails.
+ */
+export async function copyIntoSocial(sourceUrl: string, key: string): Promise<{ contentType: string; bytes: number }> {
+  const src = await fetch(sourceUrl, { headers: headers(), signal: AbortSignal.timeout(30_000) });
+  if (!src.ok) throw new SocialStorageError(`A listing photo could not be read (HTTP ${src.status})`);
+  const up = await fetch(objectUrl(key), {
+    method: 'POST',
+    headers: { ...headers(), 'content-type': 'image/jpeg', 'x-upsert': 'false' },
+    body: new Uint8Array(await src.arrayBuffer()),
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!up.ok) throw new SocialStorageError(`Storage refused the photo (HTTP ${up.status})`);
+  const d = await describeSocialObject(key).catch(async (err: unknown) => {
+    await deleteSocialObject(key);
+    throw err;
+  });
+  if (!d) throw new SocialStorageError('The photo did not arrive');
+  return d;
+}
+
 /** Remove a file. Callers delete the ROW first: a file with no row is invisible; a row with no file is a broken post. */
 export async function deleteSocialObject(key: string): Promise<boolean> {
   try {

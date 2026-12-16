@@ -16,6 +16,7 @@ export const CHAT_SCOPES = [
   'team_meetings',
   'team_management',
   'ai_skills',
+  'social',
 ] as const;
 export type ChatScope = (typeof CHAT_SCOPES)[number];
 export const chatScopeSchema = z.enum(CHAT_SCOPES);
@@ -30,10 +31,11 @@ export const CHAT_SCOPE_LABELS: Readonly<Record<ChatScope, string>> = Object.fre
   team_meetings: 'Team meetings',
   team_management: 'Team management',
   ai_skills: 'AI skills',
+  social: 'Social Media Control',
 });
 
 /** The chats a person can open today. A scope leaves this list only by being built; the server refuses any other. */
-export const OPEN_CHAT_SCOPES = ['email', 'sms', 'listing_copy', 'dashboards', 'team_meetings', 'team_management', 'ai_skills'] as const satisfies readonly ChatScope[];
+export const OPEN_CHAT_SCOPES = ['email', 'sms', 'listing_copy', 'dashboards', 'team_meetings', 'team_management', 'ai_skills', 'social'] as const satisfies readonly ChatScope[];
 export type OpenChatScope = (typeof OPEN_CHAT_SCOPES)[number];
 
 /** Chats that no longer exist on their own (ADR 0089). A chat saved under one carries on as what replaced it. */
@@ -98,6 +100,12 @@ export const CHAT_SCOPE_FACE: Readonly<Record<OpenChatScope, { icon: string; gre
     hint: 'This chat only sets up your scheduled AI skills, such as Morning Brief.',
     suggestions: ['Which AI skills do I have?', 'Send me a brief every weekday at 7am'],
   },
+  social: {
+    icon: 'campaign',
+    greeting: 'What should we post?',
+    hint: 'This chat posts to your social accounts: it asks what, where and when, then you approve one card.',
+    suggestions: ['Post my newest listing to Facebook and Instagram tomorrow at 7am', 'Which accounts can I post to?'],
+  },
 });
 
 /** How Overview's AI Assistant presents itself. */
@@ -116,6 +124,7 @@ export const CHAT_ASSISTANT_NAMES: Readonly<Record<ChatScope, string>> = Object.
   team_meetings: 'Meetings Assistant',
   team_management: 'Team Assistant',
   ai_skills: 'AI Skills Assistant',
+  social: 'Social Media Control',
 });
 
 /** A chat's assistant, from what is stored. A chat from before skills had chats is the AI Assistant. */
@@ -148,6 +157,7 @@ const CHAT_OF_SKILL: Readonly<Record<string, OpenChatScope>> = Object.freeze({
   dashboards: 'dashboards',
   team_meetings: 'team_meetings',
   team_management: 'team_management',
+  social_media: 'social',
 });
 
 type WorkflowStep = 'send_template_email' | 'send_template_sms' | 'draft_email';
@@ -228,6 +238,11 @@ export const CHAT_SCOPE_RULES: Readonly<Record<ChatScope, ScopeRule>> = Object.f
   ai_skills: {
     tools: [...EVERY_CHAT, 'find_skills', 'check_connections', 'set_up_skill', 'change_skill'],
   },
+  // ADR 0119: asks what, where and when, then one card publishes or schedules it.
+  social: {
+    tools: [...EVERY_CHAT, 'find_listings', 'social_post_options', 'schedule_social_post'],
+    skill: 'social_media',
+  },
 });
 
 /** The action tools more than one chat holds. Each is limited by its input or its channel, and says so above. */
@@ -236,7 +251,7 @@ export const SHARED_ACTION_TOOLS = ['create_workflow', 'change_workflow', 'creat
 export const UNSCOPED_ACTION_TOOLS = ['switch_skill'] as const satisfies readonly AssistantToolName[];
 
 /** Tools only a skill chat has: a chat from before ADR 0088 is never given one, in its list or at run time. */
-export const SCOPE_ONLY_TOOLS = ['send_template_sms', 'open_chat', 'create_automation'] as const satisfies readonly AssistantToolName[];
+export const SCOPE_ONLY_TOOLS = ['send_template_sms', 'open_chat', 'create_automation', 'social_post_options', 'schedule_social_post'] as const satisfies readonly AssistantToolName[];
 
 /** A stored value. One this code does not know gets the fewest tools, never every tool. */
 export function parseChatScope(raw: string | null | undefined): ChatScope | null {

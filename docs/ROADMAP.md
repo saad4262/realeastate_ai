@@ -40,7 +40,7 @@ The brief's numbering skips #20 and #25. The brief marks some items "Yellow = in
 | 22 | AI Custom Dashboards | 75% | Strongest part; revenue measures now in |
 | 23 | AI Voice-Controlled Platform | 10% | Commands work by text; no voice input |
 | 24 | Recruitment & Agent Onboarding | 50% | Invite wizard + offboarding |
-| 26 | AI Social Media & Advertising Studio | 45% | Organic posting live (ADR 0117); Facebook/Instagram separate, own Pages for everyone, LinkedIn Company Pages (ADR 0118, 2026-12-15); ads not started |
+| 26 | AI Social Media & Advertising Studio | 45% | Organic posting live (ADR 0117); Facebook/Instagram separate, own Pages for everyone, LinkedIn Company Pages (ADR 0118, 2026-12-15); Social Media Control chat schedules a post on one approval (ADR 0119, 2026-12-16, DEV); ads not started |
 | 27 | AI Automation Engine | 55% | 13 triggers, AI decides, Automation Library, every automation behind a Skills switch (ADR 0066–0069) |
 | 28 | AI Missed Call — Voice & Text | 80% | Forwarding, greeting, text behind a skill, AI call back, Missed Calls page (ADR 0070–0072) |
 

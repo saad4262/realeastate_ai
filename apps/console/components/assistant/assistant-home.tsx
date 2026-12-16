@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CHAT_SCOPE_FACE, chatAssistantName, isOpenChatScope, OVERVIEW_FACE } from '@repo/core/assistant/chat-scopes';
 import { ChatAutomations } from '@/components/automations/chat-automations';
 import { clearPicks } from './picks';
+import { SocialAttach } from './social-attach';
 import { TurnList, type Surface } from './assistant-panel';
 import { useAssistant } from './use-assistant';
 import styles from './assistant-home.module.css';
@@ -147,6 +148,7 @@ export function AssistantHome({
         disabled={full}
       />
       <div className={styles.composerFoot}>
+        {skillChat === 'social' ? <SocialAttach disabled={busy || full} onAttached={(lines) => setDraft((d) => (d.trim() ? `${d.trimEnd()}\n${lines}` : lines))} /> : null}
         <span className={styles.hint}>{face ? face.hint : OVERVIEW_FACE.hint}</span>
         {busy ? (
           <button type="button" className={styles.send} onClick={a.stop} aria-label="Stop">

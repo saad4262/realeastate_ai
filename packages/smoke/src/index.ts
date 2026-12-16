@@ -90,7 +90,7 @@ import { gatherIntentFacts, intentLines } from '@repo/core/intent';
 import { googleCustomerMatchCsv, googleEmailHash, metaEmailHash, saveMetaDestination, sendDueMetaEvents } from '@repo/core/adtech';
 import { recordAdAudienceConsent, withdrawAdAudienceConsent } from '@repo/core/contacts';
 import { connectPage, disconnectPage, ingestSocialEvents, linkSocialIdentity, listContactSocialMessages, listSocialMessages, parseMetaWebhook, runSocialUnderstanding, listAvailablePages, listPostingAccounts, saveSocialDraft, publishSocialPost, unscheduleSocialPost, listSocialPosts, runSocialPublishing, draftSocialCaption, deleteMetaUserData } from '@repo/core/social';
-import { runDraftSocialPost, verifyDraftSocialPost } from '@repo/core/assistant/social-tools';
+import { runDraftSocialPost, runScheduleSocialPost, verifyDraftSocialPost, verifyScheduleSocialPost } from '@repo/core/assistant/social-tools';
 import { decryptToken as decryptStoredToken } from '@repo/core/integrations';
 import { gatherMorningBrief } from '@repo/core/skills';
 import { agencyHostBase, agencyHostHandler, agencyNotificationRecipients, enqueueMissingAgencyHosts, registerAgency, wildcardProvisioner } from '@repo/core/agency';
@@ -11239,6 +11239,33 @@ async function main() {
         [view] = await listSocialPosts(t, a1, { id: cardId });
         assert(view!.aiDrafted && view!.status === 'draft' && view!.targets.length === 0, `card draft: ${JSON.stringify(view)}`);
 
+        // ADR 0119, Social Media Control: one Approve schedules the post as the person (approved, at that time); an
+        // agent's card for the agency's Page is refused at Approve, nothing saved.
+        const at = new Date(Date.now() + 2 * 3_600_000);
+        const sched = await runScheduleSocialPost(t, a1, { tool: 'schedule_social_post', caption: 'Open home Saturday 11am', listingId: lst!.id, media: photo, targets: [liRef], at: at.toISOString() }, new Date());
+        assert(await verifyScheduleSocialPost(t, sched.result), 'the Social Media Control card did not schedule');
+        [view] = await listSocialPosts(t, a1, { id: String(sched.result.socialPostId) });
+        assert(view!.status === 'scheduled' && view!.approvedAt && view!.aiDrafted && new Date(view!.scheduledFor!).getTime() === at.getTime() && view!.targets.length === 1, `scheduled card: ${JSON.stringify(view)}`);
+        const before = await count(t, sql`select count(*)::int as n from social_post where agency_id = ${f.agencyId}`);
+        const stolen = await refusedAs(runScheduleSocialPost(t, a1, { tool: 'schedule_social_post', caption: 'Not mine', listingId: null, media: photo, targets: [fb], at: null }, new Date()));
+        assert(stolen === 'forbidden' && (await count(t, sql`select count(*)::int as n from social_post where agency_id = ${f.agencyId}`)) === before, `an agent's card posted to the agency Page: ${stolen}`);
+        // The chat's own tools, as the model calls them: the agent is offered only their own accounts, a card for the
+        // agency's Page or a past time is refused, and a good one is stored as a card (the DB CHECK takes the tool).
+        const conv = await claimTurn(t, a1, { message: 'post it', surface: 'agent' });
+        const h: HandleMap = {};
+        const P = issueHandle(h, 'P', lst!.id);
+        const sctx = { db: t, actor: a1, chatScope: 'social' as const, timeZone: 'Australia/Melbourne', handles: h, now: new Date(), proposal: { conversationId: conv.conversationId, turnId: randomUUID(), toolUseId: randomUUID(), made: { count: 0 } } };
+        const opts = (await runAssistantTool(sctx, 'social_post_options', { listing: P })).result as { accounts: { ref: string }[] };
+        const offered = opts.accounts.map((a) => a.ref);
+        assert(offered.includes(liRef) && !offered.includes(fb) && !offered.includes(ig) && !offered.includes(company), `options offered: ${JSON.stringify(offered)}`);
+        const tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Melbourne' }).format(Date.now() + 86_400_000);
+        const agencyCard = await runAssistantTool(sctx, 'schedule_social_post', { caption: 'x', accounts: [fb], date: tomorrow, time: '07:00' });
+        const pastCard = await runAssistantTool(sctx, 'schedule_social_post', { caption: 'x', accounts: [liRef], date: '2020-01-01', time: '07:00' });
+        assert(agencyCard.isError && pastCard.isError, `refused cards: ${JSON.stringify([agencyCard.result, pastCard.result])}`);
+        const good = await runAssistantTool(sctx, 'schedule_social_post', { caption: 'Open home Saturday', listing: P, accounts: [liRef], date: tomorrow, time: '07:00' });
+        const [stored] = await t.execute<{ tool: string; at: string }>(sql`select tool, args->>'at' as at from proposed_action where id = ${(good.frame as { id: string }).id}`);
+        assert(stored?.tool === 'schedule_social_post' && stored.at && new Date(stored.at).getTime() > Date.now(), `stored card: ${JSON.stringify([good.result, stored])}`);
+
         // Meta deletion: the connection goes and the Page tokens it gave are cleared (the agency's), or its Pages deleted
         // (a person's own); Instagram's own login and the Company Page are other connections and stay.
         const del = await deleteMetaUserData(t, `fb-${f.tag}`);
@@ -11247,7 +11274,7 @@ async function main() {
         assert((await count(t, sql`select count(*)::int as n from social_page where id = ${ownPage.id}`)) === 0, 'Meta deletion left the agent\'s own Page');
         const igDel = await deleteMetaUserData(t, `ig-${f.tag}`, 'instagram');
         assert(igDel.connections === 1 && !(await listPostingAccounts(t, owner)).some((a) => a.platform === 'instagram'), 'Instagram deletion left the account');
-        return 'agent/owner/viewer accounts right (agency Page + Company Page + Instagram; agent\'s own Page theirs only); CHECK refuses an unapproved schedule; draft untouched by the worker; other agent and agency refused; processing → posted; mockfail retried alone; unschedule drops approval; AI figure bracketed, skill-gated; card = draft only; Meta and Instagram deletion'
+        return 'agent/owner/viewer accounts right (agency Page + Company Page + Instagram; agent\'s own Page theirs only); CHECK refuses an unapproved schedule; draft untouched by the worker; other agent and agency refused; processing → posted; mockfail retried alone; unschedule drops approval; AI figure bracketed, skill-gated; card = draft only; Social Media Control card schedules as the person, agency Page refused to an agent; Meta and Instagram deletion'
       } finally {
         if (prevStub === undefined) delete process.env.INTEGRATIONS_STUB;
         else process.env.INTEGRATIONS_STUB = prevStub;

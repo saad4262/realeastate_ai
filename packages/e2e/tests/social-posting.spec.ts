@@ -124,4 +124,29 @@ test.describe('Social posting (ADR 0117)', () => {
       await expect(page.getByText(/not found|could not be found|404/i).first()).toBeVisible();
     }
   });
+
+  // ADR 0119: the Social Media Control skill — switched on, its own chat opened from Skills, a photo attached with the
+  // paperclip lands in the private bucket and its key is typed into the message. Nothing is sent: no model is asked.
+  test('agent: Social Media Control skill opens its own chat, and the paperclip attaches a photo', async ({ page }) => {
+    const w = world();
+    await signIn(page, urls.agent, w.a.agent.email);
+    await page.goto(`${urls.agent}/my-skills`);
+    const sw = page.getByRole('switch', { name: 'Social Media Control' });
+    if ((await sw.getAttribute('aria-checked')) !== 'true') await sw.click();
+    await expect(sw).toHaveAttribute('aria-checked', 'true');
+    await page.reload();
+    await page.getByRole('link', { name: /Open Social Media Control chat/ }).click();
+    await expect(page.getByRole('heading', { name: 'What should we post?' })).toBeVisible();
+    await expect(page.getByText('Social Media Control').first()).toBeVisible();
+    const jpeg = await page.evaluate(() => {
+      const c = document.createElement('canvas');
+      c.width = 400;
+      c.height = 300;
+      c.getContext('2d')!.fillRect(0, 0, 400, 300);
+      return c.toDataURL('image/jpeg', 0.9).split(',')[1]!;
+    });
+    await page.locator('input[type="file"]').setInputFiles({ name: 'front.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(jpeg, 'base64') });
+    await expect(page.getByRole('textbox', { name: 'Ask the assistant' })).toHaveValue(/^\[photo: posts\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg\]$/);
+    await expect(page.getByRole('button', { name: 'Attach photos or a video' })).toBeEnabled();
+  });
 });

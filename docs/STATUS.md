@@ -1,7 +1,22 @@
-# Status — 2026-12-15 (Claude Code, Mac)
+# Status — 2026-12-16 (Claude Code, Mac)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
+
+## Social Media Control (ADR 0119): built on `feat/social-agent` (DEV only, NOT committed, NOT pushed) — 2026-12-16
+The user: a skill "Social Media Control", its own agent/chat, that asks which listing, photos or video, which platforms,
+and when ("kal subah 7am"), then does it. Built: platform skill `social_media` (Communication, Starter plan), chat scope
+`social` ("Social Media Control"), tools `social_post_options` (read: this person's accounts via listPostingAccounts,
+a listing's photos by number) and `schedule_social_post` (ONE card; Approve = saveSocialDraft + publishSocialPost as the
+person; media fixed at the card: listing JPEGs copied into `social-media`, uploads HEAD+sniffed), a paperclip in that chat
+only (`[photo: key]`), Overview hands over via `open_chat`. TikTok stays on the composer. Prompt `chat-scope@v3`
+(v1 file deleted, unused). Migration 0121 (proposed_action CHECK + `schedule_social_post`) applied to DEV.
+Checks: typecheck core/ai/console/smoke/e2e; core unit (1 old Node 26 date failure, fails without these changes too);
+ai unit (parity: the tool-list hash moved, open_chat's enum gained `social`); smoke "Social posting (ADR 0117)" green
+incl. the new card (past-time guard broken on purpose → red → restored from a copy); e2e social-posting 3/3 (new: skill
+→ chat → paperclip); listing-photo copy run against DEV storage (test file, deleted); console `next build` exit 0.
+Seen, not ours: smoke "AE" CHECK-vs-code differs before this change too (DB also has propose_ai_brief, save_buyer_brief,
+tag_contact; PROPOSED_ACTION_TOOLS does not). Production go: backup → 0121 → merge + push (prompt cache re-warms once).
 
 ## Separate accounts (ADR 0118): LIVE on `main` 72743cb (2026-12-15 17:4x UTC, the user's go)
 **Production:** git tag `backup/main-before-social-split` (6007b11) → DB backup `prod-20261215T173500Z.dump.enc` (155 tables)

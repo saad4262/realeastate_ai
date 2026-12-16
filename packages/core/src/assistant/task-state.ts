@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, inArray, sql } from 'drizzle-orm';
 import { agentInvite, appointment, assistantTask, contact, emailBatch, lead, note, notification, proposedAction, type DbOrTx } from '@repo/db';
 import { verifyListingAction } from './listing-tools';
-import { verifyDraftSocialPost } from './social-tools';
+import { verifyDraftSocialPost, verifyScheduleSocialPost } from './social-tools';
 import { verifySkillAction, verifySwitchSkill } from './skill-tools';
 import { verifyWorkflowAction } from './workflow-tools';
 import { verifyTemplateAction } from './template-tools';
@@ -157,6 +157,8 @@ export async function verifyExecuted(
       return (await verifyListingAction(tx, args, result)) ? undefined : fail();
     case 'draft_social_post':
       return (await verifyDraftSocialPost(tx, result)) ? undefined : fail();
+    case 'schedule_social_post':
+      return (await verifyScheduleSocialPost(tx, result)) ? undefined : fail();
     case 'create_workflow':
     case 'change_workflow':
       if (result.automationId) return;

@@ -3,6 +3,14 @@
 Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`. Keep this file short: when it
 passes ~10 entries, move the older ones to a new archive file.
 
+## 2026-12-16 — ADR 0119: Social Media Control, a skill chat that asks then schedules a post on one approval
+- Asked: a separate agent in Skills that asks listing / photos-or-video / platforms / time and posts or schedules; the
+  Overview assistant may do it too (it hands over with open_chat: an action tool lives in one chat, ADR 0088).
+- Branch `feat/social-agent` from `feat/social-split` 2fa4ce5. Migration 0121 on DEV. Not committed (not asked).
+- Decided alone, named to the user: TikTok not from the chat (its own screen), Starter plan, no photo previews on the card,
+  copies for an unapproved card are left in the private bucket (`shortcut:`).
+- DEV has no listing photos at all: the copy was checked with a test file uploaded and deleted.
+
 ## 2026-12-15 (late) — ADR 0118: separate Facebook / Instagram, own accounts for everyone, LinkedIn Company Pages
 - Asked: agents and agencies each keep their own accounts; Facebook and Instagram not combined; LinkedIn on the agency
   side. Chosen by the user: Instagram on its own login (not two cards over one login); build the Company Page now.
