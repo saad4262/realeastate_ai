@@ -7,14 +7,16 @@ import type { PublicListingSummary } from '@repo/core/listings';
 import { describeSavedQuery, savedQueryToPath, savedSearchQuerySchema } from '@repo/core/listings/url';
 import { getThread, listThreads, type StoredTurn } from '@repo/core/chat';
 import { listRunsForUser } from '@repo/core/schedules';
-import { agentRuns, latestReport } from '@repo/core/tasks';
-import { CONSUMER_SKILL_PAGE, CONSUMER_SKILLS, listConsumerSkillFavourites, listConsumerSkills, type ConsumerSkillView } from '@repo/core/consumer-skills';
+import { latestReport } from '@repo/core/tasks';
+import { AGENTS_WITH_TASKS, CONSUMER_SKILL_PAGE, CONSUMER_SKILLS, listConsumerSkillFavourites, listConsumerSkills, SCHEDULING_SKILLS, type ConsumerSkillView } from '@repo/core/consumer-skills';
 import { WebShell } from '../../../components/web-shell';
 import { ChatView, type DeliveredRunSeed } from './chat-view';
 import type { ChatAgent } from './agent-panel';
 import { getWebDb } from '../../../lib/db';
 import { currentWebUser } from '../../../lib/session';
-import { chatOwner, myAgents, sidebarAccount } from '../../../lib/sidebar';
+import { daysApart } from '../../../lib/days';
+import { loadScheduled, NO_SCHEDULED } from '../../../lib/scheduled';
+import { chatOwner, myAgents, sidebarAccount, sidebarThread } from '../../../lib/sidebar';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +32,7 @@ export const metadata: Metadata = {
 export default async function ChatPage({
   searchParams,
 }: {
-  searchParams: Promise<{ alert?: string; thread?: string; history?: string; ask?: string; agent?: string; task?: string }>;
+  searchParams: Promise<{ alert?: string; thread?: string; history?: string; ask?: string; agent?: string; task?: string; open?: string }>;
 }) {
   const params = await searchParams;
   const showHistory = params.history === '1';
@@ -45,7 +47,7 @@ export default async function ChatPage({
    * `chatRequestSchema` accepts, so a hand-written URL cannot make the
    * client fire a request the server is going to refuse.
    */
-  const ask =
+  const asked =
     !showHistory && !params.thread ? (params.ask?.trim().slice(0, 1000) || null) : null;
 
   const [delivered, user] = await Promise.all([
@@ -83,13 +85,17 @@ export default async function ChatPage({
   // A stored chat's own agent, or `/chat?agent=…` from the sidebar's "My agents" or an agent's card for a new one.
   const agentKey = showHistory ? null : opened ? opened.thread.agentKey : params.agent;
   const agent = agentKey ? chatAgent(agentKey, skills) : null;
+  // An agent that is off cannot take a question carried here from another chat.
+  const ask = agent && !agent.on ? null : asked;
   // `/chat?task=…` from a task's page, or the task stored on the chat: its newest report, read as this person's own.
   const taskId = showHistory ? null : opened ? opened.thread.scheduleId : params.task;
-  const [about, runs] = await Promise.all([
+  const [about, scheduled] = await Promise.all([
     taskId && user ? latestReport(db, { userId: user.id }, taskId) : null,
-    agent && user ? agentRuns(db, { userId: user.id }, agent.key) : [],
+    agent && user ? loadScheduled(db, user.id, agent.key) : agent ? NO_SCHEDULED : null,
   ]);
   if (taskId && !opened && !about) notFound();
+  // The panel opens on the task this chat set up or is about, or the one a link names.
+  const openItem = scheduled?.items.find((i) => i.id === params.open || (opened && (i.threadId === opened.thread.id || i.id === opened.thread.scheduleId)))?.id ?? null;
   const firstName = sidebarAccount(user)?.firstName ?? null;
   const agents = myAgents(skills, threads, favourites);
 
@@ -125,7 +131,7 @@ export default async function ChatPage({
         hero on screen. The key is what makes opening one actually open it.
       */}
       <ChatView
-        key={showHistory ? 'history' : (opened?.thread.id ?? (agent ? `agent:${agent.key}` : about ? `task:${about.task.id}` : 'new'))}
+        key={showHistory ? 'history' : (opened?.thread.id ?? (agent ? `agent:${agent.key}:${params.open ?? threads[0]?.id ?? ''}` : about ? `task:${about.task.id}` : 'new'))}
         delivered={delivered}
         signedIn={Boolean(user)}
         account={sidebarAccount(user)}
@@ -133,11 +139,8 @@ export default async function ChatPage({
         menuAgents={agents}
         greeting={about ? `What would you like to know about “${about.task.name}”?` : greeting(firstName)}
         agent={agent}
-        agentRuns={runs.map((r) => ({
-          href: `/account/tasks/${r.taskId}?run=${r.id}`,
-          name: r.taskName,
-          detail: `${r.at.toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: r.timezone })}: ${r.skipped ? 'skipped, it was off' : r.found ? `${r.found} ${r.found === 1 ? 'result' : 'results'}` : 'nothing this time'}`,
-        }))}
+        scheduled={scheduled}
+        openItem={openItem}
         task={about && { id: about.task.id, name: about.task.name }}
         historyOpen={showHistory}
         activeTitle={opened?.thread.title ?? null}
@@ -153,14 +156,13 @@ export default async function ChatPage({
             ...(turn.resultsFrame ? { results: turn.resultsFrame as never } : {}),
             ...(isSalesFrame(turn.salesFrame) ? { sales: turn.salesFrame } : {}),
             ...(turn.deepLink ? { stateLink: turn.deepLink } : {}),
+            ...(Array.isArray(turn.pageLinks) ? { pageLinks: turn.pageLinks as { href: string; label: string }[] } : {}),
           })) ?? []
         }
         initialAsk={ask}
         threads={threads.map((thread) => ({
-          id: thread.id,
-          title: thread.title,
+          ...sidebarThread(thread),
           agentKey: thread.agentKey,
-          lastMessageAt: thread.lastMessageAt.toISOString(),
           group: groupFor(thread.lastMessageAt, now),
         }))}
       />
@@ -185,14 +187,19 @@ function greeting(firstName: string | null): string {
 }
 
 /** An agent from the URL, with this person's switch when signed in; null for a key that is not one, or not built yet. */
-function chatAgent(key: string, skills: ConsumerSkillView[] | null): ChatAgent | null {
+function chatAgent(asked: string, skills: ConsumerSkillView[] | null): ChatAgent | null {
+  // Tasks, Automation and Smart Alerts are one chat to the buyer (ADR 0115).
+  const scheduler = (SCHEDULING_SKILLS as ReadonlySet<string>).has(asked);
+  const key = scheduler ? 'tasks' : asked;
   const own = skills?.find((s) => s.key === key) ?? null;
   const skill = own ?? CONSUMER_SKILLS.find((s) => s.key === key);
   if (!skill || skill.status === 'planned') return null;
   return {
     key: skill.key,
-    name: skill.name,
-    description: skill.description,
+    name: scheduler ? 'Scheduled tasks' : skill.name,
+    description: scheduler ? 'Searches, reports and alerts, done by one agent or several, on a clock or when something changes.' : skill.description,
+    scheduler,
+    schedules: AGENTS_WITH_TASKS.has(skill.key),
     group: skill.group,
     kind: skill.kind,
     // Signed out: what needs no account and answers is on by default (ADR 0080); the guide still decides per turn.
@@ -201,23 +208,6 @@ function chatAgent(key: string, skills: ConsumerSkillView[] | null): ChatAgent |
     page: CONSUMER_SKILL_PAGE[skill.key] ?? null,
     account: skill.account,
   };
-}
-
-/** Calendar days between two instants, as Sydney counts them. */
-const SYDNEY_DAY = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Australia/Sydney',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
-
-function daysApart(earlier: Date, later: Date): number {
-  // `en-CA` renders as YYYY-MM-DD, which Date.parse reads as midnight UTC —
-  // so subtracting two of them measures whole days in the named zone rather
-  // than 24-hour blocks straddling whatever local midnight is.
-  const a = Date.parse(SYDNEY_DAY.format(earlier));
-  const b = Date.parse(SYDNEY_DAY.format(later));
-  return Math.round((b - a) / 86_400_000);
 }
 
 /**

@@ -3,16 +3,17 @@ import { anthropicClient, usageOf } from '../client';
 import { anthropicTools, createLlm, type LlmMessage, type SystemBlock } from '../llm';
 import type { PublicSearchQuery } from '@repo/core/listings';
 import { searchQueryToPath } from '@repo/core/listings';
-import { CONSUMER_SKILL_PAGE, consumerSkill, pausedConsumerSkills } from '@repo/core/consumer-skills/catalog';
+import { AGENTS_WITH_TASKS, CONSUMER_SKILL_PAGE, consumerSkill, pausedConsumerSkills, SCHEDULING_SKILLS } from '@repo/core/consumer-skills/catalog';
 import { getModel } from '../models';
 import { catalogueBlock } from '../prompts/v10';
-import { PROMPT_VERSION, PROMPT_VERSION_NEARBY, PROPERTY_CHAT_V23, PROPERTY_CHAT_V23_NEARBY } from '../prompts/v23';
+import { PROMPT_VERSION, PROMPT_VERSION_NEARBY, PROPERTY_CHAT_V24, PROPERTY_CHAT_V24_NEARBY } from '../prompts/v24';
 import { slotsToQuery } from '../schemas/chat-request';
 import type { ChatEvent } from '../schemas/chat-events';
 import { MAX_HISTORY_CHARS, toClientSlots, type ChatRequest, type ChatTurn } from '../schemas/chat-request';
 import { buildSuggestions } from '../suggestions';
 import { dispatchTools, PROPERTY_CHAT_TOOLS, PROPERTY_CHAT_TOOLS_WITHOUT_NEARBY, type ToolContext, type TurnFacts } from '../tools';
 import { trackAiRunQuietly } from '../usage';
+import { agentScope, handOver } from './agent-scope';
 
 const FEATURE = 'property-chat';
 
@@ -39,6 +40,8 @@ export type PropertyChatInput = {
   tools: ToolContext;
   /** Writes ai_run. Injected so the pipeline does not choose a db handle. */
   track: (row: {
+    /** Absent: the chat itself. */
+    feature?: string;
     model: string;
     usage: { inputTokens: number; outputTokens: number; cacheCreationInputTokens?: number; cacheReadInputTokens?: number };
     latencyMs: number;
@@ -102,9 +105,14 @@ export function agentBlock(key: ToolContext['agent']): string | null {
   return (
     `<agent>${a.name}: ${a.description}</agent>\n` +
     `In this conversation you are ${a.name}, one agent of this site, and you do only that work. Use search_listings, get_listing and ` +
-    'resolve_location only to find the home or place it needs. Asked for anything else, say in one sentence that it is not your ' +
-    'job and that New search, in the sidebar, can do it; do not answer it yourself.' +
-    (page ? ` You have no tool for your own work: it is done on this person's ${page.label} page, which the button above opens. Say so; never claim you did it here.` : '')
+    'resolve_location only to find the home or place it needs. Asked for anything else, however often or firmly, say in one sentence that it is not your ' +
+    'job and that New search, in the sidebar, can do it; do not answer it yourself. ' +
+    (SCHEDULING_SKILLS.has(key)
+      ? 'You set up what runs by itself, using any of the agents: draft_task for a report at a time (one to four steps), draft_automation for when a home they follow changes, draft_schedule only for a gap in hours or minutes. Ask only for what is missing: what, where, and when. At most 12 can be on at one time.'
+      : AGENTS_WITH_TASKS.has(key)
+        ? 'You can do your own work on a schedule: asked for it regularly or at a time, call draft_task.'
+        : 'Your work cannot be put on a schedule: asked for that, say so in one sentence.') +
+    (page ? ` Their ${page.label} page does more than this chat; your tools put its button under your answer.` : '')
   );
 }
 
@@ -247,6 +255,27 @@ export async function* runPropertyChat(
   input: PropertyChatInput,
 ): AsyncGenerator<ChatEvent, void, void> {
   const { request, catalogue, tools, track, signal, env } = input;
+  /**
+   * An agent's chat does that agent's work only (ADR 0115), decided here and not by the agent: told no in words, it gave
+   * in when asked twice. The turn ends before its model runs. Scheduled tasks asked about a report it has in hand answers it. When the
+   * check itself fails the turn goes on, and `dispatchTool` still refuses every tool that is not the agent's.
+   */
+  if (tools.agent && !(input.report && SCHEDULING_SKILLS.has(tools.agent))) {
+    const turnId = crypto.randomUUID();
+    const other = await agentScope({ apiKey: input.apiKey, client: input.client, env, agent: tools.agent, message: request.message, turns: request.turns, signal, track: (row) => track({ ...row, entityId: turnId }) }).catch((err: unknown) => {
+      if (!signal?.aborted) console.error('[ai] agent scope check failed', err instanceof Error ? err.message : err);
+      return null;
+    });
+    if (signal?.aborted) return;
+    if (other) {
+      const { text, link } = handOver(tools.agent, other, request.message);
+      yield { type: 'turn', id: turnId };
+      yield { type: 'text', delta: text };
+      yield { type: 'page_link', toolUseId: turnId, ...link };
+      yield { type: 'done', stopReason: 'handed_over', rounds: 0 };
+      return;
+    }
+  }
   if ((env ?? process.env).LLM_AGENT_LOOP === 'legacy') {
     yield* runPropertyChatLegacy(input);
     return;
@@ -282,7 +311,7 @@ export async function* runPropertyChat(
   });
 
   const system: SystemBlock[] = [
-    { text: nearby ? PROPERTY_CHAT_V23_NEARBY : PROPERTY_CHAT_V23, cache: true },
+    { text: nearby ? PROPERTY_CHAT_V24_NEARBY : PROPERTY_CHAT_V24, cache: true },
     { text: catalogueBlock(catalogue.suburbs, catalogue.propertyTypes), cache: true },
   ];
 
@@ -568,7 +597,7 @@ export async function* runPropertyChatLegacy(
   }) as Anthropic.MessageParam[];
 
   const system: Anthropic.TextBlockParam[] = [
-    { type: 'text', text: nearby ? PROPERTY_CHAT_V23_NEARBY : PROPERTY_CHAT_V23, cache_control: { type: 'ephemeral' } },
+    { type: 'text', text: nearby ? PROPERTY_CHAT_V24_NEARBY : PROPERTY_CHAT_V24, cache_control: { type: 'ephemeral' } },
     {
       type: 'text',
       text: catalogueBlock(catalogue.suburbs, catalogue.propertyTypes),

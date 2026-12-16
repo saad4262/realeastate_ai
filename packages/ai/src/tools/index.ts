@@ -1,6 +1,6 @@
 import type { ToolDefinition } from '../llm';
 import { AU_STATES, PROPERTY_TYPES, SORT_OPTIONS } from '@repo/core/listings';
-import { agentMayUse, CONSUMER_SKILL_OF_TOOL, consumerSkill, consumerSkillOffMessage } from '@repo/core/consumer-skills/catalog';
+import { agentMayUse, CONSUMER_SKILL_OF_TOOL, consumerSkill, consumerSkillOffMessage, SCHEDULING_SKILLS } from '@repo/core/consumer-skills/catalog';
 import { affordabilityInput, runAffordability } from './affordability-tool';
 import { cheapestNearInput, runCheapestNear } from './cheapest-near';
 import { dueDiligenceInput, runDueDiligence } from './due-diligence-tool';
@@ -23,6 +23,7 @@ import {
   runCancelSchedule,
   runDraftSchedule,
 } from './schedule-tools';
+import { runOwnRecords, runWatchAddress, watchAddressInput } from './own-tools';
 import { recentSalesInput, runRecentSales } from './recent-sales-tool';
 import { runSearchListings, searchListingsInput } from './search-listings-tool';
 import type { ToolContext, ToolOutcome } from './context';
@@ -402,7 +403,7 @@ export const PROPERTY_CHAT_TOOLS: readonly ToolDefinition[] = Object.freeze([
         priceTo: { type: 'number', description: 'Only if they gave a ceiling. Whole dollars.' },
         bedrooms: { type: 'number', description: 'At least this many, only if they said.' },
         propertyType: { type: 'string', enum: [...PROPERTY_TYPES], description: 'Only if they said: "houses" is house.' },
-        sections: { type: 'array', items: { type: 'string', enum: [...TASK_SECTIONS] }, description: 'Up to four: new_homes (new homes for the search), sold, price_reduced, long_campaign, suburb_figures, open_homes (next 7 days, search and shortlist), watched (their watched addresses), compare (homes for the search side by side, in an order they choose; never "the best").' },
+        sections: { type: 'array', items: { type: 'string', enum: [...TASK_SECTIONS] }, description: 'Up to four: new_homes (new homes for the search), sold, price_reduced, long_campaign, suburb_figures, open_homes (next 7 days, search and shortlist), watched (their watched addresses), compare (homes for the search side by side, in an order they choose; never "the best"), for_you (new suggestions from their own profile, no suburb needed).' },
         compareCount: { type: 'number', description: 'For compare: how many homes, 2 to 10, only if they said. Otherwise 5.' },
         compareOrder: { type: 'string', enum: [...COMPARE_ORDERS], description: 'For compare: only if they said. newest (the default), price_asc, price_desc, or reduced (latest price cut).' },
         request: { type: 'string', description: "The visitor's own sentence that asked for this, copied word for word." },
@@ -413,6 +414,26 @@ export const PROPERTY_CHAT_TOOLS: readonly ToolDefinition[] = Object.freeze([
       },
       required: ['name', 'sections', 'cadence', 'atTime'],
     },
+  },
+  {
+    name: 'watch_address',
+    description: "Propose watching one address (Property Monitor), so the visitor hears when it is listed, changes price, goes under offer or sells. Needs the id of a listing or a property you already have. It saves NOTHING: the visitor presses Accept on a card. For something about every home on their shortlist, use draft_automation.",
+    inputSchema: { type: 'object', additionalProperties: false, properties: { listingId: { type: 'string' }, propertyId: { type: 'string', description: 'For a home not advertised now.' } } },
+  },
+  {
+    name: 'my_watching',
+    description: 'The addresses this visitor watches and the latest change at each.',
+    inputSchema: { type: 'object', additionalProperties: false, properties: {} },
+  },
+  {
+    name: 'my_inspection_notes',
+    description: 'Which homes this visitor keeps private inspection notes on, and the page where they read, add or summarise them. Never what the notes say.',
+    inputSchema: { type: 'object', additionalProperties: false, properties: {} },
+  },
+  {
+    name: 'my_profile',
+    description: 'What Personal Property AI has learnt this visitor is looking for, and the page where they change it.',
+    inputSchema: { type: 'object', additionalProperties: false, properties: {} },
   },
   {
     name: 'draft_automation',
@@ -525,6 +546,10 @@ export type ToolName =
   | 'recent_sales'
   | 'get_listing'
   | 'draft_schedule'
+  | 'watch_address'
+  | 'my_watching'
+  | 'my_inspection_notes'
+  | 'my_profile'
   | 'cancel_schedule';
 
 /**
@@ -572,13 +597,16 @@ export async function dispatchTool(
       result: {
         error: `That is ${skill ? `${consumerSkill(skill).name}'s` : "another agent's"} work, not ${consumerSkill(ctx.agent).name}'s.`,
         notThisAgent: true,
-        instruction: 'Say this in one sentence and that New search can do it. Do not try another tool to do the same thing.',
+        instruction:
+          skill && SCHEDULING_SKILLS.has(skill)
+            ? 'This agent’s work cannot be put on a schedule: say so in one sentence. Do not try another tool to do the same thing.'
+            : 'Say this in one sentence and that New search can do it. Do not try another tool to do the same thing.',
       },
     };
   }
   const block = skill ? ctx.skillBlocks.get(skill) : undefined;
   if (skill && block && block !== 'needs_account') {
-    // Tasks is off until a buyer turns it on; the plain "email me new homes" it is most often asked for also works as an alert.
+    // Tasks off by the buyer's own choice: the plain "email me new homes" it is most often asked for also works as an alert.
     const alertInstead = name === 'draft_task' && !ctx.agent && !ctx.skillBlocks.has('smart_alerts');
     return {
       isError: true,
@@ -619,6 +647,17 @@ export async function dispatchTool(
         if (!parsed.success) return invalid(name, parsed.error);
         return await runCancelSchedule(parsed.data, ctx);
       }
+      case 'watch_address': {
+        const parsed = watchAddressInput.safeParse(rawInput);
+        if (!parsed.success) return invalid(name, parsed.error);
+        return await runWatchAddress(parsed.data, ctx);
+      }
+      case 'my_watching':
+        return await runOwnRecords('watching', ctx);
+      case 'my_inspection_notes':
+        return await runOwnRecords('inspection_notes', ctx);
+      case 'my_profile':
+        return await runOwnRecords('profile', ctx);
       case 'recent_sales': {
         const parsed = recentSalesInput.safeParse(rawInput);
         if (!parsed.success) return invalid(name, parsed.error);

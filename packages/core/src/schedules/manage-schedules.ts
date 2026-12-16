@@ -1,4 +1,4 @@
-import { and, count, desc, eq, getTableColumns, sql } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, sql } from 'drizzle-orm';
 import { scheduleRun, searchSchedule, type DbOrTx, type Db } from '@repo/db';
 import { can, type Actor } from '../permissions';
 import {
@@ -9,10 +9,10 @@ import {
   type SavedSearchQuery,
 } from '../listings/search-url';
 import { verifyScheduleDraft, type ScheduleDraft } from './draft';
+import { ownThread, withRoom } from './allowance';
 import { nextRunFor } from './next-run';
 import {
   createScheduleSchema,
-  MAX_SCHEDULES_PER_USER,
   updateScheduleSchema,
   type ScheduleCadence,
   type ScheduleStatus,
@@ -32,6 +32,10 @@ export class ScheduleError extends Error {
   }
 }
 
+const full = (message: string): never => {
+  throw new ScheduleError(message, 'limit');
+};
+
 export type ScheduleSummary = {
   id: string;
   name: string;
@@ -49,6 +53,8 @@ export type ScheduleSummary = {
   nextRunAt: Date;
   lastRunAt: Date | null;
   consecutiveFailures: number;
+  /** The chat it was set up in (ADR 0115). */
+  threadId: string | null;
   createdAt: Date;
 };
 
@@ -99,6 +105,7 @@ function toSummary(row: typeof searchSchedule.$inferSelect): ScheduleSummary {
     nextRunAt: asDate(row.nextRunAt),
     lastRunAt: row.lastRunAt ? asDate(row.lastRunAt) : null,
     consecutiveFailures: row.consecutiveFailures,
+    threadId: row.threadId,
     createdAt: asDate(row.createdAt),
   };
 }
@@ -125,7 +132,7 @@ export async function createSchedule(
   db: Db,
   actor: Actor,
   input: unknown,
-  opts: { now?: Date } = {},
+  opts: { now?: Date; threadId?: string | null } = {},
 ): Promise<CreateScheduleResult> {
   if (!can(actor, 'schedule:create', resourceFor(actor.userId))) {
     throw new ScheduleError('You need an account to save a search', 'refused');
@@ -167,28 +174,7 @@ export async function createSchedule(
     after: now,
   });
 
-  /**
-   * Counted before the insert, and honestly not airtight.
-   *
-   * Two requests in the same millisecond can both read nine and both insert.
-   * The ceiling is here to stop a person accumulating alerts by accident, not
-   * to stop one determined to have eleven — and a unique constraint cannot
-   * express "at most ten rows". Said plainly rather than implied, the same
-   * way the chat's rate limiter is.
-   */
-  const [existing] = await db
-    .select({ total: count() })
-    .from(searchSchedule)
-    .where(and(eq(searchSchedule.userId, actor.userId), eq(searchSchedule.kind, 'alert')));
-
-  if ((existing?.total ?? 0) >= MAX_SCHEDULES_PER_USER) {
-    throw new ScheduleError(
-      `You can have ${MAX_SCHEDULES_PER_USER} saved searches. Delete one to add another.`,
-      'limit',
-    );
-  }
-
-  const [row] = await db
+  const [row] = await withRoom(db, actor.userId, { adding: true, refuse: full }, (tx) => tx
     .insert(searchSchedule)
     .values({
       userId: actor.userId,
@@ -202,8 +188,9 @@ export async function createSchedule(
       intervalMinutes: data.intervalMinutes ?? null,
       timezone: data.timezone,
       nextRunAt,
+      threadId: ownThread(actor.userId, opts.threadId),
     })
-    .returning();
+    .returning());
 
   if (!row) throw new ScheduleError('That schedule could not be saved', 'invalid');
 
@@ -229,7 +216,7 @@ export async function acceptScheduleDraft(
   actor: Actor,
   token: string,
   secret: string,
-  opts: { now?: Date } = {},
+  opts: { now?: Date; threadId?: string | null } = {},
 ): Promise<CreateScheduleResult> {
   const claim = verifyScheduleDraft(token, secret);
   if (!claim.ok) {
@@ -377,7 +364,7 @@ export async function updateSchedule(
         })
       : current.nextRunAt;
 
-  const [row] = await db
+  const write = (tx: DbOrTx) => tx
     .update(searchSchedule)
     .set({
       ...(patch.name ? { name: patch.name } : {}),
@@ -394,6 +381,7 @@ export async function updateSchedule(
     })
     .where(eq(searchSchedule.id, id))
     .returning();
+  const [row] = await (resuming ? withRoom(db, actor.userId, { adding: false, refuse: full }, write) : write(db));
 
   if (!row) throw new ScheduleError('No such saved search', 'not_found');
   return toSummary(row);

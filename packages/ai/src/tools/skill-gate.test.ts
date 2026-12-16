@@ -20,7 +20,7 @@ function ctx(blocks: [ConsumerSkillKey, ConsumerSkillBlock][]): ToolContext {
     places: new Map(),
     skillBlocks: new Map(blocks),
     dueDiligence: async () => null,
-    research: async () => null, inspections: async () => null, discover: async () => ({ found: false, reason: 'signed_out', note: '' }), opportunities: async () => { throw new Error('not in this test'); }, draftMessage: async () => ({ error: 'not in this test' }), proposalSecret: null, floorplan: async () => null, development: async () => null, visualSearch: async () => ({ found: false, note: "not in this test", page: "/look" }),
+    research: async () => null, inspections: async () => null, discover: async () => ({ found: false, reason: 'signed_out', note: '' }), opportunities: async () => { throw new Error('not in this test'); }, own: async () => null, addressOf: async () => null, draftMessage: async () => ({ error: 'not in this test' }), proposalSecret: null, floorplan: async () => null, development: async () => null, visualSearch: async () => ({ found: false, note: "not in this test", page: "/look" }),
     nearbyPlaces: boom,
     scheduling: { state: 'signed_out' },
   };
@@ -74,12 +74,39 @@ describe('an agent keeps to its own work (ADR 0113)', () => {
 
   it('lets it use its own tool and the helpers, and the guide use all of them', async () => {
     for (const tool of PROPERTY_CHAT_TOOLS.map((t) => t.name)) {
-      const mine = CONSUMER_SKILL_OF_TOOL[tool] === 'comparison' || ['resolve_location', 'search_listings', 'get_listing', 'cancel_schedule'].includes(tool);
+      const mine = CONSUMER_SKILL_OF_TOOL[tool] === 'comparison' || ['resolve_location', 'search_listings', 'get_listing', 'cancel_schedule', 'draft_task'].includes(tool);
       // `{}` is a bad input for most tools: past the gate they answer about the input, which is enough to tell.
       const out = await dispatchTool(tool, {}, as('comparison')).catch(() => ({ result: 'ran' }));
       expect(refused(out), tool).toBe(!mine);
       expect(refused(await dispatchTool(tool, {}, ctx([])).catch(() => ({ result: 'ran' }))), tool).toBe(false);
     }
+  });
+
+  it('ADR 0115: an agent schedules only its own steps; one with none cannot; Scheduled tasks sets up anything', async () => {
+    const task = { name: 'Daily', suburb: 'Pakenham', state: 'VIC', cadence: 'daily', atTime: '06:00' };
+    const draft = (agent: ConsumerSkillKey, sections: string[], blocks: [ConsumerSkillKey, ConsumerSkillBlock][] = []) => dispatchTool('draft_task', { ...task, sections }, { ...as(agent, blocks), proposalSecret: 's' });
+    expect((await draft('discovery', ['new_homes'])).actingDraft).toBeDefined();
+    const other = await draft('suburb_insights', ['sold', 'new_homes']);
+    expect(other.actingDraft).toBeUndefined();
+    expect(other.result).toMatchObject({ canReport: ['What sold', 'Suburb figures'] });
+    expect(JSON.stringify((await draft('renovation', ['new_homes'])).result)).toContain('cannot be put on a schedule');
+    expect((await draft('tasks', ['sold', 'new_homes', 'compare'])).actingDraft).toBeDefined();
+    expect(JSON.stringify((await draft('discovery', ['for_you'], [['personal_profile', 'switched_off']])).result)).toContain('Personal Property AI');
+    const rule = { trigger: 'price_reduced', scope: 'watched', action: 'tell' };
+    for (const [agent, may] of [['tasks', true], ['property_monitor', true], ['comparison', false]] as const)
+      expect(Boolean((await dispatchTool('draft_automation', rule, { ...as(agent), proposalSecret: 's' })).actingDraft), agent).toBe(may);
+  });
+
+  it('ADR 0115: their own records need a sign-in, carry the page as a button, and watching is only ever a card', async () => {
+    const own = async () => ({ lines: ['1 Oak Road, Pakenham VIC, watched since 1 December 2026'], note: 'n', page: { href: '/account/watching', label: 'Open Watching' } });
+    expect((await dispatchTool('my_watching', {}, as('property_monitor'))).result).toMatchObject({ needsSignIn: true });
+    expect(await dispatchTool('my_watching', {}, { ...as('property_monitor'), own })).toMatchObject({ result: { records: [expect.stringContaining('Oak Road')] }, pageLink: { href: '/account/watching' } });
+    const id = '00000000-0000-4000-8000-000000000001';
+    const ready = { ...as('property_monitor'), proposalSecret: 's', addressOf: async () => '1 Oak Road, Pakenham' };
+    expect((await dispatchTool('watch_address', { listingId: id }, ready)).actingDraft).toMatchObject({ kind: 'watch', title: 'Watch 1 Oak Road, Pakenham' });
+    expect((await dispatchTool('watch_address', { listingId: id }, { ...ready, addressOf: async () => null })).actingDraft).toBeUndefined();
+    expect((await dispatchTool('watch_address', {}, ready)).isError).toBe(true);
+    expect((await dispatchTool('watch_address', { listingId: id }, { ...ready, agent: 'comparison' })).result).toMatchObject({ notThisAgent: true });
   });
 
   it('a helper whose own skill is off stays off', async () => {

@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { listThreads } from '@repo/core/chat';
 import { apiError } from '@repo/core/http/api-error';
 import { getWebDb } from '../../../lib/db';
-import { currentChatOwner } from '../../../lib/sidebar';
+import { currentChatOwner, sidebarThread } from '../../../lib/sidebar';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
   try {
     const owner = await currentChatOwner();
     const threads = owner ? await listThreads(getWebDb(), owner, { query }) : [];
-    return NextResponse.json({ threads: threads.map((t) => ({ id: t.id, title: t.title, lastMessageAt: t.lastMessageAt.toISOString() })) }, { headers });
+    return NextResponse.json({ threads: threads.map(sidebarThread) }, { headers });
   } catch {
     return apiError(503, 'Your searches are unavailable right now.', { headers });
   }

@@ -77,7 +77,7 @@ const EXPLORE = [
     icon: '✓',
   },
   {
-    href: '/account/automations',
+    href: '/chat?agent=tasks',
     title: 'Get property alerts',
     text: 'New listings that match your search, emailed when they appear.',
     cta: 'Set up an alert',

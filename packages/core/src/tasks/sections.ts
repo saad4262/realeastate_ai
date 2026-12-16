@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { auStateSchema, propertyTypeSchema } from '../listings/listing-schema';
 import { auTimezoneSchema, sendAtMinuteSchema, sendOnWeekdaySchema } from '../schedules/schedule-schema';
 import type { SavedSearchQuery } from '../listings/search-url';
-import type { ConsumerSkillKey } from '../consumer-skills/catalog';
+import { isConsumerSkillKey, SCHEDULING_SKILLS, type ConsumerSkillKey } from '../consumer-skills/catalog';
 
 /**
  * Tasks (ADR 0080, C8 decisions 5–7; mock docs/mocks/consumer-acting.html#tasks): research done once or on a schedule,
@@ -10,7 +10,7 @@ import type { ConsumerSkillKey } from '../consumer-skills/catalog';
  * SQL; each section is one agent's step (ADR 0114). Pure — the contract and the words.
  */
 
-export const TASK_SECTIONS = ['new_homes', 'sold', 'price_reduced', 'long_campaign', 'suburb_figures', 'open_homes', 'watched', 'compare'] as const;
+export const TASK_SECTIONS = ['new_homes', 'sold', 'price_reduced', 'long_campaign', 'suburb_figures', 'open_homes', 'watched', 'compare', 'for_you'] as const;
 export type TaskSection = (typeof TASK_SECTIONS)[number];
 
 export const COMPARE_ORDERS = ['newest', 'price_asc', 'price_desc', 'reduced'] as const;
@@ -29,7 +29,6 @@ export const stepKey = (step: TaskStep): TaskSection => (typeof step === 'string
 export const stepText = (step: TaskStep): string =>
   typeof step === 'string' ? TASK_SECTION_TEXT[step].pick : `Up to ${step.count} homes side by side, ${COMPARE_ORDER_TEXT[step.order]}`;
 
-export const MAX_TASKS = 10;
 export const MAX_TASK_SECTIONS = 4;
 export const TASK_CADENCES = ['once', 'daily', 'weekly'] as const;
 
@@ -42,7 +41,12 @@ export const TASK_SECTION_TEXT: Record<TaskSection, { title: string; pick: strin
   open_homes: { title: 'Open homes in the next 7 days', pick: 'Open homes, next 7 days (my search and shortlist)', needs: 'nothing', agent: 'inspection_planner' },
   watched: { title: 'At the addresses you watch', pick: 'My watched addresses', needs: 'nothing', agent: 'property_monitor' },
   compare: { title: 'Homes side by side', pick: 'Homes side by side', needs: 'area', agent: 'comparison' },
+  for_you: { title: 'New suggestions for you', pick: 'New suggestions from my profile', needs: 'nothing', agent: 'discovery' },
 };
+
+/** The steps a task set up in this agent's own chat may have (ADR 0115): its own, and for Discovery new homes in a place too. */
+export const agentSections = (agent: ConsumerSkillKey): TaskSection[] =>
+  TASK_SECTIONS.filter((s) => SCHEDULING_SKILLS.has(agent) || TASK_SECTION_TEXT[s].agent === agent || (agent === 'discovery' && s === 'new_homes'));
 
 /** Steps under the agent that does them, agents in the order they first appear. */
 export function stepsByAgent<S extends TaskStep | TaskSection>(steps: readonly S[]): { agent: ConsumerSkillKey; steps: S[] }[] {
@@ -51,7 +55,7 @@ export function stepsByAgent<S extends TaskStep | TaskSection>(steps: readonly S
 }
 
 /** Sections that report what HAPPENED; the others describe what stands. A run is "news" when one of these has a row. */
-export const NEWS_SECTIONS: ReadonlySet<TaskSection> = new Set(['new_homes', 'sold', 'price_reduced', 'open_homes', 'watched']);
+export const NEWS_SECTIONS: ReadonlySet<TaskSection> = new Set(['new_homes', 'sold', 'price_reduced', 'open_homes', 'watched', 'for_you']);
 
 /** Where a task looks: a search's filters, stored as the frozen query a saved search uses. */
 export const taskAreaSchema = z
@@ -78,13 +82,17 @@ export const taskInputSchema = z
     skipEmpty: z.boolean().default(true),
     /** What the buyer asked for, in their own words; empty when they used the form. */
     prompt: z.string().trim().max(500).default(''),
+    /** The agent whose own chat set it up (ADR 0115). */
+    agentKey: z.string().refine(isConsumerSkillKey).optional(),
   })
   .strict()
   .superRefine((v, ctx) => {
     const keys = v.sections.map(stepKey);
     if (new Set(keys).size !== keys.length) ctx.addIssue({ code: 'custom', message: 'Each section once', path: ['sections'] });
     if (v.cadence === 'weekly' && v.sendOnWeekday === undefined) ctx.addIssue({ code: 'custom', message: 'Choose the day of the week', path: ['sendOnWeekday'] });
+    const own = v.agentKey && isConsumerSkillKey(v.agentKey) ? agentSections(v.agentKey) : null;
     for (const s of keys) {
+      if (own && !own.includes(s)) ctx.addIssue({ code: 'custom', message: `“${TASK_SECTION_TEXT[s].pick}” is another agent’s work`, path: ['sections'] });
       const needs = TASK_SECTION_TEXT[s].needs;
       if (needs === 'suburb' && !v.area.suburb) ctx.addIssue({ code: 'custom', message: `“${TASK_SECTION_TEXT[s].pick}” needs a suburb`, path: ['area', 'suburb'] });
       if (needs === 'area' && !v.area.suburb && !v.area.state) ctx.addIssue({ code: 'custom', message: `“${TASK_SECTION_TEXT[s].pick}” needs a suburb or a state`, path: ['area'] });

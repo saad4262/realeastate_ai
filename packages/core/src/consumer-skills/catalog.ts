@@ -43,7 +43,7 @@ export type ConsumerSkill = {
   description: string;
   /**
    * `answers`: only replies to what the buyer asks — ON until they switch it off. `acts`: does something
-   * by itself or contacts somebody — OFF until they switch it on (the user, 2026-11-03).
+   * by itself or contacts somebody — OFF until they switch it on (the user, 2026-11-03), except scheduling (ADR 0115).
    */
   kind: 'answers' | 'acts';
   /** Works only for a signed-in buyer: it keeps something of theirs, or acts in their name. */
@@ -89,9 +89,12 @@ export function isConsumerSkillKey(value: unknown): value is ConsumerSkillKey {
   return typeof value === 'string' && BY_KEY.has(value as ConsumerSkillKey);
 }
 
-/** On until switched off, or off until switched on (ADR 0080 §2). */
+/** What Scheduled tasks sets up (ADR 0115). Not agents to the buyer: one chat makes all three, and one list holds them. */
+export const SCHEDULING_SKILLS: ReadonlySet<ConsumerSkillKey> = new Set(['tasks', 'automation', 'smart_alerts']);
+
+/** On until switched off, or off until switched on (ADR 0080 §2). Scheduling is on: it acts only after a card is accepted (ADR 0115). */
 export function consumerSkillDefault(key: ConsumerSkillKey): boolean {
-  return consumerSkill(key).kind === 'answers';
+  return consumerSkill(key).kind === 'answers' || SCHEDULING_SKILLS.has(key);
 }
 
 /** Built enough to have a switch. */
@@ -159,9 +162,13 @@ export const CONSUMER_SKILL_OF_TOOL: Readonly<Record<string, ConsumerSkillKey>> 
   land_and_zoning: 'development',
   homes_that_look_like: 'visual_search',
   nearby_places: 'nearby_places',
+  watch_address: 'property_monitor',
+  my_watching: 'property_monitor',
+  my_inspection_notes: 'inspection_notes',
+  my_profile: 'personal_profile',
 });
 
-/** An agent the guide has no tool for does its work on its own page: its chat opens that instead of offering questions. */
+/** An agent with a page of its own, where more can be done than in its chat: the chat links to it. */
 export const CONSUMER_SKILL_PAGE: Readonly<Partial<Record<ConsumerSkillKey, { href: string; label: string }>>> = Object.freeze({
   property_monitor: { href: '/account/watching', label: 'Watching' },
   inspection_notes: { href: '/account/inspections', label: 'Inspection notes' },
@@ -171,9 +178,18 @@ export const CONSUMER_SKILL_PAGE: Readonly<Partial<Record<ConsumerSkillKey, { hr
 /** Steps every agent may take to find the home or the place it works on, and the way to stop something. */
 const AGENT_HELPERS: ReadonlySet<string> = new Set(['resolve_location', 'search_listings', 'get_listing', 'cancel_schedule']);
 
-/** Whether a chat opened with this agent may use a tool: its own skill's, or a helper (ADR 0113). */
+/** The agents a task can run (ADR 0115): each has a report step (`agentSections`, tasks/sections.ts, held to this by a test). */
+export const AGENTS_WITH_TASKS: ReadonlySet<ConsumerSkillKey> = new Set(['property_search', 'discovery', 'opportunities', 'suburb_insights', 'comparison', 'inspection_planner', 'property_monitor']);
+
+/**
+ * Whether a chat opened with this agent may use a tool (ADR 0113, 0115): its own skill's, a helper, or a task of its own
+ * work. Scheduled tasks may set up all three kinds; Property Monitor's own "when it changes" is an automation.
+ */
 export function agentMayUse(agent: ConsumerSkillKey, tool: string): boolean {
-  return CONSUMER_SKILL_OF_TOOL[tool] === agent || AGENT_HELPERS.has(tool);
+  const skill = CONSUMER_SKILL_OF_TOOL[tool];
+  if (skill === agent || AGENT_HELPERS.has(tool)) return true;
+  if (SCHEDULING_SKILLS.has(agent)) return skill !== undefined && SCHEDULING_SKILLS.has(skill);
+  return (tool === 'draft_task' && AGENTS_WITH_TASKS.has(agent)) || (tool === 'draft_automation' && agent === 'property_monitor');
 }
 
 /** The words every refusal uses, so the buyer (and the guide) know why and where to change it. */

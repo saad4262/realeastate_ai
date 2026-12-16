@@ -113,6 +113,7 @@ describe('toModelTurns', () => {
       sales: [{ listingId: 'l2', price: '$612,500', address: '4 Sold Ct' }],
     },
     deepLink: '/search?suburb=Pakenham',
+    pageLinks: null,
     createdAt: new Date('2026-09-26T00:00:00Z'),
     ...over,
   });

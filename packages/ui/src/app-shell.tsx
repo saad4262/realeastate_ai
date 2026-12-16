@@ -76,7 +76,7 @@ type AppShellProps = {
  */
 const WEB_NAV = [
   ['/home', 'Homes'],
-  ['/account/automations', 'Automations'],
+  ['/chat?agent=tasks', 'Scheduled tasks'],
   ['/account/skills', 'Skills'],
   ['/account/shortlist', 'Saved'],
   ['/account/meetings', 'Notifications'],

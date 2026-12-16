@@ -1,3 +1,5 @@
+import { z } from 'zod';
+import { readProposal, signProposal } from '../acting/signed';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { listing, property, propertyWatch, propertyWatchEvent, type DbOrTx } from '@repo/db';
 import { can, type Actor } from '../permissions';
@@ -158,4 +160,18 @@ export async function listWatches(db: DbOrTx, actor: Actor): Promise<WatchView[]
       events: events.filter((e) => e.propertyId === w.propertyId).map((e) => ({ kind: e.kind, text: e.text, happenedAt: e.happenedAt })),
     };
   });
+}
+
+// ── the guide's card (ADR 0115): a signed proposal, watched only on Accept ──
+const watchTarget = z.union([z.object({ listingId: z.string().uuid() }).strict(), z.object({ propertyId: z.string().uuid() }).strict()]);
+export type WatchTarget = z.infer<typeof watchTarget>;
+
+export function signWatchProposal(target: WatchTarget, secret: string, opts: { now?: Date } = {}): string {
+  return signProposal('watch', target, secret, opts);
+}
+
+export async function acceptWatchProposal(db: DbOrTx, actor: Actor, token: string, secret: string, opts: { now?: Date } = {}): Promise<{ propertyId: string }> {
+  const target = readProposal('watch', token, watchTarget, secret, opts);
+  if (!target) throw new WatchError('not_found', 'That card has expired. Ask the guide again.');
+  return watchProperty(db, actor, target);
 }

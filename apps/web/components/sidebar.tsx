@@ -34,9 +34,9 @@ import styles from './sidebar.module.css';
  * `onNewChat` are `useCallback`s over in ChatView rather than inline arrows.
  */
 /** The sections, in the order the user asked for (2026-12-14). */
-const NAV: readonly { href: string; label: string; icon: GlyphName; also?: string }[] = [
-  // Automations live under Scheduled tasks (2026-12-14).
-  { href: '/account/tasks', label: 'Scheduled tasks', icon: 'hub', also: '/account/automations' },
+const NAV: readonly { href: string; label: string; icon: GlyphName; also?: string; agent?: string }[] = [
+  // A chat (ADR 0115); a task's own report page is under it.
+  { href: '/chat?agent=tasks', label: 'Scheduled tasks', icon: 'hub', also: '/account/tasks', agent: 'tasks' },
   { href: '/account/skills', label: 'Agents', icon: 'smart_toy' },
   { href: '/home', label: 'Home', icon: 'home' },
   { href: '/account/shortlist', label: 'Favourites', icon: 'favorite' },
@@ -46,7 +46,8 @@ const under = (path: string, href?: string) => Boolean(href) && (path === href |
 
 export type SidebarAccount = { name: string; firstName: string | null };
 export type SidebarAgent = { key: string; name: string };
-export type SidebarThread = { id: string; title: string; lastMessageAt: string };
+/** `tag` names the agent the chat was with, or "Scheduled"; null for New search. */
+export type SidebarThread = { id: string; title: string; tag: string | null; lastMessageAt: string };
 /** Everything the sidebar shows that depends on who is looking (lib/sidebar.ts). */
 export type SidebarData = { signedIn: boolean; account: SidebarAccount | null; agents: SidebarAgent[]; threads: SidebarThread[] };
 
@@ -256,7 +257,7 @@ export const Sidebar = memo(function Sidebar({
               New search
             </button>
             {NAV.map((item) => {
-              const active = under(path, item.href) || under(path, item.also);
+              const active = under(path, item.href) || under(path, item.also) || (item.agent !== undefined && item.agent === activeAgent);
               return (
                 <Link
                   key={item.href}

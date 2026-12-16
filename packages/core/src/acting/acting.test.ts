@@ -4,8 +4,8 @@ import type { Db } from '@repo/db';
 import { readProposal, signProposal } from './signed';
 import { checkAgentDraft, templateMessage } from '../agent-messages/check';
 import { AgentMessageError, draftAgentMessage, sendGuideMessage } from '../agent-messages/message';
-import { isConsumerSkillKey } from '../consumer-skills/catalog';
-import { areaQuery, readSections, stepText, TASK_SECTION_TEXT, TASK_SECTIONS, taskInputSchema, taskSummaryPasses, taskTemplateSummary, whenText } from '../tasks/sections';
+import { AGENTS_WITH_TASKS, CONSUMER_SKILL_KEYS, isConsumerSkillKey, SCHEDULING_SKILLS } from '../consumer-skills/catalog';
+import { agentSections, areaQuery, readSections, stepText, TASK_SECTION_TEXT, TASK_SECTIONS, taskInputSchema, taskSummaryPasses, taskTemplateSummary, whenText } from '../tasks/sections';
 import { buildTaskEmail } from '../tasks/run';
 import { automationInputSchema, describeAutomation, sendableNow, ALLOWED, ACTIONS } from '../automation/rules';
 import { AutomationError, automationLog, createAutomation, undoAutomationEvent } from '../automation/manage';
@@ -86,6 +86,16 @@ describe('Tasks: the contract (decisions 5–7)', () => {
   });
   it('every step belongs to a real agent', () => {
     for (const s of TASK_SECTIONS) expect(isConsumerSkillKey(TASK_SECTION_TEXT[s].agent), s).toBe(true);
+  });
+  it('a task set up in an agent’s chat has only that agent’s steps; Scheduled tasks may mix them (ADR 0115)', () => {
+    expect([...AGENTS_WITH_TASKS].sort()).toEqual(CONSUMER_SKILL_KEYS.filter((k) => !SCHEDULING_SKILLS.has(k) && agentSections(k).length).sort());
+    const as = (agentKey: string | undefined, sections: unknown[]) => taskInputSchema.safeParse({ ...base, ...(agentKey ? { agentKey } : {}), sections }).success;
+    expect(as('suburb_insights', ['sold', 'suburb_figures'])).toBe(true);
+    expect(as('suburb_insights', ['sold', 'new_homes'])).toBe(false);
+    expect(as('discovery', ['for_you', 'new_homes'])).toBe(true);
+    expect(as('renovation', ['new_homes'])).toBe(false);
+    expect(as('tasks', ['sold', 'new_homes'])).toBe(true);
+    expect(as(undefined, ['sold', 'new_homes'])).toBe(true);
   });
   it('reads stored sections defensively', () => {
     expect(readSections(['sold', { key: 'compare', count: 4, order: 'reduced' }, { key: 'compare', count: 99 }])).toEqual(['sold', { key: 'compare', count: 4, order: 'reduced' }]);

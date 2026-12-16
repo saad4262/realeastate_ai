@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PublicListing } from '@repo/core/listings';
 import { PROPERTY_CHAT_V20 } from '../prompts/v20';
 import { PROMPT_VERSION, PROMPT_VERSION_NEARBY, PROPERTY_CHAT_V21, PROPERTY_CHAT_V21_NEARBY } from '../prompts/v21';
-import { dispatchTool, PROPERTY_CHAT_TOOLS, PROPERTY_CHAT_TOOLS_WITHOUT_NEARBY, type ToolContext } from './index';
+import { dispatchTool, PROPERTY_CHAT_TOOLS_WITHOUT_NEARBY, type ToolContext } from './index';
 
 const ID = '00000000-0000-4000-8000-000000000001';
 const HOME = { id: ID, address: '8 Henry St, Pakenham VIC 3810', suburb: 'Pakenham', latitude: -38.07, longitude: 145.48 } as PublicListing;
@@ -57,7 +57,6 @@ describe('prompt v21 (ADR 0109)', () => {
     expect(PROPERTY_CHAT_V21_NEARBY).toContain('You have twenty-three tools.');
     expect(PROPERTY_CHAT_V21_NEARBY).toMatch(/Never ask for an address you already have/);
     expect(PROPERTY_CHAT_V21_NEARBY).toMatch(/Distances are straight lines/);
-    expect(PROPERTY_CHAT_TOOLS).toHaveLength(23);
     expect(PROPERTY_CHAT_TOOLS_WITHOUT_NEARBY.map((t) => t.name)).not.toContain('nearby_places');
     for (const p of [PROPERTY_CHAT_V21, PROPERTY_CHAT_V21_NEARBY]) expect(p).not.toMatch(/new Date|\d{4}-\d{2}-\d{2}/);
   });

@@ -5,8 +5,9 @@ import { ACCOUNT_NAV } from './account-nav';
 
 /** The account page's tiles (2026-12-08): every item is a real page, and every page under /account is in the menu. */
 const ACCOUNT_DIR = join(__dirname, '..', 'app', '(workspace)', 'account');
-// Reached from elsewhere on purpose: delete from the overview's Security card.
-const NOT_IN_MENU = new Set(['delete']);
+// Reached from elsewhere on purpose: delete from the overview's Security card; tasks and automations only lead to the
+// Scheduled tasks chat (ADR 0115), which the menu links.
+const NOT_IN_MENU = new Set(['delete', 'tasks', 'automations']);
 
 describe('the account menu', () => {
   const hrefs = ACCOUNT_NAV.flatMap((g) => g.items.map((i) => i.href)).filter((h) => h.startsWith('/account'));

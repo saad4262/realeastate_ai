@@ -96,7 +96,7 @@ export function DeliveredRun({
         <button type="button" onClick={onContinue} className={styles.schedGhost}>
           Ask about these
         </button>
-        <Link href="/account/automations" className={styles.schedOff}>
+        <Link href="/chat?agent=tasks" className={styles.schedOff}>
           Turn off
         </Link>
       </div>

@@ -27,7 +27,10 @@ import { ScheduleCard } from './schedule-card';
 import { ActingCard } from './acting-card';
 import type { ActingDraftEvent } from '@repo/ai/chat-events';
 import { Composer } from './composer';
-import { AgentPanel, type AgentRunRow, type ChatAgent } from './agent-panel';
+import { AgentPanel, type ChatAgent } from './agent-panel';
+import { ScheduledIntro } from './scheduled-intro';
+import { scheduledAction } from '../../../lib/scheduled-actions';
+import type { ScheduledData } from '../../../lib/scheduled';
 import { agentStarters } from './agent-starters';
 import { Glyph } from '../../../components/icons';
 import { RichText } from './rich-text';
@@ -88,10 +91,7 @@ type Turn = {
   };
   /** ADR 0080, C8: the guide's message, task or automation cards on this turn — nothing done until their button. */
   actingDrafts?: Omit<ActingDraftEvent, 'type' | 'toolUseId'>[];
-  /**
-   * Pages of this site the answer is about (the suburb's page after Suburb AI), built by the server.
-   * shortcut: not stored with the thread, so a reopened chat has no button; store it with the turn if people miss it.
-   */
+  /** Pages of this site the answer leads to (a suburb's page, or the chat whose work it is, ADR 0115), built by the server. */
   pageLinks?: { href: string; label: string }[];
 };
 
@@ -341,7 +341,8 @@ export function ChatView({
   menuAgents = NO_AGENTS,
   greeting = 'Ready to search your dream property?',
   agent = null,
-  agentRuns = [],
+  scheduled = null,
+  openItem = null,
   task = null,
   historyOpen = false,
   activeTitle = null,
@@ -364,8 +365,10 @@ export function ChatView({
   greeting?: string;
   /** The agent this chat was opened with (`/chat?agent=…`, or the one stored on the thread), and its right-hand panel. */
   agent?: ChatAgent | null;
-  /** The scheduled runs that used this agent, for its Activity tab. */
-  agentRuns?: AgentRunRow[];
+  /** What runs by itself, for the agent's panel (ADR 0115); null without an agent. */
+  scheduled?: ScheduledData | null;
+  /** The scheduled task whose details the panel opens on. */
+  openItem?: string | null;
   /** The scheduled task whose report this chat is about (ADR 0114). */
   task?: { id: string; name: string } | null;
   /** `/chat?history=1` — the list, instead of the hero or a transcript. */
@@ -389,7 +392,7 @@ export function ChatView({
    * and it is computed on the server for the hydration reason set out in
    * components/sidebar.tsx.
    */
-  threads?: { id: string; title: string; agentKey: string | null; lastMessageAt: string; group: string }[];
+  threads?: { id: string; title: string; tag: string | null; agentKey: string | null; lastMessageAt: string; group: string }[];
   /**
    * A sentence typed on the home page, to be sent on arrival.
    *
@@ -433,6 +436,20 @@ export function ChatView({
   // The agent panel, the same two flags as the rail: a drawer below 1280px, docked (and hideable) above.
   const [infoOpen, setInfoOpen] = useState(false);
   const [infoHidden, setInfoHidden] = useState(false);
+  const [rows, setRows] = useState<ScheduledData | null>(scheduled);
+  const [chosenItem, setChosenItem] = useState<string | null>(openItem);
+  const [infoTab, setInfoTab] = useState(() => (!openItem && agent?.scheduler && scheduled?.items.length ? 'activity' : 'details'));
+  const agentKey = agent?.key ?? null;
+  /** A card was accepted: the panel reads its rows again and opens on the new one. The chat itself is not reloaded. */
+  const onStarted = useCallback(
+    (id: string) => {
+      if (!agentKey) return;
+      setChosenItem(id);
+      setInfoTab('details');
+      void scheduledAction(agentKey).then((r) => r.ok && setRows(r.data));
+    },
+    [agentKey],
+  );
   const closeInfo = useCallback(() => {
     setInfoOpen(false);
     setInfoHidden(true);
@@ -488,6 +505,7 @@ export function ChatView({
   const threadIdRef = useRef<string | null>(initialThreadId);
   const abortRef = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const currentThread = useCallback(() => threadIdRef.current, []);
   /**
    * Whether the home page's sentence has already been sent.
    *
@@ -776,10 +794,10 @@ export function ChatView({
     if (!initialAsk || askedRef.current) return;
     askedRef.current = true;
     if (window.location.search) {
-      window.history.replaceState(window.history.state, '', '/chat');
+      window.history.replaceState(window.history.state, '', agentKey ? `/chat?agent=${agentKey}` : '/chat');
     }
     void send(initialAsk);
-  }, [initialAsk, send]);
+  }, [initialAsk, send, agentKey]);
 
   const last = turns[turns.length - 1];
   const awaitingReply =
@@ -904,7 +922,7 @@ export function ChatView({
   const aboutTask = task ? (
     <p className="m-0 text-center text-[0.8125rem] text-ink-soft">
       About your report{' '}
-      <Link href={`/account/tasks/${task.id}`} className="font-medium text-brand">
+      <Link href={`/account/tasks/${task.id}`} className="font-medium text-brand-deep">
         {task.name}
       </Link>
     </p>
@@ -916,7 +934,7 @@ export function ChatView({
       empty={empty && !agent}
       streaming={streaming}
       agents={menuAgents}
-      placeholder={agent && empty ? `Ask ${agent.name} anything` : undefined}
+      placeholder={agent && empty ? (agent.scheduler ? 'Say what you want done, and when' : `Ask ${agent.name} anything`) : undefined}
       onSend={send}
       onStop={onStop}
     />
@@ -1130,21 +1148,28 @@ export function ChatView({
                     </div>
                     <div className={styles.bubbleAi}>
                       <p className="m-0">
-                        Hi{account?.firstName ? ` ${account.firstName}` : ''}, I&apos;m {agent.name}. {agent.description}
+                        Hi{account?.firstName ? ` ${account.firstName}` : ''}, {agent.scheduler ? 'this is where you set up anything that should run by itself.' : `I'm ${agent.name}.`} {agent.description}
                       </p>
                       <p className="m-0 mt-2">
-                        {agent.page
-                          ? 'I work on my own page, not in a chat. Open it here.'
-                          : agent.on
-                            ? 'What would you like me to do? Pick one below, or ask in your own words.'
-                            : "I'm switched off for you right now. Switch me on in Agents and then ask away."}
+                        {agent.on
+                            ? agent.scheduler
+                              ? 'Tell me what you want and when. Pick one below, or say it in your own words. Nothing starts until you press Accept.'
+                              : 'What would you like me to do? Pick one below, or ask in your own words.'
+                            : agent.chosen === null
+                              ? 'This needs a free account, so your results have somewhere to go.'
+                              : "This is switched off for you right now. Switch it on in Details, on the right, and then ask away."}
                       </p>
                       {agent.page ? (
                         <Link href={agent.page.href} className={styles.historyPrimary}>
                           Open {agent.page.label}
                         </Link>
                       ) : null}
-                      {agent.on && !agent.page && turns.length === 0 ? (
+                      {!agent.on && agent.chosen === null ? (
+                        <Link href={`/login?next=${encodeURIComponent(`/chat?agent=${agent.key}`)}`} className={styles.historyPrimary}>
+                          Sign in
+                        </Link>
+                      ) : null}
+                      {agent.on && turns.length === 0 ? (
                         <ul className={styles.introOptions}>
                           {agentStarters(agent.key).map((text, i) => (
                             <li key={text}>
@@ -1182,10 +1207,10 @@ export function ChatView({
                       <div className={styles.msgMeta}>
                         {!isUser ? (
                           <span className={styles.avAi} aria-hidden>
-                            P
+                            {agent?.name.charAt(0) ?? 'P'}
                           </span>
                         ) : null}
-                        <span className={styles.msgName}>{isUser ? 'You' : 'Guide'}</span>
+                        <span className={styles.msgName}>{isUser ? 'You' : (agent?.name ?? 'Guide')}</span>
                       </div>
                       <div className={isUser ? styles.bubbleUser : styles.bubbleAi}>
                         {turn.text ? <RichText text={turn.text} /> : null}
@@ -1242,19 +1267,27 @@ export function ChatView({
                         })()}
 
                         {/* Same pill as the search link above: both leave the chat for a page of this site. */}
-                        {turn.pageLinks?.map((l) => (
-                          <Link key={l.href} href={l.href} className={styles.turnLink} target="_blank" rel="noopener" prefetch={false}>
-                            {l.label}
-                            <span aria-hidden> ↗</span>
-                          </Link>
-                        ))}
+                        {turn.pageLinks?.map((l) =>
+                          // Another chat opens here, in place; any other page beside it, in a tab of its own.
+                          l.href.startsWith('/chat?') ? (
+                            <Link key={l.href} href={l.href} className={styles.turnLink} prefetch={false}>
+                              {l.label}
+                              <span aria-hidden> →</span>
+                            </Link>
+                          ) : (
+                            <Link key={l.href} href={l.href} className={styles.turnLink} target="_blank" rel="noopener" prefetch={false}>
+                              {l.label}
+                              <span aria-hidden> ↗</span>
+                            </Link>
+                          ),
+                        )}
 
                         {/*
                           The confirmation card, anchored to the turn that
                           proposed it. Nothing is saved until Accept — see
                           schedule-card.tsx.
                         */}
-                        {turn.actingDrafts?.map((d) => <ActingCard key={d.token} draft={d} signedIn={signedIn} />)}
+                        {turn.actingDrafts?.map((d) => <ActingCard key={d.token} draft={d} signedIn={signedIn} thread={currentThread} onStarted={onStarted} />)}
 
                         {turn.scheduleDraft ? (
                           <ScheduleCard
@@ -1263,6 +1296,8 @@ export function ChatView({
                             cadence={turn.scheduleDraft.cadence}
                             searchPath={turn.scheduleDraft.searchPath}
                             signedIn={signedIn}
+                            thread={currentThread}
+                            onStarted={onStarted}
                           />
                         ) : null}
 
@@ -1304,9 +1339,9 @@ export function ChatView({
                   <div className={`${styles.msg} ${styles.msgAi}`}>
                     <div className={styles.msgMeta}>
                       <span className={styles.avAi} aria-hidden>
-                        P
+                        {agent?.name.charAt(0) ?? 'P'}
                       </span>
-                      <span className={styles.msgName}>Guide</span>
+                      <span className={styles.msgName}>{agent?.name ?? 'Guide'}</span>
                     </div>
                     <div className={styles.bubbleAi}>
                       <TypingSkeleton label={working ?? 'Reading your answer…'} />
@@ -1328,8 +1363,22 @@ export function ChatView({
       </div>
       </main>
       {agent ? (
-        <AgentPanel agent={agent} runs={agentRuns} threads={threads} docked={agentDocked} open={infoOpen} onClose={closeInfo} />
+        <AgentPanel
+          agent={agent}
+          data={rows ?? { max: 0, items: [], days: [] }}
+          onData={setRows}
+          threads={threads.filter((t) => (agent.scheduler ? t.tag === 'Scheduled' : t.agentKey === agent.key))}
+          activeThread={initialThreadId}
+          tab={infoTab}
+          onTab={setInfoTab}
+          selected={chosenItem}
+          onSelect={setChosenItem}
+          docked={agentDocked}
+          open={infoOpen}
+          onClose={closeInfo}
+        />
       ) : null}
+      {agent?.scheduler && rows && !rows.items.length && empty && !initialAsk ? <ScheduledIntro /> : null}
     </div>
   );
 }

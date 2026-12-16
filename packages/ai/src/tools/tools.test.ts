@@ -157,6 +157,11 @@ describe('tool definitions', () => {
       // ADR 0080 C8: the three that propose acting for the visitor — a card each, never an act. One cache reset.
       'draft_message',
       'draft_task',
+      // ADR 0115: the visitor's own things, beside what acts for them. One cache reset.
+      'watch_address',
+      'my_watching',
+      'my_inspection_notes',
+      'my_profile',
       'draft_automation',
       // The scheduling pair goes at the END, after the four tools that find
       // a home. They are a different kind of thing — one acts on a search

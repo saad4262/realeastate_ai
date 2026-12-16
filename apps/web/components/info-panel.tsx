@@ -14,6 +14,8 @@ export function InfoPanel({
   title,
   icon,
   tabs,
+  tab: chosen,
+  onTab,
   initialTab,
   docked,
   open,
@@ -23,12 +25,17 @@ export function InfoPanel({
   icon: ReactNode;
   tabs: InfoTab[];
   initialTab?: string;
+  /** The open tab, when the page decides it; with `onTab`. */
+  tab?: string;
+  onTab?: (id: string) => void;
   /** In the layout on a wide screen (it still becomes a drawer below 1280px). */
   docked: boolean;
   open: boolean;
   onClose: () => void;
 }) {
-  const [tab, setTab] = useState(initialTab ?? tabs[0]?.id);
+  const [own, setOwn] = useState(initialTab ?? tabs[0]?.id);
+  const tab = chosen ?? own;
+  const setTab = onTab ?? setOwn;
   const id = useId();
   const current = tabs.find((t) => t.id === tab) ?? tabs[0];
 

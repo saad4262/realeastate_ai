@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { AU_STATES, PROPERTY_TYPES } from '@repo/core/listings';
-import { COMPARE_ORDERS, describeTaskInput, signTaskProposal, stepKey, stepText, TASK_SECTION_TEXT, TASK_SECTIONS, taskInputSchema } from '@repo/core/tasks';
-import { consumerSkill } from '@repo/core/consumer-skills/catalog';
+import { agentSections, COMPARE_ORDERS, describeTaskInput, signTaskProposal, stepKey, stepText, TASK_SECTION_TEXT, TASK_SECTIONS, taskInputSchema } from '@repo/core/tasks';
+import { consumerSkill, SCHEDULING_SKILLS } from '@repo/core/consumer-skills/catalog';
 import { automationInputSchema, describeAutomation, signAutomationProposal } from '@repo/core/automation';
 import type { ToolContext, ToolOutcome } from './context';
 
@@ -73,7 +73,13 @@ export function buyersWords(quote: string | undefined, said: readonly string[]):
 export async function runDraftTask(input: z.infer<typeof draftTaskInput>, ctx: ToolContext): Promise<ToolOutcome> {
   const label = 'Setting up a task for you to check…';
   if (!ctx.proposalSecret) return { label, isError: true, result: { error: 'Tasks cannot be set up on this site just now.' } };
+  // In an agent's own chat a task has that agent's steps only (ADR 0115); core refuses it again when it is saved.
+  const own = ctx.agent && !SCHEDULING_SKILLS.has(ctx.agent) ? ctx.agent : null;
+  const canReport = TASK_SECTIONS.filter((s) => !own || agentSections(own).includes(s)).map((s) => TASK_SECTION_TEXT[s].pick);
+  if (input.sections.includes('for_you') && ctx.skillBlocks.has('personal_profile'))
+    return { label, isError: true, result: { error: 'Suggestions need Personal Property AI, which is off for this visitor.', instruction: 'Say so and that they can switch it on in Agents, in the menu. Offer new_homes for a suburb instead, which needs nothing.' } };
   const parsed = taskInputSchema.safeParse({
+    ...(own ? { agentKey: own } : {}),
     name: input.name,
     area: { ...(input.suburb ? { suburb: input.suburb } : {}), ...(input.state ? { state: input.state } : {}), channel: input.channel ?? 'sale', ...(input.priceTo ? { priceTo: input.priceTo } : {}), ...(input.bedrooms !== undefined ? { bedrooms: input.bedrooms } : {}), ...(input.propertyType ? { propertyType: input.propertyType } : {}) },
     sections: input.sections.map((s) => (s === 'compare' ? { key: s, ...(input.compareCount !== undefined ? { count: input.compareCount } : {}), ...(input.compareOrder ? { order: input.compareOrder } : {}) } : s)),
@@ -90,7 +96,7 @@ export async function runDraftTask(input: z.infer<typeof draftTaskInput>, ctx: T
       result: {
         error: parsed.error.issues[0]?.message ?? 'That task does not fit.',
         instruction: 'Ask the visitor for what is missing, then try again. If no section does what they asked, say so, and what a task can report instead.',
-        canReport: TASK_SECTIONS.map((s) => TASK_SECTION_TEXT[s].pick),
+        canReport,
       },
     };
   const card = describeTaskInput(parsed.data);
@@ -118,7 +124,7 @@ export const draftAutomationInput = z
 export async function runDraftAutomation(input: z.infer<typeof draftAutomationInput>, ctx: ToolContext): Promise<ToolOutcome> {
   const label = 'Setting up an automation for you to check…';
   if (!ctx.proposalSecret) return { label, isError: true, result: { error: 'Automations cannot be set up on this site just now.' } };
-  const parsed = automationInputSchema.safeParse({ trigger: input.trigger, scope: input.scope, action: input.action, delivery: input.delivery ?? 'daily', timeZone: zone(input.timezone) });
+  const parsed = automationInputSchema.safeParse({ trigger: input.trigger, scope: input.scope, action: input.action, delivery: input.delivery ?? 'daily', timeZone: zone(input.timezone), ...(ctx.agent && !SCHEDULING_SKILLS.has(ctx.agent) ? { agentKey: ctx.agent } : {}) });
   if (!parsed.success) return { label, isError: true, result: { error: parsed.error.issues[0]?.message ?? 'That automation does not fit.', instruction: 'Explain in one sentence what can be automated: telling them, or adding to or taking off their own shortlist. Nothing can write to an agent.' } };
   const words = describeAutomation(parsed.data);
   return {

@@ -115,6 +115,13 @@ export type ToolContext = {
    * edits and sends — never a send. An error string when they are signed out, the skill is off, or the home is not public.
    */
   draftMessage: (listingId: string) => Promise<MessageDraft | { error: string }>;
+  /**
+   * The visitor's own records for Property Monitor, Inspection Assistant and Personal Property AI (ADR 0115), as lines
+   * core wrote. Null when they are not signed in. Never what their inspection notes say.
+   */
+  own: (ask: import('@repo/core/own-records').OwnRecordsAsk) => Promise<import('@repo/core/own-records').OwnRecords | null>;
+  /** The address of a PUBLIC listing or of an address once advertised here; null for anything else. */
+  addressOf: (ref: { listingId: string } | { propertyId: string }) => Promise<string | null>;
   /** The secret that signs a task's or an automation's card (C8 decision 12), or null when the server has none. */
   proposalSecret: string | null;
   /** The visitor's own messages, oldest first, this one last: a task keeps the words it was asked for in. */

@@ -18,8 +18,7 @@ export const ACCOUNT_NAV: readonly AccountNavGroup[] = [
   {
     title: 'Scheduled tasks',
     items: [
-      { href: '/account/tasks', label: 'Scheduled tasks', icon: 'calendar', blurb: 'Research once or on a schedule.' },
-      { href: '/account/automations', label: 'Automations', icon: 'bell', blurb: 'Saved-search emails and home-change rules.' },
+      { href: '/chat?agent=tasks', label: 'Scheduled tasks', icon: 'calendar', blurb: 'Reports, saved-search emails and alerts, all in one chat.' },
     ],
   },
   {

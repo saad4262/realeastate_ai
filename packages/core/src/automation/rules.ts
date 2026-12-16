@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isConsumerSkillKey } from '../consumer-skills/catalog';
 
 /**
  * Automation (ADR 0080, C8 decisions 8–10; mock docs/mocks/consumer-acting.html#automations). Fixed lists, in code: a
@@ -15,7 +16,6 @@ export type AutomationAction = (typeof ACTIONS)[number];
 export const DELIVERIES = ['daily', 'instant'] as const;
 export type Delivery = (typeof DELIVERIES)[number];
 
-export const MAX_AUTOMATIONS = 20;
 /** Each automation is checked at most this often. */
 export const CHECK_MINUTES = 55;
 /** The daily email's hour, local — Property Monitor's. */
@@ -58,6 +58,8 @@ export const automationInputSchema = z
     action: z.enum(ACTIONS),
     delivery: z.enum(DELIVERIES).default('daily'),
     timeZone: z.string().trim().min(3).max(64).default('Australia/Sydney'),
+    /** The agent whose own chat set it up (ADR 0115). */
+    agentKey: z.string().refine(isConsumerSkillKey).optional(),
   })
   .strict()
   .superRefine((v, ctx) => {

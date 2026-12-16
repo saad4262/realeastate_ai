@@ -179,8 +179,8 @@ export async function GET(request: NextRequest) {
       'Link not recognised',
       `<h1>That link did not work</h1>
        <p>It may have already been used, or the alert may have been deleted.
-          You can manage every saved search from your account.</p>
-       <a class="btn" href="/account/automations">Open my automations</a>`,
+          You can manage everything that emails you in Scheduled tasks.</p>
+       <a class="btn" href="/chat?agent=tasks">Open Scheduled tasks</a>`,
       // 200, not 404. A different status for "already unsubscribed" tells an
       // outsider whether a given token was ever real.
       200,
@@ -203,11 +203,11 @@ export async function GET(request: NextRequest) {
       result.automation === 'one'
         ? `<h1>That automation is paused</h1>
        <p>It will not act or email you again until you resume it. What it already did stays on its page.</p>
-       <a class="btn" href="/account/automations">Open Automations</a>`
+       <a class="btn" href="/chat?agent=tasks">Open Scheduled tasks</a>`
         : `<h1>Automation is off</h1>
        <p>None of your automations will act or email you. They are kept, paused by the switch.</p>
        <p><a class="plain" href="/account/skills">Turn it back on</a> in your Agents whenever you like.</p>
-       <a class="btn" href="/account/automations">Open Automations</a>`,
+       <a class="btn" href="/chat?agent=tasks">Open Scheduled tasks</a>`,
     );
   }
 
@@ -216,7 +216,7 @@ export async function GET(request: NextRequest) {
       'Unsubscribed',
       `<h1>That task is paused</h1>
        <p>It will not run or email you again until you resume it. Its reports are kept.</p>
-       <a class="btn" href="/account/tasks">Open Tasks</a>`,
+       <a class="btn" href="/chat?agent=tasks">Open Scheduled tasks</a>`,
     );
   }
 
@@ -233,8 +233,8 @@ export async function GET(request: NextRequest) {
     'Unsubscribed',
     `<h1>You are unsubscribed</h1>
      <p>That saved search is paused and will not email you again.</p>
-     <p><a class="plain" href="/account/automations">Turn it back on</a> from your Automations page — it keeps
-        its settings, so resuming takes one click.</p>
-     <a class="btn" href="/account/automations">Open my automations</a>`,
+     <p><a class="plain" href="/chat?agent=tasks">Turn it back on</a> in Scheduled tasks, under Library. It keeps
+        its settings, so it takes one click.</p>
+     <a class="btn" href="/chat?agent=tasks">Open Scheduled tasks</a>`,
   );
 }

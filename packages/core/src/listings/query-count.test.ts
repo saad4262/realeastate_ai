@@ -42,7 +42,8 @@ import { planHomes } from '../inspections/homes';
 import { listNotebooks, notebooksForSummary } from '../inspections/notes';
 import { forYou, hiddenHomes, similarHomes } from '../discovery/discovery';
 import { findOpportunities } from '../buyer-opportunities/find';
-import { agentRuns, getTask, latestReport, listTasks } from '../tasks/manage';
+import { listScheduled, scheduledActivity } from '../scheduled';
+import { getTask, latestReport, listTasks } from '../tasks/manage';
 import { buildTaskReport } from '../tasks/report';
 import { automationLog, listAutomations } from '../automation/manage';
 import { detectEvents } from '../automation/tick';
@@ -217,13 +218,17 @@ describe('reads cost a fixed number of queries', () => {
     expect(count()).toBe(1 + 3 + 1 + 1);
   });
 
-  it('ADR 0114: an agent\'s runs are one read, none for an agent no step uses or a person who is not signed in', async () => {
-    const { db, count } = countingDb([{ id: 'r', task_id: 't', name: 'T', timezone: 'Australia/Sydney', at: '2026-12-14T20:00:00Z', found: '3', skipped: false }]);
-    expect(await agentRuns(db, { userId: 'u-1' }, 'comparison')).toMatchObject([{ taskId: 't', found: 3, skipped: false }]);
+  it('ADR 0115: what ran is two reads and what is set up is three, however many there are; nothing for a person who is not signed in', async () => {
+    const { db, count } = countingDb([{ id: 'r', item_id: 't', kind: 'task', name: 'T', timezone: 'Australia/Sydney', at: '2026-12-14T20:00:00Z', status: 'delivered', found: '3', skipped: false }]);
+    expect(await scheduledActivity(db, { userId: 'u-1' }, { agent: 'comparison' })).toMatchObject([{ itemId: 't', text: '3 results', href: '/account/tasks/t?run=r' }]);
     expect(count()).toBe(1);
-    expect(await agentRuns(db, { userId: 'u-1' }, 'renovation')).toEqual([]);
-    expect(await agentRuns(db, { userId: '' }, 'comparison')).toEqual([]);
+    expect(await scheduledActivity(db, { userId: '' })).toEqual([]);
     expect(count()).toBe(1);
+    const none = countingDb([]);
+    await scheduledActivity(none.db, { userId: 'u-1' });
+    expect(none.count()).toBe(2);
+    await listScheduled(none.db, { userId: 'u-1' });
+    expect(none.count()).toBe(5);
   });
 
   it('ADR 0114: a chat about a task gets nothing from another person\'s, and stops at the first read', async () => {
@@ -252,7 +257,7 @@ describe('reads cost a fixed number of queries', () => {
 
   it('C8: an automation’s check is one read, whatever it watches', async () => {
     const { db, count } = countingDb([]);
-    const a = { id: 'a', userId: 'u-1', trigger: 'price_reduced', scope: 'both', searchId: null, action: 'tell', delivery: 'daily', timeZone: 'Australia/Sydney', status: 'active', checkedAt: new Date(), createdAt: new Date(), updatedAt: new Date() };
+    const a = { id: 'a', userId: 'u-1', trigger: 'price_reduced', scope: 'both', searchId: null, action: 'tell', delivery: 'daily', timeZone: 'Australia/Sydney', status: 'active', agentKey: null, threadId: null, checkedAt: new Date(), createdAt: new Date(), updatedAt: new Date() };
     for (const trigger of ['price_reduced', 'open_home_added', 'sold', 'listed']) await detectEvents(db, { ...a, trigger }, new Date(), { search: async () => [], resolvePlace: async () => null });
     expect(count()).toBe(4);
   });

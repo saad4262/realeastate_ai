@@ -285,13 +285,3 @@ export const updateScheduleSchema = z
   .strict();
 
 export type UpdateScheduleInput = z.infer<typeof updateScheduleSchema>;
-
-/**
- * How many schedules one account may hold.
- *
- * Every one of these is a recurring email and a recurring model call against a
- * budget nobody watches per-account. A ceiling stated here is a ceiling the
- * create path can cite in its refusal; without one the first person to write a
- * loop owns the sending reputation of the domain.
- */
-export const MAX_SCHEDULES_PER_USER = 10;

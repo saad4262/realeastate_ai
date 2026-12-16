@@ -22,14 +22,20 @@ export function ScheduleCard({
   cadence,
   searchPath,
   signedIn,
+  thread,
+  onStarted,
 }: {
   token: string;
   search: string;
   cadence: string;
   searchPath: string;
   signedIn: boolean;
+  /** The chat it is in, once saved. */
+  thread: () => string | null;
+  onStarted: (id: string) => void;
 }) {
   const [state, setState] = useState<'idle' | 'accepted' | 'dismissed'>('idle');
+  const [made, setMade] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -46,8 +52,8 @@ export function ScheduleCard({
       <div className={styles.schedDone}>
         <p className={styles.schedDoneTitle}>Scheduled</p>
         <p className={styles.schedDoneMeta}>{cadence}</p>
-        <Link href="/account/automations" className={styles.schedOff}>
-          Turn off
+        <Link href={`/chat?agent=tasks&open=${made}`} className={styles.schedOff}>
+          Open it
         </Link>
       </div>
     );
@@ -97,9 +103,12 @@ export function ScheduleCard({
             onClick={() => {
               setError(null);
               startTransition(async () => {
-                const result = await acceptScheduleDraftAction(token);
-                if (result.ok) setState('accepted');
-                else setError(result.error);
+                const result = await acceptScheduleDraftAction(token, thread());
+                if (result.ok) {
+                  setMade(result.id);
+                  setState('accepted');
+                  onStarted(result.id);
+                } else setError(result.error);
               });
             }}
             className={styles.schedPrimary}

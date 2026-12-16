@@ -95,10 +95,11 @@ export function SidebarSearches({
                 aria-current={active ? 'page' : undefined}
                 aria-busy={opening || undefined}
                 onClick={(event) => onOpen(event, href)}
-                title={thread.title}
+                title={thread.tag ? `${thread.tag}: ${thread.title}` : thread.title}
                 // /chat is force-dynamic: prefetching every row would render one guide per conversation.
                 prefetch={false}
               >
+                {thread.tag ? <span className={styles.railTag}>{thread.tag}</span> : null}
                 <span className={styles.railItemTitle}>{thread.title}</span>
               </Link>
               <button type="button" className={styles.railMore} aria-label={`Options for ${thread.title}`} aria-haspopup="true" onClick={(e) => openMenu(e.currentTarget, thread)}>

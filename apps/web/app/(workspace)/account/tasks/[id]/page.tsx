@@ -33,8 +33,8 @@ function outcome(r: TaskRun): string {
  * the same right-hand panel an agent's chat has: what each run did, past reports and chats about them, and its details.
  * The owner's only. The task, its runs, and its chats: three reads.
  */
-export default async function TaskPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ run?: string }> }) {
-  const [{ id }, { run: wanted }] = await Promise.all([params, searchParams]);
+export default async function TaskPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ run?: string; error?: string }> }) {
+  const [{ id }, { run: wanted, error }] = await Promise.all([params, searchParams]);
   await requireWebUser(`/account/tasks/${id}`);
   const session = await ensureConsumerAccount();
   if (!session) return null;
@@ -160,13 +160,18 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
           { id: 'details', label: 'Details', content: details },
         ]}
       >
-        <Link href="/account/tasks" className="text-[0.8125rem] text-ink-soft no-underline hover:text-ink">
+        <Link href="/chat?agent=tasks" className="text-[0.8125rem] text-ink-soft no-underline hover:text-ink">
           ← Scheduled tasks
         </Link>
         <h1 className="m-0 mt-2 font-[family-name:var(--font-heading,var(--font-display))] text-[1.375rem] font-[number:var(--heading-weight,500)] tracking-tight text-ink">{task.name}</h1>
         <p className="m-0 mt-1 text-sm text-ink-soft">
           {STATUS[task.status]} · {task.when}
         </p>
+        {typeof error === 'string' && error ? (
+          <p role="alert" className="mb-0 mt-4 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
+            {error.slice(0, 200)}
+          </p>
+        ) : null}
         {shown ? (
           <Report run={shown} title={when(shown.scheduledFor)} askHref={shown.report && shown.id === reports[0]?.id ? `/chat?task=${task.id}` : null} />
         ) : (

@@ -17,7 +17,7 @@ import { CHECK_MINUTES, describeAutomation, sendableNow, type Trigger } from './
  * homes the buyer follows; each thing that happened becomes one event (unique per automation and `dedupe_key`), and
  * its action runs in the same transaction, so an event and what it did are recorded together or not at all. The action
  * touches only the buyer's own shortlist. Emails go at 8 am local, or hourly outside 9 pm–7 am for "as it happens".
- * Only for buyers who switched Automation on (an "acts" skill) and are not blocked; paused for everyone, nothing runs.
+ * Only for buyers who have not switched Automation off (ADR 0115) and are not blocked; paused for everyone, nothing runs.
  */
 
 export const AUTOMATION_BATCH = 200;
@@ -41,7 +41,7 @@ export type AutomationTickReport = { checked: number; events: number; emailed: n
 type Due = typeof buyerAutomation.$inferSelect;
 export type DetectedEvent = { dedupeKey: string; listingId: string | null; propertyId: string | null; text: string; happenedAt: Date };
 
-const automationOn = (col: SQL | typeof buyerAutomation.userId | typeof automationEvent.userId) => sql`exists (select 1 from consumer_skill_switch s where s.user_id = ${col} and s.skill_key = 'automation' and s.enabled)`;
+const automationOn = (col: SQL | typeof buyerAutomation.userId | typeof automationEvent.userId) => sql`not exists (select 1 from consumer_skill_switch s where s.user_id = ${col} and s.skill_key = 'automation' and not s.enabled)`;
 const AUD = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD', maximumFractionDigits: 0 });
 
 /** The listings an automation is about, for the alias `l`. */

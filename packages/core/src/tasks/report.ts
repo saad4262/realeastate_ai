@@ -4,6 +4,7 @@ import { PUBLIC_STATUS, type PublicListingSummary, type PublicSearchQuery } from
 import { SUSPENDED_AGENCY_IDS } from '../platform/access';
 import { priceText } from '../due-diligence/records';
 import { findOpportunities, signalLine } from '../buyer-opportunities';
+import { forYou } from '../discovery';
 import { suburbProfile } from '../research/suburb';
 import { homeRows } from '../research/homes';
 import { consumerSkillOffMessage, type ConsumerSkillBlock, type ConsumerSkillKey } from '../consumer-skills/catalog';
@@ -43,7 +44,9 @@ export async function buildTaskReport(
   const area = { suburbs: q.suburb ? [q.suburb.toLowerCase()] : [], state: q.state ?? null };
   const day = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', timeZone: input.timeZone });
   const when = new Intl.DateTimeFormat('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: input.timeZone });
-  let newListingIds: string[] = [];
+  // Every home reported on, by any step: the next run calls new only what is not in here.
+  const newListingIds = new Set<string>();
+  const before = new Set(input.previousListingIds);
 
   const read = async (step: TaskStep): Promise<ReportSection> => {
     const key = stepKey(step);
@@ -54,9 +57,8 @@ export async function buildTaskReport(
     switch (key) {
       case 'new_homes': {
         const found = await deps.search(input.runtimeQuery);
-        const before = new Set(input.previousListingIds);
         const fresh = found.filter((l) => !before.has(l.id));
-        newListingIds = found.map((l) => l.id);
+        for (const l of found) newListingIds.add(l.id);
         return { key, title, rows: fresh.slice(0, MAX_ROWS).map((l) => ({ text: `${l.address}, ${l.suburb}`, detail: [facts(l.bedrooms, l.propertyType), l.priceDisplay ?? priceText(null, l.priceFrom, l.priceTo)].filter(Boolean).join(' · '), href: `/listing/${l.id}` })) };
       }
       case 'sold': {
@@ -112,6 +114,13 @@ export async function buildTaskReport(
           order by e.happened_at desc, e.id limit ${MAX_ROWS}`)) as unknown as { text: string; happened_at: Date | string; property_id: string; street: string | null; suburb: string }[];
         return { key, title, rows: rows.map((r) => ({ text: [r.street, r.suburb].filter(Boolean).join(', '), detail: `${day.format(new Date(r.happened_at))} — ${r.text}`, href: `/property/${r.property_id}` })), ...(rows.length ? {} : { note: 'Nothing changed at the addresses you watch.' }) };
       }
+      case 'for_you': {
+        const x = await forYou(db, { userId: input.userId });
+        if (x.state !== 'ready') return { key, title, rows: [], note: x.state === 'profile_off' ? consumerSkillOffMessage('personal_profile', 'switched_off') : 'Your profile has no suburbs yet, so there is nothing to suggest from.' };
+        const fresh = x.homes.filter((h) => !before.has(h.listingId));
+        for (const h of x.homes) newListingIds.add(h.listingId);
+        return { key, title, rows: fresh.slice(0, MAX_ROWS).map((h) => ({ text: h.address, detail: [facts(h.bedrooms, h.propertyType), h.price, h.differenceText].filter(Boolean).join(' · '), href: `/listing/${h.listingId}` })) };
+      }
       case 'compare': {
         const { count, order } = step as Exclude<TaskStep, string>;
         const byPrice = order === 'price_asc' || order === 'price_desc';
@@ -153,5 +162,5 @@ export async function buildTaskReport(
   const news = sections.filter((s) => NEWS_SECTIONS.has(s.key) && !s.skipped);
   // A report of standing facts only (figures, long campaigns) is always worth sending: there is no "new" to wait for.
   const hasNews = news.length ? news.some((s) => s.rows.length) : sections.some((s) => s.rows.length);
-  return { sections: sections.map((s) => ({ ...s, title: `${s.title}${NEWS_SECTIONS.has(s.key) && !s.skipped ? ` · ${s.rows.length}` : ''}` })), hasNews, newListingIds };
+  return { sections: sections.map((s) => ({ ...s, title: `${s.title}${NEWS_SECTIONS.has(s.key) && !s.skipped ? ` · ${s.rows.length}` : ''}` })), hasNews, newListingIds: [...newListingIds] };
 }

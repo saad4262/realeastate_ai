@@ -9,12 +9,13 @@ import { requireDraftSecret, ScheduleError } from '@repo/core/schedules';
 import { AgentMessageError, sendGuideMessage } from '@repo/core/agent-messages';
 import { acceptTaskProposal } from '@repo/core/tasks';
 import { acceptAutomationProposal, AutomationError } from '@repo/core/automation';
+import { acceptWatchProposal, WatchError } from '@repo/core/watch';
 import { ensureAppUser } from '@repo/core/identity';
 import { ensureConsumerAccount } from './account';
 import { getWebDb } from './db';
 import { verifiedWebUserForAction } from './session';
 
-export type ActingResult = { ok: true; href?: string } | { ok: false; error: string };
+export type ActingResult = { ok: true; /** The task or automation made. */ id?: string; href?: string } | { ok: false; error: string };
 
 /**
  * The buttons on the guide's C8 cards (ADR 0080, decisions 1, 5, 9, 12). The browser sends the signed card and, for a
@@ -72,28 +73,41 @@ export async function sendGuideMessageAction(token: string, text: string): Promi
   }
 }
 
-export async function acceptTaskAction(token: string): Promise<ActingResult> {
+/** Where a new task is shown when the chat it was accepted in has no panel (ADR 0115). */
+const scheduledHref = (id: string) => `/chat?agent=tasks&open=${id}`;
+
+export async function acceptTaskAction(token: string, threadId: string | null): Promise<ActingResult> {
   const user = await ensureConsumerAccount();
   if (!user) return { ok: false, error: 'Sign in to start this task.' };
   try {
-    const t = await acceptTaskProposal(getWebDb(), { userId: user.id }, String(token), requireDraftSecret());
-    revalidatePath('/account/tasks');
-    return { ok: true, href: `/account/tasks/${t.id}` };
+    const t = await acceptTaskProposal(getWebDb(), { userId: user.id }, String(token), requireDraftSecret(), { threadId: threadId && String(threadId) });
+    return { ok: true, id: t.id, href: scheduledHref(t.id) };
   } catch (err) {
     if (err instanceof ScheduleError) return { ok: false, error: err.message };
     return { ok: false, error: 'That could not be started. Try asking the guide again.' };
   }
 }
 
-export async function acceptAutomationAction(token: string): Promise<ActingResult> {
+export async function acceptAutomationAction(token: string, threadId: string | null): Promise<ActingResult> {
   const user = await ensureConsumerAccount();
   if (!user) return { ok: false, error: 'Sign in to start this automation.' };
   try {
-    await acceptAutomationProposal(getWebDb(), { userId: user.id }, String(token), requireDraftSecret());
-    revalidatePath('/account/automations');
-    return { ok: true, href: '/account/automations' };
+    const a = await acceptAutomationProposal(getWebDb(), { userId: user.id }, String(token), requireDraftSecret(), { threadId: threadId && String(threadId) });
+    return { ok: true, id: a.id, href: scheduledHref(a.id) };
   } catch (err) {
     if (err instanceof AutomationError) return { ok: false, error: err.message };
+    return { ok: false, error: 'That could not be started. Try asking the guide again.' };
+  }
+}
+
+export async function acceptWatchAction(token: string): Promise<ActingResult> {
+  const user = await ensureConsumerAccount();
+  if (!user) return { ok: false, error: 'Sign in to watch an address.' };
+  try {
+    await acceptWatchProposal(getWebDb(), { userId: user.id }, String(token), requireDraftSecret());
+    return { ok: true, href: '/account/watching' };
+  } catch (err) {
+    if (err instanceof WatchError) return { ok: false, error: err.message };
     return { ok: false, error: 'That could not be started. Try asking the guide again.' };
   }
 }

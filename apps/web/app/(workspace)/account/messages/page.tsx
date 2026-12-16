@@ -121,14 +121,14 @@ export default async function MessagesPage({
 
         <MailSync />
 
-        {/* Saved-search emails already live in the app, on /alerts — every run
-            that was sent is listed there with its listings. Pointing at it
+        {/* Saved-search emails already live in the app, in Scheduled tasks — every run
+            that was sent is in its Activity with its listings. Pointing at it
             rather than copying it keeps one place for each kind of email. */}
         <section className={styles.card}>
           <h2 className={styles.cardLabel}>Alert emails</h2>
-          <p className={styles.body}>Every new-listing email we have sent you is on your Alerts page.</p>
-          <Link href="/account/automations" className={styles.link}>
-            Open your alerts
+          <p className={styles.body}>Every new-listing email we have sent you is in Scheduled tasks.</p>
+          <Link href="/chat?agent=tasks" className={styles.link}>
+            Open Scheduled tasks
           </Link>
         </section>
       </main>

@@ -59,6 +59,8 @@ export type StoredTurn = {
   /** Display-only, like `resultsFrame`. Never replayed to the model. */
   salesFrame: unknown;
   deepLink: string | null;
+  /** Display-only: the buttons under the answer (ADR 0115). */
+  pageLinks: unknown;
   createdAt: Date;
 };
 
@@ -198,6 +200,7 @@ export async function getThread(
       resultsFrame: row.resultsFrame,
       salesFrame: row.salesFrame,
       deepLink: row.deepLink,
+      pageLinks: row.pageLinks,
       createdAt: asDate(row.createdAt),
     })),
   };
@@ -250,6 +253,7 @@ export type AppendTurnInput = {
   resultsFrame?: unknown;
   salesFrame?: unknown;
   deepLink?: string | null;
+  pageLinks?: { href: string; label: string }[] | null;
   /** Both kept only when this turn creates the thread: what a chat is about never changes. The caller has checked the task is the owner's. */
   agentKey?: ConsumerSkillKey | null;
   scheduleId?: string | null;
@@ -307,6 +311,7 @@ export async function appendTurn(
     resultsFrame: input.resultsFrame ?? null,
     salesFrame: input.salesFrame ?? null,
     deepLink: input.deepLink ?? null,
+    pageLinks: input.pageLinks ?? null,
   });
 
   await db

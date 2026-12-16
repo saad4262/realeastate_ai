@@ -68,6 +68,8 @@
     "./buyer-opportunities": "./src/buyer-opportunities/index.ts",
     "./tasks": "./src/tasks/index.ts",
     "./automation": "./src/automation/index.ts",
+    "./scheduled": "./src/scheduled/index.ts",
+    "./own-records": "./src/own-records/index.ts",
     "./agent-messages": "./src/agent-messages/index.ts",
     "./acting": "./src/acting/signed.ts",
     "./inspections/photo-storage": "./src/inspections/photo-storage.ts",

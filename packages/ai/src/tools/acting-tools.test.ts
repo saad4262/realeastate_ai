@@ -16,7 +16,7 @@ const ctx = (over: Partial<ToolContext> = {}): ToolContext =>
     skillBlocks: new Map(),
     scheduling: { state: 'signed_out' },
     proposalSecret: SECRET,
-    draftMessage: async (id: string) => (id === L ? { listingId: L, address: '12/1A Rogers Street, Pakenham', agencyName: 'Ray White Pakenham', text: "Hi,\n\nI'm interested…\n\nThanks", source: 'model', token: 'message.x.y', sentToday: 1, perDay: 5 } : { error: 'That home is not advertised on this site now.' }),
+    own: async () => null, addressOf: async () => null, draftMessage: async (id: string) => (id === L ? { listingId: L, address: '12/1A Rogers Street, Pakenham', agencyName: 'Ray White Pakenham', text: "Hi,\n\nI'm interested…\n\nThanks", source: 'model', token: 'message.x.y', sentToday: 1, perDay: 5 } : { error: 'That home is not advertised on this site now.' }),
     ...over,
   }) as unknown as ToolContext;
 

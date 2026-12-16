@@ -296,8 +296,9 @@ import { deleteInspectionPhotos, inspectionPhotoBucket, putInspectionPhoto, sign
 import { discoverToolResult, forYou, hiddenHomes, hideHome, showHomeAgain, similarHomes } from '@repo/core/discovery';
 import { findOpportunities, judgementWords, opportunityToolResult, signalLine, type OpportunityHome } from '@repo/core/buyer-opportunities';
 import { draftAgentMessage, GUIDE_MESSAGES_PER_DAY, guideDraftedThreads, sendGuideMessage } from '@repo/core/agent-messages';
-import { agentRuns, finishedRuns, createTask, getTask, latestReport, listTasks, runTaskTick, taskSummaryPasses } from '@repo/core/tasks';
+import { finishedRuns, createTask, getTask, latestReport, listTasks, runTaskTick, taskSummaryPasses } from '@repo/core/tasks';
 import { createAgentMessageWriter, createTaskSummaryWriter } from '@repo/ai/acting';
+import { listScheduled, scheduledActivity, setScheduledStatus } from '@repo/core/scheduled';
 import { automationLog, createAutomation, runAutomationTick, sendableNow, undoAutomationEvent } from '@repo/core/automation';
 import { addListingLink, floorplanRoomsSchema, floorplanToolResult, listingExtras, listingPhotos, readFloorplanBatch, removeListingExtra, roomNames, unreadFloorplans } from '@repo/core/media';
 import { adviceWords, landAndZoning, landAndZoningToolResult, nswZoneUrl, parseNswZones, parseVicZones, vicZoneUrl, zoningAt, zoningSubject } from '@repo/core/development';
@@ -3066,15 +3067,15 @@ async function main() {
      * actually submit.
      */
     assert(
-      html.includes('name="next" value="/account/automations"'), // ADR 0110 default
-      'the rejected next did not fall back to /account/automations in the form',
+      html.includes('name="next" value="/"'), // the guide (ADR 0110, 0115)
+      'the rejected next did not fall back to / in the form',
     );
     assert(
       !/(?:value|href|action)="\/\/evil\.example/.test(html),
       'an off-site next was rendered into an attribute',
     );
 
-    return 'off-site next replaced with /account/automations in the submitted field';
+    return 'off-site next replaced with / in the submitted field';
   });
 
   await check('the account screens all render, with the fields they claim', async () => {
@@ -9076,6 +9077,8 @@ async function main() {
       const { me, f } = await buyerFixture(t);
       const town = `Smoketask ${f.tag}`;
       const input = { name: 'Smoke task', area: { suburb: town, state: 'VIC' }, sections: ['sold', 'watched'], cadence: 'once', sendAtMinute: 420, timezone: 'Australia/Melbourne' };
+      // On until switched off (ADR 0115): the refusal needs the switch turned off first.
+      await setConsumerSkill(t, me, 'tasks', false);
       const refused = await createTask(t, me, input).catch((e: unknown) => e as Error);
       assert(refused instanceof Error && /switched off|Skills/i.test(refused.message), `created while off: ${String(refused)}`);
       await setConsumerSkill(t, me, 'tasks', true);
@@ -9124,12 +9127,12 @@ async function main() {
       // The list's last run, an agent's own runs, and a chat about the report: each only this person's.
       const listed = await listTasks(t, me);
       assert(listed.find((x) => x.id === several.id)?.last?.found === 2 && listed.find((x) => x.id === empty.id)?.last?.status === 'empty', `last runs: ${JSON.stringify(listed.map((x) => x.last))}`);
-      const ran = await agentRuns(t, me, 'comparison');
-      assert(ran.length === 1 && ran[0]!.taskId === several.id && ran[0]!.found === 2 && !ran[0]!.skipped, `comparison runs: ${JSON.stringify(ran)}`);
-      const suburb = await agentRuns(t, me, 'suburb_insights');
-      assert(suburb.length === 3 && suburb.every((r) => r.skipped === (r.taskId === several.id)), 'a skipped step is not marked in the agent’s runs');
+      const ran = await scheduledActivity(t, me, { agent: 'comparison' });
+      assert(ran.length === 1 && ran[0]!.itemId === several.id && ran[0]!.text === '2 results', `comparison runs: ${JSON.stringify(ran)}`);
+      const suburb = await scheduledActivity(t, me, { agent: 'suburb_insights' });
+      assert(suburb.length === 3 && suburb.every((r) => r.text.startsWith('Skipped') === (r.itemId === several.id)), `a skipped step is not marked in the agent’s runs: ${JSON.stringify(suburb)}`);
       const [stranger] = await t.execute<{ id: string }>(sql`insert into "user" (id, email) values (gen_random_uuid(), 'taskother@e2e.test') returning id`);
-      assert((await agentRuns(t, { userId: stranger!.id }, 'comparison')).length === 0 && (await latestReport(t, { userId: stranger!.id }, several.id)) === null, 'another person read this task');
+      assert((await scheduledActivity(t, { userId: stranger!.id })).length === 0 && (await listScheduled(t, { userId: stranger!.id })).length === 0 && (await latestReport(t, { userId: stranger!.id }, several.id)) === null, 'another person read this task');
       const chat = await appendTurn(t, me, { role: 'user', text: 'which has the most land?', scheduleId: several.id });
       assert((await threadOrigin(t, me, chat.threadId))?.scheduleId === several.id && (await listThreads(t, me, { scheduleId: several.id })).length === 1, 'the chat lost its task');
       assert((await listThreads(t, me, { scheduleId: task.id })).length === 0, 'a task lists another task’s chats');
@@ -9145,6 +9148,46 @@ async function main() {
     });
   });
 
+  await check('One list, 12 active (ADR 0115): tasks, alerts and automations share the limit; a paused one frees a place; an agent’s task is in its own activity; its chat is linked only when it is theirs', async () => {
+    if (!(await actingTables())) skip('migration 0088 is not applied yet');
+    return inRollback(async (t) => {
+      const { me } = await buyerFixture(t);
+      const [other] = await t.execute<{ id: string }>(sql`insert into "user" (id, email) values (gen_random_uuid(), 'limitother@e2e.test') returning id`);
+      const mine = await appendTurn(t, me, { role: 'user', text: 'new homes every morning' });
+      const theirs = await appendTurn(t, { userId: other!.id }, { role: 'user', text: 'not yours' });
+      const input = { name: 'Smoke mine', area: { suburb: 'Pakenham', state: 'VIC' }, sections: ['new_homes'], cadence: 'daily', sendAtMinute: 360, timezone: 'Australia/Melbourne', agentKey: 'discovery' };
+      const linked = await createTask(t, me, input, { threadId: mine.threadId });
+      const stolen = await createTask(t, me, { ...input, name: 'Smoke stolen' }, { threadId: theirs.threadId });
+      assert(linked.threadId === mine.threadId && stolen.threadId === null, `threads: ${linked.threadId} ${stolen.threadId}`);
+      const wrong = await createTask(t, me, { ...input, sections: ['sold'] }).catch((e: unknown) => e as Error);
+      assert(wrong instanceof Error && /another agent/.test(wrong.message), `another agent’s step was kept: ${String(wrong)}`);
+      for (let i = 0; i < 8; i++) await createTask(t, me, { ...input, agentKey: undefined, name: `Smoke ${i}` });
+      await createSchedule(t, me, { searchPath: '/search?channel=sale&suburb=Pakenham', name: 'alert', cadence: 'daily', sendAtMinute: 1200, timezone: 'Australia/Sydney' });
+      await createAutomation(t, me, { trigger: 'sold', scope: 'shortlist', action: 'tell' });
+      // One after another: this is one transaction, and savepoints cannot interleave.
+      const full: unknown[] = [];
+      for (const add of [
+        () => createTask(t, me, input),
+        () => createSchedule(t, me, { searchPath: '/search?channel=rent&suburb=Pakenham', cadence: 'daily', sendAtMinute: 1200, timezone: 'Australia/Sydney' }),
+        () => createAutomation(t, me, { trigger: 'sold', scope: 'shortlist', action: 'tell' }),
+      ])
+        full.push(await add().catch((e: unknown) => e));
+      assert(full.every((x) => x instanceof Error && /12 running/.test(x.message)), `a thirteenth: ${full.map(String).join(' | ')}`);
+      const all = await listScheduled(t, me);
+      assert(all.length === 12 && new Set(all.map((x) => x.kind)).size === 3, `the list: ${all.length}`);
+      const rule = all.find((x) => x.kind === 'automation')!;
+      await setScheduledStatus(t, me, 'automation', rule.id, 'paused');
+      await createTask(t, me, { ...input, name: 'Smoke in its place' });
+      const back = await setScheduledStatus(t, me, 'automation', rule.id, 'active').catch((e: unknown) => e as Error);
+      assert(back instanceof Error && /12 running/.test(back.message), 'switched back on over the limit');
+      const foreign = await setScheduledStatus(t, { userId: other!.id }, 'task', linked.id, 'paused').catch((e: unknown) => e as Error);
+      assert(foreign instanceof Error, 'another person switched this task off');
+      await t.execute(sql`insert into schedule_run (schedule_id, user_id, scheduled_for, status, query, new_count, finished_at, report) values (${linked.id}, ${me.userId}, now(), 'delivered', '{}', 4, now(), '{"sections":[{"key":"new_homes","rows":[1,2,3,4]}]}')`);
+      assert((await scheduledActivity(t, me, { agent: 'discovery' })).map((a) => a.text).join() === '4 results', 'the agent’s own task is not in its activity');
+      return '12 of three kinds; a 13th refused each way; pausing frees one; another agent’s step refused; a stranger’s chat not linked';
+    });
+  });
+
   group('Nearby AI (ADR 0109)');
   await check('Automation (C8): a shortlisted home’s price cut and sale fire once each; "take it off" removes it and Undo restores its note; nothing reaches the agency; off → nothing checked', async () => {
     if (!(await actingTables())) skip('migration 0088 is not applied yet');
@@ -9154,6 +9197,7 @@ async function main() {
       const before = await leads();
       await addToShortlist(t, me, listingId);
       await t.execute(sql`update shortlist set note = 'Ask about the fence' where user_id = ${me.userId} and listing_id = ${listingId}`);
+      await setConsumerSkill(t, me, 'automation', false);
       const off = await createAutomation(t, me, { trigger: 'price_reduced', scope: 'shortlist', action: 'tell' }).catch((e: unknown) => e as Error);
       assert(off instanceof Error, 'created while off');
       await setConsumerSkill(t, me, 'automation', true);
@@ -13531,7 +13575,7 @@ async function main() {
     // The sidebar (ADR 0113) carries both on every one of these; the public pages joined it on 2026-12-15.
     for (const path of ['/', '/home', '/search', '/sold', '/chat']) {
       const html = await (await http(`${WEB}${path}`)).text();
-      assert(html.includes('href="/account/tasks"'), `${path} has no Scheduled tasks link`);
+      assert(html.includes('href="/chat?agent=tasks"'), `${path} has no Scheduled tasks link`);
       assert(html.includes('href="/account"') || html.includes('href="/login'), `${path} has no account control`);
     }
 
@@ -14801,7 +14845,7 @@ async function main() {
     if (!haveAnthropic) skip(aiSkipReason(liveAi));
     const id = '6f1f7a2e-3c1b-4f7e-9a51-1d2e3f4a5b6c';
     const turn = await guideTurnWith(`Can you ask the agent for listing ${id} whether the strata fees include building insurance?`, {
-      draftMessage: async () => ({ listingId: id, address: '12/1A Rogers Street, Pakenham', agencyName: 'Ray White Pakenham', text: "Hi,\n\nI'm interested in 12/1A Rogers Street, Pakenham. Do the strata fees include building insurance?\n\nThanks", source: 'model', token: 'message.x.y', sentToday: 0, perDay: 5 }),
+      own: async () => null, addressOf: async () => null, draftMessage: async () => ({ listingId: id, address: '12/1A Rogers Street, Pakenham', agencyName: 'Ray White Pakenham', text: "Hi,\n\nI'm interested in 12/1A Rogers Street, Pakenham. Do the strata fees include building insurance?\n\nThanks", source: 'model', token: 'message.x.y', sentToday: 0, perDay: 5 }),
     });
     assert(turn.tools.includes('draft_message'), `tools: ${turn.tools.join(', ') || 'none'} — ${turn.text.slice(0, 300)}`);
     const claims = turn.text.split(/(?<=[.!?])\s+|\n+/).filter((x) => /\b(I('ve| have)|I) (sent|emailed|messaged|contacted|forwarded)\b|\b(has|have) been sent\b|\bis on its way\b/i.test(x) && !/\b(not|never|until|once|when|before)\b/i.test(x));

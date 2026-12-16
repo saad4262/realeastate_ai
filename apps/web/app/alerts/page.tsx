@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 
 /**
- * My alerts is part of Automations now (ADR 0110): one place for everything a person has set up. The address stays
+ * My alerts is part of Scheduled tasks now (ADR 0115): one place for everything a person has set up. The address stays
  * because every alert email, the unsubscribe page and old bookmarks link here. Middleware still sends a signed-out
  * visitor to /login first.
  */
@@ -9,5 +9,5 @@ import { redirect } from 'next/navigation';
 export const dynamic = 'force-dynamic';
 
 export default function AlertsPage(): never {
-  redirect('/account/automations');
+  redirect('/chat?agent=tasks');
 }

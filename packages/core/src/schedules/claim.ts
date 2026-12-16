@@ -140,15 +140,13 @@ export async function claimDueSchedules(
           isNull(user.blockedAt),
           eq(searchSchedule.kind, kind),
           // A buyer who switched Smart Alerts off gets none while it is off (ADR 0080); left due, they resume on switch-on.
-          // Tasks are an "acts" skill (C8 decision 11): claimed only while the buyer has switched Tasks ON.
-          kind === 'alert'
-            ? notExists(
-                tx
-                  .select({ one: sql`1` })
-                  .from(consumerSkillSwitch)
-                  .where(and(eq(consumerSkillSwitch.userId, searchSchedule.userId), eq(consumerSkillSwitch.skillKey, 'smart_alerts'), eq(consumerSkillSwitch.enabled, false))),
-              )
-            : sql`exists (select 1 from consumer_skill_switch s where s.user_id = ${searchSchedule.userId} and s.skill_key = 'tasks' and s.enabled)`,
+          // Tasks the same way since ADR 0115: on until switched off.
+          notExists(
+            tx
+              .select({ one: sql`1` })
+              .from(consumerSkillSwitch)
+              .where(and(eq(consumerSkillSwitch.userId, searchSchedule.userId), eq(consumerSkillSwitch.skillKey, kind === 'alert' ? 'smart_alerts' : 'tasks'), eq(consumerSkillSwitch.enabled, false))),
+          ),
           ...(opts.ownerId ? [eq(searchSchedule.userId, opts.ownerId)] : []),
         ),
       )

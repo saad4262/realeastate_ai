@@ -128,7 +128,7 @@ export default async function AccountPage() {
               </p>
             </div>
           </div>
-          <Link href={schedules.length === 0 ? '/search' : '/account/automations'} className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-ink">
+          <Link href={schedules.length === 0 ? '/search' : '/chat?agent=tasks'} className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-ink">
             {schedules.length === 0 ? 'Start a search' : 'Manage them'}
           </Link>
         </section>

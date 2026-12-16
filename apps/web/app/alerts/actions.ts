@@ -1,16 +1,13 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
 import {
   clockInputSchema,
   createSchedule,
-  deleteSchedule,
   intervalInputSchema,
   intervalMinutesFrom,
   MIN_INTERVAL_MINUTES,
   minutesFrom12Hour,
   ScheduleError,
-  updateSchedule,
 } from '@repo/core/schedules';
 import { ensureConsumerAccount } from '../../lib/account';
 import { getWebDb } from '../../lib/db';
@@ -118,7 +115,6 @@ export async function createScheduleAction(formData: FormData): Promise<Schedule
       ...(intervalMinutes === null ? {} : { intervalMinutes }),
     });
 
-    revalidatePath('/account/automations');
     return { ok: true };
   } catch (err) {
     return toResult(err);
@@ -128,8 +124,7 @@ export async function createScheduleAction(formData: FormData): Promise<Schedule
 /**
  * The cadence fields, merged onto whatever the schedule already is.
  *
- * Shared by create and update because they are fed by the same picker — one
- * component, so one parser. `sendOnWeekday` and `intervalMinutes` are set to
+ * `sendOnWeekday` and `intervalMinutes` are set to
  * `null` rather than left out when they do not apply: in a patch, absent
  * means "leave it" and `null` means "clear it", and switching weekly → daily
  * has to clear the weekday or the row ends up carrying two different answers
@@ -149,59 +144,4 @@ function cadenceFieldsFrom(formData: FormData) {
     sendOnWeekday: cadence === 'weekly' && weekdayRaw !== null ? Number(weekdayRaw) : null,
     intervalMinutes: cadence === 'interval' ? intervalMinutesFromForm(formData) : null,
   };
-}
-
-/**
- * Change the time, day or frequency of a schedule that already exists.
- *
- * The id comes from the form and the ownership check does not: `can()` is
- * given the row that was actually read, so a browser posting somebody else's
- * id gets "No such saved search" rather than an edit. That is `updateSchedule`'s
- * own rule and this action adds nothing to it.
- *
- * Resuming is deliberately not part of this. `updateSchedule` re-anchors the
- * cursor when the timing changes, so an edit lands on the next real slot —
- * but a paused schedule stays paused, because editing the time of something
- * switched off is not a request to switch it back on.
- */
-export async function updateScheduleAction(formData: FormData): Promise<ScheduleActionResult> {
-  try {
-    const id = String(formData.get('scheduleId') ?? '');
-    if (!id) throw new ScheduleError('No such saved search', 'not_found');
-
-    const name = String(formData.get('name') ?? '').trim();
-
-    await updateSchedule(getWebDb(), await actor(), id, {
-      ...(name ? { name } : {}),
-      ...cadenceFieldsFrom(formData),
-    });
-
-    revalidatePath('/account/automations');
-    return { ok: true };
-  } catch (err) {
-    return toResult(err);
-  }
-}
-
-export async function setScheduleStatusAction(
-  scheduleId: string,
-  status: 'active' | 'paused',
-): Promise<ScheduleActionResult> {
-  try {
-    await updateSchedule(getWebDb(), await actor(), scheduleId, { status });
-    revalidatePath('/account/automations');
-    return { ok: true };
-  } catch (err) {
-    return toResult(err);
-  }
-}
-
-export async function deleteScheduleAction(scheduleId: string): Promise<ScheduleActionResult> {
-  try {
-    await deleteSchedule(getWebDb(), await actor(), scheduleId);
-    revalidatePath('/account/automations');
-    return { ok: true };
-  } catch (err) {
-    return toResult(err);
-  }
 }

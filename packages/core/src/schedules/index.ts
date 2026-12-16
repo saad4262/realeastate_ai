@@ -11,6 +11,8 @@ export {
 
 export { savedQueryToPath, describeSavedQuery, parseSearchParams } from '../listings/search-url';
 
+export { MAX_ACTIVE_SCHEDULED } from './allowance';
+
 export { authoriseCronRequest, type CronAuth } from './cron-guard';
 
 export { checkAiBudget, decideBudget, type BudgetDecision, type BudgetWindow } from '../ai-budget';
@@ -61,7 +63,6 @@ export {
   DELIVERY_STATUSES,
   deliveryStatusSchema,
   MAX_INTERVAL_MINUTES,
-  MAX_SCHEDULES_PER_USER,
   MIN_INTERVAL_MINUTES,
   intervalMinutesSchema,
   savedSearchQuerySchema,

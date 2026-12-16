@@ -272,7 +272,7 @@ function chatTools(): ToolContext {
     opportunities: async () => {
       throw new Error('not in parity');
     },
-    draftMessage: async () => ({ error: 'not in parity' }),
+    own: async () => null, addressOf: async () => null, draftMessage: async () => ({ error: 'not in parity' }),
     proposalSecret: null,
     floorplan: async () => null,
     development: async () => null,

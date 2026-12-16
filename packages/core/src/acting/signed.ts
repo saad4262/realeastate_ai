@@ -9,7 +9,7 @@ import type { z } from 'zod';
  * and an old card stops working. No user id inside: the session decides whose it becomes.
  */
 
-export type ProposalKind = 'task' | 'automation' | 'message';
+export type ProposalKind = 'task' | 'automation' | 'message' | 'watch';
 
 const b64 = (b: Buffer) => b.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64 = (s: string) => Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'), 'base64');

@@ -1652,6 +1652,10 @@ export const searchSchedule = pgTable(
     sections: jsonb('sections').notNull().default(sql`'[]'::jsonb`),
     /** A task run with nothing new is kept on its page but not emailed (C8 decision 7). */
     skipEmpty: boolean('skip_empty').notNull().default(true),
+    /** The agent whose chat set it up (ADR 0115); null is New search or Scheduled tasks. */
+    agentKey: varchar('agent_key', { length: 40 }),
+    /** The chat it was set up in, for "Open chat". It outlives the chat. */
+    threadId: uuid('thread_id').references((): AnyPgColumn => chatThread.id, { onDelete: 'set null' }),
     ...timestamps,
   },
   (t) => [
@@ -1663,6 +1667,7 @@ export const searchSchedule = pgTable(
      */
     index('search_schedule_due_idx').on(t.nextRunAt),
     index('search_schedule_user_idx').on(t.userId, t.createdAt),
+    index('search_schedule_thread_idx').on(t.threadId).where(sql`${t.threadId} is not null`),
   ],
 );
 
@@ -1810,6 +1815,8 @@ export const chatMessage = pgTable(
     salesFrame: jsonb('sales_frame'),
     /** The `/search?…` this turn produced, if any. */
     deepLink: text('deep_link'),
+    /** DISPLAY ONLY: the buttons under this answer, `{ href, label }[]`, built by the server (ADR 0115). */
+    pageLinks: jsonb('page_links'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('chat_message_thread_idx').on(t.threadId, t.createdAt)],
@@ -2083,9 +2090,13 @@ export const buyerAutomation = pgTable(
     /** `active` or `paused`. */
     status: varchar('status', { length: 12 }).notNull().default('active'),
     checkedAt: timestamp('checked_at', { withTimezone: true }).notNull().defaultNow(),
+    /** As on `search_schedule` (ADR 0115). */
+    agentKey: varchar('agent_key', { length: 40 }),
+    /** The chat it was set up in, for "Open chat". It outlives the chat. */
+    threadId: uuid('thread_id').references((): AnyPgColumn => chatThread.id, { onDelete: 'set null' }),
     ...timestamps,
   },
-  (t) => [index('buyer_automation_user_idx').on(t.userId, t.createdAt), index('buyer_automation_due_idx').on(t.status, t.checkedAt)],
+  (t) => [index('buyer_automation_user_idx').on(t.userId, t.createdAt), index('buyer_automation_due_idx').on(t.status, t.checkedAt), index('buyer_automation_thread_idx').on(t.threadId).where(sql`${t.threadId} is not null`)],
 );
 
 /** What an automation did, once per thing that happened (`dedupe_key`), with what Undo needs. The owner's only. */

@@ -249,7 +249,7 @@ export type ScheduleDraftEvent = {
 export type ActingDraftEvent = {
   type: 'acting_draft';
   toolUseId: string;
-  kind: 'message' | 'task' | 'automation';
+  kind: 'message' | 'task' | 'automation' | 'watch';
   token: string;
   title: string;
   lines: string[];

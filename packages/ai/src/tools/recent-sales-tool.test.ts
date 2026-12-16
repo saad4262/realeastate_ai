@@ -54,7 +54,7 @@ function ctx(sales: RecentSale[], over: Partial<ToolContext> = {}) {
     skillBlocks: new Map(),
     dueDiligence: async () => null,
     nearbyPlaces: async () => ({ error: 'not in this test' }),
-    research: async () => null, inspections: async () => null, discover: async () => ({ found: false, reason: 'signed_out', note: '' }), opportunities: async () => { throw new Error('not in this test'); }, draftMessage: async () => ({ error: 'not in this test' }), proposalSecret: null, floorplan: async () => null, development: async () => null, visualSearch: async () => ({ found: false, note: "not in this test", page: "/look" }),
+    research: async () => null, inspections: async () => null, discover: async () => ({ found: false, reason: 'signed_out', note: '' }), opportunities: async () => { throw new Error('not in this test'); }, own: async () => null, addressOf: async () => null, draftMessage: async () => ({ error: 'not in this test' }), proposalSecret: null, floorplan: async () => null, development: async () => null, visualSearch: async () => ({ found: false, note: "not in this test", page: "/look" }),
     scheduling: { state: 'signed_out' },
     resolvePlace: vi.fn(async () => PAKENHAM),
     search: vi.fn(async () => []),

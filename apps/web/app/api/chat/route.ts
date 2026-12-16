@@ -10,6 +10,7 @@ import {
 import { appendTurn, threadOrigin, type ChatOwner } from '@repo/core/chat';
 import { loadProfile, profileLine } from '@repo/core/profile';
 import { latestReport } from '@repo/core/tasks';
+import { ownRecords } from '@repo/core/own-records';
 import { buildPlan, planToolResult } from '@repo/core/inspections';
 import { discoverToolResult, forYou, similarHomes, SIGNED_OUT_DISCOVERY } from '@repo/core/discovery';
 import { findOpportunities, opportunityToolResult } from '@repo/core/buyer-opportunities';
@@ -244,6 +245,9 @@ function toolContext(userId: string | null, skillBlocks: ReadonlyMap<ConsumerSki
         throw err;
       }
     },
+    // ADR 0115: the session decides whose; core writes the lines, and never what an inspection note says.
+    own: async (ask) => (userId ? ownRecords(db, { userId }, ask) : null),
+    addressOf: async (ref) => ('listingId' in ref ? ((await cachedListing(ref.listingId))?.address ?? null) : ((await cachedOffMarketProperty(ref.propertyId))?.address ?? null)),
     db,
     // ADR 0109: one finder per request, so its cap on Google requests is per turn.
     nearbyPlaces: nearbyPlacesFinder(),
@@ -330,6 +334,7 @@ async function persistTurn(input: {
   resultsFrame: unknown;
   salesFrame: unknown;
   deepLink: string | null;
+  pageLinks: { href: string; label: string }[];
 }): Promise<string | null> {
   const owner: ChatOwner | null = input.userId ? { userId: input.userId } : input.visitorId ? { visitorId: input.visitorId } : null;
   if (!owner) return null;
@@ -365,6 +370,7 @@ async function persistTurn(input: {
         resultsFrame: input.resultsFrame,
         salesFrame: input.salesFrame,
         deepLink: input.deepLink,
+        pageLinks: input.pageLinks.length ? input.pageLinks : null,
       });
 
       return threadId;
@@ -550,7 +556,7 @@ export async function POST(request: NextRequest) {
     signal: request.signal,
     track: (row) =>
       trackAiRunQuietly(db, {
-        feature: 'property-chat',
+        feature: row.feature ?? 'property-chat',
         model: row.model,
         usage: row.usage,
         latencyMs: row.latencyMs,
@@ -636,6 +642,8 @@ export async function POST(request: NextRequest) {
       // the "View all sold" link that the answer above them points at.
       let lastSales: unknown = null;
       let lastLink: string | null = null;
+      // The buttons under the answer: an agent's hand-over, a suburb's page.
+      const pageLinks: { href: string; label: string }[] = [];
 
       try {
         for await (const event of turn) {
@@ -652,6 +660,8 @@ export async function POST(request: NextRequest) {
             lastLink = event.deepLink;
           } else if (event.type === 'sales') {
             lastSales = event;
+          } else if (event.type === 'page_link') {
+            if (!pageLinks.some((l) => l.href === event.href)) pageLinks.push({ href: event.href, label: event.label });
           } else if (event.type === 'state' && event.deepLink) {
             lastLink = event.deepLink;
           }
@@ -669,6 +679,7 @@ export async function POST(request: NextRequest) {
           resultsFrame: lastResults,
           salesFrame: lastSales,
           deepLink: lastLink,
+          pageLinks,
         });
 
         // After `done`, so a client that stops reading early loses only the

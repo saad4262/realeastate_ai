@@ -3,7 +3,6 @@ import {
   CONSUMER_SKILL_GROUPS,
   CONSUMER_SKILL_KEYS,
   CONSUMER_SKILL_OF_TOOL,
-  CONSUMER_SKILL_PAGE,
   CONSUMER_SKILLS,
   consumerSkillBlock,
   consumerSkillDefault,
@@ -20,8 +19,8 @@ describe('the consumer skill catalog (ADR 0080)', () => {
     for (const s of CONSUMER_SKILLS) expect(CONSUMER_SKILL_GROUPS).toContain(s.group);
   });
 
-  it('defaults a skill that answers to on and one that acts to off (the user, 2026-11-03)', () => {
-    for (const s of CONSUMER_SKILLS) expect(consumerSkillDefault(s.key)).toBe(s.kind === 'answers');
+  it('defaults a skill that answers to on and one that acts to off (the user, 2026-11-03), except scheduling (the user, 2026-12-16)', () => {
+    for (const s of CONSUMER_SKILLS) expect(consumerSkillDefault(s.key), s.key).toBe(s.kind === 'answers' || s.key === 'tasks' || s.key === 'automation');
     expect(consumerSkillDefault('smart_alerts')).toBe(true);
     expect(consumerSkillDefault('property_monitor')).toBe(false);
     expect(consumerSkillDefault('agent_messages')).toBe(false);
@@ -37,8 +36,10 @@ describe('the consumer skill catalog (ADR 0080)', () => {
     // C9 built the last of the 21 (Visual Search is `partial`, early): every skill has a switch now.
     expect(CONSUMER_SKILLS.filter((x) => x.status === 'planned')).toEqual([]);
     expect(consumerSkillBlock('visual_search', undefined, false, none)).toBeNull();
-    // An "acts" skill (C8) is off until the buyer switches it on.
-    expect(consumerSkillBlock('tasks', undefined, true, none)).toBe('switched_off');
+    // An "acts" skill (C8) is off until the buyer switches it on; scheduling is on until they switch it off (ADR 0115).
+    expect(consumerSkillBlock('property_monitor', undefined, true, none)).toBe('switched_off');
+    expect(consumerSkillBlock('tasks', undefined, true, none)).toBeNull();
+    expect(consumerSkillBlock('tasks', false, true, none)).toBe('switched_off');
     expect(consumerSkillBlock('smart_alerts', true, true, new Set(['smart_alerts'] as const))).toBe('paused');
     expect(consumerSkillBlock('smart_alerts', undefined, false, none)).toBe('needs_account');
     expect(consumerSkillBlock('smart_alerts', false, true, none)).toBe('switched_off');
@@ -59,9 +60,9 @@ describe('the consumer skill catalog (ADR 0080)', () => {
     expect(CONSUMER_SKILL_OF_TOOL.resolve_location).toBeUndefined();
   });
 
-  it('gives every agent something to do in its chat: a tool of its own, or its own page (the guide itself has all of them)', () => {
+  it('gives every agent something to do in its chat: a tool of its own (the guide itself has all of them)', () => {
     const withTool = new Set(Object.values(CONSUMER_SKILL_OF_TOOL));
-    const idle = CONSUMER_SKILLS.filter((s) => s.key !== 'buyer_assistant' && !withTool.has(s.key) && !CONSUMER_SKILL_PAGE[s.key]);
+    const idle = CONSUMER_SKILLS.filter((s) => s.key !== 'buyer_assistant' && !withTool.has(s.key));
     expect(idle.map((s) => s.key)).toEqual([]);
   });
 

@@ -1,6 +1,6 @@
-import { listThreads, type ChatOwner } from '@repo/core/chat';
-import { CONSUMER_SKILLS, listConsumerSkillFavourites, listConsumerSkills, type ConsumerSkill } from '@repo/core/consumer-skills';
-import type { SidebarAccount, SidebarData } from '../components/sidebar';
+import { listThreads, type ChatOwner, type ThreadSummary } from '@repo/core/chat';
+import { CONSUMER_SKILLS, consumerSkill, listConsumerSkillFavourites, listConsumerSkills, SCHEDULING_SKILLS, type ConsumerSkill } from '@repo/core/consumer-skills';
+import type { SidebarAccount, SidebarData, SidebarThread } from '../components/sidebar';
 import { getWebDb } from './db';
 import { looksSignedIn, verifiedWebUserForAction, type WebUser } from './session';
 import { cookieVisitorId } from './visitor';
@@ -32,12 +32,18 @@ export async function loadSidebar(user: WebUser | null): Promise<SidebarData> {
     signedIn: Boolean(user),
     account: sidebarAccount(user),
     agents: myAgents(skills, threads, favourites),
-    threads: threads.map((t) => ({ id: t.id, title: t.title, lastMessageAt: t.lastMessageAt.toISOString() })),
+    threads: threads.map(sidebarThread),
   };
 }
 
-/** Skills that ARE the chat, so listing them as an agent beside it would say nothing. */
-const NOT_AN_AGENT = new Set(['buyer_assistant', 'property_search']);
+/** A past chat's row, with whose it was: every chat is in Searches, so an agent's says so (ADR 0115). */
+export function sidebarThread(t: ThreadSummary): SidebarThread {
+  const tag = t.agentKey && !SCHEDULING_SKILLS.has(t.agentKey) ? consumerSkill(t.agentKey).name : t.agentKey || t.scheduleId ? 'Scheduled' : null;
+  return { id: t.id, title: t.title, tag, lastMessageAt: t.lastMessageAt.toISOString() };
+}
+
+/** Skills that ARE the chat, or Scheduled tasks above it, so listing them as an agent would say nothing. */
+const NOT_AN_AGENT: ReadonlySet<string> = new Set(['buyer_assistant', 'property_search', ...SCHEDULING_SKILLS]);
 
 /**
  * The agents that are running — the sidebar's "My agents" and the box's "/" menu: the hearted ones first, then by the
