@@ -40,6 +40,8 @@ function sale(over: Partial<RecentSale> = {}): RecentSale {
     mainPhotoKey: null,
     priceDisplay: 'Offers over $780,000',
     total: 1,
+    lowest: 812000,
+    highest: 812000,
     onMarketNow: false,
     liveListingId: null,
     ...over,
@@ -87,9 +89,9 @@ describe('the recent sales tool', () => {
   });
 
   it('tells the model how many sold in all, not how many it was handed', async () => {
-    const { context } = ctx([sale()], { recentSales: async () => ({ rows: [sale()], total: 100 }) });
+    const { context } = ctx([sale()], { recentSales: async () => ({ rows: [sale()], total: 100, prices: { lowest: 310000, highest: 2450000 } }) });
     const outcome = await runRecentSales({ suburb: 'Pakenham' }, context);
-    expect(outcome.result).toMatchObject({ found: 100, newestShown: 1 });
+    expect(outcome.result).toMatchObject({ found: 100, newestShown: 1, lowestOfAll: '$310,000', highestOfAll: '$2,450,000' });
   });
 
   it('puts the link on the CARD, not in the text the model reads', async () => {

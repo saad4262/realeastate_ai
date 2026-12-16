@@ -44,6 +44,9 @@ export type RecentSale = {
   propertyType: string | null;
   /** How many sales matched before LIMIT. Same on every row. */
   total: number;
+  /** The lowest and highest price of all of those, not of this page. Same on every row. */
+  lowest: number;
+  highest: number;
   /** Straight-line kilometres from the searched point, when one was given. */
   distanceKm: number | null;
   /**
@@ -115,6 +118,8 @@ export type RecentSalesSort = 'newest' | 'price_asc' | 'price_desc' | 'nearest';
 export type RecentSalesPage = {
   rows: RecentSale[];
   total: number;
+  /** Over every sale that matched, not only this page. Null with none; absent on a page cached before it existed. */
+  prices?: { lowest: number; highest: number } | null;
 };
 
 const DEFAULT_LIMIT = 10;
@@ -235,6 +240,8 @@ export async function recentSales(db: Db, query: RecentSalesQuery): Promise<Rece
       )`,
       /** Counted by the same statement, so a paged browse still costs one query. */
       totalCount: sql<number>`count(*) over()`,
+      lowest: sql<string>`min(${listing.soldPrice}) over()`,
+      highest: sql<string>`max(${listing.soldPrice}) over()`,
       distanceKm: centre
         ? sql<string | null>`ST_Distance(${sql.raw('property.geom')}, ${centre}) / 1000`
         : sql<string | null>`null`,
@@ -286,6 +293,8 @@ export async function recentSales(db: Db, query: RecentSalesQuery): Promise<Rece
     carSpaces: r.carSpaces,
     propertyType: r.propertyType,
     total: Number(r.totalCount ?? 0),
+    lowest: Number(r.lowest),
+    highest: Number(r.highest),
     distanceKm: num(r.distanceKm),
     latitude: num(r.latitude),
     longitude: num(r.longitude),
@@ -310,5 +319,6 @@ export async function recentSalesPage(
   const rows = await recentSales(db, query);
   // `total` is a window function, so every row carries the same figure and an
   // empty result simply has nowhere to carry one.
-  return { rows, total: rows[0]?.total ?? 0 };
+  const first = rows[0];
+  return { rows, total: first?.total ?? 0, prices: first ? { lowest: first.lowest, highest: first.highest } : null };
 }
