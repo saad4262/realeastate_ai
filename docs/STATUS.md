@@ -3,7 +3,11 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
-## Social Media Control (ADR 0119): built on `feat/social-agent` (DEV only, NOT committed, NOT pushed) — 2026-12-16
+## Social Media Control (ADR 0119): LIVE on `main` 5098a1b (2026-12-16 ~11:40 UTC, the user's go)
+**Production:** tag `backup/main-before-social-agent` (72743cb) → DB backup `prod-20261216T113613Z.dump.enc` (155 tables)
+→ 0121 dry run (4 statements, rolled back) → applied (122 migrations, CHECK valid with schedule_social_post, 0 invalid
+indexes, 0 idle in transaction) → fast-forward push 72743cb..5098a1b → 4 Vercel deploys Ready → login pages 200. Plan:
+Starter (the user, 2026-12-16). Social accounts still need the Meta/LinkedIn keys before anything can be posted live.
 The user: a skill "Social Media Control", its own agent/chat, that asks which listing, photos or video, which platforms,
 and when ("kal subah 7am"), then does it. Built: platform skill `social_media` (Communication, Starter plan), chat scope
 `social` ("Social Media Control"), tools `social_post_options` (read: this person's accounts via listPostingAccounts,
