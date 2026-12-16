@@ -78,7 +78,7 @@ const WEB_NAV = [
   ['/home', 'Homes'],
   ['/chat?agent=tasks', 'Scheduled tasks'],
   ['/account/skills', 'Skills'],
-  ['/account/shortlist', 'Saved'],
+  ['/account/hub', 'Saved'],
   ['/account/meetings', 'Notifications'],
 ] as const;
 

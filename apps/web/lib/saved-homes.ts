@@ -9,7 +9,7 @@ import { restoreSaved, setSaved, type Removed } from './shortlist-action';
  *
  * - One `GET /api/shortlist` when the first heart mounts, however many cards the page has.
  * - Forgotten when the last heart unmounts, so every page reads fresh: a sign-in (a Server Action redirect,
- *   which keeps this module alive) or a removal on /account/shortlist is never shown stale.
+ *   which keeps this module alive) or a removal on /account/hub is never shown stale.
  * - A press is optimistic and rolls back on failure. A second press on the same home waits out the first.
  * - A press before the read answers waits for it; a signed-out press is remembered across the sign-in and
  *   saved on the way back (`INTENT`), so "Sign in to save" does what it says.
@@ -73,7 +73,7 @@ export function useNotice(): Notice | null {
   );
 }
 
-const VIEW = { label: 'View saved', href: '/account/shortlist' } as const;
+const VIEW = { label: 'View saved', href: '/account/hub' } as const;
 
 // ── the saved set ──
 function session<T>(fn: (s: Storage) => T): T | null {

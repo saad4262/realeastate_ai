@@ -48,7 +48,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
             {rows === null ? 'The homes could not be loaded just now. Try again shortly.' : `Choose ${MIN_COMPARE} to ${MAX_COMPARE} homes that are for sale or for rent — from your `}
             {rows === null ? null : (
               <>
-                <Link href="/account/shortlist" className="underline">shortlist</Link>.
+                <Link href="/account/hub" className="underline">shortlist</Link>.
               </>
             )}
           </p>

@@ -1,7 +1,7 @@
 import { Bar } from '../../../../components/skeletons';
 
 /** § 10 — Saved homes with its text removed: back link, title, line, then a grid of photo cards. */
-export default function ShortlistLoading() {
+export default function PropertyHubLoading() {
   return (
     <>
       <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-2 sm:px-8 lg:pt-8" aria-busy="true" aria-label="Loading your saved homes">

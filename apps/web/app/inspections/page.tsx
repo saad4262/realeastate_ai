@@ -72,7 +72,7 @@ export default async function InspectionsPage({ searchParams }: { searchParams: 
               : 'Choose open homes with “Add to my day” on a listing, or plan from your '}
           {!failed && !ask ? (
             <>
-              <Link href="/account/shortlist" className="underline">
+              <Link href="/account/hub" className="underline">
                 shortlist
               </Link>
               .

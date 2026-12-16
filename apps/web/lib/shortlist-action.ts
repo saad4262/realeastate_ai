@@ -32,7 +32,7 @@ async function run<T>(fn: (actor: { userId: string }) => Promise<T>): Promise<{ 
   if (!actor) return { ok: false, error: 'Sign in to save homes.' };
   try {
     const value = await fn(actor);
-    revalidatePath('/account/shortlist');
+    revalidatePath('/account/hub');
     return { ok: true, value };
   } catch (err) {
     if (err instanceof ShortlistError) return { ok: false, error: err.message };

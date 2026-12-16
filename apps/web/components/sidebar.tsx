@@ -37,10 +37,12 @@ import styles from './sidebar.module.css';
 const NAV: readonly { href: string; label: string; icon: GlyphName; also?: string; agent?: string }[] = [
   // A chat (ADR 0115); a task's own report page is under it.
   { href: '/chat?agent=tasks', label: 'Scheduled tasks', icon: 'hub', also: '/account/tasks', agent: 'tasks' },
+  { href: '/account/hub', label: 'Property Hub', icon: 'apartment' },
   { href: '/account/skills', label: 'Agents', icon: 'smart_toy' },
-  { href: '/home', label: 'Home', icon: 'home' },
-  { href: '/account/shortlist', label: 'Favourites', icon: 'favorite' },
 ];
+
+/** The two ways to search (2026-12-16): by hand, on the old Home and the pages it leads to, or by asking. */
+const BROWSE = ['/home', '/search', '/sold', '/suburb', '/listing', '/property', '/compare'];
 
 const under = (path: string, href?: string) => Boolean(href) && (path === href || path.startsWith(`${href}/`));
 
@@ -203,6 +205,7 @@ export const Sidebar = memo(function Sidebar({
     return found?.for === needle ? found.threads : threads.filter((thread) => thread.title.toLowerCase().includes(needle.toLowerCase()));
   }, [needle, found, threads]);
 
+  const browsing = BROWSE.some((href) => under(path, href));
   const initial = (account?.name.trim()[0] ?? '?').toUpperCase();
 
   return (
@@ -243,6 +246,19 @@ export const Sidebar = memo(function Sidebar({
         </div>
 
         <div className={styles.railScroll}>
+          <nav className={styles.railModes} aria-label="Way of searching">
+            {(
+              [
+                { href: '/home', label: 'Browse', icon: 'home', on: browsing },
+                { href: '/', label: 'AI Search', icon: 'auto_awesome', on: !browsing },
+              ] as const
+            ).map((m) => (
+              <Link key={m.href} href={m.href} className={`${styles.railMode} ${m.on ? styles.railModeOn : ''}`} aria-current={m.on ? 'true' : undefined} onClick={onClose}>
+                <Glyph name={m.icon} className="size-[15px]" />
+                {m.label}
+              </Link>
+            ))}
+          </nav>
           <nav className={styles.railNav} aria-label="Sections">
             <button
               type="button"
