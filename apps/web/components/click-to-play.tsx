@@ -16,7 +16,7 @@ export function ClickToPlay({ src, title, label, provider }: { src: string; titl
           <iframe src={src} title={title} className="absolute inset-0 h-full w-full" allow="autoplay; fullscreen; picture-in-picture; xr-spatial-tracking" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" loading="lazy" />
         ) : (
           <button type="button" onClick={() => setOn(true)} className="absolute inset-0 grid place-items-center text-ink">
-            <span className="rounded-full bg-white/90 px-4 py-2 text-body-md font-semibold shadow-card">{label}</span>
+            <span className="rounded-full bg-card/90 px-4 py-2 text-body-md font-semibold shadow-card">{label}</span>
           </button>
         )}
       </div>

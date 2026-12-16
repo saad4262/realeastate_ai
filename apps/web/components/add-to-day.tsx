@@ -62,7 +62,7 @@ export function AddToDay({ listingId, sessionId }: { listingId: string; sessionI
         else next[listingId] = sessionId;
         write(next);
       }}
-      className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${chosen ? 'bg-brand text-brand-ink' : 'border border-line bg-white text-ink'} disabled:opacity-50`}
+      className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${chosen ? 'bg-brand text-brand-ink' : 'border border-line bg-card text-ink'} disabled:opacity-50`}
       aria-pressed={chosen}
     >
       {chosen ? '✓ In my day' : '+ Add to my day'}

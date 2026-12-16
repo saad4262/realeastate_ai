@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Search by look', robots: { index: false, follow: true } };
 
 const STATES = ['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'];
-const field = 'rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink';
+const field = 'rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink';
 
 /**
  * Visual Search AI (ADR 0080, C9 decisions 9–11; mock docs/mocks/consumer-media-land.html#visual): words or "more

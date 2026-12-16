@@ -138,7 +138,7 @@ export function EnquiryForm({
         />
       </label>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={draftWithAi} disabled={drafting || busy} className="rounded-full border border-line bg-white px-3 py-1 text-body-sm text-ink disabled:opacity-60">
+        <button type="button" onClick={draftWithAi} disabled={drafting || busy} className="rounded-full border border-line bg-card px-3 py-1 text-body-sm text-ink disabled:opacity-60">
           {drafting ? 'Drafting…' : 'Draft with AI from my words'}
         </button>
         {guide ? <span className="text-body-sm text-ink-soft">{guide.note}</span> : <span className="text-label-sm text-ink-faint">Type what you want to ask, in a few words. Needs Agent AI on.</span>}

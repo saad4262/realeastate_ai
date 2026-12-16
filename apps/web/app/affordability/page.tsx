@@ -104,7 +104,7 @@ function Card({ title, tag, children }: { title: string; tag?: string; children:
   );
 }
 
-const field = 'mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink';
+const field = 'mt-1 w-full rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink';
 const labelCls = 'mt-3 block text-sm font-semibold text-ink';
 
 function Inputs({ form }: { form: AffordabilityForm }) {

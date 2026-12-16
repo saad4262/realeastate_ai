@@ -23,7 +23,7 @@ export function WatchButton({ propertyId, returnTo }: { propertyId: string; retu
     };
   }, [propertyId]);
 
-  const pill = 'inline-flex items-center gap-1.5 rounded-full border bg-white px-3 py-1.5 text-body-sm font-semibold';
+  const pill = 'inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-body-sm font-semibold';
   if (!state) return <span className="inline-block h-9 w-32" aria-hidden />;
   if (!state.signedIn) {
     return (

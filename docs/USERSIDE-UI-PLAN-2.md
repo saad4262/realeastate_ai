@@ -1,7 +1,7 @@
 # User side, second round: Browse / AI Search, Property Hub, live progress, account menu, settings, dark theme
 
 Asked for by the user on 2026-12-16 from six Stitch screens (`tmp/stitchclip.txt`, layout only: our name, our colours; never commit it).
-Branch `feat/userside_ui_redesign`. **Plan only: nothing here is built until the user says go.**
+Branch `feat/userside_ui_redesign`. **Steps 1 to 5 are built (2026-12-16). Step 6, the tests, is waiting: the user asked for none now.**
 
 **Decided by the user**
 - `/` opens on AI Search. Browse is today's Home. The sidebar under the switch stays the same in both, for now.

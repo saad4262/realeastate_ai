@@ -171,11 +171,11 @@ export default async function InspectionsPage({ searchParams }: { searchParams: 
                 Add to calendar (.ics)
               </a>
               {route ? (
-                <a href={route} target="_blank" rel="noopener noreferrer" className="rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink">
+                <a href={route} target="_blank" rel="noopener noreferrer" className="rounded-full border border-line bg-card px-4 py-2 text-sm font-semibold text-ink">
                   Open the route in Google Maps
                 </a>
               ) : null}
-              <Link href={`/inspections?${query}`} className="rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink">
+              <Link href={`/inspections?${query}`} className="rounded-full border border-line bg-card px-4 py-2 text-sm font-semibold text-ink">
                 Link to this plan
               </Link>
             </div>
@@ -208,7 +208,7 @@ export default async function InspectionsPage({ searchParams }: { searchParams: 
                 ))}
               </select>
             </label>
-            <button type="submit" className="mt-2 rounded-full border border-line bg-white px-3 py-1 font-semibold text-ink">
+            <button type="submit" className="mt-2 rounded-full border border-line bg-card px-3 py-1 font-semibold text-ink">
               Re-check the plan
             </button>
             <p className="mt-2 text-xs text-ink-faint">Nothing is saved but the link.</p>

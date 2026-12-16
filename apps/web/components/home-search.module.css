@@ -148,7 +148,7 @@
   padding: 0.15rem 0.55rem;
   border-radius: 999px;
   background: var(--color-ink, #0f172a);
-  color: #fff;
+  color: var(--color-card, #fff);
   font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
@@ -586,7 +586,7 @@ button.pill {
 .seg button[aria-pressed='true'] {
   border-color: var(--color-ink, #0f172a);
   background: var(--color-ink, #0f172a);
-  color: #fff;
+  color: var(--color-card, #fff);
 }
 
 .two {

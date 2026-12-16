@@ -300,7 +300,7 @@ export const Composer = memo(
             </>
           )}
           </div>
-          {empty || streaming ? null : (
+          {empty || streaming || !next.length ? null : (
             <div className={styles.nextRow} role="group" aria-label="Ask next">
               {next.map((n) => (
                 <button key={n.label} type="button" className={styles.nextChip} title={n.send} onClick={() => onSend(n.send)}>

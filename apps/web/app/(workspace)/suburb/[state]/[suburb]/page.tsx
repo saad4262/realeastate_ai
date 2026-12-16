@@ -126,7 +126,7 @@ export default async function SuburbPage({ params, searchParams }: Params) {
         <form method="get" className="mt-3 flex flex-wrap items-center gap-2 text-sm">
           <label htmlFor="vs" className="text-ink-soft">Compare with another {p.state} suburb</label>
           <input id="vs" name="vs" defaultValue={typeof vs === 'string' ? vs : ''} placeholder="e.g. Officer" className="rounded-lg border border-line px-2 py-1" />
-          <button type="submit" className="rounded-full border border-line bg-white px-3 py-1 font-semibold">Compare</button>
+          <button type="submit" className="rounded-full border border-line bg-card px-3 py-1 font-semibold">Compare</button>
         </form>
 
         <div className={`mt-6 grid gap-4 ${other && other !== 'down' ? 'xl:grid-cols-2' : 'xl:grid-cols-[minmax(0,1fr)_340px]'}`}>

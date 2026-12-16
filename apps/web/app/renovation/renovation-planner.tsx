@@ -89,7 +89,7 @@ export function RenovationPlanner({ listing, quoteScope, estimates }: { listing:
     return { card: c, row, item: row && choice ? estimateItem(row, choice.option, Number(choice.quantity)) : null };
   });
 
-  const field = 'mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink';
+  const field = 'mt-1 w-full rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink';
   return (
     <>
       <Steps done={plan ? 2 : 0} estimates={estimates} />
@@ -104,7 +104,7 @@ export function RenovationPlanner({ listing, quoteScope, estimates }: { listing:
                   <span className="rounded-full bg-info-soft px-2 py-0.5 text-[11px] font-bold text-info">From the listing photos</span>
                 </p>
               ) : listing.hasPhotos ? (
-                <button type="button" onClick={readPhotos} disabled={readingPhotos} className="rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink disabled:opacity-60">
+                <button type="button" onClick={readPhotos} disabled={readingPhotos} className="rounded-full border border-line bg-card px-3 py-1.5 text-xs font-semibold text-ink disabled:opacity-60">
                   {readingPhotos ? 'Reading the photos…' : 'What rooms do the photos show?'}
                 </button>
               ) : (
@@ -128,7 +128,7 @@ export function RenovationPlanner({ listing, quoteScope, estimates }: { listing:
           <p className="mt-4 text-sm font-semibold text-ink">What would you change?</p>
           <div className="mt-1 flex flex-wrap gap-1.5">
             {CHIPS.map((c) => (
-              <button key={c} type="button" onClick={() => setWords((w) => (w.trim() ? `${w.trim()}, ${c.toLowerCase()}` : c))} className="rounded-full border border-line bg-white px-3 py-1 text-xs text-ink-soft hover:border-ink">
+              <button key={c} type="button" onClick={() => setWords((w) => (w.trim() ? `${w.trim()}, ${c.toLowerCase()}` : c))} className="rounded-full border border-line bg-card px-3 py-1 text-xs text-ink-soft hover:border-ink">
                 {c}
               </button>
             ))}
@@ -249,7 +249,7 @@ function NoPrices() {
 
 function PlanCards({ priced, choices, onChoose }: { priced: Priced[]; choices: Record<string, Choice>; onChoose: (category: string, choice: Choice) => void }) {
   if (!priced.length) return <p className="mb-0 mt-4 text-sm text-ink-soft">Nothing in that matched the kinds of work we cover. Try describing it differently.</p>;
-  const input = 'mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm font-normal text-ink';
+  const input = 'mt-1 w-full rounded-lg border border-line bg-card px-3 py-2 text-sm font-normal text-ink';
   return (
     <div className="mt-5">
       <p className="m-0 text-xs font-bold uppercase tracking-wider text-ink-soft">

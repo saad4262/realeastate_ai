@@ -222,7 +222,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
               className="aspect-[16/10] sm:col-span-2 sm:row-span-2 sm:aspect-auto sm:h-full sm:min-h-[22rem]"
             >
               <div className="absolute left-md top-md flex flex-wrap gap-1.5">
-                <span className="rounded-sm bg-ink/80 px-2 py-1 text-label-sm uppercase text-white backdrop-blur-sm">
+                <span className="rounded-sm bg-black/70 px-2 py-1 text-label-sm uppercase text-white backdrop-blur-sm">
                   {soldPrice ? 'Sold' : 'Off market'}
                 </span>
               </div>
@@ -244,7 +244,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
               className="hidden aspect-[4/3] sm:block"
             >
               {photos.length > 3 ? (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-ink/55 text-center text-white backdrop-blur-[2px]">
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/55 text-center text-white backdrop-blur-[2px]">
                   <Icon name="gallery" className="size-6" />
                   <span className="font-display text-headline-md leading-none">
                     +{photos.length - 3}

@@ -27,7 +27,7 @@
   margin-bottom: 0.5rem;
   border-radius: 8px;
   background: var(--color-brand-soft, #fff1f2);
-  color: var(--color-brand, #e11d48);
+  color: var(--color-brand-text);
   font-size: 1.75rem;
 }
 
@@ -115,5 +115,5 @@
 
 .browseLink:hover {
   border-color: var(--color-brand, #e11d48);
-  color: var(--color-brand, #e11d48);
+  color: var(--color-brand-text);
 }

@@ -3,6 +3,14 @@
 Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`. Keep this file short: when it
 passes ~10 entries, move the older ones to a new archive file.
 
+## 2026-12-16 (evening) — Claude Code (Mac) — Browse / AI Search, Property Hub, live steps, settings, dark theme
+- From six Stitch screens the user sent; plan in `docs/USERSIDE-UI-PLAN-2.md`. The user: no tests now, no backend for attachments or several
+  accounts, draw the settings first and give them logic later.
+- The steps were invisible because a tool's name was sent after it had finished. `startingLabel` now says what is about to run.
+- `text-danger` and `bg-danger-soft` were used on pages but never defined, so they drew nothing. Both exist now.
+- Crimson words need their own name (`brand-text`): crimson on dark is too dim for words, and lighter crimson is too pale under white ones.
+- Open: run every test before a merge.
+
 ## 2026-12-16 — Claude Code (Mac) — Scheduled tasks as a chat, strict agents, one list of 12 (ADR 0115)
 - The user compared with the reference and found Scheduled tasks was a page, not a chat, and that Discovery AI agreed to plan a renovation when
   asked a second time. The stored chat showed it: refused once, gave in on "in this chat".

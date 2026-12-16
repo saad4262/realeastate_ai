@@ -28,7 +28,7 @@ export function ResearchAi({ ask, label }: { ask: Ask; label: string }) {
   if (!lines) {
     return (
       <div>
-        <button type="button" onClick={run} disabled={pending} className="rounded-full border border-line bg-white px-4 py-2 text-body-sm font-semibold text-ink hover:border-ink disabled:opacity-60">
+        <button type="button" onClick={run} disabled={pending} className="rounded-full border border-line bg-card px-4 py-2 text-body-sm font-semibold text-ink hover:border-ink disabled:opacity-60">
           {pending ? 'Reading the records…' : label}
         </button>
         {error ? <p role="alert" className="mt-2 text-body-sm text-alert">{error}</p> : null}
@@ -37,13 +37,13 @@ export function ResearchAi({ ask, label }: { ask: Ask; label: string }) {
   }
   return (
     <div className="rounded-lg bg-info-soft p-md">
-      <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-info">Written by the property guide</span>
+      <span className="rounded-full bg-card px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-info">Written by the property guide</span>
       {lines.length ? (
         lines.map((l, i) => (
           <p key={i} className="mt-2 text-body-sm text-ink">
             {l.text}
             {l.refs.map((r) => (
-              <span key={r} className="ml-1 inline-grid h-4 place-items-center rounded bg-white px-1 align-middle text-[10px] font-bold text-ink-soft">
+              <span key={r} className="ml-1 inline-grid h-4 place-items-center rounded bg-card px-1 align-middle text-[10px] font-bold text-ink-soft">
                 {r}
               </span>
             ))}

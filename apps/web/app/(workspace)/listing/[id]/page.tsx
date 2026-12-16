@@ -294,7 +294,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
                   "UNDER OFFER REVIEW" — a state. A listing date in the same
                   crimson reads as one too, so it moved to the strip below. */}
               <div className="absolute left-md top-md flex flex-wrap gap-1.5">
-                <span className="rounded-sm bg-ink/80 px-2 py-1 text-label-sm uppercase text-white backdrop-blur-sm">
+                <span className="rounded-sm bg-black/70 px-2 py-1 text-label-sm uppercase text-white backdrop-blur-sm">
                   {channelLabel(listing.channel)}
                 </span>
               </div>
@@ -325,7 +325,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
                 visible.
               */}
               {photos.length > 3 ? (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-ink/55 text-center text-white backdrop-blur-[2px]">
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/55 text-center text-white backdrop-blur-[2px]">
                   <Icon name="gallery" className="size-6" />
                   <span className="font-display text-headline-md leading-none">
                     +{photos.length - 3}

@@ -38,7 +38,7 @@ export function SavedToast() {
           onMouseLeave={() => setHeld(false)}
           onFocus={() => setHeld(true)}
           onBlur={() => setHeld(false)}
-          className={`${styles.toast} pointer-events-auto flex w-max max-w-[min(36rem,100%)] items-center gap-3 rounded-full py-2 pl-4 pr-2 text-body-sm text-white shadow-raised ${n.tone === 'error' ? 'bg-alert' : 'bg-ink'}`}
+          className={`${styles.toast} pointer-events-auto flex w-max max-w-[min(36rem,100%)] items-center gap-3 rounded-full py-2 pl-4 pr-2 text-body-sm text-canvas shadow-raised ${n.tone === 'error' ? 'bg-alert' : 'bg-ink'}`}
         >
           <svg
             viewBox="0 0 24 24"
@@ -62,7 +62,7 @@ export function SavedToast() {
               <Link
                 href={n.action.href}
                 onClick={close}
-                className="shrink-0 cursor-pointer rounded-full border-0 bg-transparent px-2 py-1 font-[inherit] font-semibold text-white underline underline-offset-2 hover:bg-white/10"
+                className="shrink-0 cursor-pointer rounded-full border-0 bg-transparent px-2 py-1 font-[inherit] font-semibold text-canvas underline underline-offset-2 hover:bg-canvas/10"
               >
                 {n.action.label}
               </Link>
@@ -74,7 +74,7 @@ export function SavedToast() {
                   close();
                   run();
                 }}
-                className="shrink-0 cursor-pointer rounded-full border-0 bg-transparent px-2 py-1 font-[inherit] font-semibold text-white underline underline-offset-2 hover:bg-white/10"
+                className="shrink-0 cursor-pointer rounded-full border-0 bg-transparent px-2 py-1 font-[inherit] font-semibold text-canvas underline underline-offset-2 hover:bg-canvas/10"
               >
                 {n.action.label}
               </button>
@@ -84,7 +84,7 @@ export function SavedToast() {
             type="button"
             onClick={close}
             aria-label="Dismiss"
-            className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-white hover:bg-white/10"
+            className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-canvas hover:bg-canvas/10"
           >
             <svg
               viewBox="0 0 24 24"

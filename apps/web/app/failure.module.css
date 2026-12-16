@@ -47,7 +47,7 @@
 
 .secondary {
   background: transparent;
-  color: var(--color-accent, #0b3d2e);
+  color: var(--color-brand-text);
 }
 
 /* Only rendered in development. A digest is the only thing the server is

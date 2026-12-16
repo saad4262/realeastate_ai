@@ -191,7 +191,7 @@ function SavedCard({
         sizes="(max-width: 640px) 100vw, 480px"
       >
         <span
-          className={`absolute left-sm top-sm rounded-sm px-2 py-1 text-label-sm uppercase ${home.available ? 'bg-brand text-brand-ink' : 'bg-ink/80 text-white'}`}
+          className={`absolute left-sm top-sm rounded-sm px-2 py-1 text-label-sm uppercase ${home.available ? 'bg-brand text-brand-ink' : 'bg-black/70 text-white'}`}
         >
           {home.standing}
         </span>

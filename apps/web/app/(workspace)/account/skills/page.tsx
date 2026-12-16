@@ -126,7 +126,7 @@ function AgentCard({ skill, favourite }: { skill: ConsumerSkillView; favourite: 
   ];
   return (
     <li className="group flex flex-col overflow-hidden rounded-xl border border-line bg-card transition-shadow hover:shadow-card">
-      <div className="relative grid h-24 place-items-center bg-[#f5f5f5]">
+      <div className="relative grid h-24 place-items-center bg-chip">
         <div className="absolute left-2.5 top-2.5">
           <FavouriteButton skillKey={skill.key} name={skill.name} favourite={favourite} />
         </div>

@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Glyph } from './icons';
 import { Sidebar, type SidebarAccount, type SidebarAgent, type SidebarData, type SidebarThread } from './sidebar';
+import { SettingsWindow } from './settings-window';
 import styles from './sidebar.module.css';
 
 /** What the guide's page tells the sidebar while it is on screen: its own rows, and how to open and start chats. */
@@ -141,6 +142,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
           )}
           {children}
         </div>
+        <SettingsWindow account={data?.account ?? null} />
       </div>
     </WorkspaceContext.Provider>
   );

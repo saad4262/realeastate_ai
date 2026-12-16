@@ -62,7 +62,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
                   <option key={k} value={k}>{v}</option>
                 ))}
               </select>
-              <button type="submit" className="rounded-full border border-line bg-white px-3 py-1 font-semibold text-ink">Update</button>
+              <button type="submit" className="rounded-full border border-line bg-card px-3 py-1 font-semibold text-ink">Update</button>
             </form>
             <div className="mt-4 overflow-x-auto rounded-2xl border border-line bg-card p-5">
               <table className="w-full min-w-[36rem] text-sm">

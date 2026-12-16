@@ -45,5 +45,5 @@
 }
 
 .page a {
-  color: var(--color-accent, #0b3d2e);
+  color: var(--color-brand-text);
 }

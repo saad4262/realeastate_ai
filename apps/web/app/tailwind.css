@@ -101,6 +101,19 @@
   --color-alert-soft: #fbeae9;
   --color-info: #1d4e89;
   --color-info-soft: #e9eff7;
+  --color-danger: #b42318;
+  --color-danger-soft: #fef3f2;
+
+  /* ---- the workspace's neutrals (2026-12-16) ----
+     The sidebar, its panels and the chat are drawn in plain greys, not the skin's slate. Named, so the dark set below
+     can move them. */
+  --color-panel: #f7f7f7;
+  --color-chip: #f1f0f4;
+  --color-hair: #e5e5e5;
+  --color-hover: rgb(0 0 0 / 0.045);
+  --color-selected: #ffffff;
+  --color-copy: #202124;
+  --color-copy-soft: #5f5e5e;
 
   /* ---- type ----
      The mock's scale has the right number of steps and the right rhythm, but
@@ -258,6 +271,8 @@
   --color-brand-deep: #be123c;
   --color-brand-soft: #fff1f2;
   --color-brand-ink: #ffffff;
+  /* Crimson as words or an icon, on a surface; the dark set lightens it. */
+  --color-brand-text: #e11d48;
 
   /* ---- status ----
      The mock names these by what they mean rather than by hue —
@@ -297,7 +312,7 @@
  * reads, so the colour still comes from one place.
  */
 body {
-  background-color: #f8fafc;
+  background-color: var(--color-canvas);
 }
 
 /*
@@ -327,4 +342,69 @@ body {
   --font-brand: var(--font-newsreader), Georgia, serif;
   --font-heading: var(--font-alata), var(--font-instrument), sans-serif;
   --heading-weight: 400;
+}
+
+/*
+ * Dark (2026-12-16). The same names with other values, so every utility and CSS Module follows. `data-theme` is set on
+ * <html> before the first paint (app/theme-script.ts) from the buyer's choice or the device's. The second selector is
+ * for the portal wrappers, whose own block above would otherwise put the light values back. Brand stays the same crimson
+ * under white words; `brand-deep`, which is what words on a dark ground use, is lighter.
+ */
+:root[data-theme='dark'],
+[data-theme='dark'] [data-skin='portal'] {
+  color-scheme: dark;
+  --color-canvas: #17181a;
+  --color-card: #1f2023;
+  --color-raised: #26272b;
+  --color-sunken: #2a2b30;
+  --color-panel: #1b1c1e;
+  --color-chip: #2c2d32;
+  --color-hair: #36373d;
+  --color-hover: rgb(255 255 255 / 0.07);
+  --color-selected: #45474f;
+  --color-surface: #1f2023;
+
+  --color-ink: #f1f1f3;
+  --color-ink-soft: #b9bbc2;
+  --color-ink-faint: #9a9ca5;
+  --color-copy: #f1f1f3;
+  --color-copy-soft: #b0b2b9;
+
+  --color-line-subtle: #2a2b30;
+  --color-line: #3a3b42;
+  --color-line-strong: #565861;
+
+  --color-brand-deep: #fb7f93;
+  --color-brand-text: #fb7f93;
+  --color-brand-soft: #3a1820;
+
+  --color-success: #4ade9b;
+  --color-success-soft: #12301f;
+  --color-notice: #fbbf5a;
+  --color-notice-soft: #35270f;
+  --color-alert: #fbbf5a;
+  --color-alert-soft: #35270f;
+  --color-info: #86b1fb;
+  --color-info-soft: #18263f;
+  --color-danger: #ff9b91;
+  --color-danger-soft: #3b1a18;
+
+  --color-bg: #17181a;
+  --color-fg: #f1f1f3;
+  --color-muted: #b9bbc2;
+  --color-border: #3a3b42;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-raised: 0 4px 12px rgb(0 0 0 / 0.45);
+  --shadow-float: 0 12px 32px rgb(0 0 0 / 0.55);
+}
+
+/* Crimson words and icons on a dark ground need the lighter one; a crimson button keeps its own darker hover. */
+[data-theme='dark'] .text-brand,
+[data-theme='dark'] .hover\:text-brand:hover {
+  color: var(--color-brand-text);
+}
+
+[data-theme='dark'] .hover\:bg-brand-deep:hover {
+  background-color: #be123c;
 }

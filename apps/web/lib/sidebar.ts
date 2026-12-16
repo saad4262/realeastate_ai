@@ -87,5 +87,5 @@ function firstName(user: { email: string | null; label: string | null }): string
 }
 
 export function sidebarAccount(user: WebUser | null): SidebarAccount | null {
-  return user ? { name: displayName(user), firstName: firstName(user) } : null;
+  return user ? { name: displayName(user), firstName: firstName(user), email: user.email ?? '' } : null;
 }

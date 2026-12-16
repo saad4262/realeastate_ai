@@ -22,7 +22,7 @@
 }
 
 .option:hover {
-  color: var(--color-brand, #0b3d2e);
+  color: var(--color-brand-text);
 }
 
 .optionOn {

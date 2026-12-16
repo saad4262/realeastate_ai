@@ -29,7 +29,7 @@ export function InspectionSummary({ listingIds, label = 'Summarise my notes' }: 
     const name = new Map(state.result.homes.map((h) => [h.ref, h.address]));
     return (
       <div className="rounded-xl bg-info-soft p-4 text-sm">
-        <span className="rounded-full bg-white/70 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-info">Written by the property guide</span>
+        <span className="rounded-full bg-card/70 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-info">Written by the property guide</span>
         {state.result.lines.length ? (
           state.result.lines.map((l, i) => (
             <p key={i} className="mb-0 mt-2 text-ink">

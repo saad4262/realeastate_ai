@@ -77,7 +77,7 @@ export default async function AccountPage() {
   const active = schedules.filter((s) => s.status === 'active').length;
   const initial = (row.name ?? row.email).trim().charAt(0).toUpperCase();
 
-  const button = 'rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink hover:border-ink';
+  const button = 'rounded-full border border-line bg-card px-4 py-2 text-sm font-semibold text-ink hover:border-ink';
 
   return (
     <AppFrame wide>

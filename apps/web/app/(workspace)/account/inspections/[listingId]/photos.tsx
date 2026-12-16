@@ -66,7 +66,7 @@ export function Photos({ listingId, photos, max, maxCameraBytes, longEdge, disab
                 if (r.ok) router.refresh();
                 else setError(r.error);
               })}
-              className="absolute right-1 top-1 rounded-full bg-white/90 px-2 text-xs font-bold text-alert"
+              className="absolute right-1 top-1 rounded-full bg-card/90 px-2 text-xs font-bold text-alert"
               aria-label="Delete this photo"
             >
               ×

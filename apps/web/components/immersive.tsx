@@ -20,7 +20,7 @@ export function Immersive({ extras }: { extras: ListingExtras | null }) {
       <Card id="floorplan" eyebrow="Immersive Property AI" title="Floorplan, video and tour" note="As published by the agent.">
         <div className="grid gap-md sm:grid-cols-2">
           {floorplans.map((f, i) => (
-            <a key={f.id} href={f.url} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-lg border border-line-subtle bg-white">
+            <a key={f.id} href={f.url} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-lg border border-line-subtle bg-card">
               <span className="relative block aspect-[4/3] w-full">
                 <Image src={f.url} alt={`Floorplan ${floorplans.length > 1 ? i + 1 : ''}`.trim()} fill sizes="(min-width: 640px) 50vw, 100vw" className="object-contain" />
               </span>

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { agentGlyph, agentIcon } from './agent-icons';
+import { AccountMenu } from './account-menu';
 import { NotificationBell } from './notification-bell';
 import { Glyph, Icon, type GlyphName } from './icons';
 import { SidebarSearches } from './sidebar-searches';
@@ -46,7 +47,7 @@ const BROWSE = ['/home', '/search', '/sold', '/suburb', '/listing', '/property',
 
 const under = (path: string, href?: string) => Boolean(href) && (path === href || path.startsWith(`${href}/`));
 
-export type SidebarAccount = { name: string; firstName: string | null };
+export type SidebarAccount = { name: string; firstName: string | null; email: string };
 export type SidebarAgent = { key: string; name: string };
 /** `tag` names the agent the chat was with, or "Scheduled"; null for New search. */
 export type SidebarThread = { id: string; title: string; tag: string | null; lastMessageAt: string };
@@ -206,7 +207,6 @@ export const Sidebar = memo(function Sidebar({
   }, [needle, found, threads]);
 
   const browsing = BROWSE.some((href) => under(path, href));
-  const initial = (account?.name.trim()[0] ?? '?').toUpperCase();
 
   return (
     <>
@@ -365,18 +365,16 @@ export const Sidebar = memo(function Sidebar({
             </Link>
           ) : account ? (
             <>
-              <Link href="/account" className={styles.railMe} onClick={onClose}>
-                <span className={styles.railAvatar} aria-hidden>
-                  {initial}
-                </span>
-                <span className={styles.railMeName}>{account.name}</span>
-              </Link>
+              <AccountMenu account={account} onNavigate={onClose} />
               <NotificationBell onNavigate={onClose} />
             </>
           ) : (
-            <Link href={`/login?next=${encodeURIComponent('/chat')}`} className={styles.railSignIn}>
-              Sign in
-            </Link>
+            <>
+              <Link href={`/login?next=${encodeURIComponent('/chat')}`} className={styles.railSignIn}>
+                Sign in
+              </Link>
+              <AccountMenu account={null} onNavigate={onClose} />
+            </>
           )}
         </div>
       </aside>

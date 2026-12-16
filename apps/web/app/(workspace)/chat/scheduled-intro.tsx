@@ -5,7 +5,7 @@ import { agentIcon } from '../../../components/agent-icons';
 import { Glyph, Icon } from '../../../components/icons';
 
 const SEEN = 'scheduled-intro';
-const card = 'rounded-xl border border-line bg-white p-3 text-left text-[0.8125rem] leading-snug text-ink';
+const card = 'rounded-xl border border-line bg-card p-3 text-left text-[0.8125rem] leading-snug text-ink';
 const chip = 'inline-flex items-center gap-1 rounded-md bg-sunken px-2 py-1 text-xs text-ink-soft';
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -37,7 +37,7 @@ export function ScheduledIntro() {
           // Nothing to keep it in.
         }
       }}
-      className="m-auto w-[min(54rem,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-line bg-white p-0 text-ink shadow-2xl backdrop:bg-white/70 backdrop:backdrop-blur-[3px]"
+      className="m-auto w-[min(54rem,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-line bg-card p-0 text-ink shadow-2xl backdrop:bg-canvas/70 backdrop:backdrop-blur-[3px]"
     >
       <div className="relative p-5 sm:p-7">
         <button type="button" onClick={close} aria-label="Close" className="absolute right-4 top-4 grid size-8 cursor-pointer place-items-center rounded-full border-0 bg-sunken p-0 text-ink-soft hover:text-ink">

@@ -79,7 +79,7 @@ export function ActingCard({
       ) : null}
       {draft.kind === 'message' ? (
         <>
-          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={9} maxLength={1500} className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink" aria-label="Your message" />
+          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={9} maxLength={1500} className="mt-2 w-full rounded-xl border border-line bg-card px-3 py-2 text-sm text-ink" aria-label="Your message" />
           <p className="m-0 mt-1 text-xs text-ink-faint">From your account&rsquo;s name and email. Nothing goes until you press Send. Messages drafted by the guide today: {draft.sentToday ?? 0} of {draft.perDay ?? 5}.</p>
         </>
       ) : (
@@ -97,7 +97,7 @@ export function ActingCard({
             Sign in to {draft.kind === 'message' ? 'send' : 'accept'}
           </Link>
         )}
-        <button type="button" onClick={() => setState('dismissed')} className="rounded-full border border-line bg-white px-4 py-1.5 text-ink">
+        <button type="button" onClick={() => setState('dismissed')} className="rounded-full border border-line bg-card px-4 py-1.5 text-ink">
           {draft.kind === 'message' ? "Don't send" : 'No thanks'}
         </button>
       </div>

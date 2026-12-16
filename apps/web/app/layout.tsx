@@ -4,6 +4,7 @@ import '@repo/ui/styles.css';
 // After the shared tokens, so `@theme` can build on them and a utility class
 // always wins over a base rule rather than depending on file order.
 import './tailwind.css';
+import { THEME_SCRIPT } from '../lib/theme';
 import { FONT_SET, siteFonts } from './site-fonts';
 
 /**
@@ -39,7 +40,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-AU" data-fonts={FONT_SET} className={`${siteFonts} ${sourceSans.variable}`}>
+    // The script sets data-theme before React arrives, so this element's attributes may differ from the server's.
+    <html lang="en-AU" data-fonts={FONT_SET} className={`${siteFonts} ${sourceSans.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       {/*
         Extensions (password managers, ColorZilla, Grammarly) write attributes
         onto <body> before React hydrates, which reads as a server/client
