@@ -101,12 +101,13 @@ export async function runDraftTask(input: z.infer<typeof draftTaskInput>, ctx: T
     };
   const card = describeTaskInput(parsed.data);
   const steps = card.sections.map((s) => {
-    const agent = TASK_SECTION_TEXT[stepKey(s)].agent;
+    // In an agent's own chat every step is that agent's, as the buyer asked for it.
+    const agent = own ?? TASK_SECTION_TEXT[stepKey(s)].agent;
     return { does: stepText(s), agent: consumerSkill(agent).name, off: ctx.skillBlocks.has(agent) };
   });
   return {
     label,
-    result: { proposed: true, name: card.name, when: card.when, steps, instruction: 'The task is on screen as a card. Say that it starts only when they press Accept, and never that it is running. A step whose agent is off is skipped until they switch that agent on in Agents: say so if there is one.' },
+    result: { proposed: true, name: card.name, when: card.when, steps, instruction: 'The task is on screen as a card. Say that it starts only when they press Accept, and never that it is running. The card cannot be edited: to change it, they tell you. A step whose agent is off is skipped until they switch that agent on in Agents: say so if there is one.' },
     actingDraft: { kind: 'task', token: signTaskProposal(parsed.data, ctx.proposalSecret), title: card.name, lines: [card.when, card.area, ...steps.map((s) => `${s.does} · ${s.agent}${s.off ? ' (off now, so skipped)' : ''}`)] },
   };
 }
@@ -129,7 +130,7 @@ export async function runDraftAutomation(input: z.infer<typeof draftAutomationIn
   const words = describeAutomation(parsed.data);
   return {
     label,
-    result: { proposed: true, when: words.when, then: words.then, instruction: 'The automation is on screen as a card. Say that it starts only when they press Accept, and never that it is running.' },
+    result: { proposed: true, when: words.when, then: words.then, instruction: 'The automation is on screen as a card. Say that it starts only when they press Accept, and never that it is running. The card cannot be edited: to change it, they tell you.' },
     actingDraft: { kind: 'automation', token: signAutomationProposal(parsed.data, ctx.proposalSecret), title: `${words.when} → ${words.then.split(' · ')[0]}`, lines: [words.then.split(' · ')[1] ?? ''] },
   };
 }

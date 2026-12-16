@@ -2641,22 +2641,31 @@ Migration 0114 applied. Public site in a private window (signed out), admin cons
 | DI10 | Account → Delete account (DI7's account) | Admin: the visitor from DI2 is gone from Not signed in |
 | DI11 | Privacy policy | "If you are not signed in" section: cookie, chats kept, joined on sign-in, removed on sign-out; 90 days for chats, 13 months for visitors |
 
-## DJ — The buyer's workspace: one sidebar, agents, scheduled tasks, bell, mic (ADR 0113, 0114)
-Migrations 0115 and 0116 applied. Public site, signed in as a buyer, once on a computer and once on a phone. The database half is in smoke
+## DJ — The buyer's workspace: one sidebar, agents, scheduled tasks, bell, mic (ADR 0113, 0114, 0115)
+Migrations 0115, 0116 and 0117 applied. Public site, signed in as a buyer, once on a computer and once on a phone. The database half is in smoke
 ("Scheduled tasks (ADR 0114)", "Chat history").
 
 | # | Do | Expect |
 |---|---|---|
 | DJ1 | Open New search, Home, a search, a listing, Sold, a suburb, Agents, Account, one after another | The sidebar stays where it is and only the page changes; on a phone it is behind the ☰ button |
 | DJ2 | A listing: press Overview, About, Location; then hide the sidebar and press them again | Each heading lands just under the page's own bar, never behind it |
-| DJ3 | Agents → Comparison AI → Chat now; ask "what did homes sell for in Berwick?" | It says in one sentence that this is not its job and that New search can do it |
-| DJ4 | Agents → switch Tasks on. New search: "every Monday at 7am email me new 3-bed houses in Pakenham" | One card with one step and its agent; nothing is saved until Accept; then it is under Scheduled tasks |
+| DJ3 | Agents → Comparison AI → Chat now; ask "what did homes sell for in Berwick?" | Fixed words: it only does its own work, this is Suburb AI's job; a button "Ask Suburb AI" opens that chat and asks it there |
+| DJ4 | New search: "every Monday at 7am email me new 3-bed houses in Pakenham" | One card with one step and its agent; nothing is saved until Accept; then it is under Scheduled tasks |
 | DJ5 | "Every Friday at 6pm, the 3 cheapest houses in Pakenham side by side, and what sold" | One card with two steps, each with its agent: up to 3 homes side by side, lowest price first; what sold |
 | DJ6 | Switch Suburb AI off, wait for DJ5's run | The report and the email say the "what sold" step was skipped because Suburb AI is off |
-| DJ7 | Scheduled tasks → the task → Ask about this report: "which has the most land?" | It answers from the report's own figures; the chat is in the task's Library |
+| DJ7 | Scheduled tasks → Library → the task → Reports → Ask about this report: "which has the most land?" | It answers from the report's own figures; the chat is in the task's Library |
 | DJ8 | Sidebar search row → … → Rename, then Delete | The name changes at once; Delete asks first; deleting the open chat goes to a blank one |
 | DJ9 | Sidebar 🔍, a word from a chat older than the 30 listed | It is found |
 | DJ10 | After a task has run: the bell | A red dot; the task with how many it found, or "Could not run"; pressing it opens that report |
 | DJ11 | Mark all read, then the same account on another device | No red dot there either |
 | DJ12 | New search: press the mic in Chrome or Safari, allow it, speak | The words appear in the box and nothing is sent until you press send. In Firefox there is no mic |
 | DJ13 | DJ12 with the microphone blocked for the site | A line under the box says the browser is blocking it |
+| DJ14 | Agents → Discovery AI → Chat now: "i want to renovate the house", then "i want to plan for renovation in this chat" | Refused both times with the button "Ask Renovation AI"; it never starts helping |
+| DJ15 | Discovery AI: "every morning at 6 send me new houses for sale in Pakenham VIC", Accept | "Created scheduled task"; the panel opens on its details; Library lists it with its switch. Suburb AI does not show it |
+| DJ16 | Renovation AI: "every Monday plan a kitchen renovation for me" | It says its work cannot be put on a schedule; no card |
+| DJ17 | A new account → Scheduled tasks | The "Create your first scheduled task" window, once; after Get started it does not come back on that browser |
+| DJ18 | Scheduled tasks: "tell me when a home on my shortlist drops its price", Accept; then Library | It is in the same list as the tasks and saved searches, with "On (n of 12)" |
+| DJ19 | With 12 on, switch a 13th on | The switch goes back; "You have 12 running, the most at one time" |
+| DJ20 | The morning after DJ15: Discovery AI → Activity | Today's run at the top, yesterday's under "Yesterday", older by date; pressing one opens the report |
+| DJ21 | Sidebar → Searches | A chat with an agent has that agent's name as a chip, a scheduled one "Scheduled", New search has none |
+| DJ22 | New search: "what am I watching?", "which homes do I have inspection notes on?" | It answers with a button to the page; it never says what a note contains |

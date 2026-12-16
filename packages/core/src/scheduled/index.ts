@@ -20,7 +20,7 @@ export type ScheduledItem = {
   name: string;
   /** "Every Monday, 7:00 am"; for an automation, what it does and how soon: its name says when. */
   when: string;
-  /** What it does, a line each, with the agent that does it. */
+  /** What it does, a line each, with the agent that does it: the one whose chat set it up, when there is one. */
   does: { text: string; agent: ConsumerSkillKey }[];
   /** Where it looks; null for an automation, whose name says it. */
   area: string | null;
@@ -44,7 +44,7 @@ export async function listScheduled(db: Db, actor: Actor): Promise<ScheduledItem
   return [
     ...tasks.map((t): ScheduledItem => ({
       kind: 'task', id: t.id, name: t.name, when: t.when, area: t.area, asked: t.prompt || null, status: t.status, timezone: t.timezone,
-      does: t.sections.map((s) => ({ text: stepText(s), agent: TASK_SECTION_TEXT[stepKey(s)].agent })),
+      does: t.sections.map((s) => ({ text: stepText(s), agent: agentOf(t.agentKey) ?? TASK_SECTION_TEXT[stepKey(s)].agent })),
       nextRunAt: t.status === 'active' ? t.nextRunAt : null, agentKey: agentOf(t.agentKey), threadId: t.threadId, createdAt: t.createdAt,
     })),
     ...alerts.map((a): ScheduledItem => ({

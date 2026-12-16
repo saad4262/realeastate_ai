@@ -34,13 +34,13 @@ export function readScope(agent: ConsumerSkillKey, answer: string): OtherWork | 
 export async function agentScope(input: AgentScopeInput): Promise<OtherWork | null> {
   const model = getModel('skill-summary', input.env);
   const startedAt = Date.now();
-  const earlier = input.turns.slice(-4).map((t) => `${t.role === 'user' ? 'PERSON' : 'AGENT'}: ${t.text.slice(0, 300)}`);
+  const earlier = input.turns.slice(-4).map((t) => `${t.role === 'user' ? 'PERSON' : 'REPLY'}: ${t.text.slice(0, 300)}`);
   const response = await createLlm(input).complete(
     {
       model,
       maxTokens: Math.min(model.maxTokens, 20),
       system: [{ text: AGENT_SCOPE_SYSTEM, cache: true }],
-      messages: [{ role: 'user', content: `HERE: ${input.agent}\n\n${earlier.length ? `${earlier.join('\n')}\n\n` : ''}LATEST: ${input.message}` }],
+      messages: [{ role: 'user', content: `AGENT: ${input.agent}\n\n${earlier.length ? `${earlier.join('\n')}\n\n` : ''}LATEST: ${input.message}` }],
     },
     input.signal ? { signal: input.signal } : undefined,
   );

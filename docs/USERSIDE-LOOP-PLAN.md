@@ -206,7 +206,7 @@ Already built, do not rebuild: the clock and claim, the SQL report, the email, t
   about a report. Cost read from `ai_run` and reported.
   - *Done:* US$0.165 from `ai_run`. All four right after five fixes; also the plain "email me" with Tasks off. Left: a price range taken from the 8 newest sales (STATUS, Open).
 
-- [ ] **7.3 WAITING, the user:** migrations 0115 and 0116 on production **before** the deploy, then push and PR.
+- [ ] **7.3 WAITING, the user:** migrations 0115, 0116 and 0117 on production **before** the deploy, then push and PR.
 - [ ] **7.4 WAITING, the user:** look through `_duplicates/` (36 identical, 10 differ) and delete it.
 
 ## Phase 8: public pages in the sidebar (do this before 7.1)

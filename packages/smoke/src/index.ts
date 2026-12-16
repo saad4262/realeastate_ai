@@ -296,7 +296,7 @@ import { deleteInspectionPhotos, inspectionPhotoBucket, putInspectionPhoto, sign
 import { discoverToolResult, forYou, hiddenHomes, hideHome, showHomeAgain, similarHomes } from '@repo/core/discovery';
 import { findOpportunities, judgementWords, opportunityToolResult, signalLine, type OpportunityHome } from '@repo/core/buyer-opportunities';
 import { draftAgentMessage, GUIDE_MESSAGES_PER_DAY, guideDraftedThreads, sendGuideMessage } from '@repo/core/agent-messages';
-import { finishedRuns, createTask, getTask, latestReport, listTasks, runTaskTick, taskSummaryPasses } from '@repo/core/tasks';
+import { buildTaskReport, finishedRuns, createTask, getTask, latestReport, listTasks, runTaskTick, taskSummaryPasses } from '@repo/core/tasks';
 import { createAgentMessageWriter, createTaskSummaryWriter } from '@repo/ai/acting';
 import { listScheduled, scheduledActivity, setScheduledStatus } from '@repo/core/scheduled';
 import { automationLog, createAutomation, runAutomationTick, sendableNow, undoAutomationEvent } from '@repo/core/automation';
@@ -9184,6 +9184,13 @@ async function main() {
       assert(foreign instanceof Error, 'another person switched this task off');
       await t.execute(sql`insert into schedule_run (schedule_id, user_id, scheduled_for, status, query, new_count, finished_at, report) values (${linked.id}, ${me.userId}, now(), 'delivered', '{}', 4, now(), '{"sections":[{"key":"new_homes","rows":[1,2,3,4]}]}')`);
       assert((await scheduledActivity(t, me, { agent: 'discovery' })).map((a) => a.text).join() === '4 results', 'the agent’s own task is not in its activity');
+      // Discovery AI's own step: never a guess. Off, it says why; on with nothing learnt, it says that.
+      const suggest = async () => (await buildTaskReport(t, { search: async () => [] }, { userId: me.userId, query: {}, runtimeQuery: {}, sections: ['for_you'], since: null, previousListingIds: [], now: new Date(), timeZone: 'Australia/Sydney' })).sections[0];
+      assert(/Personal Property AI.*switched off/.test((await suggest())?.note ?? ''), 'suggestions without a profile');
+      await setConsumerSkill(t, me, 'personal_profile', true);
+      const on = await suggest();
+      // This person's saved searches all name Pakenham, where the dev database has homes: each suggestion is one of them, with its page.
+      assert(on !== undefined && on.rows.length > 0 && on.rows.every((r) => r.href?.startsWith('/listing/') && r.detail), `suggestions: ${JSON.stringify(on)}`);
       return '12 of three kinds; a 13th refused each way; pausing frees one; another agent’s step refused; a stranger’s chat not linked';
     });
   });

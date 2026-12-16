@@ -3,6 +3,17 @@
 Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`. Keep this file short: when it
 passes ~10 entries, move the older ones to a new archive file.
 
+## 2026-12-16 — Claude Code (Mac) — Scheduled tasks as a chat, strict agents, one list of 12 (ADR 0115)
+- The user compared with the reference and found Scheduled tasks was a page, not a chat, and that Discovery AI agreed to plan a renovation when
+  asked a second time. The stored chat showed it: refused once, gave in on "in this chat".
+- The user's answers: only active tasks count towards 12; remove the form and the Automations page; the extra check per message is fine. Whether
+  Affordability and Renovation may be scheduled is undecided: they say no for now. Searches keeps every chat, with a chip (the user left the choice).
+- Lesson: an instruction does not hold an agent to its work; a decision made before it runs does. The check's own answer word "here" clashed with
+  the person's "do it here": renamed "own".
+- Lesson: `max-w-xl` is this site's own spacing, not Tailwind's: the popup's line wrapped a word a row. Use a rem value.
+- Found by the live run: a task chat was not linked to its first task; the panel offered "Open chat" for the chat already open.
+- Waiting on the user: migrations 0115 to 0117 on production, push and PR, `_duplicates/`, schedules for Affordability and Renovation.
+
 ## 2026-12-15 (later) — Claude Code (Mac) — the rest of the user-side plan, worked to the end
 - The user answered one round of questions and asked for the whole of `docs/USERSIDE-LOOP-PLAN.md` without stopping. All done but 7.3 and 7.4, theirs.
 - The user's rule: an agent does only its own skill's work; New search does everything; a scheduled task is a different thing from an agent.

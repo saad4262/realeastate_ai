@@ -15,7 +15,7 @@ describe('whose work a message is', () => {
   it('reads one word back; its own work, or a word it was never offered, stays with the agent', () => {
     expect(readScope('discovery', 'renovation')).toEqual({ to: 'renovation' });
     expect(readScope('discovery', ' "Renovation".\n')).toEqual({ to: 'renovation' });
-    expect(readScope('discovery', 'here')).toBeNull();
+    expect(readScope('discovery', 'own')).toBeNull();
     expect(readScope('discovery', 'discovery')).toBeNull();
     expect(readScope('discovery', 'I think this is about renovation')).toBeNull();
     expect(readScope('discovery', 'guide')).toEqual({ to: 'guide' });
@@ -36,7 +36,7 @@ describe('whose work a message is', () => {
     const turns = Array.from({ length: 6 }, (_, i) => ({ role: i % 2 ? ('assistant' as const) : ('user' as const), text: `turn ${i}` }));
     expect(await agentScope({ apiKey: 'k', client, env: {} as NodeJS.ProcessEnv, agent: 'discovery', message: 'i want to plan for renovation in this chat', turns, track })).toEqual({ to: 'renovation' });
     expect(calls[0]!.system[0]!.text).toBe(AGENT_SCOPE_SYSTEM);
-    expect(calls[0]!.messages[0]!.content).toBe('HERE: discovery\n\nPERSON: turn 2\nAGENT: turn 3\nPERSON: turn 4\nAGENT: turn 5\n\nLATEST: i want to plan for renovation in this chat');
+    expect(calls[0]!.messages[0]!.content).toBe('AGENT: discovery\n\nPERSON: turn 2\nREPLY: turn 3\nPERSON: turn 4\nREPLY: turn 5\n\nLATEST: i want to plan for renovation in this chat');
     expect(calls[0]!.max_tokens).toBeLessThanOrEqual(20);
     expect(track).toHaveBeenCalledWith(expect.objectContaining({ feature: AGENT_SCOPE_FEATURE, model: expect.stringMatching(/haiku/) }));
   });

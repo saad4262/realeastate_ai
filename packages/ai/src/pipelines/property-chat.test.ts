@@ -932,7 +932,7 @@ describe('Nearby AI and the homes on screen (ADR 0109)', () => {
     expect(other.events.map((e) => e.type)).toEqual(['turn', 'text', 'page_link', 'done']);
     expect(other.events[2]).toMatchObject({ href: expect.stringContaining('agent=renovation'), label: 'Ask Renovation AI' });
     expect(other.features).toEqual(['agent:scope']);
-    expect((await run('here')).answered).toBe(1);
+    expect((await run('own')).answered).toBe(1);
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect((await run(new Error('down'))).answered).toBe(1);
     quiet.mockRestore();

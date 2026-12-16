@@ -506,6 +506,8 @@ export function ChatView({
   const abortRef = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const currentThread = useCallback(() => threadIdRef.current, []);
+  /** The same id for the panel, which has to redraw when a new chat is first saved. */
+  const [savedThread, setSavedThread] = useState(initialThreadId);
   /**
    * Whether the home page's sentence has already been sent.
    *
@@ -742,6 +744,7 @@ export function ChatView({
               // opens the same chat, because the query is what the server
               // reads.
               threadIdRef.current = event.threadId;
+              setSavedThread(event.threadId);
               const nextUrl = `/chat?thread=${event.threadId}`;
               if (window.location.pathname + window.location.search !== nextUrl) {
                 window.history.replaceState(window.history.state, '', nextUrl);
@@ -1368,7 +1371,7 @@ export function ChatView({
           data={rows ?? { max: 0, items: [], days: [] }}
           onData={setRows}
           threads={threads.filter((t) => (agent.scheduler ? t.tag === 'Scheduled' : t.agentKey === agent.key))}
-          activeThread={initialThreadId}
+          activeThread={savedThread}
           tab={infoTab}
           onTab={setInfoTab}
           selected={chosenItem}
