@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { emitWorkflowEvent } from '../workflows/events';
 import { z } from 'zod';
 import {
@@ -753,6 +753,45 @@ export async function withdrawMarketingConsent(
     await recordActivity(tx, actor, head.row.agencyId, head.row.id, 'consent_withdrawn', { note, ...(opts.via ? { via: opts.via } : {}) });
   });
   return 'withdrawn';
+}
+
+/**
+ * ADR 0116: they agreed (how, in a few words) to be matched, hashed, with the agency's ad accounts — Meta's
+ * Conversions API and Google's Customer Match. Whoever may edit the contact records it; an email opt-out refuses it.
+ */
+export async function recordAdAudienceConsent(db: Db, actor: Actor, contactId: string, how: string): Promise<'recorded' | 'already'> {
+  const head = await editableHead(db, actor, contactId, 'record their ad-audience consent');
+  const note = how.trim();
+  if (!note) throw new ContactError('invalid', 'Say how they gave consent');
+  if (note.length > 300) throw new ContactError('invalid', 'Keep how they gave consent under 300 characters');
+  if (head.row.emailOptOutAt) throw new ContactError('conflict', `${head.row.name} ${UNSUBSCRIBED_REASON}`);
+  const done = await db.transaction(async (tx) => {
+    const rows = await tx
+      .update(contact)
+      .set({ adAudienceConsentAt: sql`now()`, adAudienceConsentBy: actor.userId, adAudienceConsentNote: note, updatedAt: sql`now()` })
+      .where(and(eq(contact.id, head.row.id), eq(contact.agencyId, head.row.agencyId), isNull(contact.adAudienceConsentAt)))
+      .returning({ id: contact.id });
+    if (rows.length) await recordActivity(tx, actor, head.row.agencyId, head.row.id, 'ad_consent_recorded', { note });
+    return rows.length > 0;
+  });
+  return done ? 'recorded' : 'already';
+}
+
+/** ADR 0116: withdraw it. Nothing more is sent from now on; what was sent stays with the platform (it says so). */
+export async function withdrawAdAudienceConsent(db: Db, actor: Actor, contactId: string, reason: string): Promise<'withdrawn' | 'none'> {
+  const head = await editableHead(db, actor, contactId, 'withdraw their ad-audience consent');
+  const note = reason.trim() || 'Withdrawn';
+  if (note.length > 300) throw new ContactError('invalid', 'Keep the reason under 300 characters');
+  const done = await db.transaction(async (tx) => {
+    const rows = await tx
+      .update(contact)
+      .set({ adAudienceConsentAt: null, adAudienceConsentBy: null, adAudienceConsentNote: null, updatedAt: sql`now()` })
+      .where(and(eq(contact.id, head.row.id), eq(contact.agencyId, head.row.agencyId), isNotNull(contact.adAudienceConsentAt)))
+      .returning({ id: contact.id });
+    if (rows.length) await recordActivity(tx, actor, head.row.agencyId, head.row.id, 'ad_consent_withdrawn', { note });
+    return rows.length > 0;
+  });
+  return done ? 'withdrawn' : 'none';
 }
 
 /** The edit form's own details — the only things `editContactDetails` can change. */

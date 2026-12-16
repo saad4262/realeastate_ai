@@ -1,3 +1,4 @@
+import { ActivityBeacon } from '../../../../../components/activity-beacon';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -113,6 +114,8 @@ export default async function SuburbPage({ params, searchParams }: Params) {
 
   return (
     <WebShell bare>
+      {/* ADR 0114: a suburb's market looked at (an owner's question too). Counted after render, off the cached page. */}
+      <ActivityBeacon kind="suburb_view" suburb={p.suburb} state={p.state} />
       <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6">
         <h1 className="font-display text-3xl font-semibold tracking-tight text-ink">
           {p.suburb}, {p.state}

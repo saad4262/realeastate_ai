@@ -144,9 +144,11 @@ export async function getSiteUser(db: Db, admin: Actor, userId: string): Promise
       select a.created_at, a.kind, a.suburb, a.channel, a.listing_id, a.query, ${ADDRESS} as address, ag.name as agency_name
       from site_activity a
       left join listing li on li.id = a.listing_id
-      left join property p on p.id = li.property_id
+      -- ADR 0114: an address page names its property directly.
+      left join property p on p.id = coalesce(li.property_id, a.property_id)
       left join agency ag on ag.id = a.agency_id
-      where a.user_id = ${userId} order by a.created_at desc limit 100`),
+      -- A dwell row is a second line for a view already listed: left out.
+      where a.user_id = ${userId} and a.kind <> 'listing_dwell' order by a.created_at desc limit 100`),
     db.execute<Record<string, unknown>>(sql`
       select s.id, s.name, s.prompt, s.cadence, s.status, s.created_at, s.last_run_at
       from search_schedule s where s.user_id = ${userId} order by s.created_at desc limit 50`),
@@ -275,6 +277,8 @@ export type SiteVisitorProfile = SiteVisitorRow & {
   topSuburbs: SiteUserProfile['topSuburbs'];
   /** With each search's filters (ADR 0112). */
   activity: SiteUserProfile['activity'];
+  /** ADR 0114: the ad that first brought this browser, as its words (null: not from an ad). */
+  firstTouch: Record<string, string> | null;
 };
 
 /** One anonymous visitor: where they look and what they opened. Three statements, started together. */
@@ -282,7 +286,7 @@ export async function getSiteVisitor(db: Db, admin: Actor, visitorId: string): P
   requireAdmin(admin);
   if (!UUID.test(visitorId)) throw new PlatformError('not_found', 'That visitor was not found');
   const [base, suburbs, activity] = await Promise.all([
-    db.execute<Record<string, unknown>>(sql`select ${VISITOR_COLUMNS} from site_visitor v where v.id = ${visitorId}`),
+    db.execute<Record<string, unknown>>(sql`select ${VISITOR_COLUMNS}, v.first_touch from site_visitor v where v.id = ${visitorId}`),
     db.execute<Record<string, unknown>>(sql`
       select min(a.suburb) as suburb, max(a.state) as state,
         count(*) filter (where a.kind = 'search')::int as searches,
@@ -293,14 +297,17 @@ export async function getSiteVisitor(db: Db, admin: Actor, visitorId: string): P
       select a.created_at, a.kind, a.suburb, a.channel, a.listing_id, a.query, ${ADDRESS} as address, ag.name as agency_name
       from site_activity a
       left join listing li on li.id = a.listing_id
-      left join property p on p.id = li.property_id
+      -- ADR 0114: an address page names its property directly.
+      left join property p on p.id = coalesce(li.property_id, a.property_id)
       left join agency ag on ag.id = a.agency_id
-      where a.visitor_id = ${visitorId} order by a.created_at desc limit 100`),
+      -- A dwell row is a second line for a view already listed: left out.
+      where a.visitor_id = ${visitorId} and a.kind <> 'listing_dwell' order by a.created_at desc limit 100`),
   ]);
   const [row] = [...base];
   if (!row) throw new PlatformError('not_found', 'That visitor was not found');
   return {
     ...visitorRow(row),
+    firstTouch: (typeof row.first_touch === 'string' ? JSON.parse(row.first_touch) : row.first_touch) ?? null,
     topSuburbs: [...suburbs].map((r) => ({ suburb: String(r.suburb), state: (r.state as string | null) ?? null, searches: n(r.searches), views: n(r.views) })),
     activity: [...activity].map((r) => ({
       at: new Date(r.created_at as string),

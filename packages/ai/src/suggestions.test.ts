@@ -276,4 +276,12 @@ describe('every figure comes from somewhere', () => {
       expect(chip.label).not.toMatch(/\d/);
     }
   });
+
+  it('offers an agent’s chat only that agent’s own work, and nobody a skill that is off', () => {
+    const found = input({ facts: { search: { matched: 9, suburb: 'Pakenham' } }, slots: { channel: 'sale', suburb: 'Pakenham' }, ran: new Set(['recent_sales']) });
+    expect(kinds(found).length).toBeGreaterThan(1);
+    expect(kinds({ ...found, agent: 'suburb_insights' })).toEqual(['compare_suburbs']);
+    expect(kinds({ ...found, agent: 'renovation' })).toEqual([]);
+    expect(kinds({ ...found, blocked: (skill) => skill === 'comparison' })).not.toContain('compare_homes');
+  });
 });

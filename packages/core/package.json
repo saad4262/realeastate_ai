@@ -9,6 +9,9 @@
     "./search": "./src/search.ts",
     "./team": "./src/team/index.ts",
     "./agency": "./src/agency/index.ts",
+    "./intent": "./src/intent/index.ts",
+    "./social": "./src/social/index.ts",
+    "./adtech": "./src/adtech/index.ts",
     "./identity": "./src/identity/index.ts",
     "./team/schema": "./src/team/invite-schema.ts",
     "./team-messages": "./src/team-messages/index.ts",
@@ -118,9 +121,11 @@
     "./platform": "./src/platform/index.ts",
     "./platform/access": "./src/platform/access.ts",
     "./platform/member-actor": "./src/platform/member-actor.ts",
+    "./platform/agency-door": "./src/platform/agency-door.ts",
     "./safety": "./src/safety/spikes.ts",
     "./safety/overnight": "./src/safety/overnight.ts",
     "./activity": "./src/activity/index.ts",
+    "./activity/first-touch": "./src/activity/first-touch.ts",
     "./documents": "./src/documents/index.ts",
     "./documents/schema": "./src/documents/document-schema.ts",
     "./documents/tick": "./src/documents/tick-entry.ts",
@@ -133,7 +138,9 @@
     "./lifecycle": "./src/lifecycle/index.ts",
     "./observability/health": "./src/observability/health.ts",
     "./jobs": "./src/jobs/index.ts",
-    "./billing": "./src/billing/index.ts"
+    "./billing": "./src/billing/index.ts",
+    "./social/schema": "./src/social/post-schema.ts",
+    "./assistant/social-tools": "./src/assistant/social-tools.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

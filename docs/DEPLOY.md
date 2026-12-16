@@ -529,6 +529,76 @@ settles a send that was interrupted, and resumes an approved batch left queued.
     NEXT_PUBLIC_UI_PREVIEW, AGENT_INVITE_TTL_MINUTES
                       Console-only. No effect on apps/web.
 
+## Agency hosts — {slug}.findoraaus.com.au (ADR 0113)
+
+Off until `AGENCY_HOST_BASE` is set. Order (each step is safe alone; nobody is redirected before a host answers):
+1. Migration 0115 (additive column + a CHECK added NOT VALID then validated). Before it, on production, read-only:
+   `select slug from agency where slug !~ '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$' or slug in ('www','agents','agency','admin','api','app');`
+   must return no rows (rename any first).
+2. Cloudflare DNS: `CNAME *` → the value Vercel shows for the console project's domains (DNS only, not proxied).
+   Explicit records (`www`, `agents`, `agency`, `admin`) still win over the wildcard.
+3. Pick ONE console project to serve agency hosts (middleware ignores `CONSOLE_SURFACE_OVERRIDE` on them). Either:
+   - **D2 (chosen):** `AGENCY_HOST_PROVISIONER=vercel`, `VERCEL_TOKEN`, `VERCEL_CONSOLE_PROJECT_ID` (+ `VERCEL_TEAM_ID`)
+     on the **web** project (its minute cron runs the `agency.host` jobs); or
+   - a wildcard domain `*.findoraaus.com.au` on that console project with Vercel's ACME delegation
+     (`_acme-challenge` NS records at Cloudflare), and `AGENCY_HOST_PROVISIONER=none`.
+4. `AGENCY_HOST_BASE=https://findoraaus.com.au` on the web project and on every console project; redeploy.
+5. Supabase → Auth → URL configuration → Redirect URLs: add `https://*.findoraaus.com.au/**`.
+6. Watch Admin → an agency → Logs: "up since …". A dead setup job shows its error there and on Failed work (Replay).
+
+## The agency's Facebook Pages and Instagram (ADR 0115)
+
+1. Migration 0117 (three new tables, an enum value, the owner-type CHECK).
+2. Meta App Dashboard (a Business app): add Facebook Login for Business and Webhooks. Valid OAuth redirect URI:
+   `https://agency.findoraaus.com.au/api/integrations/oauth/return` (the one return URI, ADR 0020).
+3. Webhooks → Page: callback `https://agency.findoraaus.com.au/api/social/meta/webhook`, verify token =
+   `META_WEBHOOK_VERIFY_TOKEN`, fields `messages`, `feed`. Instagram: same callback, fields `messages`, `comments`.
+4. `META_APP_ID`, `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN` on the console projects; redeploy.
+5. App Review for the seven permissions in `PROVIDERS.meta_pages`, Business Verification, Privacy Policy URL
+   (`/privacy-policy`) and data-deletion instructions (`/privacy-policy#social`). Until approved, only the app's
+   testers' Pages connect.
+6. Check: an owner connects the agency under Connectors → Facebook & Instagram, then `/social` → Add a Page; a test
+   message to the Page appears in `/social` within seconds, read as selling/buying a minute later.
+
+## Social posts: Facebook, Instagram, LinkedIn, TikTok (ADR 0117)
+
+1. Migration 0119 (two new tables with RLS, two enum values, the owner-type CHECK, the assistant card CHECK — NOT
+   VALID then validated). Additive.
+2. **A PRIVATE bucket** — Supabase → Storage → New bucket: name `social-media`, **Public: off**, file size limit
+   **200 MB**, allowed MIME types `image/jpeg, video/mp4, video/quicktime`. No policies (the service key is the only
+   way in). The project's global upload limit (Storage settings) must be at least 200 MB — on the Free plan it is
+   50 MB (DEV's bucket was made at 50 MB for that reason, 2026-12-15); bigger videos are then refused by storage with
+   its own message.
+3. Environment, console projects AND web (the minute cron publishes): `LINKEDIN_CLIENT_ID/SECRET`,
+   `TIKTOK_CLIENT_KEY/SECRET` when those apps exist (half a pair refuses to start); `TIKTOK_AUDITED=1` only after
+   TikTok's audit; `META_APP_ID`/`META_APP_SECRET` and `INTEGRATION_TOKEN_KEY` also on **web** (the cron decrypts the
+   Page and account tokens). Optional: `SUPABASE_SOCIAL_BUCKET`, `SOCIAL_AI_DAILY_BUDGET_USD_PER_AGENCY`.
+4. Meta: the agency reconnects Facebook once for the two new scopes; set the Data deletion callback URL
+   (`https://agency.findoraaus.com.au/api/social/meta/data-deletion`). Every platform's review: `docs/SOCIAL_REVIEW_CHECKLIST.md`.
+5. Check: Social posts → New post → a text post to a connected Page → Publish now → "Posted" with an Open link.
+
+## Separate Facebook / Instagram, own Pages, LinkedIn Company Pages (ADR 0118)
+
+1. Migration 0120 (two enum values, `social_page.owner_user_id` with its two partial unique indexes, the platform and
+   owner CHECKs, the integration owner-type CHECK). Additive: every existing Page is the agency's.
+2. Environment, console projects AND web: `INSTAGRAM_APP_ID`/`INSTAGRAM_APP_SECRET` (the Instagram product's own, in
+   the same Meta app) and `LINKEDIN_ORG_CLIENT_ID`/`LINKEDIN_ORG_CLIENT_SECRET` (the second LinkedIn app) when they
+   exist; half a pair refuses to start.
+3. Meta: Instagram → API setup with Instagram login → Business login settings: OAuth redirect URI (the same return
+   URL), **Deauthorize callback URL** and **Data deletion request URL** = `https://agency.findoraaus.com.au/api/social/meta/data-deletion`;
+   Webhooks for Instagram = the same webhook URL and verify token as the Page webhooks.
+4. Anyone who connected "Facebook & Instagram" before reconnects: Facebook Pages (no Instagram scopes now) and
+   Instagram on its own card. An agency chooses its Instagram on Social inbox to receive its messages.
+5. Check (TEST-PLAN SP9–SP11).
+
+## Ad audiences (ADR 0116)
+
+1. Migration 0118 (three nullable contact columns, its FK NOT VALID then validated; two new tables).
+2. `INTEGRATION_TOKEN_KEY` on the **web** project as well as the console (the minute cron decrypts each agency's Meta
+   token; the phone routes there already need it).
+3. Nothing else is ours to set: each agency enters its own dataset id and Events Manager token under Settings → Ad
+   audiences, and tests with a Test Events code before clearing it. Google: the agency downloads and uploads the file.
+
 ## Migrations
 
 Vercel does not run them. Migrate first, then deploy the code that reads the change:

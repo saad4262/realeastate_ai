@@ -7,6 +7,7 @@ import { WebShell } from '../../../../components/web-shell';
 import { currentWebUser } from '../../../../lib/session';
 import { ListingMap } from '../../../../components/listing-map';
 import { OfferLink, PrivateOfferForm } from '../../../../components/private-offer-form';
+import { ActivityBeacon } from '../../../../components/activity-beacon';
 import {
   AgentPanel,
   Card,
@@ -172,6 +173,8 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
 
   return (
     <WebShell bare account={{ signedIn: Boolean(user) }}>
+      {/* ADR 0114: an address looked up — a seller's question more often than a buyer's. Counted after render. */}
+      <ActivityBeacon kind="property_view" propertyId={propertyId} />
       {/*
         The /listing/[id] layout, deliberately: gallery, strip, sticky bar,
         price card, sidebar. A visitor should not learn a second detail page.

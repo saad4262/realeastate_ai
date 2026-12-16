@@ -1,3 +1,4 @@
+import { listContactSocialMessages } from '@repo/core/social';
 import Link from 'next/link';
 import { LocalTime } from '@repo/ui';
 import type { Actor } from '@repo/core/permissions';
@@ -198,7 +199,7 @@ export async function CustomerDetail({ view, base, contactId, activityPage = 1 }
       </p>
     );
   }
-  const [notes, timeline, meetings, threads, leadSummary, texts, calls, history, accounts] = await Promise.all([
+  const [notes, timeline, meetings, threads, leadSummary, texts, calls, history, accounts, socialMessages] = await Promise.all([
     listContactNotes(db, view.actor, contact.ref).catch(() => []),
     listContactTimeline(db, view.actor, contact.ref, { limit: 50 }).catch(() => ({ items: [], nextBefore: null })),
     listAppointments(db, view.actor, { contact: contact.ref, when: 'upcoming', limit: 20 }).catch(() => null),
@@ -209,6 +210,8 @@ export async function CustomerDetail({ view, base, contactId, activityPage = 1 }
     listContactCalls(db, view.actor, contact.ref),
     listContactSiteHistory(db, view.actor, contact.ref, { page: activityPage }),
     listContactAccounts(db, view.admin, contact.id),
+    // ADR 0115: what they wrote to the agency's Pages, once tied to this contact (read-only here).
+    listContactSocialMessages(db, contact.ref).catch(() => []),
   ]);
   const address = formatContactAddress({ addressLine: contact.address.line, addressSuburb: contact.address.suburb, addressState: contact.address.state, addressPostcode: contact.address.postcode });
   const noWrites = { ...contact, mayNote: false };
@@ -278,7 +281,7 @@ export async function CustomerDetail({ view, base, contactId, activityPage = 1 }
 
       <section className={styles.card}>
         <div className={styles.cardBody}><h3 className={styles.h2}>Messages</h3></div>
-        <div className={styles.cardBody}><MessagesTab contact={contact} /></div>
+        <div className={styles.cardBody}><MessagesTab contact={contact} messages={socialMessages} /></div>
       </section>
 
       <section className={styles.card}>

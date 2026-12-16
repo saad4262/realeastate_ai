@@ -38,6 +38,16 @@ const OWN_AGENCY = [
   'integration_account',
   // ADR 0076: which of an owner's connected mailboxes / calendars is active — the owner's agency's row.
   'integration_choice',
+  // ADR 0115: the agency's own Pages, who wrote to them, and what they wrote.
+  'social_page',
+  'social_identity',
+  'social_message',
+  // ADR 0117: the agency's and its people's social posts, and where each went.
+  'social_post',
+  'social_post_target',
+  // ADR 0116: the agency's own ad destinations and what was sent to them.
+  'ad_destination',
+  'ad_event',
   'ai_run',
   'skill',
   'agent_skill',

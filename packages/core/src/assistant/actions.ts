@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, inArray, lt, lte, sql } from 'drizzle-orm';
 import { proposeBriefCard, runSaveBuyerBrief, type SaveBriefArgs } from '../leads/brief-card';
 import { SUSPENDED_AGENCY_IDS } from '../platform/access';
-import { assistantConversation, assistantTask, emailBatch, proposedAction, user, type Db, type DbOrTx } from '@repo/db';
+import { assistantConversation, assistantTask, emailBatch, proposedAction, user, type Db, type DbOrTx, type SocialPostMedia } from '@repo/db';
 import { notifyMyself } from '../notifications';
 import { activeMemberActor } from '../team/member-actor';
 import { can, type Actor } from '../permissions';
@@ -51,6 +51,7 @@ import { addOrFillContact } from '../contacts/write-contacts';
 import { buildReminderEmail } from '../email/team-notices';
 import type { ToolContext, ToolOutcome } from './tools';
 import { runListingAction, type FrozenPin } from './listing-tools';
+import { runDraftSocialPost, runScheduleSocialPost } from './social-tools';
 import { runSkillAction, runSwitchSkill } from './skill-tools';
 import { SKILL_OF_WORKFLOW_STEP, skillOffMessage, type SkillKey } from '../skill-switches/catalog';
 import { holderOf, isSkillOn, isSkillOnForChat } from '../skill-switches/switches';
@@ -183,6 +184,9 @@ export type FrozenArgs =
   | { tool: 'update_listing'; listingId: string; patch: Partial<Record<string, string | number | null>>; before: Partial<Record<string, string | number | null>> }
   | { tool: 'withdraw_listing'; listingId: string; before: string }
   | { tool: 'submit_listing'; listingId: string; before: string }
+  | { tool: 'draft_social_post'; caption: string; listingId: string | null }
+  /** ADR 0119: the post as its card showed it — media already in the social bucket, `at` null = now. */
+  | { tool: 'schedule_social_post'; caption: string; listingId: string | null; media: SocialPostMedia[]; targets: string[]; at: string | null }
   /** ADR 0040 part 2 §3: the wizard's draft, parsed when the card was made and again when it runs. */
   | { tool: 'invite_agent'; draft: InviteAgentDraft }
   /**
@@ -459,6 +463,10 @@ async function execute(
     case 'withdraw_listing':
     case 'submit_listing':
       return runListingAction(tx, actor, args);
+    case 'draft_social_post':
+      return runDraftSocialPost(tx, actor, args);
+    case 'schedule_social_post':
+      return runScheduleSocialPost(tx, actor, args, now);
     case 'set_up_skill':
     case 'change_skill':
       return runSkillAction(tx, actor, args, now);

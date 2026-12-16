@@ -86,7 +86,16 @@ import {
   suspendAgency,
   unblockMember,
 } from '@repo/core/platform';
-import { agencyNotificationRecipients, registerAgency } from '@repo/core/agency';
+import { gatherIntentFacts, intentLines } from '@repo/core/intent';
+import { googleCustomerMatchCsv, googleEmailHash, metaEmailHash, saveMetaDestination, sendDueMetaEvents } from '@repo/core/adtech';
+import { recordAdAudienceConsent, withdrawAdAudienceConsent } from '@repo/core/contacts';
+import { connectPage, disconnectPage, ingestSocialEvents, linkSocialIdentity, listContactSocialMessages, listSocialMessages, parseMetaWebhook, runSocialUnderstanding, listAvailablePages, listPostingAccounts, saveSocialDraft, publishSocialPost, unscheduleSocialPost, listSocialPosts, runSocialPublishing, draftSocialCaption, deleteMetaUserData } from '@repo/core/social';
+import { runDraftSocialPost, runScheduleSocialPost, verifyDraftSocialPost, verifyScheduleSocialPost } from '@repo/core/assistant/social-tools';
+import { decryptToken as decryptStoredToken } from '@repo/core/integrations';
+import { gatherMorningBrief } from '@repo/core/skills';
+import { agencyHostBase, agencyHostHandler, agencyNotificationRecipients, enqueueMissingAgencyHosts, registerAgency, wildcardProvisioner } from '@repo/core/agency';
+import { agencyLogs } from '@repo/core/platform';
+import { memberContext } from '@repo/core/platform/member-actor';
 import { DEV_ALLOWLIST_PROBLEM, fakeTransport } from '@repo/core/email';
 import {
   deliverTeamMessage,
@@ -207,6 +216,7 @@ import {
   requireIntegrations,
   returnHop,
   saveConnection,
+  requiredScopes,
   signState,
   tokenKeysFromEnv,
   tokensForUse,
@@ -5035,6 +5045,9 @@ async function main() {
     };
     return { fetchImpl, deps, calls, events, outlookEvents, meetings, state, valid, connect };
   }
+
+  /** ADR 0117: storage for the publishing worker that never leaves the process. */
+  const fakeSocialStorage = { signedUrl: async (key: string) => `https://storage.smoke/${key}`, readRange: async (_k: string, from: number, to: number) => new Uint8Array(to - from + 1) };
 
   async function inRollback(body: (t: Db) => Promise<string>): Promise<string> {
     const ROLLBACK = new Error('smoke rollback');
@@ -10949,6 +10962,479 @@ async function main() {
         + (select count(*) from site_activity where visitor_id = ${V1} or user_id = ${U1}) as n`);
       assert(left === 0, `after deleting the account ${left} row(s) still name the chat, the browser or its activity`);
       return 'saved on the browser, hidden from another, joined on sign-up with filters, kept from a second account, gone with the account';
+    }),
+  );
+
+  // ADR 0113. Its own group: SMOKE_ONLY="Agency hosts (ADR 0113)" pnpm smoke. No network: a fake provisioner and health probe.
+  group('Agency hosts (ADR 0113)');
+  await check('ADR 0113: the DB refuses a slug that cannot be a host or is a console host; registration never hands out a reserved one; the backfill queues each agency once; the job marks a host ready only after it answers; the admin log shows it', async () =>
+    inRollback(async (t) => {
+      const base = agencyHostBase('https://findoraaus.com.au');
+      const tag = randomUUID().slice(0, 8);
+      const refused = async (slug: string) =>
+        t.transaction(async (sp) => { await sp.execute(sql`insert into agency (name, slug) values ('Smoke slug', ${slug})`); }).then(() => 'inserted', (e: unknown) => String((e as { code?: string }).code ?? (e as { cause?: { code?: string } }).cause?.code));
+      for (const bad of ['admin', 'agents', 'agency', 'www', `Upper${tag}`, `under_${tag}`, `-lead${tag}`, `x${'y'.repeat(63)}`]) {
+        const r = await refused(bad);
+        assert(r === '23514', `slug "${bad.slice(0, 20)}" was not refused by the CHECK: ${r}`);
+      }
+      // A reserved platform name passes the DB (only the console hosts are in the CHECK) but never gets a host.
+      const reservedOk = await count(t, sql`select count(*)::int as n from agency where slug = 'support'`);
+      const [agA] = await t.execute<{ id: string }>(sql`insert into agency (name, slug) values ('Smoke host A', ${`smoke-host-${tag}`}) returning id`);
+      const support = reservedOk === 0 ? (await t.execute<{ id: string }>(sql`insert into agency (name, slug) values ('Smoke support', 'support') returning id`))[0]!.id : null;
+
+      const owner = randomUUID();
+      await t.execute(sql`insert into "user" (id, email) values (${owner}, ${`host.${tag}@smoke.test`})`);
+      const reg = await registerAgency(t, { userId: owner, email: `host.${tag}@smoke.test` }, { agencyName: 'Admin', ownerName: 'Smoke Owner' });
+      assert(reg.slug !== 'admin' && /^admin-\d+$/.test(reg.slug), `an agency named Admin got the slug "${reg.slug}"`);
+
+      const queued = await enqueueMissingAgencyHosts(t, base);
+      const jobsFor = (id: string) => count(t, sql`select count(*)::int as n from job where kind = 'agency.host' and agency_id = ${id}`);
+      assert(queued > 0 && (await jobsFor(agA!.id)) === 1 && (await jobsFor(reg.agencyId)) === 1, `backfill: queued ${queued}, A ${await jobsFor(agA!.id)}, registered ${await jobsFor(reg.agencyId)}`);
+      if (support) assert((await jobsFor(support)) === 0, 'a reserved slug was queued for a host');
+      assert((await enqueueMissingAgencyHosts(t, base)) === 0, 'a second backfill queued again');
+      assert((await enqueueMissingAgencyHosts(t, null)) === 0, 'the backfill ran with the feature off');
+
+      const [j] = await t.execute<Record<string, unknown>>(sql`select * from job where kind = 'agency.host' and agency_id = ${agA!.id}`);
+      const jobRow = { ...j, agencyId: agA!.id } as unknown as Parameters<ReturnType<typeof agencyHostHandler>>[1];
+      const down = agencyHostHandler({ base, provisioner: wildcardProvisioner, fetch: async () => new Response('', { status: 502 }) });
+      const r1 = await down(t, jobRow).then(() => 'marked', (e: unknown) => (e as Error).message);
+      const readyAt = async () => (await t.execute<{ r: Date | null }>(sql`select host_ready_at as r from agency where id = ${agA!.id}`))[0]?.r ?? null;
+      assert(/answered 502/.test(r1) && (await readyAt()) === null, `a host that does not answer was marked: ${r1}`);
+      let probed = '';
+      await agencyHostHandler({ base, provisioner: wildcardProvisioner, fetch: async (url) => { probed = url; return new Response('{}', { status: 200 }); } })(t, jobRow);
+      assert(probed === `https://smoke-host-${tag}.findoraaus.com.au/api/health` && (await readyAt()) !== null, `probe ${probed}, ready ${String(await readyAt())}`);
+
+      // The member's context carries readiness (one statement, no extra query).
+      const member = randomUUID();
+      await t.execute(sql`insert into "user" (id, email) values (${member}, ${`m.${tag}@smoke.test`})`);
+      await t.execute(sql`insert into membership (user_id, agency_id, role, status) values (${member}, ${agA!.id}, 'agent', 'active')`);
+      const m = await memberContext(t, member);
+      assert(m.agencySlug === `smoke-host-${tag}` && m.agencyHostReady, `memberContext: ${JSON.stringify({ slug: m.agencySlug, ready: m.agencyHostReady })}`);
+
+      const admin = { userId: randomUUID(), platformAdmin: true } as const;
+      const logs = await agencyLogs(t, admin, agA!.id);
+      assert(logs?.host.slug === `smoke-host-${tag}` && logs.host.readyAt !== null && logs.host.job?.kind === 'agency.host' && logs.recentJobs.length === 1, `logs: ${JSON.stringify(logs?.host)}`);
+      const notAdmin = await agencyLogs(t, { userId: member, agencyId: agA!.id, membershipRole: 'owner' }, agA!.id).then(() => 'read', () => 'refused');
+      assert(notAdmin === 'refused', 'an agency owner read the platform log');
+      return `CHECK refused 8 slugs; "Admin" → ${reg.slug}; backfill queued once (reserved skipped); not ready on 502, ready after /api/health 200; admin log shows it, owner refused`;
+    }),
+  );
+
+  // ADR 0114. Its own group: SMOKE_ONLY="First-party intent (ADR 0114)" pnpm smoke. No network, no model.
+  group('First-party intent (ADR 0114)');
+  await check('ADR 0114: a signed-out browser\'s dwell, address, market and sold lookups are kept with its first ad; its enquiry ties them to the contact (only with the switch on); seller signals beat buyer ones; another agent, another agency and the switch off see nothing', async () =>
+    inRollback(async (t) => {
+      const f = await contactFixture(t);
+      const [lst] = await t.execute<{ id: string }>(sql`select id from listing where agency_id = ${f.agencyId}`);
+      const V = randomUUID();
+      await touchSiteVisitor(t, { id: V, ipHash: null });
+      const rec = (body: Record<string, unknown>) => recordSiteActivity(t, { userId: null, visitorId: V }, body);
+      assert(await rec({ kind: 'listing_view', listingId: lst!.id, touch: { source: 'facebook', campaign: 'pakenham-3bed', clickId: 'fbclid', landing: '/search' } }), 'view not kept');
+      await rec({ kind: 'listing_view', listingId: lst!.id, touch: { source: 'google' } });
+      assert(await rec({ kind: 'listing_dwell', listingId: lst!.id, seconds: 200 }), 'dwell not kept');
+      assert(!(await rec({ kind: 'listing_dwell', listingId: lst!.id, seconds: 5000 })) && !(await rec({ kind: 'listing_dwell', listingId: lst!.id, seconds: 0 })), 'a dwell outside 1–1800 s was kept');
+      assert(await rec({ kind: 'property_view', propertyId: f.propertyId }), 'address view not kept');
+      assert(!(await rec({ kind: 'property_view', propertyId: randomUUID() })), 'a view of no property was kept');
+      await rec({ kind: 'suburb_view', suburb: 'Pakenham', state: 'VIC' });
+      await rec({ kind: 'search', query: { channel: 'sold', suburb: 'Pakenham', state: 'VIC' } });
+      const [touch] = await t.execute<{ ft: Record<string, string> }>(sql`select first_touch as ft from site_visitor where id = ${V}`);
+      assert(touch?.ft?.source === 'facebook' && touch.ft.campaign === 'pakenham-3bed' && !JSON.stringify(touch.ft).includes('google'), `first touch: ${JSON.stringify(touch?.ft)}`);
+
+      // The enquiry ties the browser (server cookie), a purged cookie never loses the enquiry.
+      const { leadId } = await createEnquiry(t, lst!.id, { name: 'James Seller', email: `james.${f.tag}@smoke.test`, message: 'Thinking of selling, can we talk?' }, { userId: null, visitorId: V });
+      const ghost = await createEnquiry(t, lst!.id, { name: 'Ghost Buyer', email: `ghost.${f.tag}@smoke.test`, message: 'Is it still available?' }, { userId: null, visitorId: randomUUID() });
+      const [l1] = await t.execute<{ v: string | null; c: string }>(sql`select visitor_id as v, contact_id as c from lead where id = ${leadId}`);
+      const [l2] = await t.execute<{ v: string | null }>(sql`select visitor_id as v from lead where id = ${ghost.leadId}`);
+      assert(l1?.v === V && l2 && l2.v === null, `lead visitor: ${l1?.v} / ghost ${l2?.v}`);
+      const james = l1!.c;
+      await t.execute(sql`insert into contact_property (contact_id, property_id, relation) values (${james}, ${f.propertyId}, 'owner')`);
+
+      const prev = process.env.INTENT_SIGNALS_ENABLED;
+      try {
+        process.env.INTENT_SIGNALS_ENABLED = '1';
+        const facts = await gatherIntentFacts(t, f.actor('owner'));
+        const mine = facts.filter((x) => x.contactId === james);
+        const kinds = Object.fromEntries(mine.map((x) => [x.kind, x.kind === 'long_look' ? x.seconds : x.count]));
+        assert(kinds.own_home === 1 && kinds.own_market === 2 && kinds.repeat_view === 2 && kinds.long_look === 200, `facts: ${JSON.stringify(kinds)}`);
+        const line = intentLines(facts).find((x) => x.contactId === james);
+        assert(line?.side === 'seller' && /looked up 1 Smoke Street, Pakenham, a home they own, once this week/.test(line.text), `line: ${JSON.stringify(line)}`);
+        // A1 is on the listing (sees James through the lead); A2 is not and sees nothing; another agency's owner nothing.
+        assert((await gatherIntentFacts(t, f.actor('a1'))).some((x) => x.contactId === james), 'the listing\'s agent did not see the interest');
+        assert(!(await gatherIntentFacts(t, f.actor('a2'))).some((x) => x.contactId === james), 'an agent who may not read the contact saw it');
+        const [other] = await t.execute<{ id: string }>(sql`insert into agency (name, slug) values ('Smoke other intent', ${`smoke-oi-${f.tag}`}) returning id`);
+        assert((await gatherIntentFacts(t, { userId: randomUUID(), agencyId: other!.id, membershipRole: 'owner' })).length === 0, 'another agency saw this agency\'s contacts');
+
+        const history = await listContactSiteHistory(t, f.actor('owner'), { id: james, agencyId: f.agencyId } as ReadableContact);
+        assert(history.tie === 'browser' && history.views === 2, `history with the switch on: ${JSON.stringify({ tie: history.tie, views: history.views })}`);
+        const brief = await gatherMorningBrief(t, f.actor('owner'), 'Australia/Melbourne', new Date(), process.env);
+        assert(brief.intent?.some((i) => i.link.type === 'contact' && i.link.id === james && i.text.startsWith('Possible seller:')) === true, `brief: ${JSON.stringify(brief.intent)}`);
+
+        process.env.INTENT_SIGNALS_ENABLED = '0';
+        const off = await listContactSiteHistory(t, f.actor('owner'), { id: james, agencyId: f.agencyId } as ReadableContact);
+        assert(off.tie === 'none' && off.views === 0, `history with the switch off: ${JSON.stringify({ tie: off.tie, views: off.views })}`);
+        const briefOff = await gatherMorningBrief(t, f.actor('owner'), 'Australia/Melbourne', new Date(), process.env);
+        assert((briefOff.intent ?? []).length === 0, 'the brief named interest with the switch off');
+      } finally {
+        if (prev === undefined) delete process.env.INTENT_SIGNALS_ENABLED;
+        else process.env.INTENT_SIGNALS_ENABLED = prev;
+      }
+      return 'first touch kept once; dwell/address/market/sold kept; enquiry tied the browser (purged cookie still enquires); seller line first; scoped to who may read; off = nothing shown';
+    }),
+  );
+
+  // ADR 0115. Its own group: SMOKE_ONLY="Social inbox (ADR 0115)" pnpm smoke. No network (a fake Graph), no model.
+  group('Social inbox (ADR 0115)');
+  await check('ADR 0115: an owner connects a Page through a fake Graph (token kept encrypted, never returned); a signed delivery is stored once for that agency only; agents and other agencies read nothing; a sender is tied by a contact\'s email; the AI\'s word marks it; the Morning Brief names a seller even with the website switch off', async () =>
+    inRollback(async (t) => {
+      const f = await contactFixture(t);
+      const keys = { current: { id: 'smoke', bytes: randomBytes(32) }, previous: null };
+      const owner = f.actor('owner');
+      await saveConnection(t, keys, owner, { provider: 'meta_pages', ownerType: 'agency', ownerId: f.agencyId, agencyId: f.agencyId }, {
+        accessToken: 'USER-LONG-LIVED', refreshToken: null, expiresAt: new Date(Date.now() + 86_400_000 * 50), accountLabel: 'Smoke Owner',
+        grantedScopes: ['pages_show_list', 'pages_manage_metadata', 'pages_read_engagement', 'pages_messaging', 'pages_manage_posts'],
+      });
+      const PAGE = `smokepage${f.tag}`;
+      const IG = `smokeig${f.tag}`;
+      const calls: string[] = [];
+      const graph: Fetch = async (url, init) => {
+        const u = new URL(String(url));
+        calls.push(`${init?.method ?? 'GET'} ${u.host} ${u.pathname}`);
+        // ADR 0118: Instagram's own login is graph.instagram.com with the account's token; Facebook's Graph needs the proof.
+        if (u.host === 'graph.instagram.com') {
+          assert(u.pathname === '/v27.0/me/subscribed_apps' && u.searchParams.get('access_token') === 'IG-TOKEN' && (init?.method !== 'POST' || u.searchParams.get('subscribed_fields') === 'comments,messages'), `Instagram call: ${u.pathname}`);
+          return new Response(JSON.stringify({ success: true }), { status: 200 });
+        }
+        assert(u.searchParams.get('appsecret_proof')?.length === 64, 'a Graph call without appsecret_proof');
+        if (u.pathname.endsWith('/me/accounts')) {
+          assert(u.searchParams.get('access_token') === 'USER-LONG-LIVED', 'listed Pages with the wrong token');
+          return new Response(JSON.stringify({ data: [{ id: PAGE, name: 'Smoke Realty', access_token: 'PAGE-TOKEN' }] }), { status: 200 });
+        }
+        if (u.pathname.endsWith(`/${PAGE}/subscribed_apps`)) {
+          assert(u.searchParams.get('access_token') === 'PAGE-TOKEN' && (init?.method !== 'POST' || u.searchParams.get('subscribed_fields') === 'messages,feed'), 'subscribed with the wrong token or fields');
+          return new Response(JSON.stringify({ success: true }), { status: 200 });
+        }
+        return new Response('{}', { status: 404 });
+      };
+      const client = { appId: 'smoke-app', appSecret: 'smoke-secret' };
+      const refused = await connectPage(t, f.actor('a1'), `facebook:${PAGE}`, { keys, client, fetch: graph }).then(() => 'connected', (e: unknown) => (e as { code?: string }).code);
+      assert(refused === 'forbidden', `an agent connected the agency's Page: ${refused}`);
+      // ADR 0118: an agent who also manages that Page chooses it as their own FIRST — posting only: never subscribed, and
+      // the inbox still routes to the agency's row.
+      const a1 = f.actor('a1');
+      await saveConnection(t, keys, a1, { provider: 'meta_pages', ownerType: 'user', ownerId: a1.userId, agencyId: f.agencyId }, {
+        accessToken: 'USER-LONG-LIVED', refreshToken: null, expiresAt: new Date(Date.now() + 86_400_000 * 50), accountLabel: 'Smoke Agent', grantedScopes: ['pages_show_list', 'pages_manage_metadata', 'pages_read_engagement', 'pages_messaging', 'pages_manage_posts'],
+      });
+      const agentsOwn = await connectPage(t, a1, `facebook:${PAGE}`, { keys, client, fetch: graph }, 'user');
+      assert(!calls.some((c) => c.includes('subscribed_apps')), `an agent's own Page was subscribed: ${calls.join(', ')}`);
+      const made = await connectPage(t, owner, `facebook:${PAGE}`, { keys, client, fetch: graph });
+      assert(!JSON.stringify(made).includes('PAGE-TOKEN') && made.platform === 'facebook', `connect result: ${JSON.stringify(made)}`);
+      // ADR 0118: the agency's Instagram is its own login (no Page), chosen for the inbox: subscribed with its token.
+      await saveConnection(t, keys, owner, { provider: 'instagram', ownerType: 'agency', ownerId: f.agencyId, agencyId: f.agencyId }, {
+        accessToken: 'IG-TOKEN', refreshToken: 'IG-TOKEN', expiresAt: new Date(Date.now() + 86_400_000 * 50), accountLabel: '@smokerealty', externalAccountId: IG,
+        grantedScopes: ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_messages', 'instagram_business_manage_comments'],
+      });
+      const igRow = await connectPage(t, owner, `instagram:${IG}`, { keys, client, fetch: graph });
+      const [igStored] = await t.execute<{ enc: string | null; sub: string | null }>(sql`select page_token_enc as enc, subscribed_at::text as sub from social_page where id = ${igRow.id}`);
+      assert(igStored!.enc === null && igStored!.sub && calls.includes('POST graph.instagram.com /v27.0/me/subscribed_apps'), `Instagram inbox row: ${JSON.stringify(igStored)} ${calls.join(', ')}`);
+      const [stored] = await t.execute<{ id: string; enc: string }>(sql`select id, page_token_enc as enc from social_page where id = ${made.id}`);
+      assert(!stored!.enc.includes('PAGE-TOKEN') && decryptStoredToken(stored!.enc, { rowId: stored!.id, column: 'page_token' }, keys) === 'PAGE-TOKEN', 'the Page token is not stored encrypted under its row');
+      assert(calls.some((c) => c === `POST graph.facebook.com /v27.0/${PAGE}/subscribed_apps`), `no subscription call: ${calls.join(', ')}`);
+
+      // Deliveries: to this agency's Page (stored), a retry (same row), an echo and an unknown Page (dropped).
+      const delivery = parseMetaWebhook({ object: 'page', entry: [{ id: PAGE, messaging: [
+        { sender: { id: 'psid-james' }, timestamp: Date.now(), message: { mid: `m1${f.tag}`, text: 'Hi, thinking of selling my place in Pakenham. Can you appraise it?' } },
+        { sender: { id: PAGE }, message: { mid: `m2${f.tag}`, text: 'Thanks!', is_echo: true } },
+      ] }, { id: `nobody${f.tag}`, messaging: [{ sender: { id: 'x' }, message: { mid: `m3${f.tag}`, text: 'Hello' } }] }] });
+      const first = await ingestSocialEvents(t, delivery);
+      const again = await ingestSocialEvents(t, delivery);
+      // Instagram's own login puts the change straight on the entry.
+      const igDelivery = parseMetaWebhook({ object: 'instagram', entry: [{ id: IG, field: 'comments', value: { id: `igc${f.tag}`, text: 'Is this one still available?', from: { id: 'ig-bea', username: 'bea' } } }] });
+      await ingestSocialEvents(t, igDelivery);
+      assert(first.stored === 1 && first.unknownPage === 1 && again.stored === 0, `ingest: ${JSON.stringify({ first, again })}`);
+      assert((await count(t, sql`select count(*)::int as n from social_message where social_page_id = ${agentsOwn.id}`)) === 0, 'a message went to the agent\'s own Page row');
+
+      // Who reads it: the owner; not an agent; not another agency's owner.
+      const mine = await listSocialMessages(t, owner);
+      assert(mine.length === 2 && mine.every((m) => m.contactId === null), `owner sees: ${mine.length}`);
+      assert((await listSocialMessages(t, f.actor('a1')).then(() => 'read', () => 'refused')) === 'refused', 'an agent read the agency inbox');
+      const [otherAg] = await t.execute<{ id: string }>(sql`insert into agency (name, slug) values ('Smoke social other', ${`smoke-so-${f.tag}`}) returning id`);
+      assert((await listSocialMessages(t, { userId: randomUUID(), agencyId: otherAg!.id, membershipRole: 'owner' })).length === 0, 'another agency saw these messages');
+
+      // The AI's word (a fake classifier): selling for James, buying for Bea.
+      const understood = await runSocialUnderstanding(t, async ({ text }) => ({ intent: /selling/i.test(text) ? 'selling' : 'buying' }), new Date(), 10, { WORKFLOW_AI_DAILY_BUDGET_USD_PER_AGENCY: '5' } as NodeJS.ProcessEnv);
+      assert(understood.done >= 2, `understood: ${JSON.stringify(understood)}`);
+      const james = mine.find((m) => m.text.includes('selling'))!;
+      const words = await t.execute<{ intent: string | null }>(sql`select intent from social_message where agency_id = ${f.agencyId} order by sent_at`);
+      assert(words.map((w) => w.intent).sort().join() === 'buying,selling', `intents: ${JSON.stringify(words)}`);
+
+      // Tie James to a contact by its email; another agency's contact is never found.
+      const email = `p1.${f.tag}@smoke.test`;
+      assert((await linkSocialIdentity(t, owner, james.identityId, 'nobody@smoke.test').then(() => 'tied', () => 'refused')) === 'refused', 'tied to a contact that does not exist');
+      const tied = await linkSocialIdentity(t, owner, james.identityId, email);
+      assert(tied.contactId === f.contacts.p1, `tied to ${tied.contactId}`);
+      const onContact = await listContactSocialMessages(t, { id: f.contacts.p1, agencyId: f.agencyId } as ReadableContact);
+      assert(onContact.length === 1 && onContact[0]!.intent === 'selling', `contact tab: ${onContact.length}`);
+
+      // The brief, website switch OFF: James's own words still make him a possible seller.
+      const prev = process.env.INTENT_SIGNALS_ENABLED;
+      try {
+        delete process.env.INTENT_SIGNALS_ENABLED;
+        const facts = await gatherIntentFacts(t, owner, { site: false });
+        const line = intentLines(facts).find((l) => l.contactId === f.contacts.p1);
+        assert(line?.side === 'seller' && /wrote to Smoke Realty about selling once this week/.test(line.text), `line: ${JSON.stringify(line)}`);
+        assert(!(await gatherIntentFacts(t, f.actor('a2'), { site: false })).some((x) => x.contactId === f.contacts.p1), 'an agent who may not read the contact saw the line');
+      } finally {
+        if (prev === undefined) delete process.env.INTENT_SIGNALS_ENABLED;
+        else process.env.INTENT_SIGNALS_ENABLED = prev;
+      }
+
+      // Disconnect: Meta told, the Page and its messages gone; Instagram is separate and goes on its own.
+      const gone = await disconnectPage(t, owner, made.id, { keys, client, fetch: graph });
+      const left = await count(t, sql`select count(*)::int as n from social_message where agency_id = ${f.agencyId}`);
+      assert(gone.removed === 1 && left === 1 && calls.includes(`DELETE graph.facebook.com /v27.0/${PAGE}/subscribed_apps`), `disconnect: ${JSON.stringify(gone)}, ${left} left`);
+      await disconnectPage(t, owner, igRow.id, { keys, client, fetch: graph });
+      const leftIg = await count(t, sql`select count(*)::int as n from social_message where agency_id = ${f.agencyId}`);
+      assert(leftIg === 0 && calls.includes('DELETE graph.instagram.com /v27.0/me/subscribed_apps'), `Instagram disconnect: ${leftIg} left`);
+      return 'agent refused; Page connected, token encrypted and never returned; Instagram (own login) subscribed separately; stored once, echo/unknown dropped; owner only; selling/buying read; tied by email; brief names the seller with the website switch off; each disconnect removes its own'
+    }),
+  );
+
+  // ADR 0117. Its own group: SMOKE_ONLY="Social posting (ADR 0117)" pnpm smoke. No network (the stub's pretend
+  // accounts, the mock publisher, fake storage), no model (a fake drafter). All in a rollback.
+  group('Social posting (ADR 0117)');
+  await check('ADR 0117: accounts per role; no non-draft post without a person\'s approval (CHECK); the worker never touches a draft; only the author or an admin publishes, never another agency; mock lifecycle through processing to posted; #mockfail fails and retries only the failed; an AI caption brackets a figure the facts lack; the assistant card saves only a draft; Meta deletion clears the Page tokens', async () =>
+    inRollback(async (t) => {
+      const f = await contactFixture(t);
+      const keys = { current: { id: 'smoke', bytes: randomBytes(32) }, previous: null };
+      const owner = f.actor('owner');
+      const a1 = f.actor('a1');
+      const a2 = f.actor('a2');
+      const env = { ...process.env, NODE_ENV: 'development', INTEGRATIONS_STUB: '1' } as NodeJS.ProcessEnv;
+      const prevStub = process.env.INTEGRATIONS_STUB;
+      process.env.INTEGRATIONS_STUB = '1';
+      try {
+        const hour = new Date(Date.now() + 3_600_000);
+        const refusedAs = (p: Promise<unknown>) => p.then(() => 'ok', (e: unknown) => (e as { code?: string }).code ?? String(e));
+        await saveConnection(t, keys, owner, { provider: 'meta_pages', ownerType: 'agency', ownerId: f.agencyId, agencyId: f.agencyId }, {
+          accessToken: `stub-access-${f.tag}`, refreshToken: null, expiresAt: new Date(Date.now() + 86_400_000 * 50), accountLabel: 'Smoke Owner', externalAccountId: `fb-${f.tag}`,
+          grantedScopes: requiredScopes('meta_pages'),
+        });
+        const li = await saveConnection(t, keys, a1, { provider: 'linkedin', ownerType: 'user', ownerId: a1.userId, agencyId: f.agencyId }, { accessToken: `stub-access-li-${f.tag}`, refreshToken: `stub-refresh-li-${f.tag}`, expiresAt: hour, accountLabel: 'A1 on LinkedIn', externalAccountId: `sub-${f.tag}`, grantedScopes: ['w_member_social'] });
+        const tt = await saveConnection(t, keys, a1, { provider: 'tiktok', ownerType: 'user', ownerId: a1.userId, agencyId: f.agencyId }, { accessToken: `stub-access-tt-${f.tag}`, refreshToken: `stub-refresh-tt-${f.tag}`, expiresAt: hour, accountLabel: '@a1', externalAccountId: `open-${f.tag}`, grantedScopes: ['user.info.basic', 'video.publish'] });
+        assert(li.status === 'connected' && tt.status === 'connected', `connections: ${li.status}, ${tt.status}`);
+        const { pages } = await listAvailablePages(t, owner, { keys, client: null, env });
+        const made = await connectPage(t, owner, pages.find((p) => p.platform === 'facebook')!.ref, { keys, client: null, env });
+        assert(made.platform === 'facebook', 'the stub Page was not connected');
+        // ADR 0118: the agency's Instagram is its own login (no Page); its LinkedIn Company Page is chosen like a Page.
+        await saveConnection(t, keys, owner, { provider: 'instagram', ownerType: 'agency', ownerId: f.agencyId, agencyId: f.agencyId }, { accessToken: `stub-access-ig-${f.tag}`, refreshToken: `stub-access-ig-${f.tag}`, expiresAt: hour, accountLabel: '@smoke.agency', externalAccountId: `ig-${f.tag}`, grantedScopes: requiredScopes('instagram') });
+        await saveConnection(t, keys, owner, { provider: 'linkedin_org', ownerType: 'agency', ownerId: f.agencyId, agencyId: f.agencyId }, { accessToken: `stub-access-lo-${f.tag}`, refreshToken: null, expiresAt: new Date(Date.now() + 86_400_000 * 50), accountLabel: null, grantedScopes: requiredScopes('linkedin_org') });
+        const withOrg = await listAvailablePages(t, owner, { keys, client: null, env });
+        const org = withOrg.pages.find((p) => p.platform === 'linkedin');
+        assert(org && withOrg.pages.some((p) => p.platform === 'instagram') && withOrg.problems.length === 0, `agency choices: ${JSON.stringify(withOrg)}`);
+        await connectPage(t, owner, org.ref, { keys, client: null, env });
+        // An agent's own Facebook Page: their connection, their choice, posting only (never subscribed).
+        await saveConnection(t, keys, a1, { provider: 'meta_pages', ownerType: 'user', ownerId: a1.userId, agencyId: f.agencyId }, { accessToken: `stub-access-fb1-${f.tag}`, refreshToken: null, expiresAt: new Date(Date.now() + 86_400_000 * 50), accountLabel: 'A1 on Facebook', externalAccountId: `fb-a1-${f.tag}`, grantedScopes: requiredScopes('meta_pages') });
+        assert((await refusedAs(listAvailablePages(t, a1, { keys, client: null, env }, 'agency'))) === 'forbidden', 'an agent listed the agency\'s Pages');
+        const ownChoice = await listAvailablePages(t, a1, { keys, client: null, env }, 'user');
+        const ownPage = await connectPage(t, a1, ownChoice.pages[0]!.ref, { keys, client: null, env }, 'user');
+        const [ownRow] = await t.execute<{ owner: string | null; sub: string | null }>(sql`select owner_user_id::text as owner, subscribed_at::text as sub from social_page where id = ${ownPage.id}`);
+        assert(ownRow!.owner === a1.userId && ownRow!.sub === null, `own Page row: ${JSON.stringify(ownRow)}`);
+        // The same Page as the agency's: both may exist (the agency's for the inbox, the agent's for their posts).
+        assert(ownChoice.pages[0]!.ref === pages[0]!.ref, 'the stub lists the same Pages to both');
+
+        // Who may post where.
+        const ownerAccounts = await listPostingAccounts(t, owner);
+        const agentAccounts = await listPostingAccounts(t, a1);
+        assert(
+          ownerAccounts.filter((a) => a.ref.startsWith('page:')).map((a) => a.platform).sort().join() === 'facebook,linkedin' && ownerAccounts.some((a) => a.platform === 'instagram' && a.ref.startsWith('account:')) && !ownerAccounts.some((a) => a.ref === `page:${ownPage.id}`),
+          `owner may post to: ${JSON.stringify(ownerAccounts)}`,
+        );
+        assert(agentAccounts.length === 3 && agentAccounts.some((a) => a.ref === `page:${ownPage.id}` && a.owner === 'user') && !agentAccounts.some((a) => a.owner === 'agency'), `agent may post to: ${JSON.stringify(agentAccounts)}`);
+        assert((await listPostingAccounts(t, f.actor('viewer'))).length === 0, 'a read-only member may post');
+        const fb = ownerAccounts.find((a) => a.platform === 'facebook')!.ref;
+        const ig = ownerAccounts.find((a) => a.platform === 'instagram')!.ref;
+        const company = ownerAccounts.find((a) => a.platform === 'linkedin')!.ref;
+        const liRef = `account:${li.id}`;
+        const ttRef = `account:${tt.id}`;
+        const photo = [{ key: `posts/${f.agencyId}/${randomUUID()}.jpg`, kind: 'image' as const, contentType: 'image/jpeg', bytes: 2000 }];
+        const video = [{ key: `posts/${f.agencyId}/${randomUUID()}.mp4`, kind: 'video' as const, contentType: 'video/mp4', bytes: 3_000_000 }];
+        const describe = (m: typeof photo | typeof video) => async () => m;
+        assert((await refusedAs(saveSocialDraft(t, a1, { caption: 'x', targets: [{ ref: fb, options: {} }] }, { describe: describe(photo) }))) === 'forbidden', 'an agent targeted the agency Page');
+        assert((await refusedAs(saveSocialDraft(t, owner, { caption: 'x', targets: [{ ref: `page:${ownPage.id}`, options: {} }] }, { describe: describe(photo) }))) === 'forbidden', 'the owner targeted an agent\'s own Page');
+        // The agent's own Page: posted as them, with its own token.
+        const ownPost = await saveSocialDraft(t, a1, { caption: 'My open home this Saturday', targets: [{ ref: `page:${ownPage.id}`, options: {} }] }, { describe: describe(photo) });
+        await publishSocialPost(t, a1, ownPost.id, { env });
+        await runSocialPublishing(t, { keys, env, postId: ownPost.id, storage: fakeSocialStorage });
+        const [ownView] = await listSocialPosts(t, a1, { id: ownPost.id });
+        assert(ownView!.ownerType === 'user' && ownView!.status === 'published', `own Page post: ${JSON.stringify(ownView)}`);
+
+        // An agent's draft to LinkedIn + TikTok (a video, "Only me").
+        const agentPost = await saveSocialDraft(t, a1, { caption: 'Open home Saturday (10am) #Pakenham', mediaKeys: video.map((m) => m.key), targets: [{ ref: liRef, options: {} }, { ref: ttRef, options: { privacyLevel: 'SELF_ONLY' } }] }, { describe: describe(video) });
+        // The CHECK: no post leaves draft without approval, even by a direct write.
+        const bypass = await t.transaction(async (sp) => sp.execute(sql`update social_post set status = 'scheduled', scheduled_for = now() where id = ${agentPost.id}`)).then(() => 'written', (e: unknown) => String((e as { cause?: { message?: string } }).cause?.message ?? e));
+        assert(/social_post_approved_check/.test(bypass), `a draft became scheduled without approval: ${bypass}`);
+        const idle = await runSocialPublishing(t, { keys, env, postId: agentPost.id, storage: fakeSocialStorage });
+        assert(idle.started === 0 && idle.stepped === 0, `the worker touched a draft: ${JSON.stringify(idle)}`);
+        assert((await refusedAs(publishSocialPost(t, a2, agentPost.id, { env }))) === 'not_found', 'another agent published A1\'s post');
+        assert((await refusedAs(publishSocialPost(t, { userId: randomUUID(), agencyId: randomUUID(), membershipRole: 'owner' }, agentPost.id, { env }))) === 'not_found', 'another agency published it');
+        assert((await listSocialPosts(t, a2)).length === 0 && (await listSocialPosts(t, owner)).length === 2, 'who sees the post (the owner: both of A1\'s)');
+
+        // Publish now → processing (mock) → posted on the next tick.
+        await publishSocialPost(t, a1, agentPost.id, { env });
+        const audit = await count(t, sql`select count(*)::int as n from audit_log where agency_id = ${f.agencyId} and action = 'social_post_approved' and ref_id = ${agentPost.id} and actor_user_id = ${a1.userId}`);
+        assert(audit === 1, 'no audit row for the approval');
+        const t0 = Date.now() + 1000;
+        const step1 = await runSocialPublishing(t, { keys, env, postId: agentPost.id, storage: fakeSocialStorage, now: () => new Date(t0) });
+        let [view] = await listSocialPosts(t, a1, { id: agentPost.id });
+        assert(step1.started === 1 && view!.status === 'publishing' && view!.targets.every((x) => x.status === 'processing'), `after step 1: ${JSON.stringify({ step1, status: view!.status, targets: view!.targets.map((x) => x.status) })}`);
+        await t.execute(sql`update social_post_target set next_check_at = now() - interval '1 second' where post_id = ${agentPost.id}`);
+        await runSocialPublishing(t, { keys, env, postId: agentPost.id, storage: fakeSocialStorage, now: () => new Date(t0 + 25_000) });
+        [view] = await listSocialPosts(t, a1, { id: agentPost.id });
+        assert(view!.status === 'published' && view!.publishedAt && view!.targets.every((x) => x.status === 'published' && x.externalPostId?.startsWith('mock_')), `after step 2: ${JSON.stringify({ status: view!.status, targets: view!.targets })}`);
+        assert((await refusedAs(saveSocialDraft(t, a1, { id: agentPost.id, caption: 'changed' }, { describe: describe(video) }))) === 'forbidden', 'a posted post was edited');
+
+        // The owner to the Page, Instagram and the Company Page: Facebook at once, Instagram after processing; the
+        // Company Page with its connection's token.
+        const pagePost = await saveSocialDraft(t, owner, { caption: 'Just listed in Pakenham', mediaKeys: photo.map((m) => m.key), targets: [{ ref: fb, options: {} }, { ref: ig, options: {} }, { ref: company, options: {} }] }, { describe: describe(photo) });
+        await publishSocialPost(t, owner, pagePost.id, { env });
+        await runSocialPublishing(t, { keys, env, postId: pagePost.id, storage: fakeSocialStorage }, 5);
+        [view] = await listSocialPosts(t, owner, { id: pagePost.id });
+        const st = (p: string) => view!.targets.find((x) => x.platform === p)!.status;
+        assert(view!.ownerType === 'agency' && st('facebook') === 'published' && st('instagram') === 'processing' && st('linkedin') !== 'failed', `page post: ${JSON.stringify(view!.targets.map((x) => [x.platform, x.status, x.lastError]))}`);
+
+        // #mockfail: failed with its reason; "try again" re-sends only the failed one; schedule then cancel.
+        const bad = await saveSocialDraft(t, a1, { caption: 'Hello #mockfail', targets: [{ ref: liRef, options: {} }] }, { describe: describe(photo) });
+        await publishSocialPost(t, a1, bad.id, { env });
+        await runSocialPublishing(t, { keys, env, postId: bad.id, storage: fakeSocialStorage });
+        [view] = await listSocialPosts(t, a1, { id: bad.id });
+        assert(view!.status === 'failed' && /#mockfail/.test(view!.targets[0]!.lastError ?? ''), `mockfail: ${JSON.stringify(view)}`);
+        await publishSocialPost(t, a1, bad.id, { env });
+        [view] = await listSocialPosts(t, a1, { id: bad.id });
+        assert(view!.status === 'scheduled' && view!.targets[0]!.status === 'pending' && view!.targets[0]!.lastError === null, 'try again did not reset the failed target');
+        await unscheduleSocialPost(t, a1, bad.id);
+        [view] = await listSocialPosts(t, a1, { id: bad.id });
+        assert(view!.status === 'draft' && view!.approvedAt === null, 'cancel schedule kept the approval');
+
+        // "Draft with AI": the skill must be on; a figure the facts do not hold is bracketed.
+        const drafter = async () => ({ caption: 'Lovely home at 1 Smoke Street, Pakenham. Offers over $999,000! #Pakenham' });
+        // contactFixture switches every personal skill on: switch this one off first.
+        await setSkillSwitch(t, a1, 'ai_listing_copy', false);
+        const off = await refusedAs(draftSocialCaption(t, a1, { listingId: null, platforms: ['facebook'], instruction: 'open home' }, drafter, { env }));
+        assert(off === 'forbidden', `the caption was drafted with the skill off: ${off}`);
+        await setSkillSwitch(t, a1, 'ai_listing_copy', true);
+        const [lst] = await t.execute<{ id: string }>(sql`select id from listing where agency_id = ${f.agencyId} limit 1`);
+        const drafted = await draftSocialCaption(t, a1, { listingId: lst!.id, platforms: ['facebook'], instruction: null }, drafter, { env });
+        assert(drafted.caption.includes('[check this figure]') && !drafted.caption.includes('999,000') && drafted.caption.includes('1 Smoke Street'), `AI caption: ${drafted.caption}`);
+
+        // The assistant's card: Approve saves a draft, never more.
+        const card = await runDraftSocialPost(t, a1, { tool: 'draft_social_post', caption: 'Drafted by the assistant', listingId: lst!.id });
+        const cardId = String(card.result.socialPostId);
+        assert(await verifyDraftSocialPost(t, card.result), 'the card did not save a draft');
+        [view] = await listSocialPosts(t, a1, { id: cardId });
+        assert(view!.aiDrafted && view!.status === 'draft' && view!.targets.length === 0, `card draft: ${JSON.stringify(view)}`);
+
+        // ADR 0119, Social Media Control: one Approve schedules the post as the person (approved, at that time); an
+        // agent's card for the agency's Page is refused at Approve, nothing saved.
+        const at = new Date(Date.now() + 2 * 3_600_000);
+        const sched = await runScheduleSocialPost(t, a1, { tool: 'schedule_social_post', caption: 'Open home Saturday 11am', listingId: lst!.id, media: photo, targets: [liRef], at: at.toISOString() }, new Date());
+        assert(await verifyScheduleSocialPost(t, sched.result), 'the Social Media Control card did not schedule');
+        [view] = await listSocialPosts(t, a1, { id: String(sched.result.socialPostId) });
+        assert(view!.status === 'scheduled' && view!.approvedAt && view!.aiDrafted && new Date(view!.scheduledFor!).getTime() === at.getTime() && view!.targets.length === 1, `scheduled card: ${JSON.stringify(view)}`);
+        const before = await count(t, sql`select count(*)::int as n from social_post where agency_id = ${f.agencyId}`);
+        const stolen = await refusedAs(runScheduleSocialPost(t, a1, { tool: 'schedule_social_post', caption: 'Not mine', listingId: null, media: photo, targets: [fb], at: null }, new Date()));
+        assert(stolen === 'forbidden' && (await count(t, sql`select count(*)::int as n from social_post where agency_id = ${f.agencyId}`)) === before, `an agent's card posted to the agency Page: ${stolen}`);
+        // The chat's own tools, as the model calls them: the agent is offered only their own accounts, a card for the
+        // agency's Page or a past time is refused, and a good one is stored as a card (the DB CHECK takes the tool).
+        const conv = await claimTurn(t, a1, { message: 'post it', surface: 'agent' });
+        const h: HandleMap = {};
+        const P = issueHandle(h, 'P', lst!.id);
+        const sctx = { db: t, actor: a1, chatScope: 'social' as const, timeZone: 'Australia/Melbourne', handles: h, now: new Date(), proposal: { conversationId: conv.conversationId, turnId: randomUUID(), toolUseId: randomUUID(), made: { count: 0 } } };
+        const opts = (await runAssistantTool(sctx, 'social_post_options', { listing: P })).result as { accounts: { ref: string }[] };
+        const offered = opts.accounts.map((a) => a.ref);
+        assert(offered.includes(liRef) && !offered.includes(fb) && !offered.includes(ig) && !offered.includes(company), `options offered: ${JSON.stringify(offered)}`);
+        const tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Melbourne' }).format(Date.now() + 86_400_000);
+        const agencyCard = await runAssistantTool(sctx, 'schedule_social_post', { caption: 'x', accounts: [fb], date: tomorrow, time: '07:00' });
+        const pastCard = await runAssistantTool(sctx, 'schedule_social_post', { caption: 'x', accounts: [liRef], date: '2020-01-01', time: '07:00' });
+        assert(agencyCard.isError && pastCard.isError, `refused cards: ${JSON.stringify([agencyCard.result, pastCard.result])}`);
+        const good = await runAssistantTool(sctx, 'schedule_social_post', { caption: 'Open home Saturday', listing: P, accounts: [liRef], date: tomorrow, time: '07:00' });
+        const [stored] = await t.execute<{ tool: string; at: string }>(sql`select tool, args->>'at' as at from proposed_action where id = ${(good.frame as { id: string }).id}`);
+        assert(stored?.tool === 'schedule_social_post' && stored.at && new Date(stored.at).getTime() > Date.now(), `stored card: ${JSON.stringify([good.result, stored])}`);
+
+        // Meta deletion: the connection goes and the Page tokens it gave are cleared (the agency's), or its Pages deleted
+        // (a person's own); Instagram's own login and the Company Page are other connections and stay.
+        const del = await deleteMetaUserData(t, `fb-${f.tag}`);
+        assert(del.connections === 1 && !(await listPostingAccounts(t, owner)).some((a) => a.platform === 'facebook'), 'Meta deletion left the agency Page usable');
+        await deleteMetaUserData(t, `fb-a1-${f.tag}`);
+        assert((await count(t, sql`select count(*)::int as n from social_page where id = ${ownPage.id}`)) === 0, 'Meta deletion left the agent\'s own Page');
+        const igDel = await deleteMetaUserData(t, `ig-${f.tag}`, 'instagram');
+        assert(igDel.connections === 1 && !(await listPostingAccounts(t, owner)).some((a) => a.platform === 'instagram'), 'Instagram deletion left the account');
+        return 'agent/owner/viewer accounts right (agency Page + Company Page + Instagram; agent\'s own Page theirs only); CHECK refuses an unapproved schedule; draft untouched by the worker; other agent and agency refused; processing → posted; mockfail retried alone; unschedule drops approval; AI figure bracketed, skill-gated; card = draft only; Social Media Control card schedules as the person, agency Page refused to an agent; Meta and Instagram deletion'
+      } finally {
+        if (prevStub === undefined) delete process.env.INTEGRATIONS_STUB;
+        else process.env.INTEGRATIONS_STUB = prevStub;
+      }
+    }),
+  );
+
+  // ADR 0116. Its own group: SMOKE_ONLY="Ad audiences (ADR 0116)" pnpm smoke. No network (a fake Meta), no model.
+  group('Ad audiences (ADR 0116)');
+  await check('ADR 0116: only a consenting contact\'s lead goes to the agency\'s own Meta Conversions API, hashed, once; a refusal is recorded and not resent; withdrawal stops it; the Google file needs the export code, holds hashes only and is audited; agents set none of it', async () =>
+    inRollback(async (t) => {
+      const f = await contactFixture(t);
+      const owner = f.actor('owner');
+      const keys = { current: { id: 'smoke', bytes: randomBytes(32) }, previous: null };
+      const p1Email = `p1.${f.tag}@smoke.test`;
+      // P1 has a lead through the listing (contactFixture); P2 too (assigned to A2).
+      assert((await recordAdAudienceConsent(t, f.actor('a2'), f.contacts.p1, 'agent says so').then(() => 'recorded', (e: unknown) => (e as { code?: string }).code)) !== 'recorded', 'an agent who may not edit P1 recorded consent');
+      assert((await recordAdAudienceConsent(t, owner, f.contacts.p1, 'Ticked the box on the appraisal form')) === 'recorded', 'consent not recorded');
+      assert((await recordAdAudienceConsent(t, owner, f.contacts.p1, 'again')) === 'already', 'consent recorded twice');
+      assert((await saveMetaDestination(t, f.actor('a1'), keys, { datasetId: '123456789', accessToken: 'EAAB'.padEnd(40, 'x'), enabled: true }).then(() => 'saved', (e: unknown) => (e as { code?: string }).code)) === 'forbidden', 'an agent set the agency\'s Meta destination');
+      await saveMetaDestination(t, owner, keys, { datasetId: '123456789', accessToken: 'EAAB'.padEnd(40, 'x'), testEventCode: 'TEST123', enabled: true });
+      const [dest] = await t.execute<{ token_enc: string }>(sql`select token_enc from ad_destination where agency_id = ${f.agencyId}`);
+      assert(!dest!.token_enc.includes('EAAB'), 'the Meta token is stored in plain text');
+
+      const bodies: string[] = [];
+      let answer = 200;
+      const meta: Fetch = async (url, init) => {
+        assert(String(url).startsWith('https://graph.facebook.com/v27.0/123456789/events?access_token=EAAB'), `posted to ${String(url).slice(0, 60)}`);
+        bodies.push(String(init?.body));
+        return new Response(answer === 200 ? '{"events_received":1}' : '{"error":{"message":"Invalid parameter"}}', { status: answer });
+      };
+      // Only this agency's destination is asked about here (other agencies on DEV may have none; ours is the one we check).
+      const sentOnce = await sendDueMetaEvents(t, keys, { fetch: meta });
+      const ours = bodies.map((b) => JSON.parse(b) as { data: { event_id: string; event_name: string; action_source: string; user_data: { em?: string[] } }[]; test_event_code?: string }).find((b) => b.test_event_code === 'TEST123');
+      const p1Leads = await t.execute<{ id: string }>(sql`select id from lead where contact_id = ${f.contacts.p1}`);
+      assert(ours?.data.length === p1Leads.length && ours.data.every((e) => p1Leads.some((l) => l.id === e.event_id) && e.event_name === 'Lead' && e.action_source === 'system_generated' && e.user_data.em?.[0] === metaEmailHash(p1Email)), `sent: ${JSON.stringify(ours)}`);
+      assert(!bodies.some((b) => b.includes(p1Email) || b.includes('P1')), 'a plain email or name left for Meta');
+      bodies.length = 0;
+      await sendDueMetaEvents(t, keys, { fetch: meta });
+      assert(!bodies.some((b) => b.includes('TEST123')), 'a lead was sent twice');
+
+      // A new lead after consent is withdrawn is not sent; a new one with consent and Meta refusing is recorded, not resent.
+      await withdrawAdAudienceConsent(t, owner, f.contacts.p1, 'They asked us to stop');
+      await f.lead(p1Email, 'P1', { listing: true });
+      bodies.length = 0;
+      await sendDueMetaEvents(t, keys, { fetch: meta });
+      assert(!bodies.some((b) => b.includes('TEST123')), 'sent after consent was withdrawn');
+      await recordAdAudienceConsent(t, owner, f.contacts.p1, 'Agreed again by phone');
+      answer = 400;
+      await sendDueMetaEvents(t, keys, { fetch: meta });
+      const refused = await count(t, sql`select count(*)::int as n from ad_event e join ad_destination d on d.id = e.destination_id where d.agency_id = ${f.agencyId} and e.status = 'refused'`);
+      bodies.length = 0;
+      await sendDueMetaEvents(t, keys, { fetch: meta });
+      assert(refused === 1 && !bodies.some((b) => b.includes('TEST123')), `refused ${refused}, resent ${bodies.length}`);
+      void sentOnce;
+
+      // Google: the export code first; then hashes only, and an audit row.
+      const needsCode = await googleCustomerMatchCsv(t, owner).then(() => 'downloaded', (e: unknown) => (e as { code?: string }).code);
+      assert(needsCode === 'needs_code', `no code asked: ${needsCode}`);
+      await t.execute(sql`insert into export_code (agency_id, user_id, code_hash, expires_at, verified_at) values (${f.agencyId}, ${owner.userId}, 'x', now() + interval '10 minutes', now())`);
+      const file = await googleCustomerMatchCsv(t, owner);
+      assert(file.rows === 1 && file.csv.startsWith('Email,Phone\n') && file.csv.includes(googleEmailHash(p1Email)!) && !file.csv.includes('@'), `csv: ${file.csv.slice(0, 120)}`);
+      const audited = await count(t, sql`select count(*)::int as n from audit_log where agency_id = ${f.agencyId} and action = 'data_exported' and detail->>'dataset' = 'google_customer_match'`);
+      assert(audited === 1, 'the Google download was not audited');
+      assert((await googleCustomerMatchCsv(t, f.actor('a1')).then(() => 'downloaded', (e: unknown) => (e as { code?: string }).code)) === 'forbidden', 'an agent downloaded the audience');
+      return 'consenting lead sent once as a hashed Lead (test code kept); withdrawn → nothing; refused → recorded, not resent; Google file behind the code, hashes only, audited; agents refused';
     }),
   );
 

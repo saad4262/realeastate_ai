@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CHAT_SCOPE_FACE, chatAssistantName, isOpenChatScope, OVERVIEW_FACE } from '@repo/core/assistant/chat-scopes';
 import { ChatAutomations } from '@/components/automations/chat-automations';
 import { clearPicks } from './picks';
+import { SocialAttach } from './social-attach';
 import { TurnList, type Surface } from './assistant-panel';
 import { useAssistant } from './use-assistant';
 import styles from './assistant-home.module.css';
@@ -147,6 +148,7 @@ export function AssistantHome({
         disabled={full}
       />
       <div className={styles.composerFoot}>
+        {skillChat === 'social' ? <SocialAttach disabled={busy || full} onAttached={(lines) => setDraft((d) => (d.trim() ? `${d.trimEnd()}\n${lines}` : lines))} /> : null}
         <span className={styles.hint}>{face ? face.hint : OVERVIEW_FACE.hint}</span>
         {busy ? (
           <button type="button" className={styles.send} onClick={a.stop} aria-label="Stop">
@@ -180,6 +182,52 @@ export function AssistantHome({
       </div>
     ) : null;
 
+  // A skill chat opens on who it is, what it does and three ways to start; Overview's empty page below is unchanged.
+  if (!started && face && skillChat) {
+    return (
+      <div className={styles.home} data-full-bleed data-skill-chat={skillChat}>
+        <div className={`${styles.stage} ${styles.skillStage}`}>
+          {skillBar}
+          {notices}
+          {missing ? (
+            <p className={styles.note} role="status">
+              That conversation is no longer available — they are kept for 30 days.
+            </p>
+          ) : null}
+          <header className={styles.intro}>
+            <span className={styles.introBadge} aria-hidden>
+              <span className={styles.glyph}>{face.icon}</span>
+            </span>
+            <p className={styles.introHello}>Hi{name ? ` ${name}` : ''}, I’m your</p>
+            <h1 className={styles.introName}>{chatAssistantName(skillChat)}</h1>
+            <p className={styles.introText}>{face.intro}</p>
+          </header>
+          <section aria-labelledby="skill-options">
+            <h2 id="skill-options" className={styles.optionsLabel}>
+              Pick one to start
+            </h2>
+            <div className={styles.options}>
+              {face.options.map((o) => (
+                <button key={o.title} type="button" className={styles.option} disabled={busy || full} onClick={() => void send(o.prompt)}>
+                  <span className={styles.optionIcon} aria-hidden>
+                    <span className={styles.glyph}>{o.icon}</span>
+                  </span>
+                  <strong className={styles.optionTitle}>{o.title}</strong>
+                  <span className={styles.optionDetail}>{o.detail}</span>
+                  <span className={`${styles.glyph} ${styles.optionGo}`} aria-hidden>
+                    arrow_forward
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+          <p className={styles.orLabel}>or tell me in your own words</p>
+          {composer}
+        </div>
+      </div>
+    );
+  }
+
   if (!started) {
     return (
       <div className={styles.home} data-full-bleed data-skill-chat={skillChat ?? undefined}>
@@ -193,19 +241,19 @@ export function AssistantHome({
           ) : null}
           <h1 className={styles.greeting}>
             <span className={`${styles.glyph} ${styles.mark}`} aria-hidden>
-              {face ? face.icon : 'auto_awesome'}
+              auto_awesome
             </span>
-            {face ? face.greeting : <>What’s on today{name ? `, ${name}` : ''}?</>}
+            What’s on today{name ? `, ${name}` : ''}?
           </h1>
           {composer}
           <div className={styles.suggestions} aria-label="Suggestions">
-            {(face ? face.suggestions : OVERVIEW_FACE.suggestions).map((s) => (
+            {OVERVIEW_FACE.suggestions.map((s) => (
               <button key={s} type="button" className={styles.suggestion} onClick={() => setDraft(s)}>
                 {s}
               </button>
             ))}
           </div>
-          {face ? null : below}
+          {below}
         </div>
       </div>
     );

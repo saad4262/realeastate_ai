@@ -56,6 +56,9 @@ export const ACTIVITY_KINDS = [
   'tag_removed',
   'consent_recorded',
   'consent_withdrawn',
+  // ADR 0116: consent to match them, hashed, with the agency's ad accounts — given, or withdrawn.
+  'ad_consent_recorded',
+  'ad_consent_withdrawn',
   'contact_archived',
   'contact_restored',
   'property_linked',
@@ -148,6 +151,8 @@ export const ACTIVITY_LABELS: Record<ActivityKind, string> = {
   tag_removed: 'Tag removed',
   consent_recorded: 'Marketing consent recorded',
   consent_withdrawn: 'Marketing consent withdrawn',
+  ad_consent_recorded: 'Ad-audience consent recorded',
+  ad_consent_withdrawn: 'Ad-audience consent withdrawn',
   contact_archived: 'Archived',
   contact_restored: 'Restored from the archive',
   property_linked: 'Property linked',

@@ -121,7 +121,7 @@ describe('what can be opened', () => {
   });
   it('every open chat has its face, and a skill unless it is the one with no switch', () => {
     for (const s of OPEN_CHAT_SCOPES) {
-      expect(CHAT_SCOPE_FACE[s].suggestions.length, s).toBeGreaterThan(0);
+      expect(CHAT_SCOPE_FACE[s].options.map((o) => o.prompt.trim()).filter(Boolean), s).toHaveLength(3);
       if (s !== 'ai_skills') expect(CHAT_SCOPE_RULES[s].skill, s).toBeDefined();
     }
   });

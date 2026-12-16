@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
+import { cookieDomainFor } from '@repo/auth/cookie-domain';
 import localFont from 'next/font/local';
 import '@repo/ui/styles.css';
 import './globals.css';
@@ -30,9 +32,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // ADR 0113: the browser's Supabase client writes the session under the same domain middleware uses (packages/auth/client).
+  const cookieDomain = cookieDomainFor((await headers()).get('host'));
   return (
-    <html lang="en-AU" className={`${inter.variable} ${jakarta.variable}`}>
+    <html lang="en-AU" className={`${inter.variable} ${jakarta.variable}`} data-cookie-domain={cookieDomain}>
       {/*
         Extensions (password managers, ColorZilla, Grammarly) write attributes
         onto <body> before React hydrates, which reads as a server/client

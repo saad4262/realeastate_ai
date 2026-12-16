@@ -2641,31 +2641,106 @@ Migration 0114 applied. Public site in a private window (signed out), admin cons
 | DI10 | Account → Delete account (DI7's account) | Admin: the visitor from DI2 is gone from Not signed in |
 | DI11 | Privacy policy | "If you are not signed in" section: cookie, chats kept, joined on sign-in, removed on sign-out; 90 days for chats, 13 months for visitors |
 
-## DJ — The buyer's workspace: one sidebar, agents, scheduled tasks, bell, mic (ADR 0120, 0121, 0122)
+## DN — The buyer's workspace: one sidebar, agents, scheduled tasks, bell, mic (ADR 0120, 0121, 0122)
 Migration 0122 applied. Public site, signed in as a buyer, once on a computer and once on a phone. The database half is in smoke
 ("Scheduled tasks (ADR 0121)", "Chat history").
 
 | # | Do | Expect |
 |---|---|---|
-| DJ1 | Open New search, Home, a search, a listing, Sold, a suburb, Agents, Account, one after another | The sidebar stays where it is and only the page changes; on a phone it is behind the ☰ button |
-| DJ2 | A listing: press Overview, About, Location; then hide the sidebar and press them again | Each heading lands just under the page's own bar, never behind it |
-| DJ3 | Agents → Comparison AI → Chat now; ask "what did homes sell for in Berwick?" | Fixed words: it only does its own work, this is Suburb AI's job; a button "Ask Suburb AI" opens that chat and asks it there |
-| DJ4 | New search: "every Monday at 7am email me new 3-bed houses in Pakenham" | One card with one step and its agent; nothing is saved until Accept; then it is under Scheduled tasks |
-| DJ5 | "Every Friday at 6pm, the 3 cheapest houses in Pakenham side by side, and what sold" | One card with two steps, each with its agent: up to 3 homes side by side, lowest price first; what sold |
-| DJ6 | Switch Suburb AI off, wait for DJ5's run | The report and the email say the "what sold" step was skipped because Suburb AI is off |
-| DJ7 | Scheduled tasks → Library → the task → Reports → Ask about this report: "which has the most land?" | It answers from the report's own figures; the chat is in the task's Library |
-| DJ8 | Sidebar search row → … → Rename, then Delete | The name changes at once; Delete asks first; deleting the open chat goes to a blank one |
-| DJ9 | Sidebar 🔍, a word from a chat older than the 30 listed | It is found |
-| DJ10 | After a task has run: the bell | A red dot; the task with how many it found, or "Could not run"; pressing it opens that report |
-| DJ11 | Mark all read, then the same account on another device | No red dot there either |
-| DJ12 | New search: press the mic in Chrome or Safari, allow it, speak | The words appear in the box and nothing is sent until you press send. In Firefox there is no mic |
-| DJ13 | DJ12 with the microphone blocked for the site | A line under the box says the browser is blocking it |
-| DJ14 | Agents → Discovery AI → Chat now: "i want to renovate the house", then "i want to plan for renovation in this chat" | Refused both times with the button "Ask Renovation AI"; it never starts helping |
-| DJ15 | Discovery AI: "every morning at 6 send me new houses for sale in Pakenham VIC", Accept | "Created scheduled task"; the panel opens on its details; Library lists it with its switch. Suburb AI does not show it |
-| DJ16 | Renovation AI: "every Monday plan a kitchen renovation for me" | It says its work cannot be put on a schedule; no card |
-| DJ17 | A new account → Scheduled tasks | The "Create your first scheduled task" window, once; after Get started it does not come back on that browser |
-| DJ18 | Scheduled tasks: "tell me when a home on my shortlist drops its price", Accept; then Library | It is in the same list as the tasks and saved searches, with "On (n of 12)" |
-| DJ19 | With 12 on, switch a 13th on | The switch goes back; "You have 12 running, the most at one time" |
-| DJ20 | The morning after DJ15: Discovery AI → Activity | Today's run at the top, yesterday's under "Yesterday", older by date; pressing one opens the report |
-| DJ21 | Sidebar → Searches | A chat with an agent has that agent's name as a chip, a scheduled one "Scheduled", New search has none |
-| DJ22 | New search: "what am I watching?", "which homes do I have inspection notes on?" | It answers with a button to the page; it never says what a note contains |
+| DN1 | Open New search, Home, a search, a listing, Sold, a suburb, Agents, Account, one after another | The sidebar stays where it is and only the page changes; on a phone it is behind the ☰ button |
+| DN2 | A listing: press Overview, About, Location; then hide the sidebar and press them again | Each heading lands just under the page's own bar, never behind it |
+| DN3 | Agents → Comparison AI → Chat now; ask "what did homes sell for in Berwick?" | Fixed words: it only does its own work, this is Suburb AI's job; a button "Ask Suburb AI" opens that chat and asks it there |
+| DN4 | New search: "every Monday at 7am email me new 3-bed houses in Pakenham" | One card with one step and its agent; nothing is saved until Accept; then it is under Scheduled tasks |
+| DN5 | "Every Friday at 6pm, the 3 cheapest houses in Pakenham side by side, and what sold" | One card with two steps, each with its agent: up to 3 homes side by side, lowest price first; what sold |
+| DN6 | Switch Suburb AI off, wait for DN5's run | The report and the email say the "what sold" step was skipped because Suburb AI is off |
+| DN7 | Scheduled tasks → Library → the task → Reports → Ask about this report: "which has the most land?" | It answers from the report's own figures; the chat is in the task's Library |
+| DN8 | Sidebar search row → … → Rename, then Delete | The name changes at once; Delete asks first; deleting the open chat goes to a blank one |
+| DN9 | Sidebar 🔍, a word from a chat older than the 30 listed | It is found |
+| DN10 | After a task has run: the bell | A red dot; the task with how many it found, or "Could not run"; pressing it opens that report |
+| DN11 | Mark all read, then the same account on another device | No red dot there either |
+| DN12 | New search: press the mic in Chrome or Safari, allow it, speak | The words appear in the box and nothing is sent until you press send. In Firefox there is no mic |
+| DN13 | DN12 with the microphone blocked for the site | A line under the box says the browser is blocking it |
+| DN14 | Agents → Discovery AI → Chat now: "i want to renovate the house", then "i want to plan for renovation in this chat" | Refused both times with the button "Ask Renovation AI"; it never starts helping |
+| DN15 | Discovery AI: "every morning at 6 send me new houses for sale in Pakenham VIC", Accept | "Created scheduled task"; the panel opens on its details; Library lists it with its switch. Suburb AI does not show it |
+| DN16 | Renovation AI: "every Monday plan a kitchen renovation for me" | It says its work cannot be put on a schedule; no card |
+| DN17 | A new account → Scheduled tasks | The "Create your first scheduled task" window, once; after Get started it does not come back on that browser |
+| DN18 | Scheduled tasks: "tell me when a home on my shortlist drops its price", Accept; then Library | It is in the same list as the tasks and saved searches, with "On (n of 12)" |
+| DN19 | With 12 on, switch a 13th on | The switch goes back; "You have 12 running, the most at one time" |
+| DN20 | The morning after DN15: Discovery AI → Activity | Today's run at the top, yesterday's under "Yesterday", older by date; pressing one opens the report |
+| DN21 | Sidebar → Searches | A chat with an agent has that agent's name as a chip, a scheduled one "Scheduled", New search has none |
+| DN22 | New search: "what am I watching?", "which homes do I have inspection notes on?" | It answers with a button to the page; it never says what a note contains |
+
+## DJ — Each agency's own host (ADR 0113)
+Dev: console with `AGENCY_HOST_BASE=http://lvh.me:<port>`; automated in `packages/e2e/tests/agency-hosts.spec.ts` (E2E_AGENCY_HOST_BASE).
+| # | Do | Expect |
+|---|---|---|
+| DJ1 | `http://<slug>.lvh.me:<port>/login` | "Sign in to <agency>"; no "Register an Agency" |
+| DJ2 | `http://no-such-agency.lvh.me:<port>/login` | 404 |
+| DJ3 | Sign in there as the owner | `/overview` on the same host; `/my-leads` opens the agent desk on the same host |
+| DJ4 | Sign in there as an agent, open `/overview` | Sent to `/listings` on the same host |
+| DJ5 | Signed in as agency A, open B's host | `/login?error=wrong_agency` ("belongs to another agency"); with A's host ready: sent to A's host, same path and query |
+| DJ6 | A's host ready; open `agency.lvh.me:<port>/customers` | Sent to A's host `/customers`, still signed in |
+| DJ7 | `/get-started`, `/signup` (no invite) on an agency host | `/login` |
+| DJ8 | Register an agency named "Admin" (agency host off) | Its slug is `admin-2` (or next free), never `admin` |
+| DJ9 | Admin → the agency → Logs | Its address, "up since …" or "not up yet", the setup job, failed work, recent jobs |
+| DJ10 | Production, after go: Cloudflare `*`, a new agency registers | Within ~10 minutes Logs says "up since …" and `https://<slug>.findoraaus.com.au` signs in |
+
+## DK — First-party intent (ADR 0114)
+Automated: `packages/e2e/tests/first-party-intent.spec.ts`; smoke "First-party intent (ADR 0114)".
+| # | Do | Expect |
+|---|---|---|
+| DK1 | Private window: `/?suburb=Richmond&state=VIC&beds=3&price_max=1.2m&utm_source=facebook&utm_campaign=test&fbclid=x` | `/search` with Richmond, 3+ beds, up to $1,200,000; utm kept in the URL |
+| DK2 | Admin → Users → Not signed in → that visitor | "First came from an ad: facebook · test (Meta click) · landed on /search"; no click id shown |
+| DK3 | Same window: a listing for 10+ s, then a header link away | Admin visitor page: the listing opened (no separate dwell line); DB: one `listing_dwell` row ≥ 5 s |
+| DK4 | Same window: `/property/<id>` of an off-market address, `/sold?suburb=<its suburb>`, `/suburb/<state>/<suburb>` | Admin visitor page: "Looked up the address …", "Searched to sold …", "Looked at the … market" |
+| DK5 | Same window: enquire on a listing (signed out) | The form says the agency can see which of its listings you looked at, linking the privacy policy |
+| DK6 | `INTENT_SIGNALS_ENABLED=1` on the console: the new contact → Activity | Chip "From the browser they enquired on"; the views from DK3 listed |
+| DK7 | Record the contact as owner of DK4's address; run the agent's Morning Brief | "Showing interest on the site": "Possible seller: … looked up …, a home they own, once this week" |
+| DK8 | `INTENT_SIGNALS_ENABLED` unset | DK6 shows "No website account found"; DK7 has no interest section |
+
+## DL — The agency's Facebook Page and Instagram (ADR 0115)
+Automated: smoke "Social inbox (ADR 0115)" (fake Graph), `packages/e2e/tests/social-inbox.spec.ts`. Live needs a Meta app and a test Page.
+| # | Do | Expect |
+|---|---|---|
+| DL1 | Owner → Connectors → Facebook & Instagram → Connect | Facebook asks for the Page permissions; back on Connectors it reads Connected (or "Permission missing" if one was unticked) |
+| DL2 | `/social` → Add a Page → Connect | "Page connected"; its Instagram account too when linked |
+| DL3 | From another Facebook account, message the Page "Thinking of selling my place" | In `/social` within seconds; within a minute "Selling" |
+| DL4 | Comment on a Page post; reply to it as the Page | The comment arrives; the Page's own reply never does |
+| DL5 | Tie the sender to a contact by its email | "Tied"; the contact's Messages tab shows the message |
+| DL6 | That contact's assigned agent: Morning Brief | "Possible seller: … wrote to <Page> about selling once this week" |
+| DL7 | An agent opens `/social` | Sent to their desk; no inbox |
+| DL8 | Message the Instagram account; comment on an Instagram post | Both arrive (the first live check of Instagram's payload shape — fix `social/webhook.ts` if not) |
+| DL9 | Disconnect the Page | Messages removed here; Facebook's "Business integrations" no longer lists the subscription |
+| DL10 | POST to the webhook without Meta's signature | 403, nothing stored |
+
+## DM — Ad audiences with consent (ADR 0116)
+Automated: smoke "Ad audiences (ADR 0116)" (fake Meta), `packages/core/src/adtech/*.test.ts` (hashes match Meta's examples).
+| # | Do | Expect |
+|---|---|---|
+| DM1 | A contact → Ad audiences → Record consent, with how they agreed | "Agreed <date> — <how>"; the timeline says "Ad-audience consent recorded" |
+| DM2 | A contact who unsubscribed | No Record button; recording via the assistant is refused |
+| DM3 | Owner → Settings → Ad audiences: dataset id, Events Manager token, a Test Events code; a consenting contact enquires | Within 10 minutes Events Manager → Test events shows a "Lead" with hashed email/phone, no name |
+| DM4 | The same lead after the next tick | Not sent again ("Sent 1") |
+| DM5 | Withdraw consent; the contact enquires again | Nothing sent |
+| DM6 | Download for Google Ads | Asks for the emailed code first; the file is `Email,Phone` of hashes; Settings → Audit log shows the download |
+| DM7 | An agent opens Settings → Ad audiences or the download URL | "Only the agency’s owners and admins" / 403 |
+
+## SP — Social posts: Facebook, Instagram, LinkedIn, TikTok (ADR 0117)
+Automated: `packages/core/src/social/*.test.ts` (each platform against a scripted API, the mock, postProblems, the
+signed request), `integrations/social-oauth.test.ts`, permissions; smoke "Social posting (ADR 0117)" (the lifecycle on
+the database with the mock); e2e `social-posting.spec.ts` (DEV, INTEGRATIONS_STUB=1).
+| # | Do | Expect |
+|---|---|---|
+| SP1 | DEV, `INTEGRATIONS_STUB=1`: owner connects Facebook (stub) → Social inbox → connect "Test Page (stub)"; agent connects LinkedIn and TikTok (stub) | Each reads Connected; the Page and its Instagram are listed |
+| SP2 | Owner → Social posts → New post → a listing → Draft with AI → add 2 JPEGs → Facebook + Instagram → Publish now | Facebook "posted" at once; Instagram "processing", then "posted" within two minutes; Settings → Audit log "Published a social post to Facebook, Instagram". LIVE: a Page video and a 2-photo album post (file_url and attached_media are `shortcut:`s) |
+| SP3 | Agent → LinkedIn, a caption with ( ) # @ and a photo → Publish now | LIVE: the post is on the agent's own profile, every character shown |
+| SP4 | Agent → TikTok, a 30 s MP4, choose "Only me" | The composer shows the TikTok nickname and only "Only me" (unaudited); posted privately |
+| SP5 | Schedule a post 5 minutes ahead; then Cancel schedule on another | The first goes out at its minute; the second is a draft again |
+| SP6 | A caption containing `#mockfail` (stub) | "Failed" with the reason; "Try the failed accounts again" re-sends only those |
+| SP7 | An agent opens an owner's post URL; an agent's composer | Not found; the agency's Pages are not offered |
+| SP8 | Remove the app in Facebook (live) | Meta calls the deletion callback; the Facebook connection is gone and the Pages need reconnecting; `/data-deletion?code=…` shows the code |
+| SP9 | ADR 0118: an agency owner connects **Instagram** (its own card, a professional account, no Page) → Social inbox → Choose → Connect the Instagram account; a DM and a comment from another account | Both arrive in Social inbox; `subscribed_apps` answered (check the shortcut in `pages.ts`); posting to it needs no choice — it is in New post |
+| SP10 | ADR 0118: an agent connects **Facebook Pages** under their own Connectors → Social posts → Choose → Connect their Page → New post | Their Page is offered "(yours)", the agency's never; a post goes out; messages to their Page never reach Social inbox |
+| SP11 | ADR 0118: an owner connects **LinkedIn Company Page** (second app, after Community Management approval) → Social posts → Choose → a Company Page they administer → a photo post | The post shows on the Company Page as the Page; a content admin's Page is listed by its number if LinkedIn will not name it |
+| SP12 | ADR 0119: Skills → switch on **Social Media Control** → Open its chat → "post my newest listing to Facebook and Instagram tomorrow at 7am" | It asks only what was not said (photos — numbers from the listing or the paperclip; accounts — only your own, an owner also the agency's), then ONE card: About, Accounts, Media, When (your clock), Caption. Approve → Social posts shows it Scheduled for 7:00; Cancel schedule works until it starts |
+| SP13 | ADR 0119: in that chat, attach 2 photos with the paperclip, "post these to LinkedIn now" | `[photo: …]` lines are typed in; the card says 1 photo for LinkedIn or asks which (LinkedIn takes one); Approve posts within a minute or two. An agent asking for the agency's Page is told it is not theirs; TikTok is pointed to Social posts |

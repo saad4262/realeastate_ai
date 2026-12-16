@@ -200,7 +200,7 @@ Already built, do not rebuild: the clock and claim, the SQL report, the email, t
   - `pnpm test`, typecheck, lint, both builds, `/home` still static. Smoke in the groups phases 2 to 5 name plus `Consumer site (HTTP)`, `Speed`,
     `Consumer accounts (HTTP, signed out)` and `Account deletion`. Every page in the sidebar at both widths.
   - Manual steps for the user in `docs/TEST-PLAN.md`. STATUS and SESSION updated. `/ponytail-review` on the branch's diff, real findings fixed.
-  - *Done:* tests, typecheck, lint, both builds; `/home` static; smoke groups pass but for local setup and one old account; 24 pages at both widths; review found no bug; manual steps in TEST-PLAN DJ.
+  - *Done:* tests, typecheck, lint, both builds; `/home` static; smoke groups pass but for local setup and one old account; 24 pages at both widths; review found no bug; manual steps in TEST-PLAN DN.
 
 - [x] **7.2 Live AI on DEV, at most US$0.50:** an agent staying in its job, a one-step and a several-step task each becoming one right card, a question
   about a report. Cost read from `ai_run` and reported.

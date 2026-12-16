@@ -7,6 +7,10 @@ import { stateKey, type TokenKeys } from './crypto';
 import { googleAdapter, googleClientFromEnv } from './google-oauth';
 import { zoomAdapter, zoomClientFromEnv } from './zoom-oauth';
 import { microsoftAdapter, microsoftClientFromEnv } from './microsoft-oauth';
+import { metaAdapter, metaClientFromEnv } from './meta-oauth';
+import { instagramAdapter, instagramClientFromEnv } from './instagram-oauth';
+import { linkedinAdapter, linkedinClientFromEnv, linkedinOrgClientFromEnv } from './linkedin-oauth';
+import { tiktokAdapter, tiktokClientFromEnv } from './tiktok-oauth';
 import {
   PROVIDERS,
   requiredScopes,
@@ -134,6 +138,28 @@ export function realAdapterFor(provider: IntegrationProvider, env: NodeJS.Proces
   if (provider === 'outlook_mail' || provider === 'outlook_calendar') {
     const client = microsoftClientFromEnv(env);
     return client ? microsoftAdapter(client, fetchImpl) : null;
+  }
+  if (provider === 'meta_pages') {
+    const client = metaClientFromEnv(env);
+    return client ? metaAdapter(client, fetchImpl) : null;
+  }
+  // ADR 0117.
+  if (provider === 'linkedin') {
+    const client = linkedinClientFromEnv(env);
+    return client ? linkedinAdapter(client, fetchImpl) : null;
+  }
+  // ADR 0118.
+  if (provider === 'linkedin_org') {
+    const client = linkedinOrgClientFromEnv(env);
+    return client ? linkedinAdapter(client, fetchImpl, { member: false }) : null;
+  }
+  if (provider === 'instagram') {
+    const client = instagramClientFromEnv(env);
+    return client ? instagramAdapter(client, fetchImpl) : null;
+  }
+  if (provider === 'tiktok') {
+    const client = tiktokClientFromEnv(env);
+    return client ? tiktokAdapter(client, fetchImpl) : null;
   }
   return null;
 }

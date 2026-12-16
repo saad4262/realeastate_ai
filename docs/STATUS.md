@@ -27,13 +27,91 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
 - **Open:** the guide still gives the price range of the 8 newest sales as if it were all of them; the lowest and highest should come from SQL.
 - Not tried: real speech, a real phone, a task's own next-morning run on a server, the agency side's smoke groups. Five console e2e tests fail waiting
   for "networkidle" (the live stream never goes idle); not compared with `main`. Chrome sends the mic's sound to Google: the privacy policy may need a line.
-- Manual steps: TEST-PLAN section DJ. 46 Finder copies are in `_duplicates/` (ignored by git): 36 identical, 10 differ; the user looks, then delete.
+- Manual steps: TEST-PLAN section DN. 46 Finder copies are in `_duplicates/` (ignored by git): 36 identical, 10 differ; the user looks, then delete.
 
 ## Account page + Suburb AI discoverability (2026-12-08): LIVE on `main` 6be0529, 2026-12-10 (the user's go), no migration
 With the three skill-bug fixes below. Both `next build`s passed; Vercel admin, agent, agencyy, users green; live pages checked signed out.
 Smoke on dev (6 groups): all passed except 3 local-setup or check faults (no Google or revalidate key in `.env.dev`; "actually styled" cannot
 read a production build's CSS, live serves the same), and "a run that finds nothing new still sends an email" NEVER completed (the laptop
 slept mid-run; code not touched here): rerun `SMOKE_ONLY="Search schedules"`. CI on `main` fails at `pnpm audit` (cross-spawn), since before this.
+
+## Social Media Control (ADR 0119): built on `feat/social-agent` (DEV only, NOT committed, NOT pushed) — 2026-12-16
+The user: a skill "Social Media Control", its own agent/chat, that asks which listing, photos or video, which platforms,
+and when ("kal subah 7am"), then does it. Built: platform skill `social_media` (Communication, Starter plan), chat scope
+`social` ("Social Media Control"), tools `social_post_options` (read: this person's accounts via listPostingAccounts,
+a listing's photos by number) and `schedule_social_post` (ONE card; Approve = saveSocialDraft + publishSocialPost as the
+person; media fixed at the card: listing JPEGs copied into `social-media`, uploads HEAD+sniffed), a paperclip in that chat
+only (`[photo: key]`), Overview hands over via `open_chat`. TikTok stays on the composer. Prompt `chat-scope@v3`
+(v1 file deleted, unused). Migration 0121 (proposed_action CHECK + `schedule_social_post`) applied to DEV.
+Checks: typecheck core/ai/console/smoke/e2e; core unit (1 old Node 26 date failure, fails without these changes too);
+ai unit (parity: the tool-list hash moved, open_chat's enum gained `social`); smoke "Social posting (ADR 0117)" green
+incl. the new card (past-time guard broken on purpose → red → restored from a copy); e2e social-posting 3/3 (new: skill
+→ chat → paperclip); listing-photo copy run against DEV storage (test file, deleted); console `next build` exit 0.
+Seen, not ours: smoke "AE" CHECK-vs-code differs before this change too (DB also has propose_ai_brief, save_buyer_brief,
+tag_contact; PROPOSED_ACTION_TOOLS does not). Production go: backup → 0121 → merge + push (prompt cache re-warms once).
+
+## Separate accounts (ADR 0118): LIVE on `main` 72743cb (2026-12-15 17:4x UTC, the user's go)
+**Production:** git tag `backup/main-before-social-split` (6007b11) → DB backup `prod-20261215T173500Z.dump.enc` (155 tables)
+→ 0120 dry run (rolled back) → applied (column, 2 partial unique indexes valid, 4 constraints valid, providers +instagram
++linkedin_org, RLS on, 0 invalid indexes) → fast-forward push → 4 Vercel deploys of 72743cb Ready → minute tick 200,
+`socialPublish` clean → smoke groups green on 72743cb. Vercel: no META_*/INSTAGRAM_*/LINKEDIN_*/TIKTOK_* on any project
+(only INTEGRATION_TOKEN_KEY): every social card says it cannot be connected here yet until the apps exist.
+The user (2026-12-15): agents and agencies each their own accounts; Facebook and Instagram apart; LinkedIn for the agency.
+Built: Facebook Pages (`meta_pages`) a person's OR the agency's, Pages chosen on Social posts (`social_page.owner_user_id`;
+a person's own Page = posting only, never the inbox); Instagram its own login (`instagram`, graph.instagram.com, no Page,
+`INSTAGRAM_APP_ID/SECRET`), the agency's chosen on Social inbox for messages; LinkedIn Company Page (`linkedin_org`, a
+SECOND LinkedIn app `LINKEDIN_ORG_CLIENT_ID/SECRET`, Community Management API). Checks: typecheck, lint, unit core (2
+old Node 26 failures only) / db / web, smoke "Social inbox", "Social posting", "Integrations" green on DEV, two guards
+broken on purpose → red, e2e social-posting + social-inbox green (stub, port 3021), `next build` console + web exit 0.
+Next: the env pairs (console projects AND web) when each app exists — `docs/SOCIAL_REVIEW_CHECKLIST.md`.
+
+## Social posting (ADR 0117): LIVE on `main` 6007b11 (2026-12-15, the user's go), with ADR 0113–0116's code
+**Production:** backup `prod-20261215T132625Z.dump.enc` (153 tables) → migration 0119 dry run → applied (RLS on, CHECKs valid,
+no invalid index, no anon grants) → bucket `social-media` (private, **50 MB**: the project's global upload limit refused 200 MB;
+raise it in Supabase → Storage → Settings, then the bucket) → push → 4 Vercel deploys Ready → minute tick 200 with
+`socialPublish` running → `/privacy` `/terms` `/data-deletion` live on findoraaus.com.au; no idle-in-transaction.
+Not on Vercel yet: `META_*` (no Meta app), `LINKEDIN_*`, `TIKTOK_*`: no account can connect until those apps exist.
+`AGENCY_HOST_BASE` unset: ADR 0113 hosts stay off. **Rotate the production DB password** (it reached a transcript on
+2026-12-15), then update DATABASE_URL/DIRECT_URL on the 4 Vercel projects and in the password manager.
+Agent console's address is `realeastate-ai-agency.vercel.app` (project `realeastate-ai-agent`).
+### What it is (branch `feat/social-posting`)
+Facebook Pages + Instagram (ADR 0115's connection, two more scopes), a person's own LinkedIn, TikTok (person or agency).
+Social posts in both consoles (`/social-posts`, `/my-social-posts`): composer, private `social-media` bucket uploads,
+"Draft with AI" (figures from SQL only, `ai_listing_copy` skill), the assistant's `draft_social_post` card (a draft
+only), previews, Publish now / Schedule by a PERSON only (a CHECK: no non-draft post without `approved_at`), a minute
+tick worker (`socialPublish`: Instagram containers, LinkedIn/TikTok chunked uploads, status polling, retries), audit
+log. TikTok forced private until `TIKTOK_AUDITED=1`. Dev mock: `INTEGRATIONS_STUB=1`. Web: `/data-deletion`, `/privacy`,
+`/terms`, privacy + terms sections; Meta deletion callback on the console. Migration 0119 on DEV only.
+- Checks: unit core 2803 (2 fail, base branch too: Node 26 dates) / ai 618 / auth / ui / db / web; typecheck; lint;
+  `next build` console + web; smoke "Social posting (ADR 0117)", "Social inbox (ADR 0115)", "Integrations" green on DEV;
+  e2e `social-posting.spec.ts` + `social-inbox.spec.ts` green (Chromium, DEV, stub); guards broken on purpose → red.
+- NOT done: any real platform (needs the domain + each review: `docs/SOCIAL_REVIEW_CHECKLIST.md`), a live model run,
+  production. Live-only `shortcut:`s: Facebook `file_url` video and `attached_media` albums, LinkedIn `sub` as the
+  person URN and little-text escaping (TEST-PLAN SP2/SP3).
+
+## Agency hosts + intent engine (ADR 0113–0116): branch `feat/agency-subdomains`, rebased on `6be0529`, NOT pushed
+**2026-12-14, the user's go: prod backup `prod-20261214T073951Z.dump.enc` taken, slug check 0 rows, migrations 0115–0118
+applied to PRODUCTION and verified (columns, tables with RLS, constraints validated, no invalid index).** The code is not
+deployed yet: next are the Vercel/Cloudflare/Supabase settings, then the push. Prod's current code is unaffected (additive).
+The client's plan, the user's decisions D1 (one host per agency, the path picks the surface), D2 (Cloudflare `*` +
+Vercel API per agency), D3 (agents.*/agency.* send members home). Migrations 0115–0118 on DEV and, since 2026-12-14, PRODUCTION.
+- **0113** `{slug}.findoraaus.com.au`: a door, never a key (agencyId still from the membership); reserved slugs; the
+  `agency.host` job + health probe decide readiness; admin Logs tab; session cookie under COOKIE_DOMAIN from sign-in.
+  Off until `AGENCY_HOST_BASE` is set.
+- **0114** first-party intent: ad landings → `/search`, first touch, dwell/address/market/sold lookups, a signed-out
+  enquiry ties its browser to the contact, Morning Brief interest lines. Shown only with `INTENT_SIGNALS_ENABLED=1`
+  (off until the client's lawyer reads the new privacy-policy section).
+- **0115** the agency's own Facebook Page + Instagram: OAuth, Page picker, signed webhook, AI word per message, tie a
+  sender by contact email, Messages tab, brief line. Needs a Meta app + App Review (DEPLOY.md).
+- **0116** ad audiences with consent: hashed Meta CAPI (10-minute cron) and a Google Customer Match file (export code,
+  audited); property-data interface (CoreLogic/PriceFinder named, not wired).
+- Checks (final tree): unit core 2763 / ai 612 / auth 53 / db 29 / web 7 / ui 4; typecheck; lint; next build web +
+  console; smoke groups "Agency hosts", "First-party intent", "Social inbox", "Ad audiences" (all 4 green on DEV);
+  e2e agency-hosts, first-party-intent, social-inbox, ad-audiences (Chromium, DEV); guards broken on purpose → red.
+- NOT done: anything on production (see the go list in SESSION), a live Meta app, a live Vercel domain, Instagram's
+  live payload (TEST-PLAN DL8), the lawyer's review.
+## Account page + Suburb AI discoverability (2026-12-08): branch `feat/user-account-and-suburb`, NOT committed, no migration
+The branch also carries the three skill-bug fixes below (all uncommitted).
 - **Account:** only `/account` itself changed (the user rejected a side menu on every account page; all 27 sub-pages are
   back to `HEAD`). `/account` in the site's Tailwind tokens: identity + Log out, saved-search count, tiles grouped from
   `lib/account-nav.ts` (incl. Opportunities, as before), a settings-style Sign-in and security list. No new DB reads.

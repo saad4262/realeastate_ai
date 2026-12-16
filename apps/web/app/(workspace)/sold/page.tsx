@@ -7,6 +7,7 @@ import { nearSchema } from '@repo/core/geo/schema';
 import { WebShell } from '../../../components/web-shell';
 import { SoldResultRow } from '../../../components/sold-row';
 import { ResultsMap } from '../../../components/results-map';
+import { ActivityBeacon } from '../../../components/activity-beacon';
 import { Panel, SuburbProfilePanel } from '../search/sidebar';
 import { ResultsSearch } from '../../../components/results-search';
 import { formatLoc, normalisePlaces, parseLoc, placesPhrase, type PlaceRef } from '@repo/core/listings/url';
@@ -330,6 +331,8 @@ export default async function SoldPage({
 
   return (
     <WebShell bare account={{ signedIn }}>
+      {/* ADR 0114: a sold-prices search is a seller's question too; counted after render, the first page only. */}
+      {page === 1 && suburb ? <ActivityBeacon kind="search" query={{ channel: 'sold', suburb, ...(state ? { state } : {}), ...(postcode ? { postcode } : {}) }} /> : null}
       <SortingProvider>
       <main
         data-skin="portal"

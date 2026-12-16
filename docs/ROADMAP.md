@@ -40,7 +40,7 @@ The brief's numbering skips #20 and #25. The brief marks some items "Yellow = in
 | 22 | AI Custom Dashboards | 75% | Strongest part; revenue measures now in |
 | 23 | AI Voice-Controlled Platform | 10% | Commands work by text; no voice input |
 | 24 | Recruitment & Agent Onboarding | 50% | Invite wizard + offboarding |
-| 26 | AI Social Media & Advertising Studio | 0% | Pending (the user, 2026-10-29) |
+| 26 | AI Social Media & Advertising Studio | 45% | Organic posting live (ADR 0117); Facebook/Instagram separate, own Pages for everyone, LinkedIn Company Pages (ADR 0118, 2026-12-15); Social Media Control chat schedules a post on one approval (ADR 0119, 2026-12-16, DEV); ads not started |
 | 27 | AI Automation Engine | 55% | 13 triggers, AI decides, Automation Library, every automation behind a Skills switch (ADR 0066–0069) |
 | 28 | AI Missed Call — Voice & Text | 80% | Forwarding, greeting, text behind a skill, AI call back, Missed Calls page (ADR 0070–0072) |
 
@@ -197,7 +197,17 @@ Optimisation: best creative/audience/location, pause, budget shift — **budget 
 agency approval**. Ads dashboard (Draft/Scheduled/Active/Paused/Completed; spend, reach,
 impressions, clicks, enquiries, leads, appointments, CPL, conversion). One-click "Create AI
 Campaign" from a listing with objectives: buyer enquiries, open home, seller leads, appraisal
-service, recently sold, local brand. Not built.
+service, recently sold, local brand.
+- **Built (ADR 0117, 2026-12-15, on `feat/social-posting`, DEV):** connect the agency's Facebook Pages + Instagram
+  (ADR 0115's connection) and a person's own LinkedIn and TikTok; Social posts composer (photos or a video, private
+  bucket), "Draft with AI" captions (figures from SQL only), the assistant's `draft_social_post` card, per-platform
+  checks and previews, **Publish now / Schedule by a person only** (a CHECK), a minute-tick worker with Instagram
+  containers, LinkedIn and TikTok chunked uploads and status polling, retries, audit log; a mock for DEV
+  (`INTEGRATIONS_STUB=1`); privacy/terms/data-deletion pages and Meta's deletion callback. TikTok forced private
+  until its audit (`TIKTOK_AUDITED`).
+- **Waiting:** the domain, then Meta App Review, LinkedIn app, TikTok audit (`docs/SOCIAL_REVIEW_CHECKLIST.md`).
+- **Missing:** paid ads and their dashboard, campaign optimisation, LinkedIn Company Pages, TikTok photo posts,
+  YouTube, AI images/video, reading engagement back.
 
 ### 27. AI Automation Engine — 35%
 WHEN → IF → AI understands/decides → THEN → approval → execute → log.

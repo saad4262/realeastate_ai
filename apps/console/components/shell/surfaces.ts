@@ -86,6 +86,7 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
           { href: '/leads', label: 'Leads', icon: 'filter_alt', count: 'newOffers' },
           { href: '/inbox', label: 'Inbox', icon: 'mail', count: 'unreadMail', countLabel: 'unread' },
           { href: '/missed-calls', label: 'Missed calls', icon: 'phone_missed' },
+          { href: '/social', label: 'Social inbox', icon: 'chat' },
           { href: '/calendar', label: 'Calendar', icon: 'calendar_today' },
           { href: '/messages', label: 'Team messages', icon: 'forum', count: 'unreadTeam', countLabel: 'unread' },
         ],
@@ -114,6 +115,7 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
         items: [
           { href: '/bulk-email', label: 'Bulk email', icon: 'forward_to_inbox' },
           { href: '/bulk-sms', label: 'Bulk SMS', icon: 'sms' },
+          { href: '/social-posts', label: 'Social posts', icon: 'share' },
           { href: '/marketing', label: 'Marketing & Reviews', icon: 'campaign' },
         ],
       },
@@ -184,6 +186,7 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
         items: [
           { href: '/my-bulk-email', label: 'Bulk email', icon: 'forward_to_inbox' },
           { href: '/my-bulk-sms', label: 'Bulk SMS', icon: 'sms' },
+          { href: '/my-social-posts', label: 'Social posts', icon: 'share' },
           { href: '/my-reviews', label: 'Agency reviews', icon: 'reviews' },
         ],
       },

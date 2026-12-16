@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { peekAgentInvite } from '@repo/core/team';
 import { getAuthAccount } from '../../../lib/auth-account';
 import { getConsoleDb } from '../../../lib/db';
-import { surfaceCopy } from '../../../lib/surface';
+import { agentDeskUrl, surfaceCopy } from '../../../lib/surface';
 import { AuthShell } from '../auth-shell';
 import { ClaimInvitePanel } from './claim-invite-panel';
 import { safeLocalPath } from '@repo/auth/safe-path';
@@ -15,9 +15,9 @@ export const metadata: Metadata = {
   title: 'Sign Up — LocalAgentHub OS',
 };
 
-/** Where a claimed agent belongs — never the agency host they were sent from. */
-function agentHome(): string {
-  return `${process.env.NEXT_PUBLIC_AGENT_URL ?? 'http://agents.lvh.me:3001'}/listings`;
+/** Where a claimed agent belongs — never the agency host they were sent from (on an agency's own host: this one). */
+function agentHome(): Promise<string> {
+  return agentDeskUrl('/listings');
 }
 
 export default async function SignupPage({
@@ -138,7 +138,7 @@ export default async function SignupPage({
           inviteEmail={invite.email}
           agencyName={invite.agencyName}
           sessionEmail={account.email}
-          agentHome={agentHome()}
+          agentHome={await agentHome()}
           returnTo={returnTo}
         />
       </AuthShell>
@@ -168,7 +168,7 @@ export default async function SignupPage({
         nextPath={nextPath}
         initialEmail={invite?.email ?? ''}
         inviteToken={inviteToken}
-        agentHome={agentHome()}
+        agentHome={await agentHome()}
         loginHref={loginHref}
         emailLabel={copy.emailLabel}
       />

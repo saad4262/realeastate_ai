@@ -166,7 +166,8 @@ export function EnquiryForm({
       </button>
 
       <p className="text-body-sm text-ink-faint">
-        Your details go to the agency marketing this property, and nowhere else.
+        Your details go to the agency marketing this property, and nowhere else. With them, that agency can see which
+        of its own listings you looked at on this site — see our <a href="/privacy-policy#agencies" className="underline">privacy policy</a>.
       </p>
     </form>
   );

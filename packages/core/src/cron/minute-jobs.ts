@@ -19,6 +19,11 @@ import { creditUsageAlerts } from '../billing/alerts';
 import { billingReconcileHandler, enqueueBillingReconcile, stripeEventHandler } from '../billing/service';
 import type { StripeApi } from '../billing/stripe';
 import { EXPORT_JOB_KIND, expireExports, exportJobHandler, realExportDeps } from '../exports/full';
+import { runSocialUnderstanding, type SocialClassifier } from '../social/understand';
+import { runSocialPublishing } from '../social/worker';
+import { sendDueMetaEvents } from '../adtech/meta-capi';
+import { tokenKeysFromEnv } from '../integrations/crypto';
+import { AGENCY_HOST_JOB_KIND, agencyHostHandler, enqueueMissingAgencyHosts } from '../agency/host';
 
 /**
  * The every-minute tick's jobs (ADR 0035, batched by ADR 0073), in the order time matters most. Each
@@ -56,6 +61,8 @@ export type MinuteDeps = {
   voice: VoiceAi | null;
   /** ADR 0092: Stripe for the `stripe.event` jobs; null when billing is not set up. */
   stripe?: StripeApi | null;
+  /** ADR 0115: reads a social message for intent (packages/ai); null or absent: messages are marked "off". */
+  socialClassifier?: SocialClassifier | null;
 };
 
 export function minuteJobs(db: Db, deps: MinuteDeps, now: () => Date = () => new Date()): TickJob[] {
@@ -66,6 +73,15 @@ export function minuteJobs(db: Db, deps: MinuteDeps, now: () => Date = () => new
       mode: 'drain',
       run: async () => {
         const r = await runLeadUnderstanding(db, deps.understander, now(), MINUTE_BATCH.understandLeads);
+        return { result: r, more: r.claimed >= MINUTE_BATCH.understandLeads };
+      },
+    },
+    {
+      // ADR 0115: what people wrote to the agency's Pages, read for selling or buying, a few a round.
+      name: 'socialIntent',
+      mode: 'drain',
+      run: async () => {
+        const r = await runSocialUnderstanding(db, deps.socialClassifier ?? null, now(), MINUTE_BATCH.understandLeads);
         return { result: r, more: r.claimed >= MINUTE_BATCH.understandLeads };
       },
     },
@@ -200,11 +216,32 @@ export function minuteJobs(db: Db, deps: MinuteDeps, now: () => Date = () => new
       run: async () => ({ result: await tellAgentsOfFailedTexts(db, now(), { notice: deps.reminders.notice ?? null }), more: false }),
     },
     {
+      // ADR 0116: consenting contacts' new leads to each agency's own Meta Conversions API, hashed, every 10 minutes.
+      name: 'adEvents',
+      mode: 'once',
+      everyMinutes: 10,
+      run: async () => ({ result: await sendDueMetaEvents(db, tokenKeysFromEnv(), { now: now() }), more: false }),
+    },
+    {
+      // ADR 0113: every agency without its own host gets an `agency.host` job — the backfill, and the net under registration.
+      name: 'agencyHosts',
+      mode: 'once',
+      everyMinutes: 10,
+      run: async () => ({ result: { enqueued: await enqueueMissingAgencyHosts(db) }, more: false }),
+    },
+    {
+      // ADR 0117: social posts a person published or scheduled — a few targets a tick, each stepped once (uploads and
+      // platform processing span ticks). Once a tick, late: a step can move megabytes, so the time-critical jobs go first.
+      name: 'socialPublish',
+      mode: 'once',
+      run: async () => ({ result: await runSocialPublishing(db, { keys: tokenKeysFromEnv(), now }), more: false }),
+    },
+    {
       // The job queue's urgent lane (PLATFORM-PLAN 3.1): a fair share per agency per round.
       name: 'urgentJobs',
       mode: 'drain',
       run: async () => {
-        const r = await runJobs(db, { 'sms.reconcile': smsReconcileHandler(deps.phone), 'stripe.event': stripeEventHandler({ stripe: deps.stripe ?? null }), 'billing.reconcile': billingReconcileHandler({ stripe: deps.stripe ?? null }) }, { lane: 'urgent', limit: MINUTE_BATCH.urgentJobs, now });
+        const r = await runJobs(db, { 'sms.reconcile': smsReconcileHandler(deps.phone), 'stripe.event': stripeEventHandler({ stripe: deps.stripe ?? null }), 'billing.reconcile': billingReconcileHandler({ stripe: deps.stripe ?? null }), [AGENCY_HOST_JOB_KIND]: agencyHostHandler() }, { lane: 'urgent', limit: MINUTE_BATCH.urgentJobs, now });
         return { result: { claimed: r.claimed, done: r.done, retried: r.retried, dead: r.dead }, more: r.more };
       },
     },

@@ -644,6 +644,19 @@ export const ASSISTANT_TOOLS: readonly ToolDefinition[] = Object.freeze([
     inputSchema: { type: 'object', additionalProperties: false, properties: { listing: { type: 'string', description: 'A P reference from find_listings.' } }, required: ['listing'] },
   },
   {
+    name: 'draft_social_post',
+    description: `Propose saving a social media post caption you wrote as a DRAFT in Social posts (Facebook, Instagram, LinkedIn, TikTok). Write it from the listing's facts as find_listings gave them; never invent a figure. Approving only saves the draft: you never post anything — the person adds photos, chooses the accounts and presses Publish themselves in Social posts. ${PROPOSES}`,
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        caption: { type: 'string', description: 'The caption, up to 2,200 characters, hashtags on the last line.' },
+        listing: { type: 'string', description: 'A P reference from find_listings, when the post is about a listing.' },
+      },
+      required: ['caption'],
+    },
+  },
+  {
     name: 'check_cards',
     description:
       'How the cards you proposed in this conversation stand, from the console’s records: approved and done (with what happened), failed (with the reason), rejected, cancelled, expired, scheduled, or still waiting. Use it before continuing a task that depended on an earlier card. You cannot approve or reject anything.',
@@ -1116,6 +1129,33 @@ export const SCOPE_ONLY_ASSISTANT_TOOLS: readonly ToolDefinition[] = Object.free
         list: { type: 'string', description: 'A saved list: an F reference from find_saved_lists. Omit when you give recipients.' },
       },
       required: ['template'],
+    },
+  },
+  {
+    name: 'social_post_options',
+    description: 'The social accounts this person may post to (each with a ref), and — given a listing — that listing’s photos by number, saying which can be used. Call it before asking which accounts or photos. Changes nothing.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: { listing: { type: 'string', description: 'A P reference from find_listings, when the post is about a listing.' } },
+    },
+  },
+  {
+    name: 'schedule_social_post',
+    description: `Propose ONE social media post that goes out on approval: now (no date) or at a date and time on the person's clock. Ask first, one question at a time, only what they have not said: which listing (or none), which photos — the listing's by number, or files they upload here (they appear as [photo: …] or [video: …]) — which accounts, and when. Write the caption from the listing's facts as find_listings gave them; never invent a figure. ${PROPOSES}`,
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        caption: { type: 'string', description: 'The caption, hashtags on the last line. Up to 2,200 characters with Instagram, 3,000 otherwise.' },
+        listing: { type: 'string', description: 'A P reference from find_listings, when the post is about a listing.' },
+        listing_photos: { type: 'array', items: { type: 'integer' }, description: 'Photo numbers from social_post_options, in the order to post them. Up to 10.' },
+        uploads: { type: 'array', items: { type: 'string' }, description: 'The keys inside the [photo: …] / [video: …] the person sent, exactly as written.' },
+        accounts: { type: 'array', items: { type: 'string' }, description: 'Refs from social_post_options, e.g. "page:…" or "account:…".' },
+        date: { type: 'string', description: `${DATE} Leave out to post as soon as it is approved.` },
+        time: { type: 'string', description: TIME },
+      },
+      required: ['caption', 'accounts'],
     },
   },
 ]);

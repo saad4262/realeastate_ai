@@ -208,6 +208,28 @@ export type Action =
   /** See who looked at listings (ADR 0083). Any member; which listings is narrowed by `listing:read_all`. */
   | 'listing_activity:read'
   /**
+   * ADR 0115: the agency's social inbox — what people send its own Facebook Page and Instagram account — and tying a
+   * sender to a contact. Owners and admins, like every lead (`lead:read_all`). An agent sees a sender's messages on a
+   * contact they may read (`contact:read`), once someone tied the two.
+   */
+  | 'social:read'
+  /** Connect or disconnect the agency's Pages (ADR 0115): owners and admins, like the agency's other accounts. */
+  | 'social:manage'
+  /**
+   * ADR 0116: the agency's ad audiences — set its Meta Conversions API, download its Google Customer Match file of
+   * consenting contacts (hashed). Owners and admins: it sends people's details, hashed, to an ad platform.
+   */
+  | 'adtech:manage'
+  /**
+   * ADR 0117: write a social post (a draft) — any member who may write. Where it may GO is asked again per account:
+   * an agency Page or the agency's TikTok needs `social:manage`, a person's own LinkedIn/TikTok `integration:use`.
+   */
+  | 'social_post:create'
+  /** See a post: its author, and owners/admins for every post of the agency. `ownerId` = the author. */
+  | 'social_post:read'
+  /** Change, delete, publish or schedule a post: its author (who may still write), and owners/admins. */
+  | 'social_post:manage'
+  /**
    * Download the agency's data as CSV (ADR 0104): any member, and what they get is what their screens show them
    * (an agent's own book, an admin's whole agency). Not in PLATFORM_READ: a platform view never bulk-downloads.
    */
@@ -646,6 +668,7 @@ export const PLATFORM_READ: ReadonlySet<Action> = new Set<Action>([
   'workflow:read',
   'listing_import:read',
   'review:read',
+  'social_post:read',
 ]);
 
 /** Actions that need a second factor (TOTP, AAL2) from whoever is marked for it (PLATFORM-PLAN 1.3, 1.22). */
@@ -733,6 +756,22 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
 
     case 'lead:read_all':
       return sameAgency(actor, resource) && isAgencyAdmin(actor);
+
+    case 'social:read':
+    case 'social:manage':
+    case 'adtech:manage':
+      return sameAgency(actor, resource) && isAgencyAdmin(actor);
+
+    case 'social_post:create':
+      return sameAgency(actor, resource) && mayWrite(actor);
+
+    case 'social_post:read':
+      if (!sameAgency(actor, resource) || !actor.membershipRole) return false;
+      return isAgencyAdmin(actor) || (Boolean(resource.ownerId) && resource.ownerId === actor.userId);
+
+    case 'social_post:manage':
+      if (!sameAgency(actor, resource) || !mayWrite(actor)) return false;
+      return isAgencyAdmin(actor) || (Boolean(resource.ownerId) && resource.ownerId === actor.userId);
 
     case 'lead:read_offer':
       return sameAgency(actor, resource) && isAgencyAdmin(actor);

@@ -41,6 +41,7 @@ export const HELP_PAGES: Readonly<Record<string, string>> = Object.freeze({
   '/inbox': 'Email conversations with buyers, sellers and enquirers. Texts are one link away, at the top of the page.',
   '/my-inbox': 'Your email conversations with buyers, sellers and enquirers. Texts are one link away, at the top of the page.',
   '/missed-calls': 'Every agent’s missed calls. Open one to see it and follow up.',
+  '/social': 'Messages and comments people send the agency’s own Facebook Page and Instagram, each read by AI as selling, buying or renting. Tie a sender to a contact by their email. Owners and admins connect Pages here.',
   '/my-missed-calls': 'Your missed calls. Open one to see it and follow up.',
   '/calendar': 'Appointments for the agency.',
   '/my-calendar': 'Your appointments.',
@@ -61,6 +62,8 @@ export const HELP_PAGES: Readonly<Record<string, string>> = Object.freeze({
   '/my-bulk-email': BULK_EMAIL,
   '/bulk-sms': BULK_SMS,
   '/my-bulk-sms': BULK_SMS,
+  '/social-posts': 'Write a post once and send it to the agency’s Facebook Page and Instagram, and to LinkedIn or TikTok. Draft with AI writes a caption from the listing; nothing is posted until you press Publish now or Schedule.',
+  '/my-social-posts': 'Write a post once and send it to your own LinkedIn or TikTok. Draft with AI writes a caption from the listing; nothing is posted until you press Publish now or Schedule. Connect accounts under Connectors.',
   '/marketing': NOT_BUILT,
   '/my-reviews': 'The agency’s Google reviews.',
   '/control-centre': 'Everything the agency’s automations did by themselves: workflows, repeating sends, skills, missed calls and opportunities, with what failed. Owners and admins see every agent’s.',
@@ -90,10 +93,11 @@ const HELP_EXTRAS: Readonly<Record<HelpSurface, readonly HelpExtra[]>> = Object.
   agent: [{ href: '/my-phone', label: 'My phone', where: 'Settings → Connectors', what: 'Verify your mobile, forward the calls you miss to your number, and text people from it. Use a number the agency gives you, or connect your own Twilio.' }],
 });
 
-type Paths = { people: string; listing: string; email: string; sms: string; inbox: string; projects: string; property: string; skills: string };
+type Paths = { people: string; listing: string; email: string; sms: string; inbox: string; projects: string; property: string; skills: string; socialPosts: string };
 
 function sharedDetails(p: Paths): HelpDetail[] {
   return [
+    { pattern: `${p.socialPosts}/[id]`, name: 'A social post', what: 'Write or change a draft (or start one with “new”): accounts, caption, Draft with AI, photos or a video, a preview, then Publish now or Schedule. Once it goes out, how each account stands, with links.' },
     { pattern: `${p.people}/[id]`, name: 'A customer’s profile', what: 'One person: their details, and tabs for their texts, calls, messages and activity.' },
     { pattern: `${p.people}/new`, name: 'New contact', what: 'Add one person.' },
     { pattern: `${p.people}/import`, name: 'Import contacts', what: 'Upload a CSV or Excel file, or pick a Google Sheet.' },
@@ -121,10 +125,11 @@ const ONBOARDING = 'A step in bringing a new agent into the agency.';
 
 const HELP_DETAILS: Readonly<Record<HelpSurface, readonly HelpDetail[]>> = Object.freeze({
   agency: [
-    ...sharedDetails({ people: '/customers', listing: '/live-listings', email: '/bulk-email', sms: '/bulk-sms', inbox: '/inbox', projects: '/projects', property: '/properties', skills: '/skills' }),
+    ...sharedDetails({ people: '/customers', listing: '/live-listings', email: '/bulk-email', sms: '/bulk-sms', inbox: '/inbox', projects: '/projects', property: '/properties', skills: '/skills', socialPosts: '/social-posts' }),
     { pattern: '/missed-calls/settings', name: 'Missed call settings', what: 'The greeting, the text and the daily limits.' },
     { pattern: '/settings/reviews', name: 'Google reviews', what: 'The agency’s public Google rating and reviews, shown on live listings’ pages.' },
     { pattern: '/ai', name: 'Old AI page', what: 'An old link: it opens the Overview, where the agency assistant is.' },
+    { pattern: '/settings/ads', name: 'Ad audiences', what: 'The agency’s own Meta Conversions API and Google Customer Match file. Only contacts who agreed (recorded on the contact) are sent, as hashes. Owners and admins.' },
     { pattern: '/settings/audit', name: 'Audit log', what: 'Who changed the team, sent or withdrew invites, deleted listings or resumed sends, and when. Owners and admins.' },
     { pattern: '/settings/data', name: 'Download your data', what: 'Everything the agency holds, as spreadsheets with the photos and documents, in zip files kept 24 hours. Only the person who asked can download them.' },
     { pattern: '/skills/library/new', name: 'New library skill', what: 'Add a skill to the agency’s own library.' },
@@ -139,7 +144,7 @@ const HELP_DETAILS: Readonly<Record<HelpSurface, readonly HelpDetail[]>> = Objec
   ],
   agent: [
     { pattern: '/assistant', name: 'Home', what: 'The home page: chat with the assistant.' },
-    ...sharedDetails({ people: '/my-contacts', listing: '/listings', email: '/my-bulk-email', sms: '/my-bulk-sms', inbox: '/my-inbox', projects: '/my-projects', property: '/my-properties', skills: '/my-skills' }),
+    ...sharedDetails({ people: '/my-contacts', listing: '/listings', email: '/my-bulk-email', sms: '/my-bulk-sms', inbox: '/my-inbox', projects: '/my-projects', property: '/my-properties', skills: '/my-skills', socialPosts: '/my-social-posts' }),
   ],
 });
 

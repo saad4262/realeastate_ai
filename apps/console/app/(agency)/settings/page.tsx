@@ -23,6 +23,10 @@ export default function SettingsPage() {
           <p className={contactStyles.note}>Who changed the team, sent invites, deleted listings or resumed sends, and when. Owners and admins.</p>
         </div>
         <div className={contactStyles.section}>
+          <Link href="/settings/ads" className={contactStyles.name}>Ad audiences →</Link>
+          <p className={contactStyles.note}>Your own Meta Conversions API and Google Customer Match: consenting contacts only, hashed. Owners and admins.</p>
+        </div>
+        <div className={contactStyles.section}>
           <Link href="/settings/data" className={contactStyles.name}>Download your data →</Link>
           <p className={contactStyles.note}>Everything in the agency as spreadsheets, with the photos and documents, in zip files. Kept 24 hours.</p>
         </div>

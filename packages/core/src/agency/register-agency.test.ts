@@ -53,6 +53,10 @@ describe('agency registration contract', () => {
     expect(slugifyAgency('Bondi Prestige Group')).toBe('bondi-prestige-group');
     expect(slugifyAgency('  O’Brien & Co.  ')).toBe('o-brien-co');
     expect(slugifyAgency('!!!')).toBe('agency');
+    // ADR 0113: a host label — 58 at most (room for allocateSlug's -199), never ending in a hyphen once cut.
+    const long = slugifyAgency(`${'a'.repeat(57)} bcd`);
+    expect(long).toBe('a'.repeat(57));
+    expect(slugifyAgency('x'.repeat(200)).length).toBe(58);
   });
 });
 

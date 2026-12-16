@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { agencyNameBySlug } from '@repo/core/agency';
 import { peekAgentInvite } from '@repo/core/team';
 import { getConsoleDb } from '../../../lib/db';
 import { ACCESS_BLOCK_MESSAGES } from '@repo/core/platform/access';
-import { surfaceCopy } from '../../../lib/surface';
+import { agentDeskUrl, hostAgencySlug, surfaceCopy } from '../../../lib/surface';
 import { AuthShell } from '../auth-shell';
 import { safeLocalPath } from '@repo/auth/safe-path';
 import { LoginForm } from './login-form';
@@ -37,7 +39,11 @@ export default async function LoginPage({
   // An agent who already has an account claims by signing in, so the invite
   // has to survive the hop from /signup to here.
   const invite = inviteToken ? await peekAgentInvite(getConsoleDb(), inviteToken) : null;
-  const agentHome = `${process.env.NEXT_PUBLIC_AGENT_URL ?? 'http://agents.lvh.me:3001'}/listings`;
+  const agentHome = await agentDeskUrl('/listings');
+  // ADR 0113: an agency's own host names the agency; a host no agency has is not a sign-in page at all.
+  const hostSlug = await hostAgencySlug();
+  const hostAgencyName = hostSlug ? await agencyNameBySlug(getConsoleDb(), hostSlug) : null;
+  if (hostSlug && !hostAgencyName) notFound();
   const liveInvite = invite?.state === 'live' ? invite : null;
   // Hardcoding /overview sent every agent to the agency console first and
   // relied on a refusal there to bounce them back to their own surface.
@@ -55,8 +61,8 @@ export default async function LoginPage({
 
   return (
     <AuthShell
-      agencyName={liveInvite?.agencyName ?? null}
-      title={liveInvite ? 'Sign in to accept your invite' : copy.signInTitle}
+      agencyName={liveInvite?.agencyName ?? hostAgencyName}
+      title={liveInvite ? 'Sign in to accept your invite' : hostAgencyName ? `Sign in to ${hostAgencyName}` : copy.signInTitle}
       subtitle={
         liveInvite
           ? `Signing in as ${liveInvite.email} adds you to ${liveInvite.agencyName}.`

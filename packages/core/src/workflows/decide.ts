@@ -53,7 +53,8 @@ export async function decisionText(db: Db, f: { agencyId: string; leadId: string
  * The features that share the agency's daily workflow-AI budget: "AI decides" (ADR 0067) and "AI understands"
  * (ADR 0078, `lead:understand` — named here as text so leads/understand.ts can import this file).
  */
-const SHARED_BUDGET_FEATURES = [WORKFLOW_DECIDE_FEATURE, 'lead:understand'];
+// ADR 0115: understanding a social message shares the background AI's daily cap.
+const SHARED_BUDGET_FEATURES = [WORKFLOW_DECIDE_FEATURE, 'lead:understand', 'social:understand'];
 
 /** Today's spend on workflow AI for this agency, and on AI overall, under their caps. */
 export async function workflowAiAllowed(db: Db, agencyId: string, env: NodeJS.ProcessEnv, now: Date): Promise<boolean> {

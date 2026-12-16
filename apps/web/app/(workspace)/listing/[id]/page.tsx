@@ -27,6 +27,7 @@ import { suburbPath } from '../../../../lib/suburb-slug';
 import { BeforeYouBuy } from '../../../../components/before-you-buy';
 import { LandAndZoningSection } from '../../../../components/land-and-zoning';
 import { ListingReviews } from '../../../../components/listing-reviews';
+import { DwellBeacon } from '../../../../components/dwell-beacon';
 import {
   AgentPanel,
   Timeline,
@@ -221,6 +222,8 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
     <WebShell bare account={{ signedIn }}>
       {/* Counted after render, off this page's path (ADR 0051). */}
       <ActivityBeacon kind="listing_view" listingId={listing.id} />
+      {/* ADR 0114: visible time on this listing, sent once as it is left. */}
+      <DwellBeacon listingId={listing.id} />
       {/*
         The portal skin, and the mock's two families with it.
 

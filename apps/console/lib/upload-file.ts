@@ -34,7 +34,7 @@ export async function imageDimensions(
 }
 
 /** Long edges for each kind of upload (PLATFORM-PLAN 5.8): sharp on a big screen, far under the 10 MB ceiling. */
-export const MAX_EDGE = { listingPhoto: 2560, floorplan: 3000, portrait: 1024 } as const;
+export const MAX_EDGE = { listingPhoto: 2560, floorplan: 3000, portrait: 1024, social: 1440 } as const;
 
 /**
  * PLATFORM-PLAN 5.8: a photo is redrawn before it is uploaded: at most `maxEdge` pixels on its long side (never
@@ -43,7 +43,7 @@ export const MAX_EDGE = { listingPhoto: 2560, floorplan: 3000, portrait: 1024 } 
  * shortcut: a file this browser cannot decode (HEIC in Chrome) goes up as it is, metadata included; strip it on
  * the server if such uploads become common.
  */
-export async function prepareImage(file: File, maxEdge: number): Promise<File> {
+export async function prepareImage(file: File, maxEdge: number, as?: 'image/jpeg'): Promise<File> {
   try {
     if (typeof createImageBitmap !== 'function' || !file.type.startsWith('image/')) return file;
     const bitmap = await createImageBitmap(file);
@@ -56,7 +56,8 @@ export async function prepareImage(file: File, maxEdge: number): Promise<File> {
       bitmap.close();
       return file;
     }
-    const type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+    // `as`: a social post's photo is always JPEG (Instagram takes nothing else, ADR 0117).
+    const type = as ?? (file.type === 'image/png' ? 'image/png' : 'image/jpeg');
     if (type === 'image/jpeg') {
       ctx.fillStyle = '#fff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);

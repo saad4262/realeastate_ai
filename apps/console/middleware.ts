@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { cookieDomainFor } from '@repo/auth/cookie-domain';
 import { authUnavailableResponse, sessionTooOld, stripSessionHeaders, updateSession } from '@repo/auth/middleware';
 import { safeLocalPath } from '@repo/auth/safe-path';
+import { agencySlugFromHost, surfaceForRequest } from '@repo/auth/agency-host';
 
 export type ConsoleSurface = 'agent' | 'agency' | 'admin';
 
@@ -49,8 +50,12 @@ function homePath(surface: ConsoleSurface) {
 
 export async function middleware(request: NextRequest) {
   const host = request.headers.get('host') ?? 'agents.lvh.me';
-  const surface = resolveSurface(host);
   const { pathname } = request.nextUrl;
+  // ADR 0113: an agency's own host ({slug}.<AGENCY_HOST_BASE>) serves both consoles, and the path says which (an
+  // API call: the page it came from). Every other host decides as before. CONSOLE_SURFACE_OVERRIDE is a legacy
+  // host's and never applies here.
+  const agencySlug = agencySlugFromHost(host);
+  const surface = agencySlug ? surfaceForRequest(pathname, request.headers.get('referer'), request.nextUrl.origin) : resolveSurface(host);
   // Host-aware, like the session cookies: COOKIE_DOMAIN=.lvh.me on a vercel.app
   // host was sent as-is, and the browser threw the cookie away.
   const cookieDomain = cookieDomainFor(host);
@@ -79,6 +84,12 @@ export async function middleware(request: NextRequest) {
    * console its sessions, not hand out impersonation.
    */
   stripSessionHeaders(requestHeaders);
+  // Also middleware's alone (ADR 0113): which agency's door this host is, and the path for a gate that sends a
+  // member on to their own host. Never a permission input — the agency always comes from the membership.
+  requestHeaders.delete('x-console-agency-slug');
+  requestHeaders.delete('x-console-path');
+  if (agencySlug) requestHeaders.set('x-console-agency-slug', agencySlug);
+  requestHeaders.set('x-console-path', `${pathname}${request.nextUrl.search}`);
 
   const isAuthEntry =
     pathname.startsWith('/login') || pathname.startsWith('/signup');
@@ -94,7 +105,11 @@ export async function middleware(request: NextRequest) {
     // and refuses unless the signed-in user is the one who started it.
     pathname === '/api/integrations/oauth/return' ||
     // Uptime monitors (PLATFORM-PLAN 1.14): flags only, no data.
-    pathname === '/api/health';
+    pathname === '/api/health' ||
+    // Meta's webhook (ADR 0115): no session; the route checks Meta's signature over the body.
+    pathname === '/api/social/meta/webhook' ||
+    // Meta's data-deletion callback (ADR 0117): no session; the route checks Meta's signed_request.
+    pathname === '/api/social/meta/data-deletion';
 
   // Never in production: there it would skip sign-in on every page. The server also
   // refuses to start with it set (instrumentation-node.ts); this is the second line.
@@ -194,11 +209,15 @@ export async function middleware(request: NextRequest) {
   const adminSignup = surface === 'admin' && pathname.startsWith('/signup');
   // The sign-in security page (PLATFORM-PLAN 1.3, 1.22) is every surface's: platform admins need MFA too.
   const everySurface = pathname === '/security';
+  // An agency's own host registers nobody (ADR 0113): a new agency starts on agency.<root>, an agent from an invite.
+  const slugHostSignup =
+    agencySlug !== null && (pathname.startsWith('/get-started') || (pathname.startsWith('/signup') && !carriesInvite));
   const offSurface =
-    surface === 'admin' ? adminSignup || (!isPublic && !isAdminPath(pathname) && !everySurface) : isAdminPath(pathname);
+    slugHostSignup ||
+    (surface === 'admin' ? adminSignup || (!isPublic && !isAdminPath(pathname) && !everySurface) : isAdminPath(pathname));
   if (pathname === '/' || offSurface) {
     const dest = request.nextUrl.clone();
-    dest.pathname = adminSignup ? '/login' : homePath(surface);
+    dest.pathname = adminSignup || slugHostSignup ? '/login' : homePath(surface);
     if (offSurface) dest.search = '';
     const redirect = NextResponse.redirect(dest);
     response.cookies.getAll().forEach((c) => redirect.cookies.set(c));

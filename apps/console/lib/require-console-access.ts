@@ -2,7 +2,9 @@ import { cache } from 'react';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { readSignedIdentity, sessionHeaderSecret } from '@repo/auth/session-header';
+import { safeLocalPath } from '@repo/auth/safe-path';
 import { can, type Actor, type MembershipRole } from '@repo/core/permissions';
+import { agentDeskUrl } from './surface';
 import { loadActorContext, loadHeaderCounts, NO_COUNTS, type ActorContext, type HeaderCounts } from './load-actor';
 
 const ROLE_LABELS: Record<MembershipRole, string> = {
@@ -124,6 +126,13 @@ export const requireConsoleAccess = cache(
       redirect('/login?error=database');
     }
 
+    // ADR 0113: a member is sent to their own agency's host — from another agency's host (wrong_agency) or from
+    // agents.* / agency.* (D3) — once that host is up. Same path and query; the shared cookie keeps them signed in.
+    if (context?.ownAgencyOrigin) {
+      const h = await headers();
+      redirect(`${context.ownAgencyOrigin}${safeLocalPath(h.get('x-console-path'), surface === 'agency' ? '/overview' : '/assistant')}`);
+    }
+
     // Shut out by the platform (ADR 0050): say so, never offer to register another agency.
     if (context?.blocked) {
       redirect(`/login?error=${context.blocked}`);
@@ -137,10 +146,7 @@ export const requireConsoleAccess = cache(
 
     const action = surface === 'agency' ? 'console:agency' : 'console:agent';
     if (!can(actor, action, { type: 'console', agencyId: actor.agencyId })) {
-      if (surface === 'agency') {
-        const agentUrl = process.env.NEXT_PUBLIC_AGENT_URL ?? 'http://agents.lvh.me:3001';
-        redirect(`${agentUrl}/listings`);
-      }
+      if (surface === 'agency') redirect(await agentDeskUrl('/listings'));
       redirect('/login?error=forbidden');
     }
 

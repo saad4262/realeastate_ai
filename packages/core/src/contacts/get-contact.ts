@@ -41,6 +41,8 @@ export async function loadContactHead(db: DbOrTx, actor: Actor, contactId: strin
       nextActionAt: contact.nextActionAt,
       marketingConsentAt: contact.marketingConsentAt,
       marketingConsentNote: contact.marketingConsentNote,
+      adAudienceConsentAt: contact.adAudienceConsentAt,
+      adAudienceConsentNote: contact.adAudienceConsentNote,
       consentByName: consentBy.name,
       consentByEmail: consentBy.email,
       emailOptOutAt: contact.emailOptOutAt,
@@ -113,6 +115,8 @@ export type ContactView = {
   nextAction: string | null;
   nextActionAt: Date | null;
   marketingConsent: { at: Date; note: string | null; byName: string | null } | null;
+  /** ADR 0116: consent to match them, hashed, with the agency's ad accounts. */
+  adAudienceConsent: { at: Date; note: string | null } | null;
   emailOptOutAt: Date | null;
   /** Put away; hidden from the directory's default view. */
   archivedAt: Date | null;
@@ -188,6 +192,7 @@ export async function getContact(
     assigneeName: row.assignedTo ? row.assigneeName || row.assigneeEmail || null : null,
     nextAction: row.nextAction,
     nextActionAt: row.nextActionAt ? new Date(row.nextActionAt) : null,
+    adAudienceConsent: row.adAudienceConsentAt ? { at: new Date(row.adAudienceConsentAt), note: row.adAudienceConsentNote } : null,
     marketingConsent: row.marketingConsentAt
       ? {
           at: new Date(row.marketingConsentAt),

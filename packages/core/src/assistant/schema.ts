@@ -680,6 +680,34 @@ export const createListingDraftInput = z
   })
   .strict();
 
+/** ADR 0117: a social post's caption, saved as a draft (never posted). */
+export const draftSocialPostInput = z
+  .object({
+    caption: z.string().trim().min(1).max(2200),
+    listing: listingHandleSchema.optional(),
+  })
+  .strict();
+
+/** ADR 0119: what this person may post to, and a listing's photos by number. Changes nothing. */
+export const socialPostOptionsInput = z.object({ listing: listingHandleSchema.optional() }).strict();
+
+/**
+ * ADR 0119: one post, published (no date) or scheduled on the person's clock, on ONE approval. Accounts are the
+ * refs social_post_options gave; listing photos its numbers; uploads the `[photo: …]`/`[video: …]` keys typed into
+ * the chat. Every one is checked again on the server.
+ */
+export const scheduleSocialPostInput = z
+  .object({
+    caption: z.string().trim().min(1).max(3000),
+    listing: listingHandleSchema.optional(),
+    listing_photos: z.array(z.number().int().min(1).max(100)).min(1).max(10).optional(),
+    uploads: z.array(z.string().trim().max(200)).min(1).max(10).optional(),
+    accounts: z.array(z.string().regex(/^(page|account):[0-9a-f-]{36}$/)).min(1).max(10),
+    date: dateString.optional(),
+    time: timeString.optional(),
+  })
+  .strict();
+
 /** Only the fields named change — the edit form's own. Not the address, agents, photos or status (ADR 0040 part 2 §4). `""` or null clears one. */
 export const updateListingInput = z
   .object({
@@ -939,10 +967,10 @@ export const scheduleTeamMeetingInput = z
   })
   .strict();
 
-export const ASSISTANT_READ_TOOLS = ['open_chat', 'find_contacts', 'find_leads', 'find_appointments', 'list_templates', 'check_connections', 'show_widget', 'search_notes_and_emails', 'find_team_members', 'find_agents', 'find_colleagues', 'report_missing_data', 'check_cards', 'find_listings', 'find_buyers', 'find_deals', 'find_saved_lists', 'start_import', 'find_skills', 'find_workflows', 'describe_data', 'query_data', 'search_documents', 'read_document'] as const;
+export const ASSISTANT_READ_TOOLS = ['open_chat', 'find_contacts', 'find_leads', 'find_appointments', 'list_templates', 'check_connections', 'show_widget', 'search_notes_and_emails', 'find_team_members', 'find_agents', 'find_colleagues', 'report_missing_data', 'check_cards', 'find_listings', 'find_buyers', 'find_deals', 'find_saved_lists', 'start_import', 'find_skills', 'find_workflows', 'describe_data', 'query_data', 'search_documents', 'read_document', 'social_post_options'] as const;
 /** ADR 0042: a turn that uses these may make more tool calls (`toolCallsPerAnalysisTurn`). */
 export const ASSISTANT_ANALYSIS_TOOLS = ['describe_data', 'query_data'] as const;
-export const ASSISTANT_WRITE_TOOLS = ['add_note', 'set_next_action', 'schedule_appointment', 'reschedule_appointment', 'cancel_appointment', 'send_template_email', 'send_template_sms', 'create_automation', 'create_dashboard', 'update_dashboard', 'assign_contacts', 'record_marketing_consent', 'withdraw_marketing_consent', 'update_contact', 'set_contact_archived', 'update_agent', 'remove_agent', 'send_email', 'message_colleagues', 'schedule_team_meeting', 'set_lead_status', 'assign_lead', 'create_lead', 'create_contact', 'create_reminder', 'plan_task', 'cancel_task', 'create_listing_draft', 'update_listing', 'withdraw_listing', 'submit_listing', 'invite_agent', 'set_up_skill', 'change_skill', 'switch_skill', 'create_workflow', 'change_workflow', 'create_template'] as const;
+export const ASSISTANT_WRITE_TOOLS = ['add_note', 'set_next_action', 'schedule_appointment', 'reschedule_appointment', 'cancel_appointment', 'send_template_email', 'send_template_sms', 'create_automation', 'create_dashboard', 'update_dashboard', 'assign_contacts', 'record_marketing_consent', 'withdraw_marketing_consent', 'update_contact', 'set_contact_archived', 'update_agent', 'remove_agent', 'send_email', 'message_colleagues', 'schedule_team_meeting', 'set_lead_status', 'assign_lead', 'create_lead', 'create_contact', 'create_reminder', 'plan_task', 'cancel_task', 'create_listing_draft', 'update_listing', 'withdraw_listing', 'submit_listing', 'draft_social_post', 'schedule_social_post', 'invite_agent', 'set_up_skill', 'change_skill', 'switch_skill', 'create_workflow', 'change_workflow', 'create_template'] as const;
 export type AssistantWriteTool = (typeof ASSISTANT_WRITE_TOOLS)[number];
 /**
  * What a `proposed_action` row's `tool` may be — the database CHECK (latest: migration 0056) holds
@@ -1008,6 +1036,9 @@ export const ASSISTANT_TOOL_INPUTS = {
   update_listing: updateListingInput,
   withdraw_listing: withdrawListingInput,
   submit_listing: submitListingInput,
+  draft_social_post: draftSocialPostInput,
+  social_post_options: socialPostOptionsInput,
+  schedule_social_post: scheduleSocialPostInput,
   invite_agent: inviteAgentInput,
   set_up_skill: setUpSkillInput,
   change_skill: changeSkillInput,

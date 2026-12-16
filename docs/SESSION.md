@@ -41,6 +41,69 @@ passes ~10 entries, move the older ones to a new archive file.
 - Found for the next step: Tasks already has the schedule, the SQL report, the email and the run history, so agents as steps need no new table.
 - Waiting on the user: public pages in the sidebar, production migration 0115, push.
 
+## 2026-12-16 — ADR 0119: Social Media Control, a skill chat that asks then schedules a post on one approval
+- Asked: a separate agent in Skills that asks listing / photos-or-video / platforms / time and posts or schedules; the
+  Overview assistant may do it too (it hands over with open_chat: an action tool lives in one chat, ADR 0088).
+- Branch `feat/social-agent` from `feat/social-split` 2fa4ce5. Migration 0121 on DEV. Not committed (not asked).
+- Decided alone, named to the user: TikTok not from the chat (its own screen), Starter plan, no photo previews on the card,
+  copies for an unapproved card are left in the private bucket (`shortcut:`).
+- DEV has no listing photos at all: the copy was checked with a test file uploaded and deleted.
+
+## 2026-12-15 (late) — ADR 0118: separate Facebook / Instagram, own accounts for everyone, LinkedIn Company Pages
+- Asked: agents and agencies each keep their own accounts; Facebook and Instagram not combined; LinkedIn on the agency
+  side. Chosen by the user: Instagram on its own login (not two cards over one login); build the Company Page now.
+- Built on `feat/social-split` (from main + the STATUS docs commit): migration 0120, providers `instagram` +
+  `linkedin_org`, `meta_pages` for both owners, `pages.ts` rewritten (owner-aware picker for Facebook / Instagram inbox
+  / Company Pages), worker and posting accounts per owner, Instagram publisher on graph.instagram.com, webhook + data
+  deletion take either secret, legal pages, ADR 0118, checklist, DEPLOY, TEST-PLAN SP9–SP11.
+- Mistake caught: a break-test restored `posts.ts` with `git checkout`, wiping the uncommitted change; e2e showed it,
+  restored from the backup and re-checked. Restore break-tests from a copy, never from git, while work is uncommitted.
+- `.env.local` (shared DEV) now has NEXT_PUBLIC_AGENCY_URL/AGENT_URL = the Vercel hosts: a local stub consent then goes
+  to Vercel. e2e ran with those overridden on the dev server's command line (port 3021).
+
+## 2026-12-15 (later) — Claude Code (Mac) — ADR 0113–0117 to production on the user's go
+- Vercel env checked (names only): INTEGRATION_TOKEN_KEY, CRON_SECRET, service key on all 4; no META_*/LINKEDIN_*/
+  TIKTOK_*/AGENCY_HOST_BASE; INTEGRATIONS_STUB absent (good).
+- Backup → 0119 dry run (rolled back) → applied → bucket at 50 MB (200 refused by the global limit) → `origin/main`
+  re-checked (fast-forward) → pushed 6be0529..6007b11 → 4 deploys Ready → live checks (STATUS).
+- A mistake: the prod DIRECT_URL in env.local.production is quoted; postgres.js printed it, password included, in an
+  error. Told the user to rotate it; memory `never-source-prod-env` says how not to repeat it.
+
+## 2026-12-15 — Claude Code (Mac) — ADR 0117: posting to Facebook, Instagram, LinkedIn and TikTok
+
+- The user: agents and agencies connect their social accounts and post photos/videos from the platform. Brought forward
+  from "Version 2, not now" (PLATFORM-PLAN §15 decision 14). Organic posts only; ads stay later.
+- Built on `feat/social-posting` (worktree `realestate_ai-social`), stacked on `feat/agency-subdomains` f15aa69 because
+  it reuses ADR 0115's Meta connection and `social_page` tokens. Migration 0119 applied to DEV only (DEV also holds an
+  unknown migration from 2026-12-14 14:37 UTC that no checkout has; 0119 sorts after it). NOT committed, NOT pushed.
+- Docs read 2026-12-15 (Meta v27.0, LinkedIn, TikTok): TikTok unaudited = SELF_ONLY + 5 users/day, PULL_FROM_URL needs a
+  verified domain (so FILE_UPLOAD), Instagram JPEG only and 50 posts/day, LinkedIn Company Pages need a separate app.
+- The user asked for `SOCIAL_MOCK_MODE`; the existing `INTEGRATIONS_STUB=1` (refused in production) does it instead: a
+  second switch for the same thing was not added. And no separate `facebook`/`instagram` providers: one Meta login.
+- Found by the checks and fixed: a step whose time budget was spent uploaded nothing (unit), raw SQL refused a JS Date
+  (smoke), the stub's accounts have no external id (e2e), the floating Help button covered Publish now (e2e).
+- Not ours, seen on the way: Node 26 here formats dates without the weekday comma, so two core unit tests fail on the
+  base branch too and every `LocalTime` logs a hydration warning in local dev (Chromium has the comma).
+- DEV bucket `social-media` made at 50 MB (the DEV project's global limit); production wants 200 MB (DEPLOY).
+- Production go list (each on the user's go), after `feat/agency-subdomains` is live: migration 0119 → private bucket
+  `social-media` → env on console AND web (META_*, INTEGRATION_TOKEN_KEY on web; LINKEDIN_*/TIKTOK_* when the apps exist)
+  → merge + push → the agency reconnects Facebook once (new scopes). Platform reviews: `docs/SOCIAL_REVIEW_CHECKLIST.md`.
+
+## 2026-12-10 — Claude Code (Mac) — ADR 0113–0116: agency hosts, first-party intent, social inbox, ad audiences
+
+- The client asked for per-agency databases and AI watching contacts' personal Facebook. The user agreed instead: one
+  shared database with a per-agency host, and first-party/agency-owned signals only. Decisions D1/D2/D3 (STATUS).
+- Built on `feat/agency-subdomains` (worktree `realestate_ai-subdomain`), from `origin/main` d6b87c8 (the main folder
+  was 348 commits behind on another session's branch). Four commits, one per ADR; migrations 0115–0118 on DEV only.
+- Found and fixed on the way: a reserved-name hole (an agency named "Admin" would have owned admin.<root>); slugs up
+  to 100 chars (a DNS label is 63); the sign-in cookie was host-only until the first refresh (a member sent to their
+  agency host arrived signed out); Chrome refused the JSON dwell beacon (now text/plain); an enquiry with a purged
+  visitor cookie would have failed on a foreign key. The parity snapshots moved once, on purpose (the assistant's
+  integrations enum gained `meta_pages`).
+- Production go list, in order (each on the user's go): backup → read-only slug check → migrations 0115–0118 →
+  env (AGENCY_HOST_BASE, AGENCY_HOST_PROVISIONER/VERCEL_*, META_*, INTEGRATION_TOKEN_KEY on web) → Cloudflare `*` CNAME
+  → Supabase Redirect URL `https://*.findoraaus.com.au/**` → merge + push → watch Admin → Logs. INTENT_SIGNALS_ENABLED
+  only after the lawyer. Meta App Review is the client's.
 ## 2026-12-10 — Claude Code (Mac) — latest `main` (d6b87c8) pulled under the uncommitted user-side work
 - Fast-forwarded 31 commits, then put the work back on top. Conflicts: STATUS, SESSION (both sides kept), `floorplan.ts` (the
   `llm.ts` adapter's shape with our `{ refused: true }`).

@@ -1,6 +1,8 @@
 import { and, eq, isNull, like, or } from 'drizzle-orm';
 import { agency, membership, office, type Db } from '@repo/db';
+import { isAllowedAgencySlug } from '@repo/auth/agency-host';
 import { ensureAppUser } from '../identity/ensure-app-user';
+import { enqueueAgencyHost } from './host';
 import {
   registerAgencySchema,
   slugifyAgency,
@@ -36,11 +38,12 @@ async function allocateSlug(db: Db, name: string): Promise<string> {
     .where(like(agency.slug, `${base}%`));
 
   const used = new Set(taken.map((r) => r.slug));
-  if (!used.has(base)) return base;
+  // A reserved name ('admin', 'agents', 'www'…) would be a console host: never hand it out (ADR 0113).
+  if (!used.has(base) && isAllowedAgencySlug(base)) return base;
 
   for (let n = 2; n < 200; n += 1) {
     const candidate = `${base}-${n}`;
-    if (!used.has(candidate)) return candidate;
+    if (!used.has(candidate) && isAllowedAgencySlug(candidate)) return candidate;
   }
   throw new Error('Could not allocate an agency slug');
 }
@@ -126,6 +129,9 @@ export async function registerAgency(
       .returning({ id: membership.id });
 
     if (!mem) throw new Error('Failed to create owner membership');
+
+    // ADR 0113: its own host is brought up by the job queue once this commits (a network call, never in here).
+    await enqueueAgencyHost(tx, { id: ag.id, slug });
 
     return { agencyId: ag.id, officeId: off.id, membershipId: mem.id, slug };
   });

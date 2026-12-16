@@ -174,6 +174,12 @@ export const agency = pgTable('agency', {
   billingStatus: varchar('billing_status', { length: 12 }),
   currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }),
   pastDueSince: timestamp('past_due_since', { withTimezone: true }),
+  /**
+   * ADR 0113: when this agency's own host ({slug}.<AGENCY_HOST_BASE>) was seen answering over its own address.
+   * Null: not yet, and nobody is sent there. Set once by the `agency.host` job; `slug` is a DNS label (a CHECK in
+   * migration 0115), so it can be a host at all.
+   */
+  hostReadyAt: timestamp('host_ready_at', { withTimezone: true }),
   ...timestamps,
 });
 
@@ -667,6 +673,11 @@ export const lead = pgTable(
      */
     contactId: uuid('contact_id').references((): AnyPgColumn => contact.id, { onDelete: 'set null' }),
     /**
+     * ADR 0114: the browser (`lah_vid`, ADR 0111) a signed-out enquiry came from, set by the server from the cookie —
+     * never the form. Ties what that browser did on this agency's listings before it enquired to the contact.
+     */
+    visitorId: uuid('visitor_id').references((): AnyPgColumn => siteVisitor.id, { onDelete: 'set null' }),
+    /**
      * ADR 0078 ("AI understands"): written by the understanding job, never by the model directly. `ai_intent`:
      * buyer | seller | landlord | tenant | investor | general | not_sure. `ai_qualification`: the why's, the
      * facts kept with the enquiry's words they were found in, and what was dropped. All CHECKed.
@@ -693,6 +704,7 @@ export const lead = pgTable(
     /** Every approach ever made about one address, which is the point of #1. */
     index('lead_property_idx').on(t.propertyId),
     index('lead_contact_idx').on(t.contactId),
+    index('lead_visitor_idx').on(t.visitorId).where(sql`${t.visitorId} is not null`),
   ],
 );
 
@@ -1060,6 +1072,14 @@ export const contact = pgTable(
     marketingConsentBy: uuid('marketing_consent_by').references(() => user.id, {
       onDelete: 'set null',
     }),
+    /**
+     * ADR 0116: consent to match their email and phone, hashed, with the agency's ad accounts (Meta, Google) — a
+     * separate thing from marketing email: it sends their details, hashed, overseas (APP 6, APP 8). A dated,
+     * attributed fact like the one above; withdrawn clears it. An email opt-out wins over it too.
+     */
+    adAudienceConsentAt: timestamp('ad_audience_consent_at', { withTimezone: true }),
+    adAudienceConsentNote: text('ad_audience_consent_note'),
+    adAudienceConsentBy: uuid('ad_audience_consent_by').references((): AnyPgColumn => user.id, { onDelete: 'set null' }),
     /** When they asked to receive no more marketing. Wins over consent. */
     emailOptOutAt: timestamp('email_opt_out_at', { withTimezone: true }),
     /**
@@ -1455,6 +1475,14 @@ export const integrationProviderEnum = pgEnum('integration_provider', [
   // ADR 0076: Microsoft's, beside Google's.
   'outlook_mail',
   'outlook_calendar',
+  // ADR 0115: Facebook Pages (ADR 0118: a person's or the agency's; Instagram is its own login now).
+  'meta_pages',
+  // ADR 0117: a person's own LinkedIn profile, and a TikTok account (a person's or the agency's).
+  'linkedin',
+  'tiktok',
+  // ADR 0118: Instagram's own login (a professional account, no Facebook Page), and LinkedIn Company Pages (the agency's).
+  'instagram',
+  'linkedin_org',
 ]);
 export const integrationOwnerTypeEnum = pgEnum('integration_owner_type', ['user', 'agency']);
 /** No row means "not connected". */
@@ -3929,6 +3957,11 @@ export const siteVisitor = pgTable(
     userId: uuid('user_id').references(() => user.id, { onDelete: 'set null' }),
     firstSeenAt: timestamp('first_seen_at', { withTimezone: true }).notNull().defaultNow(),
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
+    /**
+     * ADR 0114: how this browser first arrived — the ad's utm_* words, whether it carried a click id (never the id),
+     * the landing path and the referring host. Written once, from the page's own URL; zod-checked in core.
+     */
+    firstTouch: jsonb('first_touch'),
   },
   (t) => [index('site_visitor_last_seen_idx').on(desc(t.lastSeenAt)), index('site_visitor_ip_hash_idx').on(t.ipHash)],
 );
@@ -3961,10 +3994,18 @@ export const siteActivity = pgTable(
     agencyId: uuid('agency_id').references(() => agency.id, { onDelete: 'set null' }),
     /** Signed-in searches only: the filters as searched (price, bedrooms, radius…). */
     query: jsonb('query'),
+    /**
+     * ADR 0114: a `property_view` — an address page (/property/[id]), the seller's lookup. A property, never a listing
+     * (#1), and no agency: an address is nobody's.
+     */
+    propertyId: uuid('property_id').references(() => property.id, { onDelete: 'set null' }),
+    /** ADR 0114: a `listing_dwell` — seconds the listing was on screen and visible, 1 to 1800 (a CHECK). */
+    dwellSeconds: integer('dwell_seconds'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     index('site_activity_listing_id_fk_idx').on(t.listingId),
+    index('site_activity_property_idx').on(t.propertyId, desc(t.createdAt)).where(sql`${t.propertyId} is not null`),
     index('site_activity_user_idx').on(t.userId, desc(t.createdAt)),
     index('site_activity_created_idx').on(t.createdAt),
     index('site_activity_agency_idx').on(t.agencyId, desc(t.createdAt)),
@@ -4071,8 +4112,213 @@ export type ProposedAction = typeof proposedAction.$inferSelect;
 export type Dashboard = typeof dashboard.$inferSelect;
 export type ListingImport = typeof listingImport.$inferSelect;
 export type ListingImportRow = typeof listingImportRow.$inferSelect;
+/**
+ * ADR 0115: a Facebook Page, or the Instagram professional account linked to one, that an agency connected so its
+ * own messages and comments reach the console. One agency per page (a page connected twice would split its inbox).
+ * The Page access token is encrypted like every integration token (ADR 0020), slot `page_token` on this row's id.
+ */
+export const socialPage = pgTable(
+  'social_page',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    agencyId: uuid('agency_id').notNull().references(() => agency.id, { onDelete: 'cascade' }),
+    integrationAccountId: uuid('integration_account_id').references(() => integrationAccount.id, { onDelete: 'set null' }),
+    /** `facebook`, `instagram` or `linkedin` (a Company Page) — a CHECK. */
+    platform: varchar('platform', { length: 16 }).notNull(),
+    /** ADR 0118: a person's own Page (posting only, never the inbox); null = the agency's. */
+    ownerUserId: uuid('owner_user_id').references(() => user.id, { onDelete: 'cascade' }),
+    /** The Page id, or the Instagram account id. */
+    externalId: text('external_id').notNull(),
+    /** For Instagram: the Page it is linked to (its token is that Page's). */
+    parentExternalId: text('parent_external_id'),
+    name: text('name').notNull(),
+    pageTokenEnc: text('page_token_enc'),
+    connectedBy: uuid('connected_by').references(() => user.id, { onDelete: 'set null' }),
+    /** When Meta confirmed the webhook subscription (Facebook); Instagram's is the app's own setting. */
+    subscribedAt: timestamp('subscribed_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    // One agency owns a Page for the inbox (webhooks route by it); a person may also post to the same Page as theirs.
+    uniqueIndex('social_page_external_idx').on(t.platform, t.externalId).where(sql`${t.ownerUserId} is null`),
+    uniqueIndex('social_page_owner_external_idx').on(t.ownerUserId, t.platform, t.externalId).where(sql`${t.ownerUserId} is not null`),
+    index('social_page_agency_idx').on(t.agencyId),
+  ],
+);
+
+/**
+ * ADR 0115: someone who wrote to an agency's page — Meta's page-scoped id and the name it showed. Linked to a contact
+ * only by a person in the console (never by a matching name: an alert must not name a stranger).
+ */
+export const socialIdentity = pgTable(
+  'social_identity',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    agencyId: uuid('agency_id').notNull().references(() => agency.id, { onDelete: 'cascade' }),
+    platform: varchar('platform', { length: 16 }).notNull(),
+    externalUserId: text('external_user_id').notNull(),
+    displayName: text('display_name'),
+    contactId: uuid('contact_id').references(() => contact.id, { onDelete: 'set null' }),
+    linkedBy: uuid('linked_by').references(() => user.id, { onDelete: 'set null' }),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex('social_identity_external_idx').on(t.agencyId, t.platform, t.externalUserId),
+    index('social_identity_contact_idx').on(t.contactId).where(sql`${t.contactId} is not null`),
+  ],
+);
+
+/**
+ * ADR 0115: a message to, or a comment on, an agency's page — what the person wrote, never what the page wrote. `intent`
+ * is the model's label (selling, buying, renting, other; ADR 0078's pattern): a word, never a number (#4).
+ */
+export const socialMessage = pgTable(
+  'social_message',
+  {
+    id: uuid('id').primaryKey().default(sql`uuid_v7()`),
+    agencyId: uuid('agency_id').notNull().references(() => agency.id, { onDelete: 'cascade' }),
+    socialPageId: uuid('social_page_id').notNull().references(() => socialPage.id, { onDelete: 'cascade' }),
+    identityId: uuid('identity_id').notNull().references(() => socialIdentity.id, { onDelete: 'cascade' }),
+    platform: varchar('platform', { length: 16 }).notNull(),
+    /** `dm` or `comment` (a CHECK). */
+    kind: varchar('kind', { length: 8 }).notNull(),
+    /** Meta's id for the message or comment: a retried webhook is the same row. */
+    externalId: text('external_id').notNull(),
+    text: text('text').notNull(),
+    sentAt: timestamp('sent_at', { withTimezone: true }).notNull(),
+    /** `selling` | `buying` | `renting` | `other` (a CHECK); null until understood. */
+    intent: varchar('intent', { length: 8 }),
+    /** done, not_sure, off, budget, failed — as lead.ai_status. */
+    intentStatus: varchar('intent_status', { length: 10 }),
+    /** The claim's time while it is being understood, then when it was. */
+    intentAt: timestamp('intent_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('social_message_external_idx').on(t.platform, t.externalId),
+    index('social_message_agency_idx').on(t.agencyId, desc(t.sentAt)),
+    index('social_message_identity_idx').on(t.identityId, desc(t.sentAt)),
+    index('social_message_pending_idx').on(t.createdAt).where(sql`${t.intentStatus} is null`),
+  ],
+);
+
+/**
+ * ADR 0116: where an agency's consenting contacts' leads are sent, hashed, for its own ads. `meta_capi`: Meta's
+ * Conversions API — the agency's dataset (pixel) id and its own system-user token (encrypted, slot `access_token` on
+ * this row). One per agency per kind.
+ */
+export const adDestination = pgTable(
+  'ad_destination',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    agencyId: uuid('agency_id').notNull().references(() => agency.id, { onDelete: 'cascade' }),
+    kind: varchar('kind', { length: 24 }).notNull(),
+    datasetId: text('dataset_id').notNull(),
+    tokenEnc: text('token_enc').notNull(),
+    /** Meta's Test Events code: events show in Events Manager → Test events and do not count. */
+    testEventCode: text('test_event_code'),
+    enabled: boolean('enabled').notNull().default(true),
+    createdBy: uuid('created_by').references(() => user.id, { onDelete: 'set null' }),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex('ad_destination_agency_kind_idx').on(t.agencyId, t.kind)],
+);
+
+/** ADR 0116: one lead sent (or refused) to one destination — so it is sent once, and the admin sees what failed. */
+export const adEvent = pgTable(
+  'ad_event',
+  {
+    id: uuid('id').primaryKey().default(sql`uuid_v7()`),
+    agencyId: uuid('agency_id').notNull().references(() => agency.id, { onDelete: 'cascade' }),
+    destinationId: uuid('destination_id').notNull().references(() => adDestination.id, { onDelete: 'cascade' }),
+    leadId: uuid('lead_id').notNull().references(() => lead.id, { onDelete: 'cascade' }),
+    /** `sent` or `refused` (a CHECK). */
+    status: varchar('status', { length: 8 }).notNull(),
+    error: text('error'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('ad_event_destination_lead_idx').on(t.destinationId, t.leadId), index('ad_event_agency_idx').on(t.agencyId, desc(t.createdAt))],
+);
+
+/** ADR 0117: one photo or video of a social post, in the private `social-media` bucket. A key, never a URL. */
+export type SocialPostMedia = { key: string; kind: 'image' | 'video'; contentType: string; bytes: number };
+
+/**
+ * ADR 0117: a post to the agency's or a person's own social accounts. Written by a person or drafted by the AI; it
+ * leaves the platform only after a person presses Publish now or Schedule (`approved_at`, a CHECK: no non-draft post
+ * without it). `owner_type` `agency` when it goes to any of the agency's accounts (owners and admins), else `user`.
+ */
+export const socialPost = pgTable(
+  'social_post',
+  {
+    id: uuid('id').primaryKey().default(sql`uuid_v7()`),
+    agencyId: uuid('agency_id').notNull().references(() => agency.id, { onDelete: 'cascade' }),
+    /** `agency` | `user` (a CHECK). */
+    ownerType: varchar('owner_type', { length: 8 }).notNull(),
+    createdBy: uuid('created_by').references(() => user.id, { onDelete: 'set null' }),
+    caption: text('caption').notNull().default(''),
+    media: jsonb('media').$type<SocialPostMedia[]>().notNull().default([]),
+    /** The listing it is about, when there is one (the AI draft reads its facts from SQL). */
+    listingId: uuid('listing_id').references(() => listing.id, { onDelete: 'set null' }),
+    /** The caption was written by the AI: shown as a label until a person publishes it. */
+    aiDrafted: boolean('ai_drafted').notNull().default(false),
+    /** `draft` | `scheduled` | `publishing` | `published` | `failed` (a CHECK). */
+    status: varchar('status', { length: 12 }).notNull().default('draft'),
+    scheduledFor: timestamp('scheduled_for', { withTimezone: true }),
+    approvedBy: uuid('approved_by').references(() => user.id, { onDelete: 'set null' }),
+    approvedAt: timestamp('approved_at', { withTimezone: true }),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index('social_post_agency_idx').on(t.agencyId, desc(t.createdAt)),
+    index('social_post_due_idx').on(t.scheduledFor).where(sql`${t.status} = 'scheduled'`),
+    index('social_post_listing_idx').on(t.listingId).where(sql`${t.listingId} is not null`),
+  ],
+);
+
+/**
+ * ADR 0117: one account a post goes to. Facebook and Instagram through the agency's `social_page`, LinkedIn and
+ * TikTok through an `integration_account`. `state` is the platform's progress (a container, upload parts, a publish
+ * id) so a long upload or a slow check spans ticks; `next_check_at` is when the worker looks again (also its lease).
+ */
+export const socialPostTarget = pgTable(
+  'social_post_target',
+  {
+    id: uuid('id').primaryKey().default(sql`uuid_v7()`),
+    postId: uuid('post_id').notNull().references(() => socialPost.id, { onDelete: 'cascade' }),
+    agencyId: uuid('agency_id').notNull().references(() => agency.id, { onDelete: 'cascade' }),
+    /** `facebook` | `instagram` | `linkedin` | `tiktok` (a CHECK). */
+    platform: varchar('platform', { length: 16 }).notNull(),
+    socialPageId: uuid('social_page_id').references(() => socialPage.id, { onDelete: 'set null' }),
+    integrationAccountId: uuid('integration_account_id').references(() => integrationAccount.id, { onDelete: 'set null' }),
+    /** What the person chose for this platform (TikTok: privacy, comments, disclosure). */
+    options: jsonb('options').$type<Record<string, unknown>>().notNull().default({}),
+    /** `pending` | `processing` | `published` | `failed` (a CHECK). */
+    status: varchar('status', { length: 12 }).notNull().default('pending'),
+    state: jsonb('state').$type<Record<string, unknown>>().notNull().default({}),
+    externalPostId: text('external_post_id'),
+    url: text('url'),
+    attempts: integer('attempts').notNull().default(0),
+    nextCheckAt: timestamp('next_check_at', { withTimezone: true }),
+    lastError: text('last_error'),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index('social_post_target_post_idx').on(t.postId),
+    index('social_post_target_due_idx').on(t.nextCheckAt).where(sql`${t.status} in ('pending', 'processing')`),
+    index('social_post_target_page_idx').on(t.socialPageId).where(sql`${t.socialPageId} is not null`),
+    index('social_post_target_account_idx').on(t.integrationAccountId).where(sql`${t.integrationAccountId} is not null`),
+  ],
+);
+
 export type AgencyGooglePlace = typeof agencyGooglePlace.$inferSelect;
 export type SearchEmbedding = typeof searchEmbedding.$inferSelect;
 export type Document = typeof document.$inferSelect;
 export type DocumentChunk = typeof documentChunk.$inferSelect;
 export type Opportunity = typeof opportunity.$inferSelect;
+export type SocialPage = typeof socialPage.$inferSelect;
+export type SocialMessage = typeof socialMessage.$inferSelect;
+export type SocialPost = typeof socialPost.$inferSelect;
+export type SocialPostTarget = typeof socialPostTarget.$inferSelect;

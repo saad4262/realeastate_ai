@@ -790,6 +790,9 @@ describe('the chips under an answer', () => {
       'cheapest_first',
       // `signed_out` still gets the offer — pressing it is told to sign in.
       'schedule',
+      // What people do next with homes in front of them (2026-12-16).
+      'compare_homes',
+      'before_buying',
     ]);
   });
 
@@ -939,6 +942,25 @@ describe('Nearby AI and the homes on screen (ADR 0109)', () => {
     expect((await run(new Error('down'))).answered).toBe(1);
     quiet.mockRestore();
     expect(await run('renovation', null)).toMatchObject({ answered: 1, asked: 0 });
+  });
+
+  it.each(['adapter', 'legacy'])('says what it is doing before the tool has finished, and again when it has (%s loop)', async (loop) => {
+    const call: Anthropic.ToolUseBlock = { type: 'tool_use', id: 'toolu_s', name: 'recent_sales', caller: { type: 'direct' }, input: { suburb: 'Pakenham' } };
+    const { client } = fakeClient([
+      { events: [], final: message({ stop_reason: 'tool_use', content: [call] }) },
+      { events: [], final: message({ content: [] }) },
+    ]);
+    let finish = () => {};
+    const recentSales = vi.fn(() => new Promise<{ rows: []; total: number }>((resolve) => (finish = () => resolve({ rows: [], total: 0 }))));
+    const frames = runPropertyChat({ apiKey: 'k', client, env: { ...OFF, LLM_AGENT_LOOP: loop }, request: { message: 'sold?', turns: [] }, catalogue: { suburbs: [], propertyTypes: [] }, tools: { ...tools(), recentSales }, track: trackSpy() });
+    expect((await frames.next()).value).toMatchObject({ type: 'turn' });
+    // The sales have not answered yet.
+    expect((await frames.next()).value).toEqual({ type: 'tool', toolUseId: 'toolu_s', name: 'recent_sales', status: 'running', label: 'Checking recent sales in Pakenham…' });
+    const next = frames.next();
+    await vi.waitFor(() => expect(recentSales).toHaveBeenCalled());
+    finish();
+    expect((await next).value).toMatchObject({ type: 'tool', toolUseId: 'toolu_s', status: 'done' });
+    await frames.return();
   });
 
   it('"near this house" runs nearby_places on the on-screen home, at the listing\'s own coordinates', async () => {

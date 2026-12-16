@@ -13,7 +13,7 @@ export const PAID_PLANS = ['starter', 'growth', 'pro'] as const;
 export type PaidPlan = (typeof PAID_PLANS)[number];
 
 const STARTER: readonly SkillKey[] = [
-  'bulk_email', 'ai_email_drafts', 'workflow_emails', 'ai_listing_copy', 'property_summaries', 'buyer_matching', 'ai_import',
+  'bulk_email', 'ai_email_drafts', 'workflow_emails', 'social_media', 'ai_listing_copy', 'property_summaries', 'buyer_matching', 'ai_import',
   // The five opportunity alerts.
   'sale_anniversaries', 'cold_contacts', 'unanswered_emails', 'appraisal_follow_ups', 'repeat_interest',
 ];

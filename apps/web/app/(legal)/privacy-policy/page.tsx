@@ -57,6 +57,30 @@ export default function PrivacyPolicyPage() {
           <li>Signing out removes the cookie, so the next person to use that browser does not see your conversations.</li>
           <li>Our staff can see a visitor’s searches and the listings they opened, and how many conversations they had, but not what was said in a conversation until it is joined to an account.</li>
         </ul>
+        <h3 id="agencies">What an agency sees when you contact it</h3>
+        <p>
+          When you send an agency an enquiry or an offer, it receives what you wrote and your contact details. It can
+          also see which of <em>its own</em> listings you opened on this website, how long you looked at them, and your
+          searches in suburbs where it has a home for sale — including what you did on the same browser before you
+          enquired. If the agency has recorded you as the owner of a property, it can see that you looked up that
+          address or recent sales in its suburb, so that it can offer to help. An agency never sees what you did on
+          other agencies’ listings, your conversations with the guide, or anything from before you were its contact
+          on any other device.
+        </p>
+        <ul>
+          <li>We do this only for people who are already in that agency’s records, and the agency must handle it under the Australian Privacy Principles like any other information about you.</li>
+          <li>Ads: if you arrived from an ad, we keep which campaign it was (its name, never an advertising identifier), to know which ads bring people here.</li>
+          <li>To stop it, ask us or the agency; we will remove the link between your browsing and that agency’s record of you.</li>
+          <li>Ad audiences: only if you agree to it, an agency can match you with its own Facebook, Instagram or Google ads. Your email and phone leave as one-way hashes (SHA-256), never in readable form and never with your name or messages, to Meta or Google, which may process them outside Australia. Withdraw any time through the agency; what Meta or Google already received is then theirs to delete under their own policies.</li>
+        </ul>
+        <h3 id="social">If you message an agency’s Facebook Page or Instagram account</h3>
+        <p>
+          An agency can connect its own Facebook Page and Instagram account. Then the messages and comments you send
+          that Page or account reach the agency here too, with the name Facebook or Instagram shows, and our AI labels
+          each one as about selling, buying, renting or something else, so the right person sees it. We never read
+          your own profile, your posts or anything you did not send the agency. To have these messages removed, ask
+          the agency or write to us; an agency that disconnects its Page removes them from our service.
+        </p>
         <h3>If you work for an agency that uses our software</h3>
         <ul>
           <li>Your name, email address, role and the agency you belong to.</li>
@@ -114,6 +138,35 @@ export default function PrivacyPolicyPage() {
           Policy, including the Limited Use requirements.
         </p>
 
+        <h2 id="social-posting">Connected social media accounts (Facebook, Instagram, LinkedIn, TikTok)</h2>
+        <p>
+          An agency can connect its own Facebook Pages, Instagram professional account, LinkedIn Company Pages and
+          TikTok account, and an agent can connect their own Facebook Pages, Instagram professional account, LinkedIn
+          profile and TikTok account, so that posts they write in our software can be published there. We ask only for
+          these permissions:
+        </p>
+        <ul>
+          <li><strong>Facebook</strong>: to list the Pages you manage so you choose which to use, to publish the posts you approve to them, and, for an agency’s own Pages only, to receive the messages and comments people send them (<code>pages_show_list</code>, <code>pages_manage_metadata</code>, <code>pages_read_engagement</code>, <code>pages_messaging</code>, <code>pages_manage_posts</code>).</li>
+          <li><strong>Instagram</strong> (signed in with Instagram, no Facebook Page needed): your Instagram username and account id, permission to publish the posts you approve, and, for an agency’s own account only, to receive its direct messages and comments (<code>instagram_business_basic</code>, <code>instagram_business_content_publish</code>, <code>instagram_business_manage_messages</code>, <code>instagram_business_manage_comments</code>).</li>
+          <li><strong>LinkedIn Company Pages</strong> (agencies): the Company Pages you are an admin of, so you choose which to use, and permission to publish the posts you approve as that Page (<code>rw_organization_admin</code>, <code>w_organization_social</code>).</li>
+          <li><strong>LinkedIn</strong>: your name and LinkedIn member id, to show which account is connected and to post as you; and permission to publish the posts you approve to your own profile (<code>openid</code>, <code>profile</code>, <code>w_member_social</code>).</li>
+          <li><strong>TikTok</strong>: your TikTok display name and account id, and permission to publish the videos you approve (<code>user.info.basic</code>, <code>video.publish</code>). Before each TikTok post we ask TikTok which privacy settings your account allows and show your TikTok name.</li>
+        </ul>
+        <p>
+          Nothing is posted automatically. The AI may suggest a caption, but a post is only published when a person
+          presses Publish or Schedule, and we keep a record of who did. The photos and videos you upload for a post
+          are kept in private storage; Facebook and Instagram fetch them from a link that expires after a day, and we
+          send them directly to LinkedIn and TikTok. We do not read your feed, your followers or your private
+          messages on any of these services, other than messages people send to an agency’s own Page or Instagram account.
+        </p>
+        <p>
+          Access tokens are encrypted before they are stored, are never shown in the browser, and are used only by
+          our servers to publish what you approved. Disconnect an account at any time in Connectors (a single Page under
+          Social posts or Social inbox), which deletes the stored tokens. If you remove our app from your Facebook or
+          Instagram account, Meta tells us and we delete that connection and the Page access it gave straight away. How to
+          ask for deletion is on our <a href="/data-deletion">data deletion page</a>.
+        </p>
+
         <h2>Who we share it with</h2>
         <p>We use these service providers to run the service. Each processes data only to provide its service to us:</p>
         <ul>
@@ -123,6 +176,7 @@ export default function PrivacyPolicyPage() {
           <li>Anthropic: AI models (see above). If search over notes and emails is turned on for an agency, Voyage AI creates search indexes from that text.</li>
           <li>Google: maps, address lookup and agency reviews, and the Google accounts you connect.</li>
           <li>Zoom: the Zoom account you connect.</li>
+          <li>Meta (Facebook, Instagram), LinkedIn and TikTok: the posts you approve, and the accounts you connect.</li>
         </ul>
         <p>
           When you send an enquiry, offer or message, the agency it is addressed to receives it. We may
@@ -143,7 +197,8 @@ export default function PrivacyPolicyPage() {
           <li>Conversations with the AI property guide are deleted 90 days after their last message, signed in or not.</li>
           <li>Searches and listing views are deleted after 13 months. A visitor record that never became an account is deleted 13 months after its last visit.</li>
           <li>Files uploaded for a listing import are deleted 30 days after the import.</li>
-          <li>Connected-account tokens are deleted when you disconnect, or when you remove our app from your Zoom account.</li>
+          <li>Connected-account tokens are deleted when you disconnect, or when you remove our app from your Zoom or Facebook account.</li>
+          <li>Photos and videos uploaded for a social post are deleted when the post is deleted here. A post already published stays on the platform until you delete it there.</li>
           <li>Agency records are kept for as long as the agency uses the service and then deleted or returned as agreed with the agency, unless the law requires us to keep them longer.</li>
         </ul>
 
