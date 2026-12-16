@@ -87,7 +87,7 @@ describe('Tasks: the contract (decisions 5–7)', () => {
   it('every step belongs to a real agent', () => {
     for (const s of TASK_SECTIONS) expect(isConsumerSkillKey(TASK_SECTION_TEXT[s].agent), s).toBe(true);
   });
-  it('a task set up in an agent’s chat has only that agent’s steps; Scheduled tasks may mix them (ADR 0115)', () => {
+  it('a task set up in an agent’s chat has only that agent’s steps; Scheduled tasks may mix them (ADR 0122)', () => {
     expect([...AGENTS_WITH_TASKS].sort()).toEqual(CONSUMER_SKILL_KEYS.filter((k) => !SCHEDULING_SKILLS.has(k) && agentSections(k).length).sort());
     const as = (agentKey: string | undefined, sections: unknown[]) => taskInputSchema.safeParse({ ...base, ...(agentKey ? { agentKey } : {}), sections }).success;
     expect(as('suburb_insights', ['sold', 'suburb_figures'])).toBe(true);

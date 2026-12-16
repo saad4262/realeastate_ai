@@ -36,7 +36,7 @@ describe('the consumer skill catalog (ADR 0080)', () => {
     // C9 built the last of the 21 (Visual Search is `partial`, early): every skill has a switch now.
     expect(CONSUMER_SKILLS.filter((x) => x.status === 'planned')).toEqual([]);
     expect(consumerSkillBlock('visual_search', undefined, false, none)).toBeNull();
-    // An "acts" skill (C8) is off until the buyer switches it on; scheduling is on until they switch it off (ADR 0115).
+    // An "acts" skill (C8) is off until the buyer switches it on; scheduling is on until they switch it off (ADR 0122).
     expect(consumerSkillBlock('property_monitor', undefined, true, none)).toBe('switched_off');
     expect(consumerSkillBlock('tasks', undefined, true, none)).toBeNull();
     expect(consumerSkillBlock('tasks', false, true, none)).toBe('switched_off');

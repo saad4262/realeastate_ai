@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { roomMessage } from './allowance';
 
-describe('the shared limit on what runs by itself (ADR 0115)', () => {
+describe('the shared limit on what runs by itself (ADR 0122)', () => {
   it('lets a twelfth start and refuses a thirteenth, new or switched back on', () => {
     expect(roomMessage({ active: 11, kept: 11 }, true)).toBeNull();
     expect(roomMessage({ active: 12, kept: 12 }, true)).toMatch(/12 running/);

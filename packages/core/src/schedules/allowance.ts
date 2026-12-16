@@ -2,7 +2,7 @@ import { sql, type SQL } from 'drizzle-orm';
 import type { Db, DbOrTx } from '@repo/db';
 
 /**
- * One allowance for everything that runs by itself (ADR 0115): tasks, saved-search alerts and automations together, 12
+ * One allowance for everything that runs by itself (ADR 0122): tasks, saved-search alerts and automations together, 12
  * active at a time per person. Paused ones do not count towards it; KEPT stops them piling up for ever.
  */
 export const MAX_ACTIVE_SCHEDULED = 12;

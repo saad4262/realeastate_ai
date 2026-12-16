@@ -43,7 +43,7 @@ export type ConsumerSkill = {
   description: string;
   /**
    * `answers`: only replies to what the buyer asks — ON until they switch it off. `acts`: does something
-   * by itself or contacts somebody — OFF until they switch it on (the user, 2026-11-03), except scheduling (ADR 0115).
+   * by itself or contacts somebody — OFF until they switch it on (the user, 2026-11-03), except scheduling (ADR 0122).
    */
   kind: 'answers' | 'acts';
   /** Works only for a signed-in buyer: it keeps something of theirs, or acts in their name. */
@@ -89,10 +89,10 @@ export function isConsumerSkillKey(value: unknown): value is ConsumerSkillKey {
   return typeof value === 'string' && BY_KEY.has(value as ConsumerSkillKey);
 }
 
-/** What Scheduled tasks sets up (ADR 0115). Not agents to the buyer: one chat makes all three, and one list holds them. */
+/** What Scheduled tasks sets up (ADR 0122). Not agents to the buyer: one chat makes all three, and one list holds them. */
 export const SCHEDULING_SKILLS: ReadonlySet<ConsumerSkillKey> = new Set(['tasks', 'automation', 'smart_alerts']);
 
-/** On until switched off, or off until switched on (ADR 0080 §2). Scheduling is on: it acts only after a card is accepted (ADR 0115). */
+/** On until switched off, or off until switched on (ADR 0080 §2). Scheduling is on: it acts only after a card is accepted (ADR 0122). */
 export function consumerSkillDefault(key: ConsumerSkillKey): boolean {
   return consumerSkill(key).kind === 'answers' || SCHEDULING_SKILLS.has(key);
 }
@@ -178,11 +178,11 @@ export const CONSUMER_SKILL_PAGE: Readonly<Partial<Record<ConsumerSkillKey, { hr
 /** Steps every agent may take to find the home or the place it works on, and the way to stop something. */
 const AGENT_HELPERS: ReadonlySet<string> = new Set(['resolve_location', 'search_listings', 'get_listing', 'cancel_schedule']);
 
-/** The agents a task can run (ADR 0115): each has a report step (`agentSections`, tasks/sections.ts, held to this by a test). */
+/** The agents a task can run (ADR 0122): each has a report step (`agentSections`, tasks/sections.ts, held to this by a test). */
 export const AGENTS_WITH_TASKS: ReadonlySet<ConsumerSkillKey> = new Set(['property_search', 'discovery', 'opportunities', 'suburb_insights', 'comparison', 'inspection_planner', 'property_monitor']);
 
 /**
- * Whether a chat opened with this agent may use a tool (ADR 0113, 0115): its own skill's, a helper, or a task of its own
+ * Whether a chat opened with this agent may use a tool (ADR 0120, 0122): its own skill's, a helper, or a task of its own
  * work. Scheduled tasks may set up all three kinds; Property Monitor's own "when it changes" is an automation.
  */
 export function agentMayUse(agent: ConsumerSkillKey, tool: string): boolean {

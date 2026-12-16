@@ -1,7 +1,7 @@
 import { PROPERTY_CHAT_V23, PROPERTY_CHAT_V23_NEARBY } from './v23';
 
 /**
- * v24 (ADR 0115): four tools for the visitor's own things, and one name for all that runs by itself. Built on v23's two
+ * v24 (ADR 0122): four tools for the visitor's own things, and one name for all that runs by itself. Built on v23's two
  * texts, with the tool count and the notes rule replaced where they stand; v23 is kept, unchanged.
  */
 

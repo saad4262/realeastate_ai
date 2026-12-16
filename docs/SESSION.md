@@ -11,7 +11,7 @@ passes ~10 entries, move the older ones to a new archive file.
 - Crimson words need their own name (`brand-text`): crimson on dark is too dim for words, and lighter crimson is too pale under white ones.
 - Open: run every test before a merge.
 
-## 2026-12-16 — Claude Code (Mac) — Scheduled tasks as a chat, strict agents, one list of 12 (ADR 0115)
+## 2026-12-16 — Claude Code (Mac) — Scheduled tasks as a chat, strict agents, one list of 12 (ADR 0122)
 - The user compared with the reference and found Scheduled tasks was a page, not a chat, and that Discovery AI agreed to plan a renovation when
   asked a second time. The stored chat showed it: refused once, gave in on "in this chat".
 - The user's answers: only active tasks count towards 12; remove the form and the Automations page; the extra check per message is fine. Whether
@@ -31,7 +31,7 @@ passes ~10 entries, move the older ones to a new archive file.
 - Lesson: check that a break really hit the line meant. One replaced the first match, another line, and the test stayed green.
 - Waiting on the user: migrations 0115 + 0116 on production, push and PR, `_duplicates/`.
 
-## 2026-12-15 — Claude Code (Mac) — the user side redesigned around one sidebar (ADR 0113)
+## 2026-12-15 — Claude Code (Mac) — the user side redesigned around one sidebar (ADR 0120)
 - The user gave a reference design (layout only; our name and colours) and went page by page on the local server. What was built is in STATUS.
 - Reversed here, on the user's ask: 2026-12-08's "no side menu on account pages".
 - Running the tests at the end found three real gaps: the new table was in no isolation group, its migration had no lock timeout, and

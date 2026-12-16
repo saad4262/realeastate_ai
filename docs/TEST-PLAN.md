@@ -2641,9 +2641,9 @@ Migration 0114 applied. Public site in a private window (signed out), admin cons
 | DI10 | Account → Delete account (DI7's account) | Admin: the visitor from DI2 is gone from Not signed in |
 | DI11 | Privacy policy | "If you are not signed in" section: cookie, chats kept, joined on sign-in, removed on sign-out; 90 days for chats, 13 months for visitors |
 
-## DJ — The buyer's workspace: one sidebar, agents, scheduled tasks, bell, mic (ADR 0113, 0114, 0115)
-Migrations 0115, 0116 and 0117 applied. Public site, signed in as a buyer, once on a computer and once on a phone. The database half is in smoke
-("Scheduled tasks (ADR 0114)", "Chat history").
+## DJ — The buyer's workspace: one sidebar, agents, scheduled tasks, bell, mic (ADR 0120, 0121, 0122)
+Migration 0122 applied. Public site, signed in as a buyer, once on a computer and once on a phone. The database half is in smoke
+("Scheduled tasks (ADR 0121)", "Chat history").
 
 | # | Do | Expect |
 |---|---|---|

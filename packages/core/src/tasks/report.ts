@@ -51,7 +51,7 @@ export async function buildTaskReport(
   const read = async (step: TaskStep): Promise<ReportSection> => {
     const key = stepKey(step);
     const { title, agent } = TASK_SECTION_TEXT[key];
-    // ADR 0114: an agent that is off has its step skipped, and the report says so in its place.
+    // ADR 0121: an agent that is off has its step skipped, and the report says so in its place.
     const block = input.off?.get(agent);
     if (block) return { key, title, rows: [], note: consumerSkillOffMessage(agent, block), skipped: true };
     switch (key) {

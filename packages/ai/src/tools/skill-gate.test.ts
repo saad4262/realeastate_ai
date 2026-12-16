@@ -62,7 +62,7 @@ describe('the consumer skill gate on the property chat (ADR 0080)', () => {
   });
 });
 
-describe('an agent keeps to its own work (ADR 0113)', () => {
+describe('an agent keeps to its own work (ADR 0120)', () => {
   const as = (agent: ConsumerSkillKey, blocks: [ConsumerSkillKey, ConsumerSkillBlock][] = []): ToolContext => ({ ...ctx(blocks), agent });
   const refused = (out: { result?: unknown }) => JSON.stringify(out.result).includes('notThisAgent');
 
@@ -82,7 +82,7 @@ describe('an agent keeps to its own work (ADR 0113)', () => {
     }
   });
 
-  it('ADR 0115: an agent schedules only its own steps; one with none cannot; Scheduled tasks sets up anything', async () => {
+  it('ADR 0122: an agent schedules only its own steps; one with none cannot; Scheduled tasks sets up anything', async () => {
     const task = { name: 'Daily', suburb: 'Pakenham', state: 'VIC', cadence: 'daily', atTime: '06:00' };
     const draft = (agent: ConsumerSkillKey, sections: string[], blocks: [ConsumerSkillKey, ConsumerSkillBlock][] = []) => dispatchTool('draft_task', { ...task, sections }, { ...as(agent, blocks), proposalSecret: 's' });
     expect((await draft('discovery', ['new_homes'])).actingDraft).toBeDefined();
@@ -97,7 +97,7 @@ describe('an agent keeps to its own work (ADR 0113)', () => {
       expect(Boolean((await dispatchTool('draft_automation', rule, { ...as(agent), proposalSecret: 's' })).actingDraft), agent).toBe(may);
   });
 
-  it('ADR 0115: their own records need a sign-in, carry the page as a button, and watching is only ever a card', async () => {
+  it('ADR 0122: their own records need a sign-in, carry the page as a button, and watching is only ever a card', async () => {
     const own = async () => ({ lines: ['1 Oak Road, Pakenham VIC, watched since 1 December 2026'], note: 'n', page: { href: '/account/watching', label: 'Open Watching' } });
     expect((await dispatchTool('my_watching', {}, as('property_monitor'))).result).toMatchObject({ needsSignIn: true });
     expect(await dispatchTool('my_watching', {}, { ...as('property_monitor'), own })).toMatchObject({ result: { records: [expect.stringContaining('Oak Road')] }, pageLink: { href: '/account/watching' } });

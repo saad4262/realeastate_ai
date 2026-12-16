@@ -14,7 +14,7 @@ import type { TaskReport } from './report';
 /**
  * Tasks' own reads and writes (ADR 0080, C8 decision 5): rows of `search_schedule` with `kind = 'task'`, beside the
  * buyer's saved searches but never mixed with them. `can()` is the schedule's — the owner only. Creating one needs
- * Tasks switched on (it is, until the buyer turns it off: ADR 0115) and room under the shared limit; pausing, deleting and reading never do.
+ * Tasks switched on (it is, until the buyer turns it off: ADR 0122) and room under the shared limit; pausing, deleting and reading never do.
  */
 
 const full = (message: string): never => {
@@ -35,7 +35,7 @@ export type TaskSummary = {
   timezone: string;
   nextRunAt: Date;
   lastRunAt: Date | null;
-  /** The agent and the chat it was set up in (ADR 0115). */
+  /** The agent and the chat it was set up in (ADR 0122). */
   agentKey: string | null;
   threadId: string | null;
   createdAt: Date;
@@ -99,7 +99,7 @@ export async function createTask(db: Db, actor: Actor, input: unknown, opts: { n
       threadId: ownThread(actor.userId, opts.threadId),
     })
     .returning();
-  // The chat that made it can now talk about its reports (ADR 0114): its first task, and it stays that one's.
+  // The chat that made it can now talk about its reports (ADR 0121): its first task, and it stays that one's.
   if (made?.threadId) await tx.update(chatThread).set({ scheduleId: made.id }).where(and(eq(chatThread.id, made.threadId), isNull(chatThread.scheduleId)));
   return made;
   });

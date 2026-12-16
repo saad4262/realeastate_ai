@@ -30,7 +30,7 @@ export function readScope(agent: ConsumerSkillKey, answer: string): OtherWork | 
   return { to: word };
 }
 
-/** Whose work this message is (ADR 0115). One short call on the small model; throws when it could not be asked. */
+/** Whose work this message is (ADR 0122). One short call on the small model; throws when it could not be asked. */
 export async function agentScope(input: AgentScopeInput): Promise<OtherWork | null> {
   const model = getModel('skill-summary', input.env);
   const startedAt = Date.now();

@@ -162,7 +162,7 @@ export async function listWatches(db: DbOrTx, actor: Actor): Promise<WatchView[]
   });
 }
 
-// ── the guide's card (ADR 0115): a signed proposal, watched only on Accept ──
+// ── the guide's card (ADR 0122): a signed proposal, watched only on Accept ──
 const watchTarget = z.union([z.object({ listingId: z.string().uuid() }).strict(), z.object({ propertyId: z.string().uuid() }).strict()]);
 export type WatchTarget = z.infer<typeof watchTarget>;
 

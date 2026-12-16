@@ -140,7 +140,7 @@ export async function claimDueSchedules(
           isNull(user.blockedAt),
           eq(searchSchedule.kind, kind),
           // A buyer who switched Smart Alerts off gets none while it is off (ADR 0080); left due, they resume on switch-on.
-          // Tasks the same way since ADR 0115: on until switched off.
+          // Tasks the same way since ADR 0122: on until switched off.
           notExists(
             tx
               .select({ one: sql`1` })

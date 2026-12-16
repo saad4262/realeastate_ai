@@ -9,7 +9,7 @@ import { automationInputSchema, describeAutomation, type AutomationInput } from 
 
 /**
  * Automation's reads and writes (ADR 0080, C8 decisions 8–11). `buyer_automation:*` is the owner's only. Creating one
- * needs Automation switched on (it is, until turned off: ADR 0115) and room under the shared limit; pausing, deleting, reading the log and Undo never do — a buyer can
+ * needs Automation switched on (it is, until turned off: ADR 0122) and room under the shared limit; pausing, deleting, reading the log and Undo never do — a buyer can
  * always stop or reverse what was done in their name.
  */
 

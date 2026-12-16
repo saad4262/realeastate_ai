@@ -29,7 +29,7 @@ function outcome(r: TaskRun): string {
 }
 
 /**
- * One scheduled task (ADR 0080, C8; ADR 0114): a report in the middle — the newest, or the one its Library opened — and
+ * One scheduled task (ADR 0080, C8; ADR 0121): a report in the middle — the newest, or the one its Library opened — and
  * the same right-hand panel an agent's chat has: what each run did, past reports and chats about them, and its details.
  * The owner's only. The task, its runs, and its chats: three reads.
  */

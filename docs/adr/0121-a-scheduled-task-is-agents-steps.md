@@ -1,6 +1,6 @@
-# 0114: A scheduled task is one to four steps, each done by an agent
+# 0121: A scheduled task is one to four steps, each done by an agent
 
-**Status:** accepted 2026-12-15 (the user). Builds on ADR 0080 (C8, Tasks) and ADR 0113 (agents as chats).
+**Status:** accepted 2026-12-15 (the user). Builds on ADR 0080 (C8, Tasks) and ADR 0120 (agents as chats).
 
 - **An agent and a task are different things.** An agent answers when asked and does only its own work. A task runs by itself, once or on a
   schedule. New search can do both, and can set up a task. A task of one step is a whole task.

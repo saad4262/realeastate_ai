@@ -37,7 +37,7 @@ export async function loadSidebar(user: WebUser | null): Promise<SidebarData> {
   };
 }
 
-/** A past chat's row, with whose it was: every chat is in Searches, so an agent's says so (ADR 0115). */
+/** A past chat's row, with whose it was: every chat is in Searches, so an agent's says so (ADR 0122). */
 export function sidebarThread(t: ThreadSummary): SidebarThread {
   const tag = t.agentKey && !SCHEDULING_SKILLS.has(t.agentKey) ? consumerSkill(t.agentKey).name : t.agentKey || t.scheduleId ? 'Scheduled' : null;
   return { id: t.id, title: t.title, tag, lastMessageAt: t.lastMessageAt.toISOString() };

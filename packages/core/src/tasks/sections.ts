@@ -7,7 +7,7 @@ import { isConsumerSkillKey, SCHEDULING_SKILLS, type ConsumerSkillKey } from '..
 /**
  * Tasks (ADR 0080, C8 decisions 5–7; mock docs/mocks/consumer-acting.html#tasks): research done once or on a schedule,
  * on the Smart Alerts runner. A report is made of sections from this fixed list, up to four, every figure in them from
- * SQL; each section is one agent's step (ADR 0114). Pure — the contract and the words.
+ * SQL; each section is one agent's step (ADR 0121). Pure — the contract and the words.
  */
 
 export const TASK_SECTIONS = ['new_homes', 'sold', 'price_reduced', 'long_campaign', 'suburb_figures', 'open_homes', 'watched', 'compare', 'for_you'] as const;
@@ -44,7 +44,7 @@ export const TASK_SECTION_TEXT: Record<TaskSection, { title: string; pick: strin
   for_you: { title: 'New suggestions for you', pick: 'New suggestions from my profile', needs: 'nothing', agent: 'discovery' },
 };
 
-/** The steps a task set up in this agent's own chat may have (ADR 0115): its own, and for Discovery new homes in a place too. */
+/** The steps a task set up in this agent's own chat may have (ADR 0122): its own, and for Discovery new homes in a place too. */
 export const agentSections = (agent: ConsumerSkillKey): TaskSection[] =>
   TASK_SECTIONS.filter((s) => SCHEDULING_SKILLS.has(agent) || TASK_SECTION_TEXT[s].agent === agent || (agent === 'discovery' && s === 'new_homes'));
 
@@ -82,7 +82,7 @@ export const taskInputSchema = z
     skipEmpty: z.boolean().default(true),
     /** What the buyer asked for, in their own words; empty when they used the form. */
     prompt: z.string().trim().max(500).default(''),
-    /** The agent whose own chat set it up (ADR 0115). */
+    /** The agent whose own chat set it up (ADR 0122). */
     agentKey: z.string().refine(isConsumerSkillKey).optional(),
   })
   .strict()

@@ -73,7 +73,7 @@ export async function sendGuideMessageAction(token: string, text: string): Promi
   }
 }
 
-/** Where a new task is shown when the chat it was accepted in has no panel (ADR 0115). */
+/** Where a new task is shown when the chat it was accepted in has no panel (ADR 0122). */
 const scheduledHref = (id: string) => `/chat?agent=tasks&open=${id}`;
 
 export async function acceptTaskAction(token: string, threadId: string | null): Promise<ActingResult> {

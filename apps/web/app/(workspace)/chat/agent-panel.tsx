@@ -18,7 +18,7 @@ export type ChatAgent = {
   description: string;
   group: string;
   kind: 'answers' | 'acts';
-  /** Scheduled tasks (ADR 0115): the chat that sets up whatever runs by itself, with any of the agents. */
+  /** Scheduled tasks (ADR 0122): the chat that sets up whatever runs by itself, with any of the agents. */
   scheduler: boolean;
   /** Running for this person right now. */
   on: boolean;
@@ -39,7 +39,7 @@ const LIBRARY_GROUPS = ['Today', 'This week', 'Older'] as const;
 const libraryGroup = (group: string) => (group === 'Today' ? 'Today' : group === 'Yesterday' || group === 'Previous 7 days' ? 'This week' : 'Older');
 
 /**
- * The right-hand panel of an agent's chat and of Scheduled tasks (ADR 0115). Activity: what ran, newest first, by day.
+ * The right-hand panel of an agent's chat and of Scheduled tasks (ADR 0122). Activity: what ran, newest first, by day.
  * Library: what is set up, each with its switch, then past chats. Details: the open task, or what this page does.
  */
 export function AgentPanel({

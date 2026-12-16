@@ -116,7 +116,7 @@ export type ToolContext = {
    */
   draftMessage: (listingId: string) => Promise<MessageDraft | { error: string }>;
   /**
-   * The visitor's own records for Property Monitor, Inspection Assistant and Personal Property AI (ADR 0115), as lines
+   * The visitor's own records for Property Monitor, Inspection Assistant and Personal Property AI (ADR 0122), as lines
    * core wrote. Null when they are not signed in. Never what their inspection notes say.
    */
   own: (ask: import('@repo/core/own-records').OwnRecordsAsk) => Promise<import('@repo/core/own-records').OwnRecords | null>;
@@ -153,7 +153,7 @@ export type ToolContext = {
    * `dispatchTool` refuses a tool whose skill is here.
    */
   skillBlocks: ReadonlyMap<ConsumerSkillKey, ConsumerSkillBlock>;
-  /** The agent this chat was opened with (ADR 0113): `dispatchTool` keeps it to its own tools. Absent, the guide: every tool. */
+  /** The agent this chat was opened with (ADR 0120): `dispatchTool` keeps it to its own tools. Absent, the guide: every tool. */
   agent?: ConsumerSkillKey | null;
 };
 

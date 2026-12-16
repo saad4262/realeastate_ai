@@ -53,7 +53,7 @@ export type ScheduleSummary = {
   nextRunAt: Date;
   lastRunAt: Date | null;
   consecutiveFailures: number;
-  /** The chat it was set up in (ADR 0115). */
+  /** The chat it was set up in (ADR 0122). */
   threadId: string | null;
   createdAt: Date;
 };

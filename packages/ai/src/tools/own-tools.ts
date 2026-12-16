@@ -3,7 +3,7 @@ import { signWatchProposal } from '@repo/core/watch';
 import type { OwnRecordsAsk } from '@repo/core/own-records';
 import type { ToolContext, ToolOutcome } from './context';
 
-/** The visitor's own things in a chat (ADR 0115): what they watch, keep notes on and are known to like, and a card to watch an address. */
+/** The visitor's own things in a chat (ADR 0122): what they watch, keep notes on and are known to like, and a card to watch an address. */
 
 const LABEL: Record<OwnRecordsAsk, string> = { watching: 'Looking at the addresses you watch…', inspection_notes: 'Looking at your inspection notes…', profile: 'Looking at your profile…' };
 

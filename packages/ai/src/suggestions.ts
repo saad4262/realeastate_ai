@@ -68,7 +68,7 @@ export type SuggestionInput = {
   failed: boolean;
   /** The tools this turn ran. */
   ran?: ReadonlySet<string>;
-  /** The agent whose chat this is: it is offered its own work only, or pressing a chip would be refused (ADR 0115). */
+  /** The agent whose chat this is: it is offered its own work only, or pressing a chip would be refused (ADR 0122). */
   agent?: ConsumerSkillKey | null;
   /** Whether a skill is off, paused or needs an account for this visitor. */
   blocked?: (skill: ConsumerSkillKey) => boolean;

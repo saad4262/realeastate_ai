@@ -4,7 +4,7 @@ import { AGENTS_WITH_TASKS, consumerSkill, SCHEDULING_SKILLS, type ConsumerSkill
 import { MAX_ACTIVE_SCHEDULED } from '@repo/core/schedules';
 import { daysApart } from './days';
 
-/** What the right-hand panel shows (ADR 0115), in words already: the browser formats no date and counts nothing. */
+/** What the right-hand panel shows (ADR 0122), in words already: the browser formats no date and counts nothing. */
 export type ScheduledRow = {
   kind: ScheduledKind;
   id: string;

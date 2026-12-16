@@ -3,7 +3,7 @@ import type Anthropic from '@anthropic-ai/sdk';
 import { AGENT_SCOPE_SYSTEM } from '../prompts/agent-scope-v1';
 import { AGENT_SCOPE_FEATURE, agentScope, handOver, readScope } from './agent-scope';
 
-/** ADR 0115: whose work a message is, asked before an agent answers. Never the network. */
+/** ADR 0122: whose work a message is, asked before an agent answers. Never the network. */
 
 function fake(text: string) {
   const calls: { system: { text: string }[]; messages: { content: string }[]; max_tokens: number }[] = [];

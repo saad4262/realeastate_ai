@@ -3067,7 +3067,7 @@ async function main() {
      * actually submit.
      */
     assert(
-      html.includes('name="next" value="/"'), // the guide (ADR 0110, 0115)
+      html.includes('name="next" value="/"'), // the guide (ADR 0110, 0122)
       'the rejected next did not fall back to / in the form',
     );
     assert(
@@ -9070,14 +9070,14 @@ async function main() {
   });
 
   // Its own group, so it can be run alone: SMOKE_ONLY="Scheduled tasks" pnpm smoke.
-  group('Scheduled tasks (ADR 0114)');
+  group('Scheduled tasks (ADR 0121)');
   await check('Tasks (C8): only with Tasks on; the alerts’ clock with kind=task; a report from SQL; a one-off is done after; an empty run skips its email; never on /alerts', async () => {
     if (!(await actingTables())) skip('migration 0088 is not applied yet');
     return inRollback(async (t) => {
       const { me, f } = await buyerFixture(t);
       const town = `Smoketask ${f.tag}`;
       const input = { name: 'Smoke task', area: { suburb: town, state: 'VIC' }, sections: ['sold', 'watched'], cadence: 'once', sendAtMinute: 420, timezone: 'Australia/Melbourne' };
-      // On until switched off (ADR 0115): the refusal needs the switch turned off first.
+      // On until switched off (ADR 0122): the refusal needs the switch turned off first.
       await setConsumerSkill(t, me, 'tasks', false);
       const refused = await createTask(t, me, input).catch((e: unknown) => e as Error);
       assert(refused instanceof Error && /switched off|Skills/i.test(refused.message), `created while off: ${String(refused)}`);
@@ -9107,7 +9107,7 @@ async function main() {
       assert(emptyRun?.emailStatus === 'skipped', `empty run email: ${emptyRun?.emailStatus}`);
       assert((await runTaskTick(t, deps, { ownerId: me.userId })).claimed === 0, 'a done task ran again');
 
-      // ADR 0114: compare, lowest price first, at most two; the home with no figure is left out and counted; Suburb AI off → its step says so.
+      // ADR 0121: compare, lowest price first, at most two; the home with no figure is left out and counted; Suburb AI off → its step says so.
       for (const [no, price] of [['11', 900000], ['12', 500000], ['13', 700000], ['14', null]] as const) {
         const [h] = await t.execute<{ id: string }>(sql`insert into property (street_number, street, suburb, state, postcode) values (${no}, 'Task Road', ${town}, 'VIC', '3999') returning id`);
         await t.execute(sql`insert into listing (property_id, agency_id, channel, status, price_from, price_display, published_at) values (${h!.id}, ${f.agencyId}, 'sale', 'live', ${price}, ${price === null ? 'Contact agent' : `$${price}`}, now() - interval '3 days')`);
@@ -9148,7 +9148,7 @@ async function main() {
     });
   });
 
-  await check('One list, 12 active (ADR 0115): tasks, alerts and automations share the limit; a paused one frees a place; an agent’s task is in its own activity; its chat is linked only when it is theirs', async () => {
+  await check('One list, 12 active (ADR 0122): tasks, alerts and automations share the limit; a paused one frees a place; an agent’s task is in its own activity; its chat is linked only when it is theirs', async () => {
     if (!(await actingTables())) skip('migration 0088 is not applied yet');
     return inRollback(async (t) => {
       const { me } = await buyerFixture(t);
@@ -13500,7 +13500,7 @@ async function main() {
     return 'New search, the sidebar and its phone handle all render';
   });
 
-  await check('a chat keeps the agent it was opened with (ADR 0113): set once, read from the row, and only for its owner', async () =>
+  await check('a chat keeps the agent it was opened with (ADR 0120): set once, read from the row, and only for its owner', async () =>
     inRollback(async (t) => {
       const people = await t.execute<{ id: string }>(sql`insert into "user" (id, email) select gen_random_uuid(), 'agentchat' || n || '@e2e.test' from generate_series(1, 2) n returning id`);
       const [me, other] = people.map((p) => ({ userId: p.id }));
@@ -13579,7 +13579,7 @@ async function main() {
 
     // Deliberately neutral links rather than "Sign in" / "My alerts": telling those apart would mean
     // reading the session cookie in the shared header, and that header renders on `/home`, which is static.
-    // The sidebar (ADR 0113) carries both on every one of these; the public pages joined it on 2026-12-15.
+    // The sidebar (ADR 0120) carries both on every one of these; the public pages joined it on 2026-12-15.
     for (const path of ['/', '/home', '/search', '/sold', '/chat']) {
       const html = await (await http(`${WEB}${path}`)).text();
       assert(html.includes('href="/chat?agent=tasks"'), `${path} has no Scheduled tasks link`);

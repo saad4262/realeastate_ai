@@ -10,7 +10,7 @@ const chip = 'inline-flex items-center gap-1 rounded-md bg-sunken px-2 py-1 text
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /**
- * The first visit to Scheduled tasks with nothing set up (ADR 0115, after the reference): the three ways to ask. Shown
+ * The first visit to Scheduled tasks with nothing set up (ADR 0122, after the reference): the three ways to ask. Shown
  * once on each browser. The browser's own dialog: Escape, the focus trap and the backdrop come with it.
  */
 export function ScheduledIntro() {

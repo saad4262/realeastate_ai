@@ -36,7 +36,7 @@ import styles from './sidebar.module.css';
  */
 /** The sections, in the order the user asked for (2026-12-14). */
 const NAV: readonly { href: string; label: string; icon: GlyphName; also?: string; agent?: string }[] = [
-  // A chat (ADR 0115); a task's own report page is under it.
+  // A chat (ADR 0122); a task's own report page is under it.
   { href: '/chat?agent=tasks', label: 'Scheduled tasks', icon: 'hub', also: '/account/tasks', agent: 'tasks' },
   { href: '/account/hub', label: 'Property Hub', icon: 'apartment' },
   { href: '/account/skills', label: 'Agents', icon: 'smart_toy' },

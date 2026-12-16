@@ -66,7 +66,7 @@ export async function runOneTask(db: Db, deps: TaskDeps, claimed: ClaimedSchedul
   try {
     const sections = readSections(claimed.sections);
     const runtimeQuery = await toRuntimeQuery(claimed.query, deps.resolvePlace);
-    // The buyer's switches, one read: a step whose agent is off is skipped and the report says so (ADR 0114).
+    // The buyer's switches, one read: a step whose agent is off is skipped and the report says so (ADR 0121).
     const off = await consumerSkillBlocks(db, { userId: claimed.userId }, env);
     const report = await buildTaskReport(db, { search: deps.search }, {
       userId: claimed.userId,

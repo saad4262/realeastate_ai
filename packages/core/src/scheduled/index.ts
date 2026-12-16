@@ -7,7 +7,7 @@ import { deleteSchedule, describeCadence, listSchedules, updateSchedule } from '
 import { deleteTask, listTasks, setTaskStatus, stepKey, stepText, TASK_SECTION_TEXT, TASK_SECTIONS } from '../tasks';
 
 /**
- * Everything a buyer has running by itself, as one list (ADR 0115): tasks, saved-search alerts and automations. They are
+ * Everything a buyer has running by itself, as one list (ADR 0122): tasks, saved-search alerts and automations. They are
  * three tables with three runners; to the buyer they are one thing. Each write goes to its own module, which asks `can()`.
  */
 

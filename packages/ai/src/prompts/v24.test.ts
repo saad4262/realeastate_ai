@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PROPERTY_CHAT_TOOLS, PROPERTY_CHAT_TOOLS_WITHOUT_NEARBY } from '../tools';
 import { PROMPT_VERSION, PROPERTY_CHAT_V24, PROPERTY_CHAT_V24_NEARBY } from './v24';
 
-describe('prompt v24 (ADR 0115)', () => {
+describe('prompt v24 (ADR 0122)', () => {
   it('counts the tools it is sent with, names the four new ones, and has no date', () => {
     expect(PROMPT_VERSION).toBe('property-chat@v24');
     expect(PROPERTY_CHAT_TOOLS_WITHOUT_NEARBY).toHaveLength(26);

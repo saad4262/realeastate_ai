@@ -590,7 +590,7 @@ export async function dispatchTool(
    * to sign in, in their own words.
    */
   const skill = CONSUMER_SKILL_OF_TOOL[name];
-  // An agent does its own skill's work only (ADR 0113). Refused here, not left out of the list, for the same cache reason.
+  // An agent does its own skill's work only (ADR 0120). Refused here, not left out of the list, for the same cache reason.
   if (ctx.agent && !agentMayUse(ctx.agent, name)) {
     return {
       isError: true,

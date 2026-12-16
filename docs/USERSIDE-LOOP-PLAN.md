@@ -1,6 +1,6 @@
 # User side: the remaining work, one task per loop turn
 
-Written for a Claude Code loop, 2026-12-15. Branch `feat/userside_ui_redesign`. Background: ADR 0113, `docs/STATUS.md` (top section).
+Written for a Claude Code loop, 2026-12-15. Branch `feat/userside_ui_redesign`. Background: ADR 0120, `docs/STATUS.md` (top section).
 This file is the loop's memory: tick a task here in the same commit that finishes it.
 
 ## Each turn
@@ -100,7 +100,7 @@ ANTHROPIC_API_KEY= RESEND_API_KEY= VOYAGE_API_KEY= RETELL_API_KEY= SMOKE_LIVE_AI
 Already built, do not rebuild: the clock and claim, the SQL report, the email, the run history (`packages/core/src/tasks/`), and the guide's
 `draft_task` card. A task holds up to four sections; each section becomes one agent's step. One step is a whole task too.
 
-- [x] **3.1 ADR 0114**
+- [x] **3.1 ADR 0121**
   - About ten lines: a step is a section owned by an agent; steps read SQL, so no model runs per step and no figure is
     model-written; the buyer's own sentence is kept on the task; email is the delivery, not an agent; Automations stay in their own tab.
   - **Done when:** it is written and matches D1 to D4 in this file.
@@ -206,7 +206,7 @@ Already built, do not rebuild: the clock and claim, the SQL report, the email, t
   about a report. Cost read from `ai_run` and reported.
   - *Done:* US$0.165 from `ai_run`. All four right after five fixes; also the plain "email me" with Tasks off. Left: a price range taken from the 8 newest sales (STATUS, Open).
 
-- [ ] **7.3 WAITING, the user:** migrations 0115, 0116 and 0117 on production **before** the deploy, then push and PR.
+- [ ] **7.3 WAITING, the user:** migration 0122 (it replaced 0115 to 0117) on production **before** the deploy, then push and PR.
 - [ ] **7.4 WAITING, the user:** look through `_duplicates/` (36 identical, 10 differ) and delete it.
 
 ## Phase 8: public pages in the sidebar (do this before 7.1)

@@ -189,7 +189,7 @@ function greeting(firstName: string | null): string {
 
 /** An agent from the URL, with this person's switch when signed in; null for a key that is not one, or not built yet. */
 function chatAgent(asked: string, skills: ConsumerSkillView[] | null): ChatAgent | null {
-  // Tasks, Automation and Smart Alerts are one chat to the buyer (ADR 0115).
+  // Tasks, Automation and Smart Alerts are one chat to the buyer (ADR 0122).
   const scheduler = (SCHEDULING_SKILLS as ReadonlySet<string>).has(asked);
   const key = scheduler ? 'tasks' : asked;
   const own = skills?.find((s) => s.key === key) ?? null;

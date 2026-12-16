@@ -1,7 +1,7 @@
 import { CONSUMER_SKILLS, type ConsumerSkillKey } from '@repo/core/consumer-skills/catalog';
 
 /**
- * Whose work a message is (ADR 0115): asked before an agent answers, so an agent's chat does only that agent's work.
+ * Whose work a message is (ADR 0122): asked before an agent answers, so an agent's chat does only that agent's work.
  * Byte-identical every day (#5): the agents come from the catalog, the question goes in the message.
  */
 export const AGENT_SCOPE_PROMPT_VERSION = 'agent-scope@v1';

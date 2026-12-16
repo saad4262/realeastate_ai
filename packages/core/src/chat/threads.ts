@@ -35,9 +35,9 @@ export class ChatError extends Error {
 export type ThreadSummary = {
   id: string;
   title: string;
-  /** The agent it was opened with (ADR 0113); null is the guide itself, or a key the catalog no longer has. */
+  /** The agent it was opened with (ADR 0120); null is the guide itself, or a key the catalog no longer has. */
   agentKey: ConsumerSkillKey | null;
-  /** The scheduled task it is about (ADR 0114). */
+  /** The scheduled task it is about (ADR 0121). */
   scheduleId: string | null;
   lastMessageAt: Date;
   createdAt: Date;
@@ -59,7 +59,7 @@ export type StoredTurn = {
   /** Display-only, like `resultsFrame`. Never replayed to the model. */
   salesFrame: unknown;
   deepLink: string | null;
-  /** Display-only: the buttons under the answer (ADR 0115). */
+  /** Display-only: the buttons under the answer (ADR 0122). */
   pageLinks: unknown;
   createdAt: Date;
 };
@@ -96,7 +96,7 @@ function ownedBy(owner: ChatOwner) {
 
 const agentOf = (key: string | null): ConsumerSkillKey | null => (isConsumerSkillKey(key) ? key : null);
 
-/** What a chat was opened with (ADR 0113, 0114): its agent, and the scheduled task it is about. */
+/** What a chat was opened with (ADR 0120, 0121): its agent, and the scheduled task it is about. */
 export type ThreadOrigin = { agentKey: ConsumerSkillKey | null; scheduleId: string | null };
 
 /**

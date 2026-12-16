@@ -3,14 +3,14 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
-## The buyer's sidebar workspace (ADR 0113, 0114, 0115, 2026-12-16): branch `feat/userside_ui_redesign`, committed locally, NOT pushed, migrations 0115 + 0116 + 0117
+## The buyer's sidebar workspace (ADR 0120, 0121, 0122, 2026-12-16): branch `feat/userside_ui_redesign`, committed locally, NOT pushed, migration 0122
 - **Second round, 2026-12-16 (`docs/USERSIDE-UI-PLAN-2.md`, steps 1 to 5 built, NOT tested: the user asked for no tests).** Browse | AI Search
   above the menu (`/` is AI Search); Favourites is a tab of Property Hub (`/account/hub`); the guide's steps show as they run (`tool` frames now
   come twice, `running` then `done`); what to ask next sits in the message box; the name at the foot opens a menu; All settings is a window
   (`#settings/<tab>`); light, dark and system, kept in a cookie (`lib/theme.ts`). Only typecheck and a look in the browser were done. Before a
   merge: unit tests (the suggestion and chat-frame ones will need a look), smoke, e2e. Drawn and marked "Soon", no logic: add account, language,
   text size, personalisation, notification choices, Google Calendar, phone, picture, data download. Not started: attachments, several accounts.
-- **Before deploying: run 0115, 0116 and 0117 on production.** All three are on DEV only. Then push and PR: the user's go.
+- **Before deploying: run 0122 on production** (it holds what were this branch's own 0115 to 0117, renumbered behind `main`'s). On DEV only. Then push and PR: the user's go.
 - New search has every tool. **Scheduled tasks is a chat** (`/chat?agent=tasks`) that sets up tasks, saved-search alerts and automations: one list,
   one limit of 12 active. The form, the Automations page and editing an alert's time are gone (delete it and ask again); old addresses lead to the chat.
 - **An agent does only its own work.** A small model sorts each message in an agent's chat before the agent answers (`agent:scope`, about

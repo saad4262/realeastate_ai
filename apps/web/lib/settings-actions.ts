@@ -14,6 +14,6 @@ export async function settingsSkillsAction(): Promise<SettingsSkills | null> {
   return skills
     .filter((s) => s.status !== 'planned')
     .map((s) => ({ key: s.key, name: s.key === 'tasks' ? 'Scheduled tasks' : consumerSkill(s.key).name, description: s.description, on: s.chosen }))
-    // What runs by itself first, as it is one thing to the buyer (ADR 0115).
+    // What runs by itself first, as it is one thing to the buyer (ADR 0122).
     .sort((a, b) => Number(SCHEDULING_SKILLS.has(b.key as never)) - Number(SCHEDULING_SKILLS.has(a.key as never)));
 }

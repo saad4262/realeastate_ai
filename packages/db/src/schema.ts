@@ -1652,7 +1652,7 @@ export const searchSchedule = pgTable(
     sections: jsonb('sections').notNull().default(sql`'[]'::jsonb`),
     /** A task run with nothing new is kept on its page but not emailed (C8 decision 7). */
     skipEmpty: boolean('skip_empty').notNull().default(true),
-    /** The agent whose chat set it up (ADR 0115); null is New search or Scheduled tasks. */
+    /** The agent whose chat set it up (ADR 0122); null is New search or Scheduled tasks. */
     agentKey: varchar('agent_key', { length: 40 }),
     /** The chat it was set up in, for "Open chat". It outlives the chat. */
     threadId: uuid('thread_id').references((): AnyPgColumn => chatThread.id, { onDelete: 'set null' }),
@@ -1757,7 +1757,7 @@ export const chatThread = pgTable(
     userId: uuid('user_id').references(() => user.id, { onDelete: 'cascade' }),
     /** The signed-out visitor who started it (ADR 0112); kept after they sign in, for the admin's visitor counts. */
     visitorId: uuid('visitor_id').references(() => siteVisitor.id, { onDelete: 'set null' }),
-    /** The agent it was opened with (a consumer skill key, ADR 0113); null is the guide itself. Set once, with the thread. */
+    /** The agent it was opened with (a consumer skill key, ADR 0120); null is the guide itself. Set once, with the thread. */
     agentKey: varchar('agent_key', { length: 40 }),
     /** The scheduled task it is about, for that task's Library. The chat outlives the task. */
     scheduleId: uuid('schedule_id').references(() => searchSchedule.id, { onDelete: 'set null' }),
@@ -1815,7 +1815,7 @@ export const chatMessage = pgTable(
     salesFrame: jsonb('sales_frame'),
     /** The `/search?…` this turn produced, if any. */
     deepLink: text('deep_link'),
-    /** DISPLAY ONLY: the buttons under this answer, `{ href, label }[]`, built by the server (ADR 0115). */
+    /** DISPLAY ONLY: the buttons under this answer, `{ href, label }[]`, built by the server (ADR 0122). */
     pageLinks: jsonb('page_links'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -2090,7 +2090,7 @@ export const buyerAutomation = pgTable(
     /** `active` or `paused`. */
     status: varchar('status', { length: 12 }).notNull().default('active'),
     checkedAt: timestamp('checked_at', { withTimezone: true }).notNull().defaultNow(),
-    /** As on `search_schedule` (ADR 0115). */
+    /** As on `search_schedule` (ADR 0122). */
     agentKey: varchar('agent_key', { length: 40 }),
     /** The chat it was set up in, for "Open chat". It outlives the chat. */
     threadId: uuid('thread_id').references((): AnyPgColumn => chatThread.id, { onDelete: 'set null' }),

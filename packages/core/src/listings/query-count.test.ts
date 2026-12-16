@@ -218,7 +218,7 @@ describe('reads cost a fixed number of queries', () => {
     expect(count()).toBe(1 + 3 + 1 + 1);
   });
 
-  it('ADR 0115: what ran is two reads and what is set up is three, however many there are; nothing for a person who is not signed in', async () => {
+  it('ADR 0122: what ran is two reads and what is set up is three, however many there are; nothing for a person who is not signed in', async () => {
     const { db, count } = countingDb([{ id: 'r', item_id: 't', kind: 'task', name: 'T', timezone: 'Australia/Sydney', at: '2026-12-14T20:00:00Z', status: 'delivered', found: '3', skipped: false }]);
     expect(await scheduledActivity(db, { userId: 'u-1' }, { agent: 'comparison' })).toMatchObject([{ itemId: 't', text: '3 results', href: '/account/tasks/t?run=r' }]);
     expect(count()).toBe(1);
@@ -231,14 +231,14 @@ describe('reads cost a fixed number of queries', () => {
     expect(none.count()).toBe(5);
   });
 
-  it('ADR 0114: a chat about a task gets nothing from another person\'s, and stops at the first read', async () => {
+  it('ADR 0121: a chat about a task gets nothing from another person\'s, and stops at the first read', async () => {
     const id = '00000000-0000-4000-8000-000000000001';
     const { db, count } = countingDb([{ id, userId: 'u-1', query: {}, sections: [], nextRunAt: new Date(), lastRunAt: null, timezone: 'Australia/Sydney', sendAtMinute: 420, cadence: 'daily' }]);
     expect(await latestReport(db, { userId: 'u-2' }, id)).toBeNull();
     expect(count()).toBe(1);
   });
 
-  it('ADR 0114: an agent that is off has its step skipped unread, and the report says so; a compare step never reads per home', async () => {
+  it('ADR 0121: an agent that is off has its step skipped unread, and the report says so; a compare step never reads per home', async () => {
     const input = { userId: 'u-1', query: { suburb: 'Pakenham', state: 'VIC' as const }, runtimeQuery: {}, since: null, previousListingIds: [], now: new Date(), timeZone: 'Australia/Melbourne' };
     const off = new Map([['suburb_insights', 'switched_off'], ['comparison', 'paused']] as const);
     const skipped = countingDb([]);

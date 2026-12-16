@@ -61,7 +61,7 @@ export type PropertyChatInput = {
    * carries ids only. Lets "this house" on a later turn reach a tool without asking for the address again.
    */
   onScreen?: { id: string; address: string }[];
-  /** The scheduled task's report this chat is about (ADR 0114), as the server read it: the request never carries it. */
+  /** The scheduled task's report this chat is about (ADR 0121), as the server read it: the request never carries it. */
   report?: TaskReportContext | null;
 };
 
@@ -98,7 +98,7 @@ export function reportBlock(r: TaskReportContext | null | undefined): string | n
   );
 }
 
-/** The agent this chat was opened with (ADR 0113), as operator text from the catalog. Null for the guide itself. */
+/** The agent this chat was opened with (ADR 0120), as operator text from the catalog. Null for the guide itself. */
 export function agentBlock(key: ToolContext['agent']): string | null {
   if (!key) return null;
   const a = consumerSkill(key);
@@ -257,7 +257,7 @@ export async function* runPropertyChat(
 ): AsyncGenerator<ChatEvent, void, void> {
   const { request, catalogue, tools, track, signal, env } = input;
   /**
-   * An agent's chat does that agent's work only (ADR 0115), decided here and not by the agent: told no in words, it gave
+   * An agent's chat does that agent's work only (ADR 0122), decided here and not by the agent: told no in words, it gave
    * in when asked twice. The turn ends before its model runs. Scheduled tasks asked about a report it has in hand answers it. When the
    * check itself fails the turn goes on, and `dispatchTool` still refuses every tool that is not the agent's.
    */

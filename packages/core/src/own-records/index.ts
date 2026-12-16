@@ -5,7 +5,7 @@ import { loadProfile, profileLine } from '../profile';
 import { listWatches } from '../watch';
 
 /**
- * What three agents that used to work only on their own page may tell their owner in a chat (ADR 0115): the addresses
+ * What three agents that used to work only on their own page may tell their owner in a chat (ADR 0122): the addresses
  * they watch and what changed, which homes they keep inspection notes on, and what Personal Property AI has learnt.
  * Lines written here, from SQL; each reader asks `can()`. The notes themselves never reach a model (ADR 0080, C6).
  */

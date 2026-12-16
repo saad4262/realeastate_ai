@@ -58,7 +58,7 @@ export const automationInputSchema = z
     action: z.enum(ACTIONS),
     delivery: z.enum(DELIVERIES).default('daily'),
     timeZone: z.string().trim().min(3).max(64).default('Australia/Sydney'),
-    /** The agent whose own chat set it up (ADR 0115). */
+    /** The agent whose own chat set it up (ADR 0122). */
     agentKey: z.string().refine(isConsumerSkillKey).optional(),
   })
   .strict()

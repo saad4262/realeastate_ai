@@ -12,7 +12,7 @@ import { loadScheduled, type ScheduledData } from './scheduled';
 export type ScheduledResult = { ok: true; data: ScheduledData } | { ok: false; error: string };
 
 /**
- * The panel's buttons (ADR 0115). Whose it is comes from the session and `can()` decides in core; each answers with the
+ * The panel's buttons (ADR 0122). Whose it is comes from the session and `can()` decides in core; each answers with the
  * panel's rows as they now stand, so the chat beside it is never reloaded.
  */
 async function change(agent: string, write: (db: Db, actor: { userId: string }) => Promise<void>): Promise<ScheduledResult> {

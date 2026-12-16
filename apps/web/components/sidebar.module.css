@@ -963,7 +963,7 @@
   text-align: center;
 }
 
-/* The panel's switch, smaller than the Agents page's (ADR 0115). */
+/* The panel's switch, smaller than the Agents page's (ADR 0122). */
 .infoSwitch {
   position: relative;
   flex: none;

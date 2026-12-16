@@ -17,7 +17,7 @@ import { CHECK_MINUTES, describeAutomation, sendableNow, type Trigger } from './
  * homes the buyer follows; each thing that happened becomes one event (unique per automation and `dedupe_key`), and
  * its action runs in the same transaction, so an event and what it did are recorded together or not at all. The action
  * touches only the buyer's own shortlist. Emails go at 8 am local, or hourly outside 9 pm–7 am for "as it happens".
- * Only for buyers who have not switched Automation off (ADR 0115) and are not blocked; paused for everyone, nothing runs.
+ * Only for buyers who have not switched Automation off (ADR 0122) and are not blocked; paused for everyone, nothing runs.
  */
 
 export const AUTOMATION_BATCH = 200;

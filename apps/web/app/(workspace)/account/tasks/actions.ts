@@ -9,7 +9,7 @@ import { getWebDb } from '../../../../lib/db';
 
 /**
  * A task's report page writes (ADR 0080, C8 decisions 5–7). The actor from the session only; `can()` decides. Tasks are
- * made in the chat (ADR 0115).
+ * made in the chat (ADR 0122).
  */
 
 async function own(form: FormData, fn: (actor: { userId: string }, id: string) => Promise<void>): Promise<void> {

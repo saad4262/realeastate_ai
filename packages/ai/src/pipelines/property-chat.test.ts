@@ -917,7 +917,7 @@ describe('Nearby AI and the homes on screen (ADR 0109)', () => {
     expect(agent.version).toBe('property-chat@v24+agent');
   });
 
-  it.each(['adapter', 'legacy'])('ADR 0115: another agent\'s work ends the turn with the hand-over before the agent\'s model runs; its own work, and a failed check, go on (%s loop)', async (loop) => {
+  it.each(['adapter', 'legacy'])('ADR 0122: another agent\'s work ends the turn with the hand-over before the agent\'s model runs; its own work, and a failed check, go on (%s loop)', async (loop) => {
     const run = async (answer: string | Error, agent: 'discovery' | null = 'discovery') => {
       const { client, calls } = fakeClient([{ events: [], final: message({ content: [] }) }]);
       const create = vi.fn(async () => {

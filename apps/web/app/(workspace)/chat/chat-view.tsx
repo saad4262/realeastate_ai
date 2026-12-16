@@ -97,7 +97,7 @@ type Turn = {
   writing?: boolean;
   /** ADR 0080, C8: the guide's message, task or automation cards on this turn — nothing done until their button. */
   actingDrafts?: Omit<ActingDraftEvent, 'type' | 'toolUseId'>[];
-  /** Pages of this site the answer leads to (a suburb's page, or the chat whose work it is, ADR 0115), built by the server. */
+  /** Pages of this site the answer leads to (a suburb's page, or the chat whose work it is, ADR 0122), built by the server. */
   pageLinks?: { href: string; label: string }[];
 };
 
@@ -361,11 +361,11 @@ export function ChatView({
   greeting?: string;
   /** The agent this chat was opened with (`/chat?agent=…`, or the one stored on the thread), and its right-hand panel. */
   agent?: ChatAgent | null;
-  /** What runs by itself, for the agent's panel (ADR 0115); null without an agent. */
+  /** What runs by itself, for the agent's panel (ADR 0122); null without an agent. */
   scheduled?: ScheduledData | null;
   /** The scheduled task whose details the panel opens on. */
   openItem?: string | null;
-  /** The scheduled task whose report this chat is about (ADR 0114). */
+  /** The scheduled task whose report this chat is about (ADR 0121). */
   task?: { id: string; name: string } | null;
   /** `/chat?history=1` — the list, instead of the hero or a transcript. */
   historyOpen?: boolean;

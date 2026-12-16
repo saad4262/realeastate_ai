@@ -245,7 +245,7 @@ function toolContext(userId: string | null, skillBlocks: ReadonlyMap<ConsumerSki
         throw err;
       }
     },
-    // ADR 0115: the session decides whose; core writes the lines, and never what an inspection note says.
+    // ADR 0122: the session decides whose; core writes the lines, and never what an inspection note says.
     own: async (ask) => (userId ? ownRecords(db, { userId }, ask) : null),
     addressOf: async (ref) => ('listingId' in ref ? ((await cachedListing(ref.listingId))?.address ?? null) : ((await cachedOffMarketProperty(ref.propertyId))?.address ?? null)),
     db,
@@ -522,7 +522,7 @@ export async function POST(request: NextRequest) {
    */
   const threadId = request.headers.get('x-chat-thread')?.trim() || null;
 
-  // ADR 0113, 0114: the agent this chat is with and the task it is about. The browser names them once, on the first message; after that the stored thread says.
+  // ADR 0120, 0121: the agent this chat is with and the task it is about. The browser names them once, on the first message; after that the stored thread says.
   const asked = request.headers.get('x-chat-agent');
   const owner: ChatOwner | null = sessionUserId ? { userId: sessionUserId } : visitor?.id ? { visitorId: visitor.id } : null;
   const origin = threadId && owner ? await threadOrigin(db, owner, threadId).catch(() => null) : null;

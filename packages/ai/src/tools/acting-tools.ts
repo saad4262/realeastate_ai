@@ -73,7 +73,7 @@ export function buyersWords(quote: string | undefined, said: readonly string[]):
 export async function runDraftTask(input: z.infer<typeof draftTaskInput>, ctx: ToolContext): Promise<ToolOutcome> {
   const label = 'Setting up a task for you to check…';
   if (!ctx.proposalSecret) return { label, isError: true, result: { error: 'Tasks cannot be set up on this site just now.' } };
-  // In an agent's own chat a task has that agent's steps only (ADR 0115); core refuses it again when it is saved.
+  // In an agent's own chat a task has that agent's steps only (ADR 0122); core refuses it again when it is saved.
   const own = ctx.agent && !SCHEDULING_SKILLS.has(ctx.agent) ? ctx.agent : null;
   const canReport = TASK_SECTIONS.filter((s) => !own || agentSections(own).includes(s)).map((s) => TASK_SECTION_TEXT[s].pick);
   if (input.sections.includes('for_you') && ctx.skillBlocks.has('personal_profile'))
