@@ -3,14 +3,15 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
-## The buyer's sidebar workspace (ADR 0120, 0121, 0122, 2026-12-16): branch `feat/userside_ui_redesign`, committed locally, NOT pushed, migration 0122
-- **Second round, 2026-12-16 (`docs/USERSIDE-UI-PLAN-2.md`, steps 1 to 5 built, NOT tested: the user asked for no tests).** Browse | AI Search
+## The buyer's sidebar workspace (ADR 0120, 0121, 0122, 2026-12-16): pushed to `main` on the user's go (2026-12-16), migration 0122 on production
+- **Second round, 2026-12-16 (`docs/USERSIDE-UI-PLAN-2.md`, steps 1 to 5 built, unit tests, typecheck, lint and both builds pass on the merged code; smoke and e2e were stopped by the user part way, 6 of 18 browser tests red: 4 console ones that wait for
+  "networkidle", `admin-visitors` (the test server had no AI budget) and `data-export` DA19/DA20, whose cause was not looked at).** Browse | AI Search
   above the menu (`/` is AI Search); Favourites is a tab of Property Hub (`/account/hub`); the guide's steps show as they run (`tool` frames now
   come twice, `running` then `done`); what to ask next sits in the message box; the name at the foot opens a menu; All settings is a window
-  (`#settings/<tab>`); light, dark and system, kept in a cookie (`lib/theme.ts`). Only typecheck and a look in the browser were done. Before a
-  merge: unit tests (the suggestion and chat-frame ones will need a look), smoke, e2e. Drawn and marked "Soon", no logic: add account, language,
+  (`#settings/<tab>`); light, dark and system, kept in a cookie (`lib/theme.ts`). Drawn and marked "Soon", no logic: add account, language,
   text size, personalisation, notification choices, Google Calendar, phone, picture, data download. Not started: attachments, several accounts.
-- **Before deploying: run 0122 on production** (it holds what were this branch's own 0115 to 0117, renumbered behind `main`'s). On DEV only. Then push and PR: the user's go.
+- Migration 0122 (this branch's own 0115 to 0117 in one file, dated behind `main`'s) applied on production 2026-12-16 after a rolled-back dry
+  run. **No backup was taken before it: the user chose to skip it** (the last one known is `prod-20261215T173500Z`).
 - New search has every tool. **Scheduled tasks is a chat** (`/chat?agent=tasks`) that sets up tasks, saved-search alerts and automations: one list,
   one limit of 12 active. The form, the Automations page and editing an alert's time are gone (delete it and ask again); old addresses lead to the chat.
 - **An agent does only its own work.** A small model sorts each message in an agent's chat before the agent answers (`agent:scope`, about
@@ -24,7 +25,6 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
 - Still with the old header: the 404 and error pages, Affordability, the Agents directory and the other public pages.
 - Fonts: `FONT_SET` in `apps/web/app/site-fonts.ts`; `'portal'` brings the old ones back.
 - Live AI on DEV (Haiku 4.5): US$0.335 in all of the US$0.50 allowed. The scope check was right on 44 of 46 sentences; both misses were then fixed.
-- **Open:** the guide still gives the price range of the 8 newest sales as if it were all of them; the lowest and highest should come from SQL.
 - Not tried: real speech, a real phone, a task's own next-morning run on a server, the agency side's smoke groups. Five console e2e tests fail waiting
   for "networkidle" (the live stream never goes idle); not compared with `main`. Chrome sends the mic's sound to Google: the privacy policy may need a line.
 - Manual steps: TEST-PLAN section DN. 46 Finder copies are in `_duplicates/` (ignored by git): 36 identical, 10 differ; the user looks, then delete.
