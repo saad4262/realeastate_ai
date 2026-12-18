@@ -11,7 +11,9 @@ passes ~10 entries, move the older ones to a new archive file.
 - Checks: core unit (2 failures, also on `main`: Node 26 dates), AI unit, web typecheck, lint, `next build`. New SQL run on DEV read-only,
   then seeded in a rolled-back transaction. Browser: every view screenshotted; inspections and auctions with 3 temporary DEV rows,
   then deleted and the old values restored. Three guards broken on purpose, red, restored.
-- NOT done: the 3 new smoke checks (typechecked, not run); the map drawing (Google refuses localhost); not committed.
+- Smoke "Search (live data)" on DEV (user's go): 10 passed, 2 skipped (no auction or open home on DEV). Auction filter broken on purpose:
+  red ("found 3610, SQL counts 0"), restored. DEV checked read-only afterwards: no seeded row or changed value left.
+- NOT done: the map drawing (Google refuses localhost): check it on the Vercel preview before merging. Not pushed.
 
 ## 2026-12-16 (evening) — Claude Code (Mac) — Browse / AI Search, Property Hub, live steps, settings, dark theme
 - From six Stitch screens the user sent; plan in `docs/USERSIDE-UI-PLAN-2.md`. The user: no tests now, no backend for attachments or several
