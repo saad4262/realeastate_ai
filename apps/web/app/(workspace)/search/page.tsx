@@ -7,7 +7,7 @@ import { WebShell } from '../../../components/web-shell';
 import { ResultsSearch } from '../../../components/results-search';
 import { SearchBarSkeleton, ResultListSkeleton, PanelSkeleton } from '../../../components/skeletons';
 import { ResultsList, ResultsSummary } from './results';
-import { Refreshing, SortBar, SortingProvider } from './sorting';
+import { Refreshing, SortBar, SortingProvider, TabLinks } from './sorting';
 import { NearbySuburbsPanel, SuburbProfilePanel, TopAgentsPanel } from './sidebar';
 import {
   normalisePlaces,
@@ -25,6 +25,11 @@ import { looksSignedIn } from '../../../lib/session';
 import { cachedPlace } from '../../../lib/cached';
 import { portalFonts } from '../../portal-fonts';
 import { suburbPath } from '../../../lib/suburb-slug';
+import { ViewTabs, viewOf, type SearchView } from '../../../components/search-views';
+import { MapResults, OpenTimes } from './views';
+import { stateTimeZone } from '@repo/core/inspections/plan';
+import { openHomeLongDay } from '@repo/core/inspections/open-home-rules';
+import { instantToLocalInput, localDateTimeToInstant } from '@repo/core/time';
 
 export const dynamic = 'force-dynamic';
 
@@ -67,6 +72,14 @@ function sortOf(value: string | undefined): SearchSort | undefined {
  * Parsed through the same zod schema the rest of the system uses, so a
  * hand-edited ?lat=999 is dropped rather than handed to PostGIS.
  */
+/** Days the Inspections view offers: today and the six after it, as YYYY-MM-DD in the searched state's time. */
+const OPEN_DAYS = 7;
+
+function addDays(date: string, n: number): string {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+
 function nearOf(lat: string | undefined, lng: string | undefined, radius: string | undefined) {
   if (!lat || !lng || !radius) return undefined;
   const parsed = nearSchema.safeParse({ lat, lng, radiusKm: radius });
@@ -234,7 +247,11 @@ export default async function SearchPage({
   const text =
     typed && placeWords.length && placeWords.includes(typed.toLowerCase()) ? undefined : typed;
 
+  /** ADR 0123: which view of these results. Rent has no auctions; anything a kind lacks is the list. */
+  const view = viewOf(one('view'), channelOf(one('channel')) === 'rent' ? 'rent' : 'sale');
+
   const query: PublicSearchQuery = {
+    auctionOnly: view === 'auctions' || undefined,
     text,
     // Smart search's keywords (ADR 0101): each must be in the listing's own words.
     mustMention: allParams.getAll('kw').map((k) => k.trim().slice(0, 40)).filter(Boolean).slice(0, 3),
@@ -298,7 +315,8 @@ export default async function SearchPage({
    * sale in Pakenham, VIC 3810" is the query, written out. The old <h1> was
    * `sr-only` and said "Search properties" on every search there has ever been.
    */
-  const kindLabel = query.channel === 'rent' ? 'for rent' : 'for sale';
+  const kindLabel =
+    view === 'auctions' ? 'for auction' : query.channel === 'rent' ? 'for rent' : 'for sale';
   /**
    * Punctuated as an address, not as `place`.
    *
@@ -312,9 +330,25 @@ export default async function SearchPage({
     ? [suburb, [state, postcode].filter(Boolean).join(' ')].filter(Boolean).join(', ')
     : place;
   const whereLabel = near ? 'in the area you searched' : 'across Australia';
-  const heading = `${query.newBuild ? 'New homes' : 'Real estate & property'} ${kindLabel} ${
-    headingPlace ? `in ${headingPlace}` : whereLabel
-  }`;
+  const placeLabel = headingPlace ? `in ${headingPlace}` : whereLabel;
+
+  /**
+   * The Inspections view's day, in the searched state's own time (VIC's, with no state): a day is a local
+   * thing, and "Saturday" in Perth starts three hours after Saturday in Sydney. Only today and the six days
+   * after it; a hand-edited day outside that is today.
+   */
+  const timeZone = stateTimeZone(state ?? places?.[0]?.state ?? 'VIC');
+  const today = instantToLocalInput(new Date(), timeZone).slice(0, 10);
+  const days = Array.from({ length: OPEN_DAYS }, (_, i) => addDays(today, i));
+  const day = days.includes(one('day') ?? '') ? (one('day') as string) : today;
+  const dayStart = localDateTimeToInstant(day, '00:00', timeZone) ?? new Date();
+  const openWindow = { from: dayStart, to: localDateTimeToInstant(addDays(day, 1), '00:00', timeZone) ?? dayStart };
+  const dayLabel = openHomeLongDay(dayStart, timeZone);
+
+  const heading =
+    view === 'inspections'
+      ? `${query.newBuild ? 'New homes' : 'Homes'} open for inspection on ${dayLabel} ${placeLabel}`
+      : `${query.newBuild ? 'New homes' : 'Real estate & property'} ${kindLabel} ${placeLabel}`;
 
   /**
    * Sort as links, not as a select.
@@ -329,6 +363,13 @@ export default async function SearchPage({
    * intercepts the ordinary click to run it as a transition — see sorting.tsx.
    */
   const currentSort = sortOf(one('sort')) ?? '';
+  /** The same search in another view; the list is the plain URL (ADR 0123). */
+  const viewHref = (v: SearchView) => withParam('view', v === 'list' ? '' : v);
+  const dayTabs = days.map((d, i) => ({
+    key: d,
+    label: i === 0 ? 'Today' : new Intl.DateTimeFormat('en-AU', { weekday: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`)),
+    href: withParam('day', d === today ? '' : d),
+  }));
   const sorts = [
     { value: '', label: near ? 'Nearest' : 'Featured' },
     { value: 'newest', label: 'Newest' },
@@ -437,7 +478,7 @@ export default async function SearchPage({
 
             <h1 className="pt-sm text-headline-xl font-display text-ink">{heading}</h1>
 
-            <div className="mt-sm flex flex-wrap items-center justify-between gap-sm border-b border-line-subtle pb-md">
+            <div className="mt-sm flex flex-wrap items-center justify-between gap-sm">
               {/*
               The one line that depends on the answer, streaming in beside a
               search box that never leaves the screen.
@@ -447,42 +488,64 @@ export default async function SearchPage({
               /([0-9]+) results?\s+—/, and five checks depend on it. The layout
               around it changed twice now; the sentence deliberately did not.
             */}
-              <Suspense
-                key={`s-${searchKey}`}
-                fallback={<p className="text-body-md text-ink-soft">Searching…</p>}
-              >
-                <ResultsSummary {...shared} />
-              </Suspense>
+              {view === 'list' || view === 'auctions' ? (
+                <Suspense
+                  key={`s-${searchKey}`}
+                  fallback={<p className="text-body-md text-ink-soft">Searching…</p>}
+                >
+                  <ResultsSummary {...shared} />
+                </Suspense>
+              ) : (
+                <span />
+              )}
 
-              <SortBar options={sorts} current={currentSort} />
+              {/*
+              Save this search.
+
+              It is handed the path rather than the parsed filters: the server
+              re-parses it with the same vocabulary this page just used, so what
+              gets saved is exactly what produced the results above (§ 9). The
+              signed-in flag is a display hint only — see looksSignedIn().
+            */}
+              <div className="flex flex-wrap items-center gap-sm">
+                <SaveSearch
+                  searchPath={savedQueryToPath(savedQuery)}
+                  signedIn={signedIn}
+                  hasFilters={Object.keys(savedQuery).length > 0}
+                />
+                {/* Suburb AI's door from a search; the sidebar panel sits below every result on a phone. */}
+                {suburb && state && !severalPlaces ? (
+                  <Link
+                    href={suburbPath(state, suburb)}
+                    className="rounded-full border border-line bg-card px-4 py-2 text-sm font-semibold text-ink hover:border-line-strong"
+                  >
+                    About {suburb} →
+                  </Link>
+                ) : null}
+              </div>
             </div>
 
-            {/*
-            Save this search.
-
-            It is handed the path rather than the parsed filters: the server
-            re-parses it with the same vocabulary this page just used, so what
-            gets saved is exactly what produced the results above (§ 9). The
-            signed-in flag is a display hint only — see looksSignedIn().
-          */}
-            <div className="flex flex-wrap items-center gap-sm pt-md">
-              <SaveSearch
-                searchPath={savedQueryToPath(savedQuery)}
-                signedIn={signedIn}
-                hasFilters={Object.keys(savedQuery).length > 0}
-              />
-              {/* Suburb AI's door from a search; the sidebar panel sits below every result on a phone. */}
-              {suburb && state && !severalPlaces ? (
-                <Link
-                  href={suburbPath(state, suburb)}
-                  className="rounded-full border border-line bg-card px-4 py-2 text-sm font-semibold text-ink hover:border-line-strong"
-                >
-                  About {suburb} →
-                </Link>
+            {/* ADR 0123: List | Map | Inspections | Auctions, and sort where there is a list to sort. */}
+            <div className="mt-md flex flex-wrap items-end justify-between gap-sm border-b border-line-subtle">
+              <ViewTabs kind={query.channel === 'rent' ? 'rent' : 'sale'} current={view} hrefFor={viewHref} />
+              {view === 'list' || view === 'auctions' ? (
+                <div className="pb-2">
+                  <SortBar options={sorts} current={currentSort} />
+                </div>
               ) : null}
             </div>
 
-            {/*
+            {view === 'map' ? (
+              /* The map is the page: full width, no sidebar, every pin of the search. */
+              <div className="pt-lg">
+                <Refreshing>
+                  <Suspense key={`m-${searchKey}`} fallback={<PanelSkeleton rows={8} />}>
+                    <MapResults query={query} />
+                  </Suspense>
+                </Refreshing>
+              </div>
+            ) : (
+            /*
             Results beside a sidebar, 8 and 4 of twelve — the split the listing
             page already uses, so the two public pages have one column system
             between them rather than one each.
@@ -490,7 +553,7 @@ export default async function SearchPage({
             `items-start` is what lets the sidebar stick: a stretched grid item
             is as tall as the results column, and a sticky element inside
             something that tall never has anywhere to stick to.
-          */}
+          */
             <div className="grid items-start gap-lg pt-lg xl:grid-cols-12">
               <section className="xl:col-span-8">
                 {/*
@@ -506,9 +569,19 @@ export default async function SearchPage({
                 new order arrives.
               */}
                 <Refreshing>
-                  <Suspense key={`r-${searchKey}`} fallback={<ResultListSkeleton count={4} />}>
-                    <ResultsList {...shared} />
-                  </Suspense>
+                  {view === 'inspections' ? (
+                    <>
+                      <h2 className="text-body-md font-semibold text-ink">Inspections this week</h2>
+                      <TabLinks label="Inspection day" options={dayTabs} current={day} className="mb-md border-b border-line-subtle" />
+                      <Suspense key={`i-${searchKey}-${day}`} fallback={<ResultListSkeleton count={3} />}>
+                        <OpenTimes query={query} window={openWindow} timeZone={timeZone} dayLabel={dayLabel} />
+                      </Suspense>
+                    </>
+                  ) : (
+                    <Suspense key={`r-${searchKey}`} fallback={<ResultListSkeleton count={4} />}>
+                      <ResultsList {...shared} />
+                    </Suspense>
+                  )}
                 </Refreshing>
               </section>
 
@@ -523,6 +596,16 @@ export default async function SearchPage({
               for the sidebar.
             */}
               <aside className="grid gap-md xl:sticky xl:top-lg xl:col-span-4">
+                {query.channel !== 'rent' ? (
+                  <Link
+                    href="/affordability"
+                    className="flex items-center justify-between gap-sm rounded-md border border-line-subtle bg-card px-md py-sm text-body-sm text-ink shadow-card hover:border-line-strong"
+                  >
+                    <span>Find out how much it costs to buy{suburb && !severalPlaces ? ` in ${suburb}` : ''}</span>
+                    <span aria-hidden>›</span>
+                  </Link>
+                ) : null}
+
                 <Suspense key={`s-${searchKey}`} fallback={<PanelSkeleton rows={3} />}>
                   <SuburbProfilePanel suburb={severalPlaces ? undefined : suburb} state={state} />
                 </Suspense>
@@ -544,6 +627,7 @@ export default async function SearchPage({
                 </Suspense>
               </aside>
             </div>
+            )}
           </div>
         </main>
       </SortingProvider>

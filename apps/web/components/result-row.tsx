@@ -9,11 +9,11 @@ import {
   addressLines,
   channelLabel,
   landLabel,
-  listedLabel,
   priceLabel,
 } from '@repo/core/listings/format';
 import { propertyTypeLabel } from '@repo/core/listings/schema';
 import { mediaUrl } from '@repo/core/media/url';
+import { stateTimeZone } from '@repo/core/inspections/plan';
 import { ListingMedia } from './listing-card';
 import { Icon, type IconName } from './icons';
 import { ShortlistHeart } from './shortlist-heart';
@@ -52,6 +52,80 @@ function isNew(publishedAt: Date | null): boolean {
   return Date.now() - publishedAt.getTime() < NEW_FOR_DAYS * 86_400_000;
 }
 
+/**
+ * The agency's own colour behind its name (ADR 0123), as a portal leads a result. `brand_color` is free text an
+ * agency typed, so only a #rrggbb is used, and the ink is black or white by its brightness so the name stays legible.
+ */
+export function stripStyle(color: string | null): { backgroundColor: string; color: string } | undefined {
+  if (!color || !/^#[0-9a-f]{6}$/i.test(color)) return undefined;
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255) as [number, number, number];
+  // Perceived brightness (Rec. 601); above the middle, dark ink reads better.
+  return { backgroundColor: color, color: 0.299 * r + 0.587 * g + 0.114 * b > 0.6 ? '#111827' : '#ffffff' };
+}
+
+export function initials(name: string): string {
+  return name.split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+}
+
+/** The strip at the top of a result: who is selling it, and the lead agent. */
+export function AgencyStrip({ listing }: { listing: Pick<PublicListingSummary, 'agencyName' | 'agencyColor' | 'agents'> }) {
+  const style = stripStyle(listing.agencyColor);
+  const agent = listing.agents[0];
+  return (
+    <div
+      style={style}
+      className={`flex min-h-10 items-center justify-between gap-sm px-md py-1.5 ${style ? '' : 'border-b border-line-subtle text-ink'}`}
+    >
+      <span className="truncate text-label-md font-semibold">{listing.agencyName}</span>
+      {agent ? (
+        <span className="flex shrink-0 items-center gap-2 text-label-md">
+          {agent}
+          <span
+            aria-hidden
+            className="grid size-7 place-items-center rounded-full bg-ink text-[10px] font-bold text-canvas ring-2 ring-card"
+          >
+            {initials(agent)}
+          </span>
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+/** "Sat 19 Dec, 11:00 am", in the listing's own state's time. */
+function when(at: Date, state: string): string {
+  return new Intl.DateTimeFormat('en-AU', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+    timeZone: stateTimeZone(state),
+  }).format(at);
+}
+
+/** The next open home and the auction, when there are any still to come (ADR 0123). */
+function Times({ listing }: { listing: PublicListingSummary }) {
+  if (!listing.nextOpenAt && !listing.auctionAt) return null;
+  return (
+    <p className="flex flex-wrap items-center gap-x-md gap-y-1 text-body-sm text-ink">
+      {listing.nextOpenAt ? (
+        <span className="flex items-center gap-1.5">
+          <Icon name="calendar" />
+          Inspection {when(listing.nextOpenAt, listing.state)}
+        </span>
+      ) : null}
+      {listing.auctionAt ? (
+        <span className="flex items-center gap-1.5">
+          <Icon name="gavel" className="size-4 text-brand" />
+          Auction {when(listing.auctionAt, listing.state)}
+        </span>
+      ) : null}
+    </p>
+  );
+}
+
 type SpecItem = { icon: IconName; value: string; label: string };
 
 function Spec({
@@ -70,6 +144,30 @@ function Spec({
   );
 }
 
+/** Beds, baths, cars, land and the type, as a row. Shared with the Inspections view's card. */
+export function Specs({ listing }: { listing: PublicListingSummary }) {
+  const land = landLabel(listing.landAreaSqm);
+  const specs: SpecItem[] = ([
+    listing.bedrooms !== null ? { icon: 'bed' as const, value: String(listing.bedrooms), label: 'Beds' } : null,
+    listing.bathrooms !== null ? { icon: 'bath' as const, value: String(listing.bathrooms), label: 'Baths' } : null,
+    listing.carSpaces !== null ? { icon: 'car' as const, value: String(listing.carSpaces), label: 'Car' } : null,
+    land ? { icon: 'land' as const, value: land, label: '' } : null,
+  ] as (SpecItem | null)[]).filter((s): s is SpecItem => s !== null);
+  if (!specs.length && !listing.propertyType) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-lg gap-y-sm">
+      {specs.map((s) => (
+        <Spec key={s.icon} {...s} />
+      ))}
+      {listing.propertyType ? (
+        <span className="rounded-sm bg-sunken px-2 py-0.5 text-label-md uppercase text-ink-soft">
+          {propertyTypeLabel(listing.propertyType)}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 export function ResultRow({
   listing,
   searchedSuburb,
@@ -83,39 +181,15 @@ export function ResultRow({
   searchedSuburb?: string;
 }) {
   const { street, locality } = addressLines(listing);
-  const land = landLabel(listing.landAreaSqm);
-  const listed = listedLabel(listing.publishedAt);
   const inSearchedSuburb =
     Boolean(searchedSuburb) &&
     listing.suburb.toLowerCase() === (searchedSuburb as string).toLowerCase();
-
-  // Annotated rather than inferred: without it each branch widens to its own
-  // literal icon type and the union is not assignable to the type predicate
-  // below, which is a compiler error about a filter rather than about anything
-  // real.
-  const specs: SpecItem[] = ([
-    listing.bedrooms !== null
-      ? { icon: 'bed' as const, value: String(listing.bedrooms), label: 'Beds' }
-      : null,
-    listing.bathrooms !== null
-      ? { icon: 'bath' as const, value: String(listing.bathrooms), label: 'Baths' }
-      : null,
-    listing.carSpaces !== null
-      ? { icon: 'car' as const, value: String(listing.carSpaces), label: 'Car' }
-      : null,
-    land ? { icon: 'land' as const, value: land, label: '' } : null,
-  ] as (SpecItem | null)[]).filter((s): s is SpecItem => s !== null);
 
   return (
     <article className="relative overflow-hidden rounded-md border border-line-subtle bg-card shadow-card transition hover:border-line-strong hover:shadow-raised motion-reduce:transition-none">
       {/* The agency strip. A portal leads each result with who is selling it —
           it is the one thing on the card that is not about the property. */}
-      <div className="flex items-center justify-between gap-sm border-b border-line-subtle px-md py-2">
-        <span className="truncate text-label-sm uppercase text-ink-faint">
-          {listing.agencyName}
-        </span>
-        {listed ? <span className="shrink-0 text-label-sm text-ink-faint">{listed}</span> : null}
-      </div>
+      <AgencyStrip listing={listing} />
 
       <ListingMedia listing={listing} className="aspect-[16/9] w-full sm:aspect-[21/9]">
         {/* Save, top-right, above the card's link overlay (z-10), as Enquire is. */}
@@ -188,18 +262,8 @@ export function ResultRow({
           <p className="text-body-md text-ink-soft">{locality}</p>
         </div>
 
-        {specs.length > 0 || listing.propertyType ? (
-          <div className="flex flex-wrap items-center gap-x-lg gap-y-sm">
-            {specs.map((s) => (
-              <Spec key={s.icon} {...s} />
-            ))}
-            {listing.propertyType ? (
-              <span className="rounded-sm bg-sunken px-2 py-0.5 text-label-md uppercase text-ink-soft">
-                {propertyTypeLabel(listing.propertyType)}
-              </span>
-            ) : null}
-          </div>
-        ) : null}
+        <Specs listing={listing} />
+        <Times listing={listing} />
 
         {listing.headline ? (
           <p className="line-clamp-2 text-body-md text-ink-soft">{listing.headline}</p>

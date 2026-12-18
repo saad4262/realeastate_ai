@@ -2744,3 +2744,13 @@ the database with the mock); e2e `social-posting.spec.ts` (DEV, INTEGRATIONS_STU
 | SP11 | ADR 0118: an owner connects **LinkedIn Company Page** (second app, after Community Management approval) → Social posts → Choose → a Company Page they administer → a photo post | The post shows on the Company Page as the Page; a content admin's Page is listed by its number if LinkedIn will not name it |
 | SP12 | ADR 0119: Skills → switch on **Social Media Control** → Open its chat → "post my newest listing to Facebook and Instagram tomorrow at 7am" | It asks only what was not said (photos — numbers from the listing or the paperclip; accounts — only your own, an owner also the agency's), then ONE card: About, Accounts, Media, When (your clock), Caption. Approve → Social posts shows it Scheduled for 7:00; Cancel schedule works until it starts |
 | SP13 | ADR 0119: in that chat, attach 2 photos with the paperclip, "post these to LinkedIn now" | `[photo: …]` lines are typed in; the card says 1 photo for LinkedIn or asks which (LinkedIn takes one); Approve posts within a minute or two. An agent asking for the agency's Page is told it is not theirs; TikTok is pointed to Social posts |
+
+## SV — Search views and Agent | Agency (ADR 0123)
+1. Home, Buy, a suburb, Search: List is underlined; Map, Inspections, Auctions beside it. Each changes the URL (`?view=`) without a full reload; Back returns to the last view.
+2. **On the Vercel preview, before merging** (Google refuses localhost): Map draws, not Google's "Something went wrong" box. Every result with a position is a pin; the pill says "Showing N of M" when some have none. With none at all, a sentence says so instead of a blank map.
+3. Inspections: Today and the next six days; each day lists that day's open homes by time, once per home with "+N more this day". Add to calendar downloads a .ics at the agent's time.
+4. Auctions: only homes whose auction is still to come, soonest first; each card shows the auction time. A home with an auction in the past is not there.
+5. Rent: no Auctions tab; `?view=auctions` typed by hand shows the list. Sold: List and Map only. Build: the same four as Buy.
+6. A result card's strip is the agency's colour (when it set one) with the lead agent; dark ink on a light colour, white on a dark one.
+7. `/agents` from the home Agents tab: the sidebar shows Browse; Agent | Agency switches keep the suburb; × on the suburb removes it. Figures are counts and medians only; Enquire and Request a free appraisal say Soon.
+

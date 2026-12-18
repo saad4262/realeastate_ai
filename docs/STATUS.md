@@ -3,6 +3,15 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
+## Search views and Agent | Agency (ADR 0123, 2026-12-18): built on `feat/search-views` (worktree `../realestate_ai-searchviews`), NOT committed, no migration
+- `/search` has List | Map | Inspections | Auctions (Rent: no Auctions), `/sold` List | Map, `/agents` Agent | Agency inside the workspace.
+- Auctions is UI only (bidding not decided). Enquire and Request a free appraisal on `/agents` are marked Soon until agent and agency pages exist.
+- **Before merging: check the Map view on the Vercel preview deployment.** The Google Maps key refused `localhost:3013`
+  (RefererNotAllowedMapError), so the map itself was never seen drawing. If the preview's `*.vercel.app` address is not on the key's
+  allowed referrers, Map shows Google's error box there too: add the preview domain to the key in Google Cloud, or check on the live domain.
+  TEST-PLAN SV2.
+- Not run: TEST-PLAN SV in a browser on a real domain.
+
 ## The buyer's sidebar workspace (ADR 0120, 0121, 0122, 2026-12-16): pushed to `main` on the user's go (2026-12-16), migration 0122 on production
 - **Second round, 2026-12-16 (`docs/USERSIDE-UI-PLAN-2.md`, steps 1 to 5 built, unit tests, typecheck, lint and both builds pass on the merged code; smoke and e2e were stopped by the user part way, 6 of 18 browser tests red: 4 console ones that wait for
   "networkidle", `admin-visitors` (the test server had no AI budget) and `data-export` DA19/DA20, whose cause was not looked at).** Browse | AI Search

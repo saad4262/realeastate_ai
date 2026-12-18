@@ -29,6 +29,9 @@ function listing(over: Partial<PublicListing>): PublicListing {
     agents: [],
     publishedAt: null,
     mainPhotoKey: null,
+    agencyColor: null,
+    nextOpenAt: null,
+    auctionAt: null,
     ...over,
   };
 }

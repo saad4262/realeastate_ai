@@ -6,7 +6,8 @@ import type { SoldCard } from '@repo/ai/chat-events';
 import { nearSchema } from '@repo/core/geo/schema';
 import { WebShell } from '../../../components/web-shell';
 import { SoldResultRow } from '../../../components/sold-row';
-import { ResultsMap } from '../../../components/results-map';
+import { FullMap } from '../../../components/results-map';
+import { ViewTabs, viewOf, type SearchView } from '../../../components/search-views';
 import { ActivityBeacon } from '../../../components/activity-beacon';
 import { Panel, SuburbProfilePanel } from '../search/sidebar';
 import { ResultsSearch } from '../../../components/results-search';
@@ -88,6 +89,8 @@ export default async function SoldPage({
   const sort = sortOf(params.sort);
   const months = intParam(params.months, DEFAULT_MONTHS);
   const page = intParam(params.page, 1);
+  /** ADR 0123: a sold search is a list or a map. */
+  const view = viewOf(strParam(params.view), 'sold');
 
   /*
    * The Filters panel, read as /search reads it: at least N beds, baths and
@@ -173,8 +176,9 @@ export default async function SoldPage({
       // Nearest is the default once there is ONE centre, as on /search; with
       // several, "nearest" would mean nearest to which.
       sort: sort ?? (near && !several ? 'nearest' : 'newest'),
-      limit: PAGE_SIZE,
-      offset: (page - 1) * PAGE_SIZE,
+      // shortcut: the map draws the first 48 sales (recentSalesPage's cap) and says "Showing 48 of N"; a pins-only read like /search's when areas pass that.
+      limit: view === 'map' ? 48 : PAGE_SIZE,
+      offset: view === 'map' ? 0 : (page - 1) * PAGE_SIZE,
     }),
     looksSignedIn(),
   ]);
@@ -328,6 +332,11 @@ export default async function SoldPage({
     { value: 'price_desc', label: 'Price ↓' },
   ].map((o) => ({ ...o, href: sortHref(o.value) }));
   const currentSort = sort === 'newest' && !(near && !several) ? '' : (sort ?? '');
+  /** The same search as a list or a map; sort is kept, the page is not. */
+  const viewHref = (v: SearchView) => {
+    const href = sortHref(sort ?? '');
+    return v === 'list' ? href : `${href}${href.includes('?') ? '&' : '?'}view=${v}`;
+  };
 
   return (
     <WebShell bare account={{ signedIn }}>
@@ -361,7 +370,7 @@ export default async function SoldPage({
             {several ? where : suburb ? `in ${[suburb, state].filter(Boolean).join(', ')}` : ''}
           </h1>
 
-          <div className="mt-sm flex flex-wrap items-center justify-between gap-sm border-b border-line-subtle pb-md">
+          <div className="mt-sm flex flex-wrap items-center justify-between gap-sm">
             <div>
               <p className="text-body-md text-ink-soft">{summary}</p>
               {filtersText ? (
@@ -373,8 +382,31 @@ export default async function SoldPage({
                 </p>
               ) : null}
             </div>
-            <SortBar options={sorts} current={currentSort} />
           </div>
+
+          {/* ADR 0123: List | Map, with sort where there is a list. */}
+          <div className="mt-md flex flex-wrap items-end justify-between gap-sm border-b border-line-subtle">
+            <ViewTabs kind="sold" current={view} hrefFor={viewHref} />
+            {view === 'list' ? (
+              <div className="pb-2">
+                <SortBar options={sorts} current={currentSort} />
+              </div>
+            ) : null}
+          </div>
+
+          {view === 'map' && sales.length ? (
+            <div className="pt-lg">
+              <Refreshing>
+                {pins.length ? (
+                  <FullMap pins={pins} total={result.total} />
+                ) : (
+                  <p className="rounded-lg border border-dashed border-line px-lg py-xl text-center text-body-md text-ink-soft">
+                    None of these sales has a map position yet. The List view shows them all.
+                  </p>
+                )}
+              </Refreshing>
+            </div>
+          ) : (
 
           <div className="grid items-start gap-lg pt-lg xl:grid-cols-12">
             <section className="xl:col-span-8">
@@ -402,8 +434,6 @@ export default async function SoldPage({
                 </div>
               ) : (
                 <>
-                  <ResultsMap pins={pins} unpinned={sales.length - pins.length} />
-
                   <div className="grid gap-md">
                     {sales.map((sale) => (
                       <SoldResultRow key={sale.listingId} sale={sale} searchedSuburb={suburb} />
@@ -468,6 +498,7 @@ export default async function SoldPage({
               </Suspense>
             </aside>
           </div>
+          )}
         </div>
       </main>
       </SortingProvider>

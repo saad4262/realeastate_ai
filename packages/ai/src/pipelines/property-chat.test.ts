@@ -49,6 +49,9 @@ const LISTING: PublicListing = {
   distanceKm: null,
   agencyName: 'Saadiii',
   mainPhotoKey: null,
+  agencyColor: null,
+  nextOpenAt: null,
+  auctionAt: null,
   agents: [],
   publishedAt: null,
 };

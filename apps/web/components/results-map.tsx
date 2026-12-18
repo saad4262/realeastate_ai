@@ -67,3 +67,20 @@ export function ResultsMap({
     </div>
   );
 }
+
+/**
+ * The Map view (ADR 0123): every pin of the search, open from the start, full width. The count is the page's
+ * own words for what is drawn, so 200 markers under "225 results" is never left for the visitor to work out.
+ */
+export function FullMap({ pins, total, height = 560 }: { pins: MapPin[]; total: number; height?: number }) {
+  return (
+    <div className="relative overflow-hidden rounded-md border border-line-subtle bg-card">
+      <p className="absolute left-1/2 top-sm z-10 -translate-x-1/2 rounded-full bg-card px-md py-1.5 text-body-sm text-ink shadow-card">
+        {pins.length === total
+          ? `${total} ${total === 1 ? 'property' : 'properties'}`
+          : `Showing ${pins.length} of ${total} properties`}
+      </p>
+      <MapView pins={pins} height={height} />
+    </div>
+  );
+}

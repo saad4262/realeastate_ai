@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { drizzle } from 'drizzle-orm/pg-proxy';
 import type { Db } from '@repo/db';
-import { findLocalAgents, nearbySuburbs } from './search-sidebar';
+import { findLocalAgencies, findLocalAgents, nearbySuburbs } from './search-sidebar';
 
 /** Captures every statement and answers with the rows given (pg-proxy wants arrays, in select order). */
 function proxy(rows: unknown[][] = []) {
@@ -49,9 +49,44 @@ describe('findLocalAgents', () => {
   });
 
   it('turns the counts the driver hands back as text into numbers', async () => {
-    const { db } = proxy([['u-1', 'Sarah Ahmed', 'Alpha Realty', '7', '23', '28']]);
+    const { db } = proxy([['u-1', 'Sarah Ahmed', 'Alpha Realty', '7', '23', '28', '715000', '31', '#ffe512', ['k1', '']]]);
     expect(await findLocalAgents(db, { name: 'sarah' })).toEqual([
-      { userId: 'u-1', name: 'Sarah Ahmed', agencyName: 'Alpha Realty', forSale: 7, soldLastYear: 23, medianDaysOnMarket: 28 },
+      {
+        userId: 'u-1', name: 'Sarah Ahmed', agencyName: 'Alpha Realty', forSale: 7, soldLastYear: 23, medianDaysOnMarket: 28,
+        medianSoldPrice: 715000, soldEverywhere: 31, agencyColor: '#ffe512', recentSoldPhotos: ['k1', null],
+      },
+    ]);
+  });
+});
+
+/** ADR 0123: the Agency tab of /agents. */
+describe('findLocalAgencies', () => {
+  it('asks nothing when there is no suburb and no name', async () => {
+    const { db, seen } = proxy();
+    expect(await findLocalAgencies(db, {})).toEqual([]);
+    expect(seen).toHaveLength(0);
+  });
+
+  it('skips suspended agencies and anything not public, and counts rentals apart from sales', async () => {
+    const { db, seen } = proxy();
+    await findLocalAgencies(db, { places: [{ suburb: 'Pakenham', state: 'VIC' }] });
+    const sql = seen.join('\n');
+    expect(sql).toContain('"agency"."status" <> $');
+    expect(sql).toContain('"suspended"');
+    expect(sql).toContain(`"listing"."status" in ('live', 'under_offer')`);
+    expect(sql).toContain(`interval '12 months'`);
+    expect(sql).toContain(`"listing"."channel" in ('rent', 'leased')`);
+    expect(sql).not.toContain('draft');
+    expect(sql).toContain('"pakenham"');
+  });
+
+  it('turns text counts and medians into numbers, and keeps a missing median null', async () => {
+    const { db } = proxy([['a-1', 'Alpha Realty', null, null, '4', '12', '30', '2', '0', null, null]]);
+    expect(await findLocalAgencies(db, { name: 'alpha' })).toEqual([
+      {
+        agencyId: 'a-1', name: 'Alpha Realty', color: null, logoUrl: null, forSale: 4, soldLastYear: 12, soldMedianDays: 30,
+        forRent: 2, leasedLastYear: 0, leasedMedianDays: null, recentSoldPhotos: [],
+      },
     ]);
   });
 });

@@ -3,6 +3,16 @@
 Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`. Keep this file short: when it
 passes ~10 entries, move the older ones to a new archive file.
 
+## 2026-12-18 — Claude Code (Mac) — ADR 0123: search views (List, Map, Inspections, Auctions); Agent | Agency
+- From six Stitch screens. The user: Buy has 4 views, Rent all but Auctions, Sold List and Map, Build like Buy for now; Address and
+  agent/agency pages later; auction logic not decided, so its UI only. Built on `feat/search-views` in `../realestate_ai-searchviews`.
+- `?view=` and `?day=` in the URL; one statement per view (query-count guards). `/agents` moved into the workspace (same address).
+- Found on DEV: a NULL inside a raw `array_agg` comes back as the string "NULL". Photos use '' instead.
+- Checks: core unit (2 failures, also on `main`: Node 26 dates), AI unit, web typecheck, lint, `next build`. New SQL run on DEV read-only,
+  then seeded in a rolled-back transaction. Browser: every view screenshotted; inspections and auctions with 3 temporary DEV rows,
+  then deleted and the old values restored. Three guards broken on purpose, red, restored.
+- NOT done: the 3 new smoke checks (typechecked, not run); the map drawing (Google refuses localhost); not committed.
+
 ## 2026-12-16 (evening) — Claude Code (Mac) — Browse / AI Search, Property Hub, live steps, settings, dark theme
 - From six Stitch screens the user sent; plan in `docs/USERSIDE-UI-PLAN-2.md`. The user: no tests now, no backend for attachments or several
   accounts, draw the settings first and give them logic later.

@@ -87,7 +87,12 @@ export {
   liveSuburbs,
   searchPublicListings,
   searchPublicListingsPage,
+  searchPublicPins,
+  searchOpenInspections,
+  MAP_PIN_LIMIT,
   SORT_OPTIONS,
+  type PublicPin,
+  type PublicOpenTime,
   type PublicListing,
   type PublicListingSummary,
   type PublicSearchQuery,
@@ -96,6 +101,8 @@ export {
 } from './search-listings';
 export {
   findLocalAgents,
+  findLocalAgencies,
+  type PublicLocalAgency,
   nearbySuburbs,
   topSuburbAgents,
   type PublicNearbySuburb,

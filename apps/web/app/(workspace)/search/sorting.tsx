@@ -99,6 +99,53 @@ export function SortBar({ options, current }: { options: Option[]; current: stri
 }
 
 /**
+ * A row of tabs that change the URL (ADR 0123: List | Map | Inspections | Auctions, and the inspection days).
+ *
+ * The same intercepted links as SortBar and for the same reasons: the href is the view, so a new tab or no
+ * JavaScript still works, and the ordinary click runs as a transition so the old view dims under `Refreshing`
+ * instead of the page blanking.
+ */
+export function TabLinks({
+  label,
+  options,
+  current,
+  className,
+}: {
+  label: string;
+  options: { key: string; label: string; href: string; icon?: ReactNode }[];
+  current: string;
+  className?: string;
+}) {
+  const { pending, go } = useContext(SortingContext);
+  return (
+    <nav aria-label={label} className={`flex flex-wrap gap-x-lg gap-y-1 ${className ?? ''}`}>
+      {options.map((o) => {
+        const on = o.key === current;
+        return (
+          <a
+            key={o.key}
+            href={o.href}
+            aria-current={on ? 'page' : undefined}
+            aria-disabled={pending || undefined}
+            className={`-mb-px flex items-center gap-1.5 border-b-2 py-2 text-body-sm font-semibold transition motion-reduce:transition-none ${
+              on ? 'border-brand text-brand' : 'border-transparent text-ink-soft hover:text-ink'
+            }`}
+            onClick={(event) => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              event.preventDefault();
+              if (!on) go(o.href);
+            }}
+          >
+            {o.icon}
+            {o.label}
+          </a>
+        );
+      })}
+    </nav>
+  );
+}
+
+/**
  * The region that is about to be replaced, while it is being replaced.
  *
  * Takes server-rendered children and only adds a class, so the results stay a

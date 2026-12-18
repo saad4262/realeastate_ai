@@ -204,7 +204,64 @@ export type PublicLocalAgent = {
   soldLastYear: number;
   /** Median days from published to sold, over the last 12 months' sales; null with none. */
   medianDaysOnMarket: number | null;
+  /** ADR 0123: median recorded sale price of those sales, from SQL; null with none priced. */
+  medianSoldPrice: number | null;
+  /** ADR 0123: sales in the last 12 months in every suburb, not only the searched ones. */
+  soldEverywhere: number;
+  /** ADR 0123: the agency's strip colour, as typed. */
+  agencyColor: string | null;
+  /** ADR 0123: cover photo keys of the latest sales here, newest first, at most 5; null where a sale has no photo. */
+  recentSoldPhotos: (string | null)[];
 };
+
+/** A row of the Agency tab of `/agents` (ADR 0123). Counts and medians from SQL, never a score. */
+export type PublicLocalAgency = {
+  agencyId: string;
+  name: string;
+  color: string | null;
+  logoUrl: string | null;
+  forSale: number;
+  soldLastYear: number;
+  soldMedianDays: number | null;
+  forRent: number;
+  /** A rental marked sold is a lease (the listing lifecycle has one end state). */
+  leasedLastYear: number;
+  leasedMedianDays: number | null;
+  recentSoldPhotos: (string | null)[];
+};
+
+/** Sales and leases count from the last 12 months; on the market counts what the public can see now. */
+const ON_MARKET = sql`${listing.status} in ('live', 'under_offer')`;
+const SOLD_RECENTLY = sql`${listing.status} = 'sold' and ${listing.soldDate} > now() - interval '12 months'`;
+const IS_RENTAL = sql`${listing.channel} in ('rent', 'leased')`;
+
+/** The same cover photo the search shows, per row, inside an aggregate: still one statement. */
+const COVER = sql`(select m.storage_key from media m where m.listing_id = ${listing.id} and m.kind = 'photo'
+  order by m.is_main desc, m.sort_order asc, m.created_at asc limit 1)`;
+// '' for no photo: the driver hands a NULL array element back as the string "NULL" (seen on DEV), so none is sent.
+const recentSoldPhotos = (sold: SQL) =>
+  sql<string[] | null>`(array_agg(coalesce(${COVER}, '') order by ${listing.soldDate} desc) filter (where ${sold}))[1:5]`;
+const photosOf = (keys: string[] | null) => (keys ?? []).map((k) => k || null);
+const medianDays = (where: SQL) =>
+  sql<string | null>`round((percentile_cont(0.5) within group (
+    order by extract(epoch from ${listing.soldDate} - ${listing.publishedAt}) / 86400
+  ) filter (where ${where} and ${listing.publishedAt} is not null))::numeric)`;
+
+/** These suburbs, matched by name (and state/postcode when given). */
+function placesMatch(places: { suburb: string; state?: string; postcode?: string }[]): SQL {
+  return or(
+    ...places.map((p) =>
+      and(
+        sql`lower(${property.suburb}) = ${p.suburb.trim().toLowerCase()}`,
+        p.state ? sql`upper(${property.state}) = ${p.state.trim().toUpperCase()}` : undefined,
+        p.postcode ? eq(property.postcode, p.postcode.trim()) : undefined,
+      ),
+    ),
+  )!;
+}
+
+/** A typed % or _ is a character, not a wildcard. */
+const likeOf = (name: string) => `%${name.toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
 /** Agents to list per search. A directory page, not an export. */
 const AGENTS_PAGE = 30;
@@ -236,22 +293,9 @@ export async function findLocalAgents(
       sql`${listing.status} = 'sold' and ${listing.soldDate} > now() - interval '12 months'`,
     )!,
   ];
-  if (places.length) {
-    where.push(
-      or(
-        ...places.map((p) =>
-          and(
-            sql`lower(${property.suburb}) = ${p.suburb.trim().toLowerCase()}`,
-            p.state ? sql`upper(${property.state}) = ${p.state.trim().toUpperCase()}` : undefined,
-            p.postcode ? eq(property.postcode, p.postcode.trim()) : undefined,
-          ),
-        ),
-      )!,
-    );
-  }
+  if (places.length) where.push(placesMatch(places));
   if (name) {
-    // Escaped: a typed % or _ is a character, not a wildcard.
-    const like = `%${name.toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    const like = likeOf(name);
     where.push(
       or(
         sql`lower(${listingAgent.snapshotName}) like ${like}`,
@@ -270,9 +314,15 @@ export async function findLocalAgents(
       agencyName: sql<string>`max(${agency.name})`,
       forSale,
       sold,
-      medianDays: sql<string | null>`round((percentile_cont(0.5) within group (
-        order by extract(epoch from ${listing.soldDate} - ${listing.publishedAt}) / 86400
-      ) filter (where ${listing.status} = 'sold' and ${listing.publishedAt} is not null))::numeric)`,
+      medianDays: medianDays(sql`${listing.status} = 'sold'`),
+      medianPrice: sql<string | null>`round((percentile_cont(0.5) within group (order by ${listing.soldPrice})
+        filter (where ${listing.status} = 'sold' and ${listing.soldPrice} is not null))::numeric)`,
+      // Correlated on the grouped agent: their sales anywhere, still this one statement.
+      soldEverywhere: sql<string>`(select count(distinct l2.id) from listing_agent la2
+        join listing l2 on l2.id = la2.listing_id
+        where la2.user_id = ${listingAgent.userId} and l2.status = 'sold' and l2.sold_date > now() - interval '12 months')`,
+      agencyColor: sql<string | null>`max(${agency.brandColor})`,
+      photos: recentSoldPhotos(sql`${listing.status} = 'sold'`),
     })
     .from(listingAgent)
     .innerJoin(listing, eq(listing.id, listingAgent.listingId))
@@ -294,5 +344,70 @@ export async function findLocalAgents(
     forSale: int(r.forSale),
     soldLastYear: int(r.sold),
     medianDaysOnMarket: r.medianDays === null ? null : int(r.medianDays),
+    medianSoldPrice: r.medianPrice === null ? null : int(r.medianPrice),
+    soldEverywhere: int(r.soldEverywhere),
+    agencyColor: r.agencyColor ?? null,
+    recentSoldPhotos: photosOf(r.photos),
+  }));
+}
+
+/**
+ * Agencies selling in these suburbs, or matching a name, for the Agency tab of `/agents` (ADR 0123).
+ *
+ * Same rows as findLocalAgents (public now, or sold or leased in the last 12 months), grouped by agency, minus the
+ * membership join: an agency is answerable for its own listings whoever listed them. One statement.
+ */
+export async function findLocalAgencies(
+  db: Db,
+  scope: { places?: { suburb: string; state?: string; postcode?: string }[]; name?: string },
+): Promise<PublicLocalAgency[]> {
+  const places = (scope.places ?? []).slice(0, 10);
+  const name = scope.name?.trim().slice(0, 80);
+  if (!places.length && !name) return [];
+
+  const where: SQL[] = [ne(agency.status, 'suspended'), or(ON_MARKET, SOLD_RECENTLY)!];
+  if (places.length) where.push(placesMatch(places));
+  if (name) where.push(sql`lower(${agency.name}) like ${likeOf(name)}`);
+
+  const sale = sql`not (${IS_RENTAL})`;
+  const soldHere = sql`${listing.status} = 'sold' and ${sale}`;
+  const leasedHere = sql`${listing.status} = 'sold' and ${IS_RENTAL}`;
+  const count = (w: SQL) => sql<string>`count(*) filter (where ${w})`;
+  const sold = count(soldHere);
+
+  const rows = await db
+    .select({
+      agencyId: agency.id,
+      name: agency.name,
+      color: agency.brandColor,
+      logoUrl: agency.logoUrl,
+      forSale: count(sql`${ON_MARKET} and ${sale}`),
+      sold,
+      soldDays: medianDays(soldHere),
+      forRent: count(sql`${ON_MARKET} and ${IS_RENTAL}`),
+      leased: count(leasedHere),
+      leasedDays: medianDays(leasedHere),
+      photos: recentSoldPhotos(soldHere),
+    })
+    .from(listing)
+    .innerJoin(property, eq(property.id, listing.propertyId))
+    .innerJoin(agency, eq(agency.id, listing.agencyId))
+    .where(and(...where))
+    .groupBy(agency.id)
+    .orderBy(sql`${sold} desc, count(*) desc, ${agency.name} asc, ${agency.id} asc`)
+    .limit(AGENTS_PAGE);
+
+  return rows.map((r) => ({
+    agencyId: r.agencyId,
+    name: r.name,
+    color: r.color,
+    logoUrl: r.logoUrl,
+    forSale: int(r.forSale),
+    soldLastYear: int(r.sold),
+    soldMedianDays: r.soldDays === null ? null : int(r.soldDays),
+    forRent: int(r.forRent),
+    leasedLastYear: int(r.leased),
+    leasedMedianDays: r.leasedDays === null ? null : int(r.leasedDays),
+    recentSoldPhotos: photosOf(r.photos),
   }));
 }

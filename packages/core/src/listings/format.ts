@@ -30,7 +30,9 @@ const AUD = new Intl.NumberFormat('en-AU', {
  * numeric range is only formatted as a fallback. The string is shown, never
  * parsed — non-negotiable #6.
  */
-export function priceLabel(listing: PublicListingSummary): string {
+export function priceLabel(
+  listing: Pick<PublicListingSummary, 'channel' | 'rentPw' | 'priceDisplay' | 'priceFrom' | 'priceTo'>,
+): string {
   if (listing.channel === 'rent' || listing.channel === 'leased') {
     return listing.rentPw ? `${AUD.format(listing.rentPw)} per week` : 'Contact agent';
   }

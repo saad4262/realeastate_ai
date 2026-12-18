@@ -1,5 +1,5 @@
-import { and, asc, desc, eq, gte, inArray, lte, or, sql, type SQL } from 'drizzle-orm';
-import { agency, listing, property, type Db } from '@repo/db';
+import { and, asc, desc, eq, gte, inArray, lt, lte, or, sql, type SQL } from 'drizzle-orm';
+import { agency, inspection, listing, property, type Db } from '@repo/db';
 import type { Near } from '../geo/place-schema';
 import { SUSPENDED_AGENCY_IDS } from '../platform/access';
 import { formatAddress, MAX_SEARCH_PLACES, type ListingChannel, type SearchSort } from './listing-schema';
@@ -46,6 +46,12 @@ export type PublicListingSummary = {
    * every row and every component. See media/storage-key.ts.
    */
   mainPhotoKey: string | null;
+  /** ADR 0123: the agency's own colour for the strip on its results, as it typed it. The card checks it is a hex colour. */
+  agencyColor: string | null;
+  /** ADR 0123: the next open-for-inspection start still to come; null with none. */
+  nextOpenAt: Date | null;
+  /** ADR 0123: the auction, kept in step with the listing's auction open home (open-homes.ts). */
+  auctionAt: Date | null;
 };
 
 /**
@@ -123,6 +129,8 @@ export type PublicSearchQuery = {
   landFrom?: number;
   /** A point and a radius. Requires the property to have been geocoded. */
   near?: Near;
+  /** ADR 0123, the Auctions view: only listings whose auction is still to come. Soonest first unless sorted. */
+  auctionOnly?: boolean;
   sort?: SearchSort;
   limit?: number;
   /** Rows to skip. Page N of a paged search is (N - 1) * limit. */
@@ -251,6 +259,13 @@ function selection(near: Near | undefined) {
      * statement has already done the work for.
      */
     totalCount: sql<number>`count(*) over()`,
+    agencyColor: agency.brandColor,
+    auctionAt: listing.auctionDate,
+    // One index probe per row (inspection_listing_starts_idx), in this statement.
+    nextOpenAt: sql<Date | string | null>`(
+      select min(i.starts_at) from inspection i
+      where i.listing_id = ${listing.id} and i.kind = 'open' and i.starts_at > now()
+    )`,
   } as const;
 }
 
@@ -277,6 +292,7 @@ function toSummary(r: Record<string, unknown>, agents: string[]): PublicListingS
     carSpaces: number | null; propertyType: string | null; landAreaSqm: string | null;
     latitude: string | null; longitude: string | null; distanceKm: string | null;
     agencyName: string; mainPhotoKey: string | null;
+    agencyColor: string | null; auctionAt: Date | null; nextOpenAt: Date | string | null;
   };
   return {
     id: row.id,
@@ -302,6 +318,10 @@ function toSummary(r: Record<string, unknown>, agents: string[]): PublicListingS
     agents,
     publishedAt: row.publishedAt,
     mainPhotoKey: row.mainPhotoKey ?? null,
+    agencyColor: row.agencyColor ?? null,
+    auctionAt: row.auctionAt ?? null,
+    // A raw sql min() comes back as text from postgres.js, not as a Date.
+    nextOpenAt: row.nextOpenAt === null || row.nextOpenAt === undefined ? null : new Date(row.nextOpenAt),
   };
 }
 
@@ -318,6 +338,7 @@ function baseFilters(query: PublicSearchQuery): SQL[] {
 
   if (query.channel) filters.push(eq(listing.channel, query.channel));
   if (query.newBuild) filters.push(eq(listing.isNewBuild, true));
+  if (query.auctionOnly) filters.push(sql`${listing.auctionDate} > now()`);
 
   // Suburb and radius are decided together in locationFilter below, because
   // they combine rather than stack.
@@ -496,18 +517,17 @@ export async function searchPublicListingsPage(
 ): Promise<{ rows: PublicListingSummary[]; total: number }> {
   const limit = Math.min(Math.max(query.limit ?? 24, 1), 100);
   const offset = Math.max(query.offset ?? 0, 0);
-  const filters = baseFilters(query);
-
-  const location = locationFilter(query);
-  if (location) filters.push(location);
-
   const rows = await db
     .select(selection(query.near))
     .from(listing)
     .innerJoin(property, eq(property.id, listing.propertyId))
     .innerJoin(agency, eq(agency.id, listing.agencyId))
-    .where(and(...filters))
-    .orderBy(...orderFor(query.sort, query.near))
+    .where(searchWhere(query))
+    .orderBy(
+      ...(query.auctionOnly && !query.sort
+        ? [asc(listing.auctionDate), asc(listing.id)]
+        : orderFor(query.sort, query.near)),
+    )
     .limit(limit)
     .offset(offset);
 
@@ -516,6 +536,122 @@ export async function searchPublicListingsPage(
     // count(*) over() is on every row and identical; no rows means no matches.
     total: Number((rows[0] as { totalCount?: number } | undefined)?.totalCount ?? 0),
   };
+}
+
+/** Every filter and place of a search, as one WHERE. Shared so the three views cannot drift apart. */
+function searchWhere(query: PublicSearchQuery): SQL {
+  const filters = baseFilters(query);
+  const location = locationFilter(query);
+  if (location) filters.push(location);
+  return and(...filters)!;
+}
+
+/** ADR 0123, the Map view: a pin per geocoded match. More than a page, fewer than a city. */
+export const MAP_PIN_LIMIT = 500;
+
+export type PublicPin = {
+  id: string;
+  lat: number;
+  lng: number;
+  address: string;
+  /** The listing's price fields, for `priceLabel` on the pin. */
+  channel: ListingChannel;
+  priceDisplay: string | null;
+  priceFrom: number | null;
+  priceTo: number | null;
+  rentPw: number | null;
+};
+
+/**
+ * The Map view (ADR 0123): the same search, as pins. One statement, no photos or agents.
+ * `total` counts every match, geocoded or not, so the page can say "Showing 200 of 225".
+ * Geocoded rows sort first, so the limit never spends itself on rows that cannot be drawn.
+ */
+export async function searchPublicPins(
+  db: Db,
+  query: PublicSearchQuery = {},
+): Promise<{ pins: PublicPin[]; total: number }> {
+  const rows = await db
+    .select({
+      id: listing.id,
+      channel: listing.channel,
+      priceDisplay: listing.priceDisplay,
+      priceFrom: listing.priceFrom,
+      priceTo: listing.priceTo,
+      rentPw: listing.rentPw,
+      unit: property.unit,
+      streetNumber: property.streetNumber,
+      street: property.street,
+      suburb: property.suburb,
+      state: property.state,
+      postcode: property.postcode,
+      latitude: property.latitude,
+      longitude: property.longitude,
+      totalCount: sql<number>`count(*) over()`,
+    })
+    .from(listing)
+    .innerJoin(property, eq(property.id, listing.propertyId))
+    .where(searchWhere(query))
+    .orderBy(sql`(${property.latitude} is null or ${property.longitude} is null)`, ...orderFor(query.sort, query.near))
+    .limit(MAP_PIN_LIMIT);
+
+  const pins = rows.flatMap((r) => {
+    const lat = num(r.latitude);
+    const lng = num(r.longitude);
+    if (lat === null || lng === null) return [];
+    return [{
+      id: r.id,
+      lat,
+      lng,
+      address: formatAddress(r),
+      channel: r.channel as ListingChannel,
+      priceDisplay: r.priceDisplay,
+      priceFrom: num(r.priceFrom),
+      priceTo: num(r.priceTo),
+      rentPw: num(r.rentPw),
+    }];
+  });
+  return { pins, total: Number(rows[0]?.totalCount ?? 0) };
+}
+
+/** ADR 0123, the Inspections view: open times in one window. A day's worth, with room. */
+const INSPECTION_ROWS = 200;
+
+/** `inspectionId` is what /inspections/calendar's link names a session by. */
+export type PublicOpenTime = { inspectionId: string; startsAt: Date; endsAt: Date; listing: PublicListingSummary };
+
+/**
+ * The Inspections view (ADR 0123): every open-for-inspection time in [from, to) for the listings this search
+ * matches, earliest first. Private appointments and auctions are not open homes. One statement.
+ */
+export async function searchOpenInspections(
+  db: Db,
+  query: PublicSearchQuery,
+  window: { from: Date; to: Date },
+): Promise<PublicOpenTime[]> {
+  const rows = await db
+    .select({ ...selection(query.near), inspectionId: inspection.id, startsAt: inspection.startsAt, endsAt: inspection.endsAt })
+    .from(inspection)
+    .innerJoin(listing, eq(listing.id, inspection.listingId))
+    .innerJoin(property, eq(property.id, listing.propertyId))
+    .innerJoin(agency, eq(agency.id, listing.agencyId))
+    .where(
+      and(
+        searchWhere(query),
+        eq(inspection.kind, 'open'),
+        gte(inspection.startsAt, window.from),
+        lt(inspection.startsAt, window.to),
+      ),
+    )
+    .orderBy(asc(inspection.startsAt), asc(listing.id))
+    .limit(INSPECTION_ROWS);
+
+  return rows.map((r) => ({
+    inspectionId: r.inspectionId,
+    startsAt: r.startsAt,
+    endsAt: r.endsAt,
+    listing: toSummary(r, (r.agentNames as string[]) ?? []),
+  }));
 }
 
 /**

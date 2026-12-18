@@ -32,6 +32,8 @@ import {
   priceLadder,
   searchFacets,
   searchPublicListingsPage,
+  searchPublicPins,
+  searchOpenInspections,
   topSuburbAgents,
   nearbySuburbs,
   setListingStatus,
@@ -1712,6 +1714,46 @@ async function main() {
     const others = suburbsOf(rows).filter((s) => s.toLowerCase() !== sample.toLowerCase());
     assert(others.length === 0, `leaked other suburbs: ${others.join(', ')}`);
     return `${rows.length} in ${sample}`;
+  });
+
+  await check('the Map view counts the same matches as the List (ADR 0123)', async () => {
+    if (!sample) skip('no live listings');
+    const [{ total }, pins] = await Promise.all([
+      searchPublicListingsPage(db, { suburb: sample, limit: 1 }),
+      searchPublicPins(db, { suburb: sample }),
+    ]);
+    assert(pins.total === total, `map says ${pins.total}, list says ${total}`);
+    assert(pins.pins.every((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng)), 'a pin with no position');
+    return `${pins.pins.length} pinned of ${total} in ${sample}`;
+  });
+
+  await check('the Auctions view holds every auction still to come, and nothing else (ADR 0123)', async () => {
+    const { rows, total } = await searchPublicListingsPage(db, { auctionOnly: true, limit: 100 });
+    const [counted] = await db.execute<{ n: number }>(
+      sql`select count(*)::int n from listing l join agency a on a.id = l.agency_id
+          where l.status = 'live' and a.status <> 'suspended' and l.auction_date > now()`,
+    );
+    const n = counted?.n ?? 0;
+    assert(total === n, `the view found ${total}, SQL counts ${n}`);
+    assert(rows.every((r) => r.auctionAt !== null && r.auctionAt.getTime() > Date.now() - 60_000), 'a past or missing auction');
+    if (!total) skip('no auction coming up to show');
+    return `${total} auction(s)`;
+  });
+
+  await check('the Inspections view holds only open homes inside its day (ADR 0123)', async () => {
+    const from = new Date();
+    const to = new Date(from.getTime() + 7 * 86_400_000);
+    const rows = await searchOpenInspections(db, {}, { from, to });
+    const [counted] = await db.execute<{ n: number }>(
+      sql`select count(*)::int n from inspection i join listing l on l.id = i.listing_id join agency a on a.id = l.agency_id
+          where i.kind = 'open' and l.status = 'live' and a.status <> 'suspended'
+            and i.starts_at >= ${from.toISOString()}::timestamptz and i.starts_at < ${to.toISOString()}::timestamptz`,
+    );
+    const n = counted?.n ?? 0;
+    assert(rows.length === Math.min(n, 200), `the view found ${rows.length}, SQL counts ${n}`);
+    assert(rows.every((r) => r.startsAt >= from && r.startsAt < to), 'an open home outside the window');
+    if (!rows.length) skip('no open home in the next 7 days to show');
+    return `${rows.length} open home(s) in 7 days`;
   });
 
   await check('adding a radius never loses a listing from the named suburb', async () => {

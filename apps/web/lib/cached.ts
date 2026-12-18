@@ -1,6 +1,12 @@
 import { unstable_cache } from 'next/cache';
 import {
+  findLocalAgencies,
   findLocalAgents,
+  searchOpenInspections,
+  searchPublicPins,
+  type PublicLocalAgency,
+  type PublicOpenTime,
+  type PublicPin,
   getOffMarketProperty,
   getPublicListing,
   listingAgentCards,
@@ -111,6 +117,16 @@ function reviveDate(value: Date | string | null): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+/** A search row's three dates. `?? null`: a row cached before ADR 0123 has no open or auction time. */
+function reviveSummary(r: PublicListingSummary): PublicListingSummary {
+  return {
+    ...r,
+    publishedAt: reviveDate(r.publishedAt),
+    nextOpenAt: reviveDate(r.nextOpenAt ?? null),
+    auctionAt: reviveDate(r.auctionAt ?? null),
+  };
+}
+
 /**
  * Run a cached read, and on a failure answer `fallback` for THIS request only. The catch must sit outside
  * `unstable_cache`: a fallback returned inside it is stored like an answer (cachedSearch learnt this), so one
@@ -143,7 +159,7 @@ export async function cachedSearch(query: PublicSearchQuery): Promise<{
     const result = await run();
     return {
       ...result,
-      rows: result.rows.map((r) => ({ ...r, publishedAt: reviveDate(r.publishedAt) })),
+      rows: result.rows.map(reviveSummary),
     };
   } catch (err) {
     // The public site stays up without the database; it just has nothing to
@@ -153,6 +169,40 @@ export async function cachedSearch(query: PublicSearchQuery): Promise<{
     console.error('[search] failed', err instanceof Error ? err.message : err);
     return { rows: [], total: 0, down: true };
   }
+}
+
+/** The Map view's pins (ADR 0123). Same TTL and tag as the list, so the two views agree. */
+export async function cachedPins(
+  query: PublicSearchQuery,
+): Promise<{ pins: PublicPin[]; total: number; down: boolean }> {
+  const run = unstable_cache(
+    async () => ({ ...(await searchPublicPins(getWebDb(), query)), down: false }),
+    ['search-pins', queryKey(query)],
+    { tags: [LISTINGS_TAG], revalidate: 30 },
+  );
+  return uncached(run, { pins: [], total: 0, down: true }, 'search-pins');
+}
+
+/** The Inspections view's open times for one day (ADR 0123). Same TTL as the list. */
+export async function cachedOpenInspections(
+  query: PublicSearchQuery,
+  window: { from: Date; to: Date },
+): Promise<{ rows: PublicOpenTime[]; down: boolean }> {
+  const run = unstable_cache(
+    async () => ({ rows: await searchOpenInspections(getWebDb(), query, window), down: false }),
+    ['search-open-times', queryKey(query), window.from.toISOString(), window.to.toISOString()],
+    { tags: [LISTINGS_TAG], revalidate: 30 },
+  );
+  const result = await uncached(run, { rows: [], down: true }, 'search-open-times');
+  return {
+    ...result,
+    rows: result.rows.map((r) => ({
+      ...r,
+      startsAt: reviveDate(r.startsAt) as Date,
+      endsAt: reviveDate(r.endsAt) as Date,
+      listing: reviveSummary(r.listing),
+    })),
+  };
 }
 
 /** One listing, for the detail page. Tagged per id so an edit clears only it. */
@@ -696,6 +746,18 @@ export async function cachedNearbyMarket(query: NearbyMarketQuery): Promise<Near
  * selling in a suburb does not change by the second, and the listings tag
  * clears it when something is published or sold.
  */
+/** The Agency tab of /agents (ADR 0123). Same cache rules as the agents beside it. */
+export async function cachedLocalAgencies(
+  scope: Parameters<typeof findLocalAgencies>[1],
+): Promise<{ agencies: PublicLocalAgency[]; down: boolean }> {
+  const run = unstable_cache(
+    async () => ({ agencies: await findLocalAgencies(getWebDb(), scope), down: false }),
+    ['local-agencies', JSON.stringify(scope)],
+    { tags: [LISTINGS_TAG], revalidate: 300 },
+  );
+  return uncached(run, { agencies: [], down: true }, 'local-agencies');
+}
+
 export async function cachedLocalAgents(
   scope: Parameters<typeof findLocalAgents>[1],
 ): Promise<{ agents: PublicLocalAgent[]; down: boolean }> {

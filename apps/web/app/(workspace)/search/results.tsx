@@ -4,7 +4,6 @@ import type { PublicListingSummary, PublicSearchQuery } from '@repo/core/listing
 import { PAGE_GAP, pageWindow } from '@repo/core/listings/pagination';
 import type { Near } from '@repo/core/geo/schema';
 import { ResultRow } from '../../../components/result-row';
-import { ResultsMap } from '../../../components/results-map';
 import { PrefetchOnIntent } from '../../../components/prefetch-on-intent';
 import { cachedSearch } from '../../../lib/cached';
 
@@ -51,7 +50,7 @@ export async function ResultsSummary({ query, suburb, place, near, page, pageSiz
     : 0;
   const nearby = rows.length - inSuburb;
 
-  const kind = query.channel === 'rent' ? 'rentals' : 'properties for sale';
+  const kind = query.auctionOnly ? 'properties for auction' : query.channel === 'rent' ? 'rentals' : 'properties for sale';
   const extras = [query.bedrooms ? `${query.bedrooms}+ bedrooms` : null, query.propertyType].filter(
     Boolean,
   );
@@ -131,25 +130,9 @@ export async function ResultsList({
   const { rows, total, down } = await runSearch(query);
   const pages = Math.max(1, Math.ceil(total / pageSize));
 
-  // Built once, and `unpinned` counted from what is left over rather than by
-  // re-testing latitude. A row with a latitude but no longitude cannot be
-  // placed either, and counting only null latitudes left it out of both the
-  // map and the tally — the "12 results, nine markers" gap this note exists
-  // to close.
-  const pins = rows
-    .filter((r) => r.latitude !== null && r.longitude !== null)
-    .map((r) => ({
-      id: r.id,
-      lat: r.latitude as number,
-      lng: r.longitude as number,
-      label: r.address,
-      href: `/listing/${r.id}`,
-    }));
-
+  // No map here any more: it is the Map view's (ADR 0123), with every pin of the search rather than one page's.
   return (
     <>
-      <ResultsMap pins={pins} unpinned={rows.length - pins.length} />
-
       {/*
         A stacked list, not a grid of cards.
 
@@ -183,11 +166,13 @@ export async function ResultsList({
             'Please try again shortly.'
           ) : (
             <>
-              {near
-                ? `Nothing in ${place || 'that area'} or within ${near.radiusKm} km of it.`
-                : place
-                  ? `Nothing listed in ${place} right now.`
-                  : 'Nothing matched that search.'}{' '}
+              {query.auctionOnly
+                ? `No auctions coming up ${place ? `in ${place}` : 'for this search'}.`
+                : near
+                  ? `Nothing in ${place || 'that area'} or within ${near.radiusKm} km of it.`
+                  : place
+                    ? `Nothing listed in ${place} right now.`
+                    : 'Nothing matched that search.'}{' '}
               <Link href="/chat" className="text-brand underline">
                 Ask the guide
               </Link>{' '}

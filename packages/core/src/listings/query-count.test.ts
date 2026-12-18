@@ -5,8 +5,8 @@ import {
   listAgencyListingsPage,
   getListingForEdit,
 } from './list-listings';
-import { searchPublicListings, liveSuburbs, livePropertyTypes } from './search-listings';
-import { nearbySuburbs, topSuburbAgents } from './search-sidebar';
+import { searchPublicListings, liveSuburbs, livePropertyTypes, searchOpenInspections, searchPublicPins } from './search-listings';
+import { findLocalAgencies, findLocalAgents, nearbySuburbs, topSuburbAgents } from './search-sidebar';
 import { searchFacets } from './search-facets';
 import { nearbyMarket } from './nearby-market';
 import { recentSales } from './recent-sales';
@@ -585,6 +585,24 @@ describe('reads cost a fixed number of queries', () => {
       propertyType: 'house',
     });
     expect(count()).toBe(1);
+  });
+
+  it('each search view and the agents directory is one query (ADR 0123)', async () => {
+    // Inspections and pins over three rows, agents and agencies with their photos and medians: a per-row
+    // follow-up (the next open time, a cover photo, an agent's sales elsewhere) would show here as 4.
+    const place = { suburb: 'Pakenham', state: 'VIC' };
+    const reads = [
+      (db: Db) => searchOpenInspections(db, place, { from: new Date(0), to: new Date(86_400_000) }),
+      (db: Db) => searchPublicPins(db, place),
+      (db: Db) => searchPublicListings(db, { ...place, auctionOnly: true }),
+      (db: Db) => findLocalAgents(db, { places: [place] }),
+      (db: Db) => findLocalAgencies(db, { places: [place] }),
+    ];
+    for (const read of reads) {
+      const { db, count } = countingDb();
+      await read(db);
+      expect(count()).toBe(1);
+    }
   });
 
   it('each results-page sidebar panel is one query', async () => {
