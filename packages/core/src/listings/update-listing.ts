@@ -110,6 +110,8 @@ export async function updateListing(
         ...(l.auctionDate !== undefined ? { auctionDate: l.auctionDate } : {}),
         // Only the form sends it; an import or the assistant leaves the tick alone.
         ...(l.isNewBuild !== undefined ? { isNewBuild: l.isNewBuild } : {}),
+        // ADR 0124: the same rule; the form sends null to clear it.
+        ...(l.auctionEstimate !== undefined ? { auctionEstimate: money(l.auctionEstimate ?? undefined) } : {}),
         // ADR 0075: the facts as this ad states them — blanks clear them (the agent correcting their own ad).
         ...physicalFields(draft.property),
         updatedAt: sql`now()`,

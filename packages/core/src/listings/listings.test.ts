@@ -477,6 +477,24 @@ describe('updateListing guards', () => {
       addressChanged: true,
     });
   });
+
+  // ADR 0124: the assistant and imports rebuild the draft without the estimate, so omitted must leave it; the form sends null to clear.
+  it.each([
+    [undefined, false, undefined],
+    [null, true, null],
+    [715_000, true, '715000.00'],
+  ])('writes the auction estimate %j only when it is sent', async (auctionEstimate, written, stored) => {
+    const { db, sets } = fakeDb([
+      [{ id: listingId, agencyId: agencyA, propertyId: 'p1', status: 'draft' }],
+      [{ id: 'p1', latitude: '-33.890800', ...validInput.property }],
+      [],
+      [{ id: listingId, status: 'draft', propertyId: 'p1' }],
+    ]);
+    await updateListing(db, owner, listingId, { ...editInput, listing: { ...editInput.listing, auctionEstimate } });
+    const write = sets.find((s) => 'headline' in s)!;
+    expect('auctionEstimate' in write).toBe(written);
+    expect(write.auctionEstimate).toBe(stored);
+  });
 });
 
 describe('deleteListing guards', () => {

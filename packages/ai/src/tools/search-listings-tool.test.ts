@@ -48,7 +48,7 @@ function row(i: number, over: Partial<PublicListing> = {}): PublicListing {
     mainPhotoKey: null,
     agencyColor: null,
     nextOpenAt: null,
-    auctionAt: null,
+    auctionAt: null, auctionEstimate: null,
     ...over,
   };
 }

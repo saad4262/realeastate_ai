@@ -465,6 +465,8 @@ export const listing = pgTable(
     /** Flagged by an offboarding (ADR 0030 §5): its person left and it waits in the "Needs an owner" queue. */
     needsOwnerAt: timestamp('needs_owner_at', { withTimezone: true }),
     auctionDate: timestamp('auction_date', { withTimezone: true }),
+    /** ADR 0124: the agency's estimated auction price, whole dollars, shown on auction cards. A figure the agency states, never derived. */
+    auctionEstimate: numeric('auction_estimate', { precision: 14, scale: 2 }),
     publishedAt: timestamp('published_at', { withTimezone: true }),
     expiresAt: timestamp('expires_at', { withTimezone: true }),
     source: listingSourceEnum('source').notNull().default('portal'),

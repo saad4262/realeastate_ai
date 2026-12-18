@@ -51,7 +51,7 @@ const LISTING: PublicListing = {
   mainPhotoKey: null,
   agencyColor: null,
   nextOpenAt: null,
-  auctionAt: null,
+  auctionAt: null, auctionEstimate: null,
   agents: [],
   publishedAt: null,
 };

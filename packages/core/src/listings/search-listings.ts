@@ -50,8 +50,10 @@ export type PublicListingSummary = {
   agencyColor: string | null;
   /** ADR 0123: the next open-for-inspection start still to come; null with none. */
   nextOpenAt: Date | null;
-  /** ADR 0123: the auction, kept in step with the listing's auction open home (open-homes.ts). */
+  /** ADR 0123: the auction still to come, kept in step with the listing's auction open home (open-homes.ts); null once it is past. */
   auctionAt: Date | null;
+  /** ADR 0124: the agency's estimated auction price, as it entered it. */
+  auctionEstimate: number | null;
 };
 
 /**
@@ -260,7 +262,9 @@ function selection(near: Near | undefined) {
      */
     totalCount: sql<number>`count(*) over()`,
     agencyColor: agency.brandColor,
-    auctionAt: listing.auctionDate,
+    // auction_date is only re-synced when an open home is written, so a past auction stays in it: a card shows one still to come.
+    auctionAt: sql<Date | string | null>`case when ${listing.auctionDate} > now() then ${listing.auctionDate} end`,
+    auctionEstimate: listing.auctionEstimate,
     // One index probe per row (inspection_listing_starts_idx), in this statement.
     nextOpenAt: sql<Date | string | null>`(
       select min(i.starts_at) from inspection i
@@ -282,6 +286,8 @@ function detailSelection() {
   } as const;
 }
 
+const dateOf = (v: Date | string | null | undefined) => (v === null || v === undefined ? null : new Date(v));
+
 function toSummary(r: Record<string, unknown>, agents: string[]): PublicListingSummary {
   const row = r as {
     id: string; channel: string; headline: string | null;
@@ -292,7 +298,8 @@ function toSummary(r: Record<string, unknown>, agents: string[]): PublicListingS
     carSpaces: number | null; propertyType: string | null; landAreaSqm: string | null;
     latitude: string | null; longitude: string | null; distanceKm: string | null;
     agencyName: string; mainPhotoKey: string | null;
-    agencyColor: string | null; auctionAt: Date | null; nextOpenAt: Date | string | null;
+    agencyColor: string | null; auctionAt: Date | string | null; nextOpenAt: Date | string | null;
+    auctionEstimate: string | null;
   };
   return {
     id: row.id,
@@ -319,9 +326,10 @@ function toSummary(r: Record<string, unknown>, agents: string[]): PublicListingS
     publishedAt: row.publishedAt,
     mainPhotoKey: row.mainPhotoKey ?? null,
     agencyColor: row.agencyColor ?? null,
-    auctionAt: row.auctionAt ?? null,
-    // A raw sql min() comes back as text from postgres.js, not as a Date.
-    nextOpenAt: row.nextOpenAt === null || row.nextOpenAt === undefined ? null : new Date(row.nextOpenAt),
+    // A raw sql expression comes back as text from postgres.js, not as a Date.
+    auctionAt: dateOf(row.auctionAt),
+    auctionEstimate: num(row.auctionEstimate),
+    nextOpenAt: dateOf(row.nextOpenAt),
   };
 }
 

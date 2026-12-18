@@ -9,6 +9,7 @@ import {
   addressLines,
   channelLabel,
   landLabel,
+  priceBoundLabel,
   priceLabel,
 } from '@repo/core/listings/format';
 import { propertyTypeLabel } from '@repo/core/listings/schema';
@@ -120,6 +121,14 @@ function Times({ listing }: { listing: PublicListingSummary }) {
         <span className="flex items-center gap-1.5">
           <Icon name="gavel" className="size-4 text-brand" />
           Auction {when(listing.auctionAt, listing.state)}
+        </span>
+      ) : null}
+      {/* ADR 0124: the agency's own figure, from the column; only beside an auction still to come. */}
+      {listing.auctionAt && listing.auctionEstimate ? (
+        <span className="w-full">
+          <span className="inline-block rounded-full bg-sunken px-sm py-0.5 text-body-sm text-ink-soft">
+            Estimated auction price: <b className="font-semibold text-ink">{priceBoundLabel(listing.auctionEstimate, false)}</b>
+          </span>
         </span>
       ) : null}
     </p>

@@ -1740,6 +1740,20 @@ async function main() {
     return `${total} auction(s)`;
   });
 
+  await check('a result card never shows an auction that has passed (ADR 0124)', async () => {
+    // auction_date is only re-synced when an open home is written, so a past one stays in the column.
+    const [past] = await db.execute<{ id: string; suburb: string; state: string }>(
+      sql`select l.id, p.suburb, p.state from listing l join property p on p.id = l.property_id
+          where l.status = 'live' and l.auction_date < now() limit 1`,
+    );
+    if (!past) skip('no live listing with a past auction date');
+    const { rows } = await searchPublicListingsPage(db, { suburb: past.suburb, state: past.state, limit: 100 });
+    const card = rows.find((r) => r.id === past.id);
+    if (!card) skip(`the listing is past the first 100 in ${past.suburb}`);
+    assert(card.auctionAt === null, `card shows the past auction ${card.auctionAt?.toISOString()}`);
+    return `past auction hidden on its card in ${past.suburb}`;
+  });
+
   await check('the Inspections view holds only open homes inside its day (ADR 0123)', async () => {
     const from = new Date();
     const to = new Date(from.getTime() + 7 * 86_400_000);

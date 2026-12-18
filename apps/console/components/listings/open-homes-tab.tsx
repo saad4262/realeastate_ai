@@ -61,6 +61,8 @@ export function OpenHomesTab(props: { listingId: string; status: string; timeZon
           <div>
             <h2 id="open-homes-upcoming" className={styles.title}>{props.upcoming.length ? 'Upcoming' : 'No open homes yet'}</h2>
             <p className={styles.sub}>All times are {place} time, where the property is.</p>
+            {/* ADR 0124: what each kind does on the public site, so a missing time is a choice. */}
+            <p className={styles.sub}>An Open home time puts this home in the public Inspections search for that day, and an Auction time puts it in Auctions. By-appointment times are not listed there.</p>
           </div>
           {adding ? null : <button type="button" className={styles.primary} onClick={() => { setEditing(null); setAdding(true); }}>Add a time</button>}
         </div>

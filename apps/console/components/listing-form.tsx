@@ -306,6 +306,8 @@ export function ListingForm({
         priceFrom: opt(get('priceFrom')),
         priceTo: opt(get('priceTo')),
         rentPw: opt(get('rentPw')),
+        // ADR 0124: sale only; an empty box (or a rental) clears it.
+        auctionEstimate: channel === 'sale' ? (opt(get('auctionEstimate')) ?? null) : null,
         isNewBuild: data.get('isNewBuild') === 'on',
       },
       ...(editing ? {} : { agentUserIds: [] }),
@@ -380,6 +382,14 @@ export function ListingForm({
           router.refresh();
           return;
         }
+      }
+
+      // ADR 0124: a new listing goes straight to its Open homes tab, where inspection and auction times are added.
+      if (!editing && 'listingId' in result) {
+        toast({ variant: 'success', title: 'Listing saved as a draft', description: 'Now add its open homes and auction time. Nothing is public until it is published.' });
+        router.push(`${backHref}/${result.listingId}/edit?tab=open_homes`);
+        router.refresh();
+        return;
       }
 
       toast({
@@ -729,6 +739,23 @@ export function ListingForm({
                   defaultValue={initial?.listing.priceTo ?? ''}
                 />
                 <Err name="priceTo" />
+              </div>
+              <div className={styles.field}>
+                <label htmlFor="auctionEstimate">Estimated auction price ($)</label>
+                <input
+                  id="auctionEstimate"
+                  name="auctionEstimate"
+                  inputMode="decimal"
+                  className={invalid('auctionEstimate')}
+                  placeholder="715000"
+                  aria-invalid={Boolean(errors.auctionEstimate)}
+                  aria-describedby="auctionEstimateHint"
+                  defaultValue={initial?.listing.auctionEstimate ?? ''}
+                />
+                <p id="auctionEstimateHint" className={styles.sectionHint}>
+                  Going to auction? Shown beside the auction time in search. Set the time on the Open homes tab.
+                </p>
+                <Err name="auctionEstimate" />
               </div>
             </>
           )}

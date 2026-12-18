@@ -1,16 +1,23 @@
-# Status — 2026-12-16 (Claude Code, Mac)
+# Status — 2026-12-18 (Claude Code, Mac)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
-## Search views and Agent | Agency (ADR 0123, 2026-12-18): built on `feat/search-views` (worktree `../realestate_ai-searchviews`), NOT committed, no migration
+## Estimated auction price; a new listing opens on Open homes (ADR 0124, 2026-12-18): on `main`, migration 0123 on production
+- Inspection and auction times were already on a listing's Open homes tab (ADR 0081). "Save as draft" on a NEW listing now lands there, and the
+  tab says what each kind does publicly (Open home: Inspections search; Auction: Auctions; by appointment: neither).
+- `listing.auction_estimate` (migration **0123**, one nullable column): "Estimated auction price ($)" on the form for a sale; shown on a search card
+  beside an auction still to come. Not a reserve (the seller's private number). Not on the listing page, imports or exports yet.
+- Fixed with it: a card showed an auction that had passed (`auction_date` is only re-synced on an open-home write).
+- Migration 0123 applied on DEV, then on production 2026-12-18 (user's go) after an encrypted dump `prod-20261218T145516Z` (156 tables with
+  data, read back in full). Checked read-only after: the column is there, 43 listings untouched.
+- Checks: unit (core 2 failures also on `main`), typecheck, both `next build`s, rolled-back DEV check, guards broken on purpose and red.
+  New e2e `auction-estimate.spec.ts`: see the latest SESSION entry for its last run.
+
+## Search views and Agent | Agency (ADR 0123, 2026-12-18): on `main` (996dd80), no migration
 - `/search` has List | Map | Inspections | Auctions (Rent: no Auctions), `/sold` List | Map, `/agents` Agent | Agency inside the workspace.
-- Auctions is UI only (bidding not decided). Enquire and Request a free appraisal on `/agents` are marked Soon until agent and agency pages exist.
-- **Before merging: check the Map view on the Vercel preview deployment.** The Google Maps key refused `localhost:3013`
-  (RefererNotAllowedMapError), so the map itself was never seen drawing. If the preview's `*.vercel.app` address is not on the key's
-  allowed referrers, Map shows Google's error box there too: add the preview domain to the key in Google Cloud, or check on the live domain.
-  TEST-PLAN SV2.
-- Not run: TEST-PLAN SV in a browser on a real domain.
+- Map draws on `realestate-ai-users.vercel.app` (5 pins for Pakenham). A per-deployment `…-<hash>-real-estate-project.vercel.app` address
+  is refused by the Google Maps key (RefererNotAllowedMapError) and shows a grey box: open the main address. TEST-PLAN SV2 (click a pin) is the user's.
 
 ## The buyer's sidebar workspace (ADR 0120, 0121, 0122, 2026-12-16): pushed to `main` on the user's go (2026-12-16), migration 0122 on production
 - **Second round, 2026-12-16 (`docs/USERSIDE-UI-PLAN-2.md`, steps 1 to 5 built, unit tests, typecheck, lint and both builds pass on the merged code; smoke and e2e were stopped by the user part way, 6 of 18 browser tests red: 4 console ones that wait for

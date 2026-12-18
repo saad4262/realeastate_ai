@@ -3,6 +3,20 @@
 Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`. Keep this file short: when it
 passes ~10 entries, move the older ones to a new archive file.
 
+## 2026-12-18 (later) — Claude Code (Mac) — ADR 0124: estimated auction price; a new listing opens on Open homes
+- The user: agents and agencies need a proper place to add inspection times when listing (no time, not in Inspections), the same for
+  auctions, plus an auction price field they set, shown on auction properties. Times already existed (ADR 0081, Open homes tab), so the
+  change is the way there (new listing → that tab) and one column, `auction_estimate` (migration 0123, DEV only). Branch `feat/auction-estimate`.
+- Named an estimate, not a reserve (the design said "reserve"; the user said "estimated auction price"; a reserve is the seller's private figure).
+- Found: a card showed a past auction, because `auction_date` is only re-synced on an open-home write. The summary now reads only a future one.
+- Earlier the user saw a grey map on `…-n9r0g0n55-real-estate-project.vercel.app`: the Maps key refuses per-deployment addresses; the main
+  `realestate-ai-users.vercel.app` draws. Not changed in code (offered: a "can't load on this address" message instead of the grey box).
+- Checks: unit (core's 2 known failures), typecheck, lint, both builds; rolled-back DEV check; e2e `auction-estimate.spec.ts` 2/2 on DEV.
+  Broken on purpose and red: the omit-leaves-it rule (unit), future-only auction (DEV check), the redirect (e2e). DEV left with no e2e rows.
+- A Node DNS outage on this Mac (curl fine, getaddrinfo ENOTFOUND for ~1 min) failed one e2e setup; not the code.
+- On the user's go: encrypted production dump (`backup.sh` reads `.env.local`, which is DEV now, so its steps were run with the
+  production URL), then migration 0123 on production, checked read-only, then merged to `main`.
+
 ## 2026-12-18 — Claude Code (Mac) — ADR 0123: search views (List, Map, Inspections, Auctions); Agent | Agency
 - From six Stitch screens. The user: Buy has 4 views, Rent all but Auctions, Sold List and Map, Build like Buy for now; Address and
   agent/agency pages later; auction logic not decided, so its UI only. Built on `feat/search-views` in `../realestate_ai-searchviews`.
