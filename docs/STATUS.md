@@ -3,10 +3,11 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
-## Search views and Agent | Agency (ADR 0123, 2026-12-18): built on `feat/search-views` (worktree `../realestate_ai-searchviews`), NOT committed, no migration
+## Search views and Agent | Agency (ADR 0123, 2026-12-18): on `main` 324b8ce (fast-forward, the user's go), no migration
+- **Open: TEST-PLAN SV2, the Map view on the live or preview domain** (pins draw, not Google's error box). Never seen drawing: Google refuses localhost.
 - `/search` has List | Map | Inspections | Auctions (Rent: no Auctions), `/sold` List | Map, `/agents` Agent | Agency inside the workspace.
 - Auctions is UI only (bidding not decided). Enquire and Request a free appraisal on `/agents` are marked Soon until agent and agency pages exist.
-- **Before merging: check the Map view on the Vercel preview deployment.** The Google Maps key refused `localhost:3013`
+- **Check the Map view on the live or preview domain.** The Google Maps key refused `localhost:3013`
   (RefererNotAllowedMapError), so the map itself was never seen drawing. If the preview's `*.vercel.app` address is not on the key's
   allowed referrers, Map shows Google's error box there too: add the preview domain to the key in Google Cloud, or check on the live domain.
   TEST-PLAN SV2.
