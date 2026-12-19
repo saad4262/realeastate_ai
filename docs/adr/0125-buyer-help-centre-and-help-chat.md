@@ -13,5 +13,7 @@
   `audience: 'buyer'`: its own prompt (`help-buyer@v1`) and `ai_run.feature = 'consumer:help'` ("Help bot (public)" on the AI cost page). One
   request, no tools, reads no records, nothing stored. Public and anonymous like the help centre: 6 a minute per IP, a daily cap
   (`AI_HELP_DAILY_CAP`, default 1000) and the platform AI budget. Outside the middleware matcher, so `ai_run` has no user on it.
+- **English by default** (the user, 2026-12-19): the bot replies in English whatever the person writes in, and in Urdu or Roman Urdu only
+  when they ask for it.
 - **Not built:** the reference's language picker and "Did this answer your question?" faces (nothing would read them), and messages from a
   human team (the Messages tab is the AI assistant, and says so).

@@ -11,7 +11,9 @@ passes ~10 entries, move the older ones to a new archive file.
   zeroes them in its own module, inside `@layer base` (unlayered CSS would beat every utility).
 - Lesson: `TaskStop` on `pnpm dev` left Next's child holding :3000, so a restart "worked" against the old, env-less server.
 - Live answer (user's go): right, US$0.0071, logged as `consumer:help`. It replied to Roman Urdu in Urdu script; the prompt was tightened, not re-run.
-- Committed on `feat/buyer-help-centre`. Waiting on the user: push and PR.
+- The user then made English the default (Urdu or Roman Urdu only on request). Lesson: Haiku ignored that as one rule among many and
+  mirrored casual Roman Urdu; it now opens the prompt as its own paragraph with the exact example. Not re-run live (one query was allowed).
+- Committed on `feat/buyer-help-centre`. Waiting on the user: one live check of the English rule, then push and PR.
 
 ## 2026-12-18 (later) — Claude Code (Mac) — ADR 0124: estimated auction price; a new listing opens on Open homes
 - The user: agents and agencies need a proper place to add inspection times when listing (no time, not in Inspections), the same for

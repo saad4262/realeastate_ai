@@ -98,8 +98,15 @@ describe('answerHelp for the buyer site', () => {
     expect(system).toContain('/account/hub');
   });
 
-  it('answers Roman Urdu in Latin letters', () => {
-    expect(helpBuyerSystem('g')).toContain('never Urdu script');
+  it('answers in English unless the person asks for Urdu or Roman Urdu', () => {
+    const system = helpBuyerSystem('g');
+    expect(system).toContain('always reply in clear, plain English');
+    expect(system).toContain('only when the person explicitly asks');
+    expect(system).toContain('Writing in Roman Urdu is not asking for it.');
+    // Before the rules, so it is the first thing the model reads about how to answer.
+    expect(system.indexOf('Language:')).toBeLessThan(system.indexOf('Rules:'));
+    // The old rule mirrored the person's language; it must not come back.
+    expect(system).not.toMatch(/language the person writes in, including Roman Urdu|letters the person writes in/);
   });
 
   it('meters under its own feature and prompt version, with no user or agency', async () => {

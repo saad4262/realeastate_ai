@@ -11,8 +11,11 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
 - Checks: core buyer tests (link guard broken on purpose → red → restored), ai help-bot + parity, typecheck core/ai/web/console, lint, web unit,
   browser screenshots (light, dark, phone; signed out; signed in with a throwaway DEV `e2e…@e2e.test` buyer, deleted after).
   Live (user's go, 2026-12-19): one Haiku 4.5 answer on DEV, right and in 6.1 s, one `ai_run` row (`consumer:help`, `help-buyer@v1`,
-  US$0.0071: the first call writes the 4,555-token cache). It answered Roman Urdu in Urdu script: the prompt now says Latin letters; that
-  line has a unit check but **no live run since**. No `next build`, smoke or e2e.
+  US$0.0071: the first call writes the 4,555-token cache). It answered Roman Urdu in Urdu script.
+- **English by default (the user, 2026-12-19):** the bot answers in English whatever the person writes in; Urdu or Roman Urdu only when asked
+  for. A rule in the list was ignored live (casual Roman Urdu in, Roman Urdu out, US$0.0064, cache write 4,632, no cache read: a changed
+  prompt writes the cache again). Now a `Language:` paragraph before the rules, with that very example. Unit-checked, **not run live yet**.
+- `next build` of apps/web passes (/help static, every collection and article prerendered). No smoke or e2e.
 - On Windows, core's `help.test.ts` (2) and the route guards in `entrypoints.test.ts` / `ai-budget.test.ts` (4) fail for every route on `main`
   too: they compare `relative()` paths, which have backslashes here. Not this change.
 - This Windows checkout has no `apps/web/.env.local`, so `pnpm dev` runs with no DB, Supabase or AI keys (login 500s). Started here with
