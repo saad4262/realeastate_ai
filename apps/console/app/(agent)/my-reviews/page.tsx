@@ -5,7 +5,7 @@ import { ReviewList } from '@/components/site-reviews/review-list';
 import { getConsoleDb } from '@/lib/db';
 import { requireConsoleAccess } from '@/lib/require-console-access';
 
-/** Reviews of this agent on this site (ADR 0126), to read and reply; then the agency's Google reviews (ADR 0028). */
+/** Reviews of this agent on this site (ADR 0128), to read and reply; then the agency's Google reviews (ADR 0028). */
 export default async function Page() {
   const session = await requireConsoleAccess('agent');
   const reviews = await consoleReviews(getConsoleDb(), session.actor, { mine: true });

@@ -28,7 +28,7 @@ import { useToast } from '@/components/toast';
 import styles from './listing-form.module.css';
 
 /**
- * ADR 0125: what the agent is listing. Land is a sale whose type is land or acreage, not a new column,
+ * ADR 0127: what the agent is listing. Land is a sale whose type is land or acreage, not a new column,
  * so a sold plot and the Build tab both read the facts already stored. Sold is not picked here.
  */
 type ListingKind = 'buy' | 'rent' | 'land';
@@ -707,7 +707,7 @@ export function ListingForm({
             <Err name="headline" />
           </div>
 
-          {/* ADR 0099: the public site's Build ("New homes") tab searches this. Land is always there (ADR 0125). */}
+          {/* ADR 0099: the public site's Build ("New homes") tab searches this. Land is always there (ADR 0127). */}
           {!isLand && (
             <div className={`${styles.field} ${styles.wide}`}>
               <label htmlFor="isNewBuild" className="flex items-center gap-2">

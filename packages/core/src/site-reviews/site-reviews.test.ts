@@ -24,7 +24,7 @@ function scripted(answers: unknown[][]) {
   return { db, asked };
 }
 
-describe('site reviews (ADR 0126)', () => {
+describe('site reviews (ADR 0128)', () => {
   it('takes 1 to 5 whole stars and up to 1,000 characters', () => {
     expect(reviewInputSchema.safeParse({ stars: 0 }).success).toBe(false);
     expect(reviewInputSchema.safeParse({ stars: 6 }).success).toBe(false);

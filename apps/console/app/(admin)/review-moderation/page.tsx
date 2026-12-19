@@ -4,7 +4,7 @@ import { ReviewList } from '@/components/site-reviews/review-list';
 import { getConsoleDb } from '@/lib/db';
 import { recordPlatformView, requirePlatformAdmin } from '@/lib/require-platform-admin';
 
-/** Reviews across the platform, reported ones first (ADR 0126). Hiding one needs a reason; the agency's audit log shows it. */
+/** Reviews across the platform, reported ones first (ADR 0128). Hiding one needs a reason; the agency's audit log shows it. */
 export default async function ReviewModerationPage() {
   const { admin } = await requirePlatformAdmin();
   await recordPlatformView(admin, 'review-moderation');

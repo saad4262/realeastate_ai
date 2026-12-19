@@ -1313,7 +1313,7 @@ describe('social posts (ADR 0117)', () => {
 });
 
 
-describe('reviews (ADR 0126)', () => {
+describe('reviews (ADR 0128)', () => {
   const buyer: Actor = { userId: 'buyer-1' };
   const review = (over: Record<string, unknown> = {}) => ({ type: 'review', agencyId: agencyA, ownerId: 'buyer-1', emailVerified: true, selfReview: false, ...over });
 

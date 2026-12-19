@@ -5,7 +5,7 @@ import { ReportReview, ReviewForm } from './site-reviews-client';
 import { Stars } from './stars';
 
 /**
- * Reviews on an agent's or agency's page (ADR 0126): the SQL average, then the reviews with the agency's reply under
+ * Reviews on an agent's or agency's page (ADR 0128): the SQL average, then the reviews with the agency's reply under
  * each, then the form. Read fresh (a review is seen by its author straight after writing it).
  */
 export async function ReviewsSection({ target, name, rating, id = 'reviews', first = false }: { target: ReviewTarget; name: string; rating: Rating | undefined; id?: string; /** At the top of its own card: no rule above it. */ first?: boolean }) {

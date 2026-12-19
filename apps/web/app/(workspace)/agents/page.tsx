@@ -51,7 +51,7 @@ export default async function AgentsPage({
     looksSignedIn(),
   ]);
   const down = agentsResult.down || agenciesResult.down;
-  // ADR 0126: this site's stars for the people and agencies on this page, one statement.
+  // ADR 0128: this site's stars for the people and agencies on this page, one statement.
   const stars = await cachedRatings({ agents: agentsResult.agents.map((a) => a.userId), agencies: agenciesResult.agencies.map((a) => a.agencyId) });
   const count = agencyView ? agenciesResult.agencies.length : agentsResult.agents.length;
 

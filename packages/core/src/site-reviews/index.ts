@@ -7,7 +7,7 @@ import { resolvePublicTarget, type AgentLeadTarget } from '../leads/create-agent
 import { buildReviewNoticeEmail, type TransactionalMessage } from '../email';
 
 /**
- * Reviews of agents and agencies on this site (ADR 0126); `reviews/` is the agency's Google reviews (ADR 0028).
+ * Reviews of agents and agencies on this site (ADR 0128); `reviews/` is the agency's Google reviews (ADR 0028).
  * Every rule is here and in can(); the apps only pass who and what. A rating is an SQL average over visible reviews,
  * never stored and never a model's.
  */
@@ -106,7 +106,7 @@ export async function replyToReview(db: DbOrTx, actor: Actor, reviewId: string, 
   await db.update(review).set({ reply: reply.data, repliedBy: actor.userId, repliedAt: sql`now()` }).where(eq(review.id, reviewId));
 }
 
-/** A platform admin hides a review, with a reason, and the agency's audit log says so (ADR 0126). */
+/** A platform admin hides a review, with a reason, and the agency's audit log says so (ADR 0128). */
 export async function hideReview(db: Db, actor: Actor, reviewId: string, reason: unknown): Promise<void> {
   const why = reasonSchema.safeParse(reason);
   if (!why.success) throw new ReviewError(why.error.issues[0]?.message ?? 'Give a reason');
@@ -264,7 +264,7 @@ export async function adminReviews(db: DbOrTx, actor: Actor): Promise<AdminRevie
 }
 
 /**
- * Email the people whose bell a new review rang (ADR 0126): the agent it is about and the agency's owners. After the
+ * Email the people whose bell a new review rang (ADR 0128): the agent it is about and the agency's owners. After the
  * response and outside the write, as lead notices are; a mail failure loses nothing (the bell has it). One read.
  */
 export async function notifyNewReview(

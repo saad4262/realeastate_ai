@@ -10,7 +10,7 @@ import { verifiedWebUserForAction } from './session';
 import { REVIEWS_TAG } from './cached';
 
 /**
- * Reviews on the public site (ADR 0126). The person is the verified session, never the form; core decides whether they
+ * Reviews on the public site (ADR 0128). The person is the verified session, never the form; core decides whether they
  * may review (email verified on auth.users, not a member of that agency) and which agency it belongs to.
  */
 export type SiteReviewResult = { ok: true } | { ok: false; error: string; signIn?: boolean };

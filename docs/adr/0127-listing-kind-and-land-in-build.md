@@ -1,4 +1,4 @@
-# 0125: Buy / Rent / Land when listing; the Build tab also finds land
+# 0127: Buy / Rent / Land when listing; the Build tab also finds land
 
 **Status:** accepted 2026-12-19 (the user, docs/DETAIL-PAGES-PLAN.md step 1). Extends ADR 0099 (Build = new homes).
 

@@ -502,7 +502,7 @@ export const MEMBER_EXPORT_TABLES: Record<string, string> = {
 };
 
 export const NOT_IN_MEMBER_EXPORT: Record<string, string> = {
-  // ADR 0126.
+  // ADR 0128.
   review: 'public reviews written by buyers, not the agency’s records; they stay on the site and on the Reviews page',
   review_report: 'reports go to the platform, not to the agency',
   office: 'agency structure, not records; members are in team.csv',

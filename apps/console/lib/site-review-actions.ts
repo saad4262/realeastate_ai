@@ -10,7 +10,7 @@ import { requireActionUserId } from './auth-account';
 import { sessionAuth } from './session-aal';
 
 /**
- * Reviews in the console (ADR 0126). The actor is rebuilt from the session on every call and core asks can():
+ * Reviews in the console (ADR 0128). The actor is rebuilt from the session on every call and core asks can():
  * a reply is the reviewed agent's or an owner's/admin's; hiding is a platform admin's, with a reason, logged.
  */
 export type ReviewActionResult = { ok: true } | { ok: false; error: string };

@@ -152,7 +152,7 @@ export function saleHistoryPath(
 }
 
 /**
- * Which of the detail page's four looks a listing gets (DETAIL-PAGES-PLAN step 2, ADR 0125).
+ * Which of the detail page's four looks a listing gets (DETAIL-PAGES-PLAN step 2, ADR 0127).
  * Sold wins over everything; then rent; then Build (a new home or a land plot); else Buy.
  */
 export type ListingLook = 'buy' | 'rent' | 'build' | 'sold';

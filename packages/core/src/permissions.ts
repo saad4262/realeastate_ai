@@ -541,7 +541,7 @@ export type Action =
    */
   | 'platform:manage'
   /**
-   * ADR 0126: review an agent or agency. A signed-in person with a verified email who is not a member of that agency
+   * ADR 0128: review an agent or agency. A signed-in person with a verified email who is not a member of that agency
    * (`ownerId` is the author; the loader sets `emailVerified` and `selfReview`).
    */
   | 'review:create'
@@ -553,12 +553,12 @@ export type Action =
   | 'review:read'
   /** Reply under a review: the agent it is about (`ownerId`), or the agency's owners and admins. Never hide or edit it. */
   | 'review:reply'
-  /** Hide a review, with a reason (ADR 0126). Platform admins only: the one write ADR 0049 does not cover. */
+  /** Hide a review, with a reason (ADR 0128). Platform admins only: the one write ADR 0049 does not cover. */
   | 'review:hide';
 
 export type Resource = {
   type: 'listing' | 'lead' | 'team' | 'agency' | 'console' | 'schedule' | 'chat' | string;
-  /** ADR 0126, `review:create`: the author's email is verified, and the author is not a member of the reviewed agency. */
+  /** ADR 0128, `review:create`: the author's email is verified, and the author is not a member of the reviewed agency. */
   emailVerified?: boolean;
   selfReview?: boolean;
   id?: string;

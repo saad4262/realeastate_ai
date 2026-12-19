@@ -1,4 +1,4 @@
-# 0126: Reviews of agents and agencies on this site
+# 0128: Reviews of agents and agencies on this site
 
 **Status:** accepted 2026-12-19 (the user, docs/DETAIL-PAGES-PLAN.md step 7). Amends ADR 0049 (admin read-only) for one action.
 
@@ -16,3 +16,5 @@
 - **Australian Consumer Law**: the agency cannot hide, edit or delete a review. Only a platform admin can hide one (`review:hide`), with a
   reason, written to the audit log. This is the one write a platform admin has (ADR 0049); it is not open to a `platform` view actor.
 - Not here: review tags and an AI review summary (DETAIL-PAGES-PLAN "Not planned").
+- Numbered 0126 while it was being built; renumbered because `main` took 0125 and 0126 first. Migration 0124's own comment still says
+  ADR 0126: production's ledger holds that file's sha256, so the file is not edited.

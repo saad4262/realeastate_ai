@@ -14,7 +14,7 @@ Exact layouts come from Stitch (MCP) once it is connected; until then the screen
   and awards are left out until there is data for them.
 - **Auction:** the design's "Reserve $640,000" becomes **"Estimated auction price"** (ADR 0124: the reserve is the seller's private number).
 
-## Step 1. Listing form: Buy / Rent / Land, and Build searches land (ADR 0125)
+## Step 1. Listing form: Buy / Rent / Land, and Build searches land (ADR 0127)
 - Form opens with three cards: **Buy** (for sale), **Rent**, **Land** (for sale, type Land; Acreage selectable). Land hides beds, baths and cars and
   asks for land size first. No new column: Land = `channel 'sale'` + `property_type 'land' | 'acreage'`.
 - Build tab query: `is_new_build OR property_type in ('land','acreage')`, sale only. Unit test on the filter, e2e: a land listing shows in Build.
@@ -73,7 +73,7 @@ Restyle the existing Agent and Agency cards (ADR 0123) to the design: agency col
   - A page is public only for an active agency and an agent with a live or sold listing.
   - Cards and names link here.
 
-## Step 7. Reviews (ADR 0126, migration)
+## Step 7. Reviews (ADR 0128, migration)
 - **Table `review`:** author, agency (always set), agent (set when it is about an agent), stars 1 to 5, comment (up to 1,000 characters),
   created, hidden (by whom, why).
   - The agency on an agent's review is the agent's agency **at the time of writing**, so it stays with that agency if the agent moves.

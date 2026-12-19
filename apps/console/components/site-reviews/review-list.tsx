@@ -2,7 +2,7 @@ import type { AdminReview, ConsoleReview } from '@repo/core/site-reviews';
 import { HideForm, ReplyForm } from './review-forms';
 
 /**
- * Reviews from this site (ADR 0126), as the console shows them: stars, who and when, the comment, and the agency's
+ * Reviews from this site (ADR 0128), as the console shows them: stars, who and when, the comment, and the agency's
  * reply under it. A hidden review stays listed with the platform's reason. No edit or delete here: not the agency's.
  */
 export function ReviewList({ reviews, mode }: { reviews: (ConsoleReview | AdminReview)[]; mode: 'agency' | 'admin' }) {

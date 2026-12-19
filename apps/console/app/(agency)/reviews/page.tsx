@@ -4,7 +4,7 @@ import { ReviewList } from '@/components/site-reviews/review-list';
 import { getConsoleDb } from '@/lib/db';
 import { requireConsoleAccess } from '@/lib/require-console-access';
 
-/** Reviews of the agency and its agents on this site (ADR 0126): read them, and reply under them. */
+/** Reviews of the agency and its agents on this site (ADR 0128): read them, and reply under them. */
 export default async function Page() {
   const session = await requireConsoleAccess('agency');
   const reviews = await consoleReviews(getConsoleDb(), session.actor);

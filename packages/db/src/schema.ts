@@ -4320,7 +4320,7 @@ export type SearchEmbedding = typeof searchEmbedding.$inferSelect;
 export type Document = typeof document.$inferSelect;
 export type DocumentChunk = typeof documentChunk.$inferSelect;
 /**
- * A review of an agent or an agency on this site (ADR 0126). `agency_id` is always set: on a review of an agent it is the
+ * A review of an agent or an agency on this site (ADR 0128). `agency_id` is always set: on a review of an agent it is the
  * agent's agency when the review was written, so it stays with that agency. Stars 1-5 and comment length are CHECKs in
  * migration 0124. Hidden only by a platform admin, with a reason; the agency can reply once, never hide or edit.
  */
@@ -4358,7 +4358,7 @@ export const review = pgTable(
   ],
 );
 
-/** Somebody signed in saying a review breaks the rules (ADR 0126). Once per person per review. */
+/** Somebody signed in saying a review breaks the rules (ADR 0128). Once per person per review. */
 export const reviewReport = pgTable(
   'review_report',
   {

@@ -14,7 +14,7 @@ import * as schema from '@repo/db/schema';
 
 /** Carries `agency_id` itself. Every read of it filters by agency. */
 const OWN_AGENCY = [
-  // ADR 0126: a review always names its agency; the console reads only its own (consoleReviews filters by it), the
+  // ADR 0128: a review always names its agency; the console reads only its own (consoleReviews filters by it), the
   // public site reads the visible ones of the agent or agency on the page.
   'review',
   // ADR 0092: an agency's own credits and holds.
@@ -157,7 +157,7 @@ const PUBLIC_SITE_USER = ['search_schedule', 'schedule_run', 'chat_thread', 'cha
 // agency only through activity/scope.ts: rows on its own listings, and searches in the suburbs of its live listings.
 // platform_email + its recipients (ADR 0052): what platform admins emailed, and to whom.
 // site_visitor (ADR 0111): an anonymous visitor's cookie id, hashed IP and guide-question count; admin console only.
-// review_report (ADR 0126): who reported which review and why; the admin console only.
+// review_report (ADR 0128): who reported which review and why; the admin console only.
 const PLATFORM = ['review_report', 'job', 'stripe_event', 'platform_admin', 'platform_view_log', 'platform_action', 'site_activity', 'site_visitor', 'platform_email', 'platform_email_recipient'] as const;
 
 function tables() {

@@ -11244,7 +11244,7 @@ async function main() {
 
   // ADR 0117. Its own group: SMOKE_ONLY="Social posting (ADR 0117)" pnpm smoke. No network (the stub's pretend
   // accounts, the mock publisher, fake storage), no model (a fake drafter). All in a rollback.
-  group('Reviews (ADR 0126)');
+  group('Reviews (ADR 0128)');
 
   await check('stars are SQL: an agency counts its agents’ reviews, a hidden review never counts, nobody reviews their own agency', async () => {
     /**

@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { hideReviewAction, replyReviewAction } from '../../lib/site-review-actions';
 
-/** One text box and a button: the agency's reply, or the admin's reason for hiding (ADR 0126). */
+/** One text box and a button: the agency's reply, or the admin's reason for hiding (ADR 0128). */
 function OneBox({ label, button, run, minLength }: { label: string; button: string; run: (text: string) => Promise<{ ok: boolean; error?: string }>; minLength: number }) {
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);

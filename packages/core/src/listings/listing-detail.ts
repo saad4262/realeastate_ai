@@ -488,7 +488,7 @@ export async function listingAgentCards(
   return rows.map((r) => {
     const shown = r.isPublic === true;
     return {
-      // For their stars (ADR 0126) and their page (step 6); the page shows neither id.
+      // For their stars (ADR 0128) and their page (step 6); the page shows neither id.
       userId: r.userId,
       profileSlug: shown ? (r.profileSlug ?? null) : null,
       name: r.name,

@@ -796,11 +796,11 @@ export async function cachedLocalAgents(
   }
 }
 
-/** Reviews' tag: a review written, edited or deleted on this site clears it (ADR 0126). */
+/** Reviews' tag: a review written, edited or deleted on this site clears it (ADR 0128). */
 export const REVIEWS_TAG = 'reviews';
 
 /**
- * Stars for these agents and agencies (ADR 0126), one statement, five minutes behind the reviews tag. Maps do not
+ * Stars for these agents and agencies (ADR 0128), one statement, five minutes behind the reviews tag. Maps do not
  * survive the cache, so entries go in as pairs.
  */
 export async function cachedRatings(ids: { agents?: string[]; agencies?: string[] }): Promise<{ agents: Map<string, Rating>; agencies: Map<string, Rating> }> {

@@ -1,4 +1,4 @@
-// ADR 0126: a review rings the agent's bell; the agent replies in the console; only a platform admin hides one, with a
+// ADR 0128: a review rings the agent's bell; the agent replies in the console; only a platform admin hides one, with a
 // reason the agency sees. The review is written in SQL here; writing one on the public pages is covered with them (step 6).
 import { expect, test } from '@playwright/test';
 import { sqlClient, world } from '../fixture';

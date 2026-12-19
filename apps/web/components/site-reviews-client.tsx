@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import type { ReviewTarget } from '@repo/core/site-reviews';
 import { deleteReviewAction, myReviewAction, reportReviewAction, saveReviewAction } from '../lib/site-review-actions';
 
-/** Write, edit or delete one's review of this agent or agency (ADR 0126). Stars 1-5, up to 1,000 characters. */
+/** Write, edit or delete one's review of this agent or agency (ADR 0128). Stars 1-5, up to 1,000 characters. */
 export function ReviewForm({ target, name }: { target: ReviewTarget; name: string }) {
   const router = useRouter();
   const path = usePathname();

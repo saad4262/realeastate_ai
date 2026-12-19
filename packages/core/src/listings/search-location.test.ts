@@ -288,7 +288,7 @@ describe('the Build tab (ADR 0099)', () => {
     expect(notAsked.sql()).not.toContain('is_new_build');
   });
 
-  it('also finds land and acreage plots, for sale only (ADR 0125)', async () => {
+  it('also finds land and acreage plots, for sale only (ADR 0127)', async () => {
     const { db, sql } = capturingDb();
     await searchPublicListings(db, { newBuild: true });
     const text = sql();

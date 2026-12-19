@@ -152,7 +152,7 @@ describe('the labels a property page needs', () => {
   });
 });
 
-describe('listingLook (detail pages, ADR 0125)', () => {
+describe('listingLook (detail pages, ADR 0127)', () => {
   it('sold wins, then rent, then build for a new home or a plot, else buy', async () => {
     const { listingLook } = await import('./format');
     expect(listingLook({ status: 'sold', channel: 'rent', propertyType: 'land' })).toBe('sold');

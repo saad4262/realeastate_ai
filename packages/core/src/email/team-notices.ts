@@ -876,7 +876,7 @@ export function buildExportCodeEmail(input: ExportCodeEmailInput): Transactional
   return { kind: 'transactional', to: input.to, from: input.from, subject: heading, html, text, tags: { kind: 'export-code' } };
 }
 
-// ── A new review on this site (ADR 0126) ───────────────────────────────────
+// ── A new review on this site (ADR 0128) ───────────────────────────────────
 
 export type ReviewNoticeEmailInput = {
   to: { email: string; name?: string };

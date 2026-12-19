@@ -117,7 +117,7 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
           { href: '/bulk-sms', label: 'Bulk SMS', icon: 'sms' },
           { href: '/social-posts', label: 'Social posts', icon: 'share' },
           { href: '/marketing', label: 'Marketing & Reviews', icon: 'campaign' },
-          // ADR 0126: reviews written on this site, to read and reply.
+          // ADR 0128: reviews written on this site, to read and reply.
           { href: '/reviews', label: 'Reviews', icon: 'reviews' },
         ],
       },
@@ -230,7 +230,7 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
           { href: '/failed-work', label: 'Failed work', icon: 'error' },
           // Every admin page view (platform_view_log), across the platform.
           { href: '/access-log', label: 'Access log', icon: 'history' },
-          // ADR 0126: reported reviews, and hiding one with a reason.
+          // ADR 0128: reported reviews, and hiding one with a reason.
           { href: '/review-moderation', label: 'Reviews', icon: 'reviews' },
           SECURITY,
         ],

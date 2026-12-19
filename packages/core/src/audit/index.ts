@@ -83,7 +83,7 @@ export function auditSentence(r: Pick<AuditRow, 'action' | 'subjectName' | 'deta
       return `${d.scheduled ? 'Scheduled' : 'Published'} a social post to ${where}`;
     }
     case 'review_hidden':
-      // ADR 0126: done by a platform admin, never the agency; the reason is on the log so the agency sees why.
+      // ADR 0128: done by a platform admin, never the agency; the reason is on the log so the agency sees why.
       return `The platform hid a review${typeof d.reason === 'string' ? `: ${d.reason}` : ''}`;
     case 'agency_closed':
       return 'Closed the agency';

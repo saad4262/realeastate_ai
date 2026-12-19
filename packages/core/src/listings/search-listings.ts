@@ -398,7 +398,7 @@ function baseFilters(query: PublicSearchQuery): SQL[] {
   const filters: SQL[] = [publicListing()];
 
   if (query.channel) filters.push(eq(listing.channel, query.channel));
-  // ADR 0125: Build is new homes (ADR 0099) plus land and acreage plots, for sale only.
+  // ADR 0127: Build is new homes (ADR 0099) plus land and acreage plots, for sale only.
   if (query.newBuild) {
     filters.push(
       eq(listing.channel, 'sale'),

@@ -111,7 +111,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
     headers(),
   ]);
 
-  // ADR 0126: the agents' stars from this site's reviews, after the agents are known.
+  // ADR 0128: the agents' stars from this site's reviews, after the agents are known.
   const stars = await cachedRatings({ agents: agents.map((a) => a.userId) });
   const { street } = addressLines(listing);
   const timeZone = stateTimeZone(listing.state);
