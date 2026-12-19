@@ -2013,6 +2013,8 @@ async function main() {
     return `skin applied, ${(skinBlock[1] as string).match(/--[a-z-]+:/g)?.length ?? 0} tokens overridden`;
   });
 
+  // Its own group, so it runs alone (SMOKE_ONLY="Search sidebar"); the rest of the HTTP group carries on after it.
+  group('Search sidebar (DETAIL-PAGES step 4)');
   await check('the sidebar suggestions say what the database holds: cheapest is the lowest asking price, popular only saved homes (DETAIL-PAGES-PLAN step 4)', async () => {
     /**
      * Two panels a portal would fill with sponsored homes. Here "cheapest" has to be the real minimum (an unpriced
@@ -2052,6 +2054,7 @@ async function main() {
     }
     return `${suburb}: cheapest ${cheapest.length} from $${min?.m ?? '-'}, popular ${popular.length}`;
   });
+  group('Consumer site (HTTP)');
 
   await check('every nearby suburb the sidebar offers is a search that returns something', async () => {
     /**
