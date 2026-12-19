@@ -347,8 +347,8 @@ export default async function SearchPage({
 
   const heading =
     view === 'inspections'
-      ? `${query.newBuild ? 'New homes' : 'Homes'} open for inspection on ${dayLabel} ${placeLabel}`
-      : `${query.newBuild ? 'New homes' : 'Real estate & property'} ${kindLabel} ${placeLabel}`;
+      ? `${query.newBuild ? 'New homes and land' : 'Homes'} open for inspection on ${dayLabel} ${placeLabel}`
+      : `${query.newBuild ? 'New homes and land' : 'Real estate & property'} ${kindLabel} ${placeLabel}`;
 
   /**
    * Sort as links, not as a select.

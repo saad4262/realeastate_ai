@@ -27,10 +27,23 @@ import {
 import { useToast } from '@/components/toast';
 import styles from './listing-form.module.css';
 
-const CHANNELS: { id: ListingChannel; label: string }[] = [
-  { id: 'sale', label: 'For sale' },
-  { id: 'rent', label: 'For rent' },
+/**
+ * ADR 0125: what the agent is listing. Land is a sale whose type is land or acreage, not a new column,
+ * so a sold plot and the Build tab both read the facts already stored. Sold is not picked here.
+ */
+type ListingKind = 'buy' | 'rent' | 'land';
+const KINDS: { id: ListingKind; label: string; hint: string }[] = [
+  { id: 'buy', label: 'Buy', hint: 'A home for sale' },
+  { id: 'rent', label: 'Rent', hint: 'A home for rent' },
+  { id: 'land', label: 'Land', hint: 'A plot for sale' },
 ];
+const LAND_TYPES = ['land', 'acreage'] as const;
+
+function kindOf(initial: ListingForEdit | null): ListingKind {
+  if (initial?.listing.channel === 'rent') return 'rent';
+  const type = initial?.property.propertyType?.toLowerCase();
+  return type === 'land' || type === 'acreage' ? 'land' : 'buy';
+}
 
 /** Blank strings must not reach the schema as "" where a number is expected. */
 function opt(value: string): string | undefined {
@@ -113,7 +126,10 @@ export function ListingForm({
   const { toast } = useToast();
   const editing = initial !== null;
 
-  const [channel, setChannel] = useState<ListingChannel>(initial?.listing.channel ?? 'sale');
+  const [kind, setKind] = useState<ListingKind>(() => kindOf(initial));
+  const channel: ListingChannel = kind === 'rent' ? 'rent' : 'sale';
+  const isLand = kind === 'land';
+  const initialType = initial?.property.propertyType?.toLowerCase() ?? '';
   const [address, setAddress] = useState<AddressState>(() => addressFrom(initial));
   const [errors, setErrors] = useState<ListingFieldErrors>({});
   /**
@@ -407,25 +423,41 @@ export function ListingForm({
     });
   }
 
+  // One field, two places: first for Land (its size is the point), last for a home.
+  const landField = (
+    <div className={styles.field}>
+      <label htmlFor="landAreaSqm">{isLand ? 'Land size (m²)' : 'Land (m²)'}</label>
+      <input
+        id="landAreaSqm"
+        name="landAreaSqm"
+        inputMode="decimal"
+        className={invalid('landAreaSqm')}
+        placeholder={isLand ? '512' : '420'}
+        defaultValue={initial?.property.landAreaSqm ?? ''}
+      />
+      <Err name="landAreaSqm" />
+    </div>
+  );
+
   return (
     <form className={styles.form} onSubmit={onSubmit}>
       <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>Listing type</h2>
+        <h2 className={styles.sectionTitle}>What are you listing?</h2>
         <p className={styles.sectionHint}>
-          Sale or rental decides which price fields apply.
+          This decides which fields and prices apply. Land is shown in the public Build search.
+          A listing becomes sold later, from the listing.
         </p>
         <div className={styles.channels}>
-          {CHANNELS.map((c) => (
+          {KINDS.map((k) => (
             <button
-              key={c.id}
+              key={k.id}
               type="button"
-              className={
-                channel === c.id ? `${styles.channel} ${styles.channelActive}` : styles.channel
-              }
-              aria-pressed={channel === c.id}
-              onClick={() => setChannel(c.id)}
+              className={kind === k.id ? `${styles.channel} ${styles.channelActive}` : styles.channel}
+              aria-pressed={kind === k.id}
+              onClick={() => setKind(k.id)}
             >
-              {c.label}
+              <span className={styles.kindLabel}>{k.label}</span>
+              <span className={styles.kindHint}>{k.hint}</span>
             </button>
           ))}
         </div>
@@ -551,6 +583,7 @@ export function ListingForm({
             />
             <Err name="postcode" />
           </div>
+          {isLand && landField}
           <div className={styles.field}>
             <label htmlFor="propertyType">Type</label>
             {/*
@@ -561,13 +594,19 @@ export function ListingForm({
               different kinds of building. PROPERTY_TYPES is the one list.
             */}
             <select
+              // Remounted per kind so Land starts on a land type and Buy on the saved one.
+              key={kind}
               id="propertyType"
               name="propertyType"
               className={invalid('propertyType')}
-              defaultValue={initial?.property.propertyType?.toLowerCase() ?? ''}
+              defaultValue={
+                isLand
+                  ? (LAND_TYPES as readonly string[]).includes(initialType) ? initialType : 'land'
+                  : initialType
+              }
             >
-              <option value="">Not specified</option>
-              {PROPERTY_TYPES.map((t) => (
+              {!isLand && <option value="">Not specified</option>}
+              {(isLand ? LAND_TYPES : PROPERTY_TYPES).map((t) => (
                 <option key={t} value={t}>
                   {propertyTypeLabel(t)}
                 </option>
@@ -575,6 +614,8 @@ export function ListingForm({
             </select>
             <Err name="propertyType" />
           </div>
+          {!isLand && (
+            <>
           <div className={styles.field}>
             <label htmlFor="bedrooms">Bedrooms</label>
             <input
@@ -611,18 +652,9 @@ export function ListingForm({
             />
             <Err name="carSpaces" />
           </div>
-          <div className={styles.field}>
-            <label htmlFor="landAreaSqm">Land (m²)</label>
-            <input
-              id="landAreaSqm"
-              name="landAreaSqm"
-              inputMode="decimal"
-              className={invalid('landAreaSqm')}
-              placeholder="420"
-              defaultValue={initial?.property.landAreaSqm ?? ''}
-            />
-            <Err name="landAreaSqm" />
-          </div>
+          {landField}
+            </>
+          )}
         </div>
       </section>
 
@@ -675,18 +707,20 @@ export function ListingForm({
             <Err name="headline" />
           </div>
 
-          {/* ADR 0099: the public site's Build ("New homes") tab searches this. */}
-          <div className={`${styles.field} ${styles.wide}`}>
-            <label htmlFor="isNewBuild" className="flex items-center gap-2">
-              <input
-                id="isNewBuild"
-                name="isNewBuild"
-                type="checkbox"
-                defaultChecked={initial?.listing.isNewBuild ?? false}
-              />
-              New home, house-and-land or off the plan
-            </label>
-          </div>
+          {/* ADR 0099: the public site's Build ("New homes") tab searches this. Land is always there (ADR 0125). */}
+          {!isLand && (
+            <div className={`${styles.field} ${styles.wide}`}>
+              <label htmlFor="isNewBuild" className="flex items-center gap-2">
+                <input
+                  id="isNewBuild"
+                  name="isNewBuild"
+                  type="checkbox"
+                  defaultChecked={initial?.listing.isNewBuild ?? false}
+                />
+                New home, house-and-land or off the plan
+              </label>
+            </div>
+          )}
 
           {channel === 'rent' ? (
             <div className={styles.field}>

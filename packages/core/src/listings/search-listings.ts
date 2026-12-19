@@ -345,7 +345,16 @@ function baseFilters(query: PublicSearchQuery): SQL[] {
   const filters: SQL[] = [publicListing()];
 
   if (query.channel) filters.push(eq(listing.channel, query.channel));
-  if (query.newBuild) filters.push(eq(listing.isNewBuild, true));
+  // ADR 0125: Build is new homes (ADR 0099) plus land and acreage plots, for sale only.
+  if (query.newBuild) {
+    filters.push(
+      eq(listing.channel, 'sale'),
+      or(
+        eq(listing.isNewBuild, true),
+        inArray(sql`lower(coalesce(${adFacts.propertyType}, ''))`, ['land', 'acreage']),
+      )!,
+    );
+  }
   if (query.auctionOnly) filters.push(sql`${listing.auctionDate} > now()`);
 
   // Suburb and radius are decided together in locationFilter below, because

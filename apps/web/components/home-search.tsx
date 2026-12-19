@@ -1179,7 +1179,7 @@ function readingPills(p: ParsedSearch, first: PlaceSuggestion | undefined, looku
     ...p.places.slice(1).map(place),
     p.km ? `within ${p.km} km` : '',
     p.channel === 'rent' ? 'For rent' : '',
-    p.newBuild ? 'New homes' : '',
+    p.newBuild ? 'New homes and land' : '',
     p.types.map(typeLabel).join(' or '),
     p.beds ? `${p.beds}+ beds` : '',
     p.baths ? `${p.baths}+ baths` : '',

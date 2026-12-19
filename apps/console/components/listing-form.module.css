@@ -101,6 +101,17 @@
   cursor: pointer;
 }
 
+.kindLabel {
+  display: block;
+}
+
+.kindHint {
+  display: block;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
 .channelActive {
   border-color: var(--sapphire);
   background: var(--sapphire-subtle);

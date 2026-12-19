@@ -287,6 +287,17 @@ describe('the Build tab (ADR 0099)', () => {
     await searchPublicListings(notAsked.db, {});
     expect(notAsked.sql()).not.toContain('is_new_build');
   });
+
+  it('also finds land and acreage plots, for sale only (ADR 0125)', async () => {
+    const { db, sql } = capturingDb();
+    await searchPublicListings(db, { newBuild: true });
+    const text = sql();
+    // New home OR a land type: an AND here would show only new-build land.
+    expect(text).toMatch(/"is_new_build" = \$\d+ or lower\(coalesce\(.*"property_type".*\)\) in \(/);
+    expect(text).toContain('"land"');
+    expect(text).toContain('"acreage"');
+    expect(text).toContain('"sale"');
+  });
 });
 
 /** ADR 0101: smart search's keywords must each be in the listing's own words, headline or description. */

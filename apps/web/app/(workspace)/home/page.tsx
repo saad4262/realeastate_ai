@@ -56,7 +56,7 @@ const BROWSE = [
   ['/search?channel=sale', 'Buy'],
   ['/search?channel=rent', 'Rent'],
   ['/sold', 'Sold'],
-  ['/search?channel=sale&new=1', 'New homes'],
+  ['/search?channel=sale&new=1', 'New homes and land'],
   ['/agents', 'Find agents'],
 ] as const;
 
