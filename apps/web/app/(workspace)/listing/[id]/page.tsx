@@ -1,15 +1,10 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
-import {
-  addressLines,
-  channelLabel,
-  landLabel,
-  listedLabel,
-  priceLabel,
-  specLine,
-} from '@repo/core/listings/format';
+import { addressLines, isLandType, listingLook, specLine, type ListingLook } from '@repo/core/listings/format';
+import { stateTimeZone } from '@repo/core/inspections/plan';
 import { WebShell } from '../../../../components/web-shell';
 import { looksSignedIn } from '../../../../lib/session';
 import { ActivityBeacon } from '../../../../components/activity-beacon';
@@ -28,20 +23,23 @@ import { BeforeYouBuy } from '../../../../components/before-you-buy';
 import { LandAndZoningSection } from '../../../../components/land-and-zoning';
 import { ListingReviews } from '../../../../components/listing-reviews';
 import { DwellBeacon } from '../../../../components/dwell-beacon';
-import {
-  AgentPanel,
-  Timeline,
-  usefulTimeline,
-  Card,
-  Chip,
-  DueDiligence,
-  Inspections,
-  NotConnected,
-  SpecBar,
-  type SpecTile,
-} from '../../../../components/listing-sections';
+import { ResultsSearch } from '../../../../components/results-search';
+import { SearchBarSkeleton } from '../../../../components/skeletons';
+import { Timeline, DueDiligence } from '../../../../components/listing-sections';
 import { Icon } from '../../../../components/icons';
 import { ListingMedia } from '../../../../components/listing-card';
+import {
+  AgencyBar,
+  AgencyCard,
+  AuctionBlock,
+  DetailSection,
+  FactsLine,
+  FeaturesSection,
+  InspectionTimes,
+  PriceBlock,
+  whenPhrase,
+} from '../../../../components/listing-detail';
+import { BackToResults, ReadMore, ShareButton } from '../../../../components/listing-detail-client';
 import { portalFonts } from '../../../portal-fonts';
 import {
   cachedAgentCards,
@@ -50,498 +48,287 @@ import {
   cachedListingExtras,
   cachedDueDiligence,
   cachedInspections,
-  cachedListing,
+  cachedListingPage,
   cachedFormerListingDestination,
   cachedListingPhotos,
   cachedTimeline,
 } from '../../../../lib/cached';
 
 /**
- * Rendered per request, deliberately, and not for the reason it first looked.
- *
- * Caching this route works. It was measured end to end on a production build:
- *
- *     1st request                         x-nextjs-cache: MISS
- *     2nd, 3rd                            x-nextjs-cache: HIT
- *     after revalidateTag('listing:<id>') x-nextjs-cache: MISS
- *
- * so the console's existing publish -> revalidateWeb -> /api/revalidate chain
- * does invalidate the cached PAGE, not just the row behind it. If this is
- * re-enabled, note that `generateStaticParams` returning [] is REQUIRED — not
- * optional and not merely a build-time hint. Without it the route never enters
- * dynamicRoutes and every request re-renders whatever `revalidate` says.
- *
- * What stopped it is the 404. getPublicListing returns null for a draft, a
- * withdrawn listing or a bad id, so notFound() runs — and in production this
- * route answers it with HTTP 200 and the not-found body:
- *
- *     /listing/<unknown-id>   HTTP/1.1 200 OK
- *     /nope                   HTTP/1.1 404 Not Found
- *
- * That is PRE-EXISTING, not caused by caching. It reproduces on a clean build
- * with force-dynamic, and with this app's own not-found.tsx removed entirely.
- *
- * An earlier version of this note said dev returned a correct 404 and only
- * production did not. Re-measured against the committed code before this page
- * was rewritten: dev answers 200 as well. The cause is streaming — the shell
- * flushes, and with it the status line, before the component body runs
- * notFound() — so it follows the loading.tsx boundary rather than the
- * environment. It is a soft 404 on the
- * one page search engines index, and a withdrawn listing is a link people have
- * already shared.
- *
- * Caching does not create that bug but it does make it stick: a wrong status
- * served from a cache is worse than a wrong status served fresh. So the win is
- * left on the table until the status is fixed, which is a separate piece of
- * work. The cost of waiting is small — cachedListing already holds the row for
- * 60 s behind its tag, so a request here costs a render, not a round trip to
- * the database region.
+ * Rendered per request. Caching the page works (a publish revalidates it), but this route answers notFound() with
+ * HTTP 200 once the shell has streamed, and a cached soft 404 would stick; see git history for the measurements.
+ * cachedListingPage holds the row for 60 s behind the listing's tag, so a request costs a render, not a round trip.
  */
 export const dynamic = 'force-dynamic';
 
-/**
- * Cached per listing id and tagged the same way, so editing one listing clears
- * that page and nothing else. generateMetadata and the page body both call
- * this; React's own request cache makes that one lookup, not two.
- */
-const load = cachedListing;
+/** Where the breadcrumb's first step and "Back to results" go, by look. */
+const SEARCH_OF: Record<ListingLook, { label: string; href: string }> = {
+  buy: { label: 'Buy', href: '/search?channel=sale' },
+  rent: { label: 'Rent', href: '/search?channel=rent' },
+  build: { label: 'Build', href: '/search?channel=sale&new=1' },
+  sold: { label: 'Sold', href: '/sold' },
+};
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}): Promise<Metadata> {
-  const listing = await load((await params).id);
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const listing = await cachedListingPage((await params).id);
   if (!listing) return { title: 'Listing not found — Property Platform' };
   return {
-    title: `${listing.address} — Property Platform`,
+    title: `${listing.status === 'sold' ? 'Sold: ' : ''}${listing.address} — Property Platform`,
     description: listing.headline ?? `${specLine(listing)} in ${listing.suburb}.`,
   };
 }
 
 export default async function ListingPage({ params }: { params: Promise<{ id: string }> }) {
-  const listing = await load((await params).id);
+  const { id } = await params;
+  const listing = await cachedListingPage(id);
 
-  // getPublicListing only returns live listings. An ad that WAS public — sold,
-  // under offer, withdrawn — sends an old bookmark on to wherever the address
-  // lives now: its new listing, or its history page. A draft or a bad id is
-  // still a 404, so a guessed id confirms nothing.
+  // A live ad, or a sold one (its Sold look). Under offer or withdrawn sends an old bookmark on to wherever the
+  // address lives now; a sold ad whose home is back on the market goes to the new ad. A draft or a bad id is a 404.
   if (!listing) {
-    const destination = await cachedFormerListingDestination((await params).id);
+    const destination = await cachedFormerListingDestination(id);
     if (destination) redirect(destination);
     notFound();
   }
+  if (listing.status === 'sold') {
+    const destination = await cachedFormerListingDestination(id);
+    if (destination?.startsWith('/listing/')) redirect(destination);
+  }
 
-  /**
-   * Five reads, started together.
-   *
-   * Sequential awaits would make this page several round trips to a database a
-   * region away instead of one. The listing itself has to resolve first —
-   * nothing else can be asked for without its id — but the rest have no
-   * dependency on each other.
-   *
-   * The property's history is among them again. It was left out while the
-   * rule was "hide what a house last sold for while it is on the market"
-   * (ADR 0012); the client asked for the portal-standard behaviour instead —
-   * a re-listed house shows every earlier sale, by whichever agency made it —
-   * which is ADR 0013. Keyed by the PROPERTY, so a listing written by a new
-   * agency shows the sales other agencies recorded at the same address.
-   */
-  const [inspections, agents, photos, signedIn, timeline, facts, comps, similar, extras] = await Promise.all([
-    cachedInspections(listing.id),
+  const look = listingLook(listing);
+  const sold = look === 'sold';
+  const [inspections, agents, photos, signedIn, timeline, facts, comps, similar, extras, requestHeaders] = await Promise.all([
+    sold ? Promise.resolve([]) : cachedInspections(listing.id),
     cachedAgentCards(listing.id),
     cachedListingPhotos(listing.id),
-    // A cookie sniff, not a session: this route is outside the middleware
-    // matcher. It reads no network and only decides whether the visit
-    // is counted — see looksSignedIn().
+    // A cookie sniff, not a session: only decides whether the visit is counted and which save link to draw.
     looksSignedIn(),
     cachedTimeline(listing.propertyId),
     cachedDueDiligence(listing.propertyId, listing.id),
-    cachedComparables(listing.id),
+    sold ? Promise.resolve(null) : cachedComparables(listing.id),
     cachedSimilarHomes(listing.id),
     cachedListingExtras(listing.id),
+    headers(),
   ]);
-  // The same filter the section uses, so the tab never scrolls to nothing.
-  const hasHistory = usefulTimeline(timeline, listing.id).length > 0;
 
-  const { street, locality } = addressLines(listing);
-
-  /**
-   * The mock's key specification bar, in its order: beds, baths, car, land,
-   * type. Each tile is dropped rather than zeroed when the column is null — a
-   * property with no recorded land size is not a property on 0 m².
-   */
-  const specs: SpecTile[] = (
-    [
-      listing.bedrooms !== null
-        ? { icon: 'bed', value: String(listing.bedrooms), label: 'Bedrooms' }
-        : null,
-      listing.bathrooms !== null
-        ? { icon: 'bath', value: String(listing.bathrooms), label: 'Bathrooms' }
-        : null,
-      listing.carSpaces !== null
-        ? { icon: 'car', value: String(listing.carSpaces), label: 'Car spaces' }
-        : null,
-      landLabel(listing.landAreaSqm)
-        ? { icon: 'ruler', value: landLabel(listing.landAreaSqm) as string, label: 'Land size' }
-        : null,
-      listing.propertyType
-        ? {
-            icon: 'home',
-            value: listing.propertyType.replace(/^./, (c) => c.toUpperCase()),
-            label: 'Type',
-          }
-        : null,
-    ] as (SpecTile | null)[]
-  ).filter((t): t is SpecTile => t !== null);
-
-  const listed = listedLabel(listing.publishedAt);
-  const price = priceLabel(listing);
+  const { street } = addressLines(listing);
+  const timeZone = stateTimeZone(listing.state);
+  const now = new Date();
   const hasMap = listing.latitude !== null && listing.longitude !== null;
+  const plot = isLandType(listing.propertyType);
+  const nextOpen = inspections.find((i) => i.kind === 'open' || i.kind === 'private');
+  // Rent has no auction block (DETAIL-PAGES-PLAN step 2); a sold home has neither.
+  const auctionAt = look === 'buy' || look === 'build' ? listing.auctionAt : null;
+  const host = requestHeaders.get('host');
+  const pageUrl = host ? `https://${host}/listing/${listing.id}` : `/listing/${listing.id}`;
 
-  /**
-   * The in-page tab bar, built from the sections that actually rendered.
-   *
-   * The mock's bar is fixed — Overview, Inspection Times, Features, Floorplan,
-   * Market Insights, Suburb Profile — because its page always has all six. On
-   * this platform a listing may have no inspections, no history and no
-   * coordinates, and a tab that scrolls to nothing is worse than one fewer
-   * tab.
-   */
-  const tabs = [
-    { href: '#overview', label: 'Overview' },
-    inspections.length ? { href: '#inspections', label: 'Inspection times' } : null,
-    extras && (extras.floorplans.length || extras.videos.length || extras.tours.length) ? { href: '#floorplan', label: extras.floorplans.length ? 'Floorplan' : 'Video & tour' } : null,
-    listing.description || listing.headline ? { href: '#about', label: 'About' } : null,
-    hasHistory ? { href: '#history', label: 'Property history' } : null,
-    hasMap ? { href: '#map', label: 'Location' } : null,
-    { href: '#enquire', label: 'Contact agent' },
-  ].filter((t): t is { href: string; label: string } => t !== null);
+  const search = SEARCH_OF[look];
+  const loc = `loc=${encodeURIComponent(`${listing.suburb}|${listing.state}|${listing.postcode}`)}`;
+  const join = (base: string, q: string) => `${base}${base.includes('?') ? '&' : '?'}${q}`;
+  const crumbs = [
+    { label: search.label, href: search.href },
+    { label: listing.state, href: join(search.href, `state=${encodeURIComponent(listing.state)}`) },
+    { label: listing.suburb, href: join(search.href, loc) },
+    ...(listing.propertyType
+      ? [{ label: listing.propertyType.replace(/^./, (c) => c.toUpperCase()), href: join(search.href, `${loc}&type=${encodeURIComponent(listing.propertyType.toLowerCase())}`) }]
+      : []),
+  ];
+
+  // The gallery's three small tiles: the floorplan first when there is one (the design's amber tile), then photos.
+  const floorplan = extras?.floorplans[0] ?? null;
+  const thumbs = photos.slice(1, floorplan ? 3 : 4);
+  const shown = 1 + thumbs.length;
+  const more = photos.length - shown;
+
+  const landAndZoning = (
+    <Suspense fallback={null}>
+      <LandAndZoningSection propertyId={listing.propertyId} listingId={listing.id} />
+    </Suspense>
+  );
 
   return (
     <WebShell bare account={{ signedIn }}>
-      {/* Counted after render, off this page's path (ADR 0051). */}
+      {/* Counted after render, off this page's path (ADR 0051, 0114). */}
       <ActivityBeacon kind="listing_view" listingId={listing.id} />
-      {/* ADR 0114: visible time on this listing, sent once as it is left. */}
       <DwellBeacon listingId={listing.id} />
-      {/*
-        The portal skin, and the mock's two families with it.
+      <main data-skin="portal" data-page="listing-detail" data-look={look} className={`${portalFonts} min-h-screen bg-canvas`}>
+        <div className="mx-auto w-full max-w-[920px] px-gutter pb-xl">
+          <div className="py-md">
+            <Suspense fallback={<SearchBarSkeleton />}>
+              <ResultsSearch />
+            </Suspense>
+          </div>
 
-        Same wrapper as /search, so the two public pages are one design rather
-        than two that happen to share a palette. data-page marks this element
-        as the page's own — loading.tsx carries the skin too, and its shell
-        streams into the same response, so "is data-skin anywhere in the HTML"
-        is a question the skeleton can answer on its own. It did, once.
-      */}
-      <main
-        data-skin="portal"
-        data-page="listing-detail"
-        className={`${portalFonts} min-h-screen bg-canvas`}
-      >
-        <div className="mx-auto w-full max-w-[1200px] px-gutter pb-xl">
-          {/*
-            Breadcrumbs, replacing a bare "back to search".
-            Every link here is a real search this site can run, built from the
-            row — which is also what makes them useful internal links rather
-            than decoration. The old back link always landed on an unfiltered
-            /search, losing whatever search the visitor arrived from.
-          */}
-          <nav
-            aria-label="Breadcrumb"
-            className="flex flex-wrap items-center gap-x-2 gap-y-1 py-md text-body-sm text-ink-soft"
-          >
-            <Link href="/home" className="text-ink-soft hover:text-brand">
-              Home
-            </Link>
-            <span aria-hidden className="text-ink-faint">/</span>
-            <Link
-              href={`/search?state=${encodeURIComponent(listing.state)}`}
-              className="text-ink-soft hover:text-brand"
-            >
-              {listing.state}
-            </Link>
-            <span aria-hidden className="text-ink-faint">/</span>
-            <Link
-              href={`/search?suburb=${encodeURIComponent(listing.suburb)}&state=${encodeURIComponent(listing.state)}`}
-              className="text-ink-soft hover:text-brand"
-            >
-              {listing.suburb} {listing.postcode}
-            </Link>
-            <span aria-hidden className="text-ink-faint">/</span>
-            <span className="truncate text-ink">{street}</span>
+          <nav aria-label="Breadcrumb" className="mt-1 flex flex-wrap items-center gap-2 text-label-sm text-ink-soft">
+            <BackToResults fallback={search.href} />
+            <span aria-hidden className="text-line-strong">|</span>
+            {crumbs.map((c) => (
+              <span key={c.href} className="inline-flex items-center gap-2">
+                <Link href={c.href} className="text-ink-soft hover:text-ink">{c.label}</Link>
+                <span aria-hidden>&gt;</span>
+              </span>
+            ))}
+            <span className="font-medium text-ink">{street}</span>
           </nav>
 
-          {/*
-            The gallery: the mock's one-large-plus-two grid.
-
-            Built for photos that did not exist when it was written, which is
-            why adding them changed nothing here except which props go in.
-            Each tile is a ListingMedia frame, and that component decides on
-            its own whether it has a photo to draw or a gradient to fall back
-            to — so a listing with one photo, three photos or none all render
-            through the same three tiles.
-
-            The hero is `priority`: it is the largest image above the fold on
-            this page and the one the LCP is measured against.
-          */}
-          <div className="grid gap-2 overflow-hidden rounded-xl sm:grid-cols-3 sm:grid-rows-2">
-            <ListingMedia
-              listing={listing}
-              photoKey={photos[0]?.storageKey ?? null}
-              alt={photos[0]?.caption ?? `${street}, ${listing.suburb}`}
-              sizes="(max-width: 640px) 100vw, 66vw"
-              priority
-              className="aspect-[16/10] sm:col-span-2 sm:row-span-2 sm:aspect-auto sm:h-full sm:min-h-[22rem]"
-            >
-              {/* One badge, and it is a status. The mock's second badge says
-                  "UNDER OFFER REVIEW" — a state. A listing date in the same
-                  crimson reads as one too, so it moved to the strip below. */}
-              <div className="absolute left-md top-md flex flex-wrap gap-1.5">
-                <span className="rounded-sm bg-black/70 px-2 py-1 text-label-sm uppercase text-white backdrop-blur-sm">
-                  {channelLabel(listing.channel)}
-                </span>
+          {/* The hero: the agency's strip, the facts on the left, the photos on the right. */}
+          <section className="mt-3 overflow-hidden rounded-xl border border-line bg-card shadow-card">
+            <AgencyBar listing={listing} size="hero" />
+            <div className="grid grid-cols-1 md:grid-cols-[300px_1fr]">
+              <div className="flex flex-col justify-between border-b border-line p-5 md:border-r md:border-b-0">
+                <div>
+                  <div className="flex items-center justify-end gap-4">
+                    <ShareButton title={listing.address} />
+                    {sold ? null : <ShortlistHeart listingId={listing.id} look="stack" address={street} />}
+                  </div>
+                  <h1 className="mt-3 text-[20px] font-bold leading-snug tracking-tight text-ink">{listing.address}</h1>
+                  <FactsLine listing={listing} look={look} />
+                  <PriceBlock listing={listing} look={look} timeZone={timeZone} now={now} />
+                </div>
+                {!sold && (nextOpen || auctionAt) ? (
+                  <div className="mt-6 flex flex-col gap-1.5 border-t border-line-subtle pt-3 text-label-sm text-ink">
+                    {nextOpen ? (
+                      <div className="flex items-center gap-1.5">
+                        <span>Inspection {whenPhrase(nextOpen.startsAt, now, timeZone)}</span>
+                        <a href="#inspections" className="font-semibold text-info hover:underline">View all</a>
+                      </div>
+                    ) : null}
+                    {auctionAt ? (
+                      <div className="flex items-center gap-1.5">
+                        <span className="inline-grid size-4 shrink-0 place-items-center rounded-sm bg-brand text-brand-ink">
+                          <Icon name="gavel" className="size-[11px]" />
+                        </span>
+                        <span>Auction {whenPhrase(auctionAt, now, timeZone).replace(/ (\d)/, ' at $1')}</span>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
-            </ListingMedia>
 
-            <ListingMedia
-              listing={listing}
-              photoKey={photos[1]?.storageKey ?? null}
-              alt={photos[1]?.caption ?? `${street} — photo 2`}
-              sizes="(max-width: 640px) 100vw, 33vw"
-              className="hidden aspect-[4/3] sm:block"
-            />
-
-            <ListingMedia
-              listing={listing}
-              photoKey={photos[2]?.storageKey ?? null}
-              alt={photos[2]?.caption ?? `${street} — photo 3`}
-              sizes="(max-width: 640px) 100vw, 33vw"
-              className="hidden aspect-[4/3] sm:block"
-            >
-              {/*
-                The count, over the third tile, as the mock does it.
-
-                It says what is actually there. With no photos it reads "0
-                photos yet" rather than a "24 photos" badge that would be a
-                lie; with more than three it says how many more there are, and
-                below that it stays out of the way so the third photo is
-                visible.
-              */}
-              {photos.length > 3 ? (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/55 text-center text-white backdrop-blur-[2px]">
-                  <Icon name="gallery" className="size-6" />
-                  <span className="font-display text-headline-md leading-none">
-                    +{photos.length - 3}
-                  </span>
-                  <span className="text-label-sm uppercase tracking-wide">more photos</span>
+              <div className="flex flex-col bg-sunken">
+                <ListingMedia
+                  listing={listing}
+                  photoKey={photos[0]?.storageKey ?? null}
+                  alt={photos[0]?.caption ?? `${street}, ${listing.suburb}`}
+                  sizes="(max-width: 768px) 100vw, 620px"
+                  priority
+                  // With nothing for the small tiles, the photo takes their row too rather than leaving it empty.
+                  className={`${floorplan || thumbs.length ? 'h-[260px]' : 'h-[260px] md:h-full md:min-h-[348px]'} w-full`}
+                />
+                {floorplan || thumbs.length ? (
+                <div className="grid grid-cols-3 gap-0.5 border-t border-card bg-card">
+                  {floorplan ? (
+                    <a href="#floorplan" className="flex h-[88px] flex-col items-center justify-center bg-notice-soft text-notice">
+                      <Icon name="floorplan" className="size-6" />
+                      <span className="mt-0.5 text-[10px] font-medium">Floorplan</span>
+                    </a>
+                  ) : null}
+                  {thumbs.map((p, i) => (
+                    <ListingMedia
+                      key={p.storageKey}
+                      listing={listing}
+                      photoKey={p.storageKey}
+                      alt={p.caption ?? `${street} — photo ${i + 2}`}
+                      sizes="210px"
+                      className="h-[88px] w-full"
+                    >
+                      {i === thumbs.length - 1 && more > 0 ? (
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/55">
+                          <span className="text-[16px] font-bold text-white">+{more}</span>
+                        </div>
+                      ) : null}
+                    </ListingMedia>
+                  ))}
                 </div>
-              ) : photos.length === 0 ? (
-                /* Opaque and light: over the drawn house (no photo), a dark
-                   scrim reads as a grey smear. */
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-sunken text-center text-ink-faint">
-                  <Icon name="gallery" className="size-6" />
-                  <span className="font-display text-headline-md leading-none">0</span>
-                  <span className="text-label-sm uppercase tracking-wide">photos yet</span>
-                </div>
-              ) : null}
-            </ListingMedia>
-          </div>
-
-          {/*
-            The media strip under the gallery.
-
-            The mock puts four chips here — Interactive Floorplan, HD Video
-            Walkthrough, Statement of Information Verified, Listing ID. Three
-            of them assert things this platform cannot: there is no floorplan,
-            no video, and nothing verifies a Statement of Information. The one
-            that is true is the listing id, so it is the one that is drawn.
-          */}
-          <div className="flex flex-wrap items-center justify-between gap-sm py-sm">
-            <div className="flex flex-wrap items-center gap-sm">
-              <Chip icon="verified" tone="success">
-                Live listing
-              </Chip>
-              {photos.length ? (
-                <Chip icon="gallery">
-                  {photos.length} {photos.length === 1 ? 'photo' : 'photos'}
-                </Chip>
-              ) : null}
-              {hasMap ? (
-                <a href="#map" className="text-body-sm text-ink-soft hover:text-brand">
-                  <Chip icon="pin">On the map</Chip>
-                </a>
-              ) : null}
+                ) : null}
+              </div>
             </div>
-            <span className="flex flex-wrap items-center gap-md text-label-sm uppercase text-ink-faint">
-              {listed ? <span>{listed}</span> : null}
-              <span>
-                Listing ID{' '}
-                <span className="tabular-nums text-ink-soft">{listing.id.slice(0, 8)}</span>
-              </span>
-            </span>
-          </div>
+          </section>
 
-          {/*
-            The sticky in-page bar.
-
-            It sits under the workspace's menu bar, `--frame-bar` tall (zero
-            while the sidebar is open on a desktop). Anything that scrolls to
-            an anchor needs the scroll margin that Card sets, or every heading
-            lands underneath this bar.
-
-            Anchors, not tabs — no JavaScript, works from a shared link, and
-            the browser's own scrolling is smoother than anything this would
-            reimplement.
-          */}
-          <div className="sticky top-(--frame-bar) z-30 -mx-gutter mb-lg border-y border-line-subtle bg-card px-gutter shadow-card">
-            <div className="flex items-center justify-between gap-md overflow-x-auto">
-              <nav aria-label="On this page" className="flex h-12 items-center gap-lg whitespace-nowrap">
-                {tabs.map((t) => (
-                  <a
-                    key={t.href}
-                    href={t.href}
-                    className="flex h-full items-center text-body-sm text-ink-soft transition-colors hover:text-ink"
-                  >
-                    {t.label}
-                  </a>
-                ))}
-              </nav>
-              <div className="hidden shrink-0 items-center gap-sm xl:flex">
-                <span className="font-display text-headline-md text-ink">{price}</span>
-                <a
-                  href="#enquire"
-                  className="rounded-lg bg-brand px-md py-1.5 text-body-sm text-brand-ink transition hover:bg-brand-deep"
+          <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_270px]">
+            <div className="flex min-w-0 flex-col gap-6">
+              <div>
+                {hasMap ? (
+                  <div className="overflow-hidden rounded-xl border border-line shadow-card">
+                    <ListingMap latitude={listing.latitude} longitude={listing.longitude} label={listing.address} height={220} />
+                  </div>
+                ) : null}
+                {/* Suburb AI (ADR 0080, C5) stays one click from every listing. */}
+                <Link
+                  href={suburbPath(listing.state, listing.suburb)}
+                  className={`${hasMap ? 'mt-3 ' : ''}inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-card px-3.5 py-1.5 text-body-sm font-medium text-ink hover:bg-sunken`}
                 >
-                  Enquire
-                </a>
+                  <Icon name="sparkle" className="size-[15px] text-info" />
+                  Explore nearby
+                </Link>
               </div>
-            </div>
-          </div>
 
-          <div className="grid items-start gap-lg xl:grid-cols-12">
-            {/* ------------------------------------------------ main column -- */}
-            <div className="grid gap-lg xl:col-span-8">
-              {/* The price card. The mock leads with the guide label, then the
-                  figure, then the address — price first, because that is the
-                  question a listing page is opened to answer. */}
-              <section
-                id="overview"
-                className="scroll-mt-[calc(var(--frame-bar)+4rem)] rounded-xl border border-line-subtle bg-card p-lg shadow-card sm:p-margin"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-sm">
-                  <div>
-                    <p className="text-label-sm uppercase tracking-wide text-brand">
-                      {listing.channel === 'rent' ? 'Rental guide' : 'Price guide'}
-                    </p>
-                    <h1 className="font-display text-headline-xl text-ink">{price}</h1>
-                  </div>
-                  <div className="flex items-center gap-sm">
-                    <ShortlistHeart listingId={listing.id} />
-                    <WatchButton propertyId={listing.propertyId} returnTo={`/listing/${listing.id}`} />
-                    <Chip tone="neutral">{channelLabel(listing.channel)}</Chip>
-                  </div>
-                </div>
+              {/* A plot's planning facts matter more than its description (DETAIL-PAGES-PLAN step 2). */}
+              {look === 'build' && plot ? landAndZoning : null}
 
-                <div className="mt-sm">
-                  <h2 className="font-display text-headline-md text-ink">{street}</h2>
-                  <p className="text-body-md text-ink-soft">{locality}</p>
-                </div>
+              {listing.headline || listing.description ? (
+                <DetailSection id="about" title={listing.headline ?? 'About this property'}>
+                  <p className="mt-1.5 text-label-sm font-semibold uppercase tracking-wide text-ink-faint">{street}, {listing.suburb}</p>
+                  {listing.description ? (
+                    <div className="mt-3 text-body-md leading-relaxed text-ink-soft">
+                      <ReadMore>
+                        {listing.description.split(/\n{2,}/).map((para, i) => (
+                          <p key={i} className="mb-2">{para}</p>
+                        ))}
+                      </ReadMore>
+                    </div>
+                  ) : null}
+                </DetailSection>
+              ) : null}
 
-                <div className="mt-md">
-                  <SpecBar specs={specs} />
-                </div>
-              </section>
+              <FeaturesSection listing={listing} />
 
-              <Inspections inspections={inspections} listingId={listing.id} state={listing.state} />
+              {sold ? <SimilarHomes homes={similar} /> : null}
+
+              {sold ? null : <InspectionTimes listing={listing} inspections={inspections} street={street} now={now} timeZone={timeZone} />}
+
+              {auctionAt ? <AuctionBlock listing={listing} at={auctionAt} now={now} timeZone={timeZone} url={pageUrl} /> : null}
 
               <Immersive extras={extras} />
 
-              <LookLikeThis photoId={photos[0]?.id ?? null} />
-
-              {listing.headline || listing.description ? (
-                <Card id="about" eyebrow="Property description" title="About this property">
-                  {listing.headline ? (
-                    <h3 className="mb-sm text-title-sm text-ink">{listing.headline}</h3>
-                  ) : null}
-                  {listing.description ? (
-                    <div className="grid gap-sm text-body-lg leading-relaxed text-ink-soft">
-                      {listing.description.split(/\n{2,}/).map((para, i) => (
-                        <p key={i}>{para}</p>
-                      ))}
-                    </div>
-                  ) : null}
-                </Card>
-              ) : null}
-
-              {/* Earlier sales at this address, by any agency. Drops itself when
-                  the only entry is this listing. */}
+              {/* What the page had before the redesign, below the design's sections (DETAIL-PAGES-PLAN step 2). */}
               <Timeline entries={timeline} currentListingId={listing.id} />
-
-              <Card id="map" eyebrow="Local neighbourhood" title={`${listing.suburb}, ${listing.state} ${listing.postcode}`}>
-                {hasMap ? (
-                  <ListingMap
-                    latitude={listing.latitude as number}
-                    longitude={listing.longitude as number}
-                    label={listing.address}
-                  />
-                ) : null}
-                {/* Suburb AI (ADR 0080, C5): the suburb's profile; its page 404s a name it knows nothing about. */}
-                <Link href={suburbPath(listing.state, listing.suburb)} className={`${hasMap ? 'mt-md ' : ''}inline-block font-semibold text-brand underline underline-offset-2`}>
-                  About {listing.suburb}: recent sales, the ABS Census and a summary
-                </Link>
-              </Card>
-
-              {/* The agency's Google rating and reviews (ADR 0028), fetched by the
-                  browser — never part of this cached page. Nothing at all
-                  when the agency has not set it up. */}
+              {sold ? null : (
+                <>
+                  <CostsToBuy channel={listing.channel} state={listing.state} priceFrom={listing.priceFrom} priceTo={listing.priceTo} />
+                  <ExplainHome listingId={listing.id} comparables={comps} suburb={listing.suburb} suburbHref={suburbPath(listing.state, listing.suburb)} />
+                  <SimilarHomes homes={similar} />
+                </>
+              )}
+              <LookLikeThis photoId={photos[0]?.id ?? null} />
+              {sold ? null : <PlanRenovationLink listingId={listing.id} channel={listing.channel} />}
+              {look === 'build' && plot ? null : landAndZoning}
               <ListingReviews listingId={listing.id} />
-
-              {/*
-                Sections this platform has no data source for. Said in one line
-                each rather than drawn as convincing empty panels — see
-                NotConnected. Six full-height "coming soon" blocks would make a
-                working page read as broken, and a plausible-looking median
-                would be the invented number #4 exists to forbid.
-              */}
-              <Card
-                eyebrow="Not connected"
-                title="What this page cannot show yet"
-                note="Listed so it is clear what is missing, rather than left out or filled in."
-              >
-                <div className="grid gap-sm">
-                  <NotConnected title="Features & inclusions" what="not captured when a listing is created" />
-                  <NotConnected title="Energy rating" what="not captured" />
-                  <NotConnected title="Market insights" what="no market data source is connected" />
-                  <NotConnected title="Schools & catchment" what="no schools data source is connected" />
-                </div>
-              </Card>
-
-              <CostsToBuy channel={listing.channel} state={listing.state} priceFrom={listing.priceFrom} priceTo={listing.priceTo} />
-
-              <PlanRenovationLink listingId={listing.id} channel={listing.channel} />
-
-              <ExplainHome listingId={listing.id} comparables={comps} suburb={listing.suburb} suburbHref={suburbPath(listing.state, listing.suburb)} />
-
-              <SimilarHomes homes={similar} />
-
-              <Suspense fallback={null}>
-                <LandAndZoningSection propertyId={listing.propertyId} listingId={listing.id} />
-              </Suspense>
-
-              <BeforeYouBuy state={listing.state} facts={facts} scope={`listing:${listing.id}`} subject={{ listingId: listing.id }} />
-
-              <DueDiligence state={listing.state} />
+              {sold ? null : (
+                <>
+                  <BeforeYouBuy state={listing.state} facts={facts} scope={`listing:${listing.id}`} subject={{ listingId: listing.id }} />
+                  <DueDiligence state={listing.state} />
+                </>
+              )}
             </div>
 
-            {/* --------------------------------------------- sticky sidebar --
-                The top offset clears the menu bar and the in-page bar above
-                it. `items-start` on the grid is what lets it stick at all — a
-                stretched grid item is as tall as the column beside it, and a
-                sticky element inside something that tall never has anywhere to
-                stick to. */}
-            <aside className="grid gap-lg xl:sticky xl:top-[calc(var(--frame-bar)+4rem)] xl:col-span-4">
-              <AgentPanel agents={agents} agencyName={listing.agencyName} />
-              <EnquiryForm listingId={listing.id} agencyName={listing.agencyName} />
+            <aside className="grid gap-4 lg:sticky lg:top-[calc(var(--frame-bar)+1.5rem)]">
+              <AgencyCard
+                listing={listing}
+                agents={agents}
+                look={look}
+                save={
+                  <>
+                    {sold ? null : <ShortlistHeart listingId={listing.id} look="block" address={street} />}
+                    <WatchButton propertyId={listing.propertyId} returnTo={`/listing/${listing.id}`} />
+                  </>
+                }
+              />
+              <EnquiryForm
+                listingId={listing.id}
+                agencyName={listing.agencyName}
+                title={sold ? 'Ask about a similar home' : 'Get in touch'}
+                initialMessage={sold ? "I'm looking for a home like this one. Do you have anything similar for sale?" : undefined}
+              />
             </aside>
           </div>
         </div>

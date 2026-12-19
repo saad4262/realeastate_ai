@@ -47,21 +47,53 @@ function useDay(): Day {
   return day;
 }
 
-export function AddToDay({ listingId, sessionId }: { listingId: string; sessionId: string }) {
+/** The plan's link, or the empty plan page when nothing is chosen yet. */
+function planHref(day: Day): string {
+  const ids = Object.keys(day);
+  return ids.length ? `/inspections?${new URLSearchParams({ l: ids.join(','), s: Object.values(day).join(',') }).toString()}` : '/inspections';
+}
+
+/** "See my inspection plan" on the listing page (DETAIL-PAGES-PLAN step 2). */
+export function PlanLink({ className }: { className?: string }) {
+  return (
+    <Link href={planHref(useDay())} className={className}>
+      See my inspection plan
+    </Link>
+  );
+}
+
+export function AddToDay({ listingId, sessionId, look = 'pill' }: { listingId: string; sessionId: string; look?: 'pill' | 'plan' }) {
   const day = useDay();
   const chosen = day[listingId] === sessionId;
   const full = !day[listingId] && Object.keys(day).length >= MAX;
+  const toggle = () => {
+    const next = { ...read() };
+    if (chosen) delete next[listingId];
+    else next[listingId] = sessionId;
+    write(next);
+  };
+  if (look === 'plan') {
+    // The listing page's dark "Add to plan" (DETAIL-PAGES-PLAN step 2).
+    return (
+      <button
+        type="button"
+        disabled={full}
+        title={full ? `A day holds up to ${MAX} homes` : undefined}
+        onClick={toggle}
+        aria-pressed={chosen}
+        className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border-0 px-3.5 py-2 font-[inherit] text-body-sm font-medium transition-colors disabled:opacity-50 ${chosen ? 'bg-success text-white' : 'bg-ink text-canvas hover:opacity-90'}`}
+      >
+        <svg aria-hidden viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.8}><path d="M4 6h16v14H4V6Zm0 4h16M8 3v4m8-4v4" /></svg>
+        {chosen ? 'In my plan' : 'Add to plan'}
+      </button>
+    );
+  }
   return (
     <button
       type="button"
       disabled={full}
       title={full ? `A day holds up to ${MAX} homes` : undefined}
-      onClick={() => {
-        const next = { ...read() };
-        if (chosen) delete next[listingId];
-        else next[listingId] = sessionId;
-        write(next);
-      }}
+      onClick={toggle}
       className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${chosen ? 'bg-brand text-brand-ink' : 'border border-line bg-card text-ink'} disabled:opacity-50`}
       aria-pressed={chosen}
     >
@@ -74,7 +106,7 @@ export function DayTray() {
   const day = useDay();
   const ids = Object.keys(day);
   if (!ids.length) return null;
-  const href = `/inspections?${new URLSearchParams({ l: ids.join(','), s: Object.values(day).join(',') }).toString()}`;
+  const href = planHref(day);
   return (
     <div className="sticky bottom-4 z-10 mt-4 flex items-center justify-between gap-3 rounded-2xl bg-brand px-4 py-3 text-sm text-brand-ink">
       <span>

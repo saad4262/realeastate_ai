@@ -151,3 +151,30 @@ describe('the labels a property page needs', () => {
     expect(lines.street).toBe('Pakenham, VIC 3810');
   });
 });
+
+describe('listingLook (detail pages, ADR 0125)', () => {
+  it('sold wins, then rent, then build for a new home or a plot, else buy', async () => {
+    const { listingLook } = await import('./format');
+    expect(listingLook({ status: 'sold', channel: 'rent', propertyType: 'land' })).toBe('sold');
+    expect(listingLook({ status: 'live', channel: 'rent', propertyType: 'land' })).toBe('rent');
+    expect(listingLook({ status: 'live', channel: 'sale', propertyType: 'Acreage' })).toBe('build');
+    expect(listingLook({ status: 'live', channel: 'sale', propertyType: 'house', isNewBuild: true })).toBe('build');
+    expect(listingLook({ status: 'live', channel: 'sale', propertyType: 'house' })).toBe('buy');
+  });
+});
+
+describe('day and time words', () => {
+  it('counts calendar days in the property zone, not the server clock', async () => {
+    const { dayWord, clockTime, longDate } = await import('./format');
+    const tz = 'Australia/Melbourne';
+    // 23:30 UTC Friday 18 Dec is 10:30 am Saturday 19 Dec in Melbourne.
+    const now = new Date('2026-12-18T23:30:00Z');
+    expect(dayWord(new Date('2026-12-19T03:00:00Z'), now, tz)).toBe('Today');
+    expect(dayWord(new Date('2026-12-19T22:00:00Z'), now, tz)).toBe('Tomorrow');
+    expect(dayWord(new Date('2026-12-22T00:00:00Z'), now, tz)).toBe('Tuesday');
+    expect(dayWord(new Date('2027-01-19T00:00:00Z'), now, tz)).toBeNull();
+    expect(clockTime(new Date('2026-12-19T22:00:00Z'), tz)).toBe('9:00 am');
+    expect(clockTime(new Date('2026-12-20T04:30:00Z'), tz)).toBe('3:30 pm');
+    expect(longDate(new Date('2026-12-14T14:00:00Z'), tz)).toBe('15 December 2026');
+  });
+});

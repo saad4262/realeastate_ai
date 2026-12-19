@@ -20,7 +20,8 @@ export function ShortlistHeart({
   address,
 }: {
   listingId: string;
-  look?: 'pill' | 'icon';
+  /** 'stack' is the listing page's icon over "Save"; 'block' its full-width "Save property" (DETAIL-PAGES-PLAN step 2). */
+  look?: 'pill' | 'icon' | 'stack' | 'block';
   address?: string;
 }) {
   const { loaded, signedIn, ids, busy } = useSavedHomes();
@@ -79,6 +80,32 @@ export function ShortlistHeart({
       >
         {pop ? <span key={pop} className={styles.burst} aria-hidden /> : null}
         {heart}
+      </button>
+    );
+  }
+
+  const word = loaded && !signedIn ? 'Sign in to save' : saved ? 'Saved' : 'Save';
+
+  if (look === 'stack') {
+    return (
+      <button
+        {...common}
+        className={`inline-flex cursor-pointer flex-col items-center gap-0.5 border-0 bg-transparent p-0 font-[inherit] text-label-sm transition-colors ${saved ? 'text-brand' : 'text-ink-soft hover:text-brand'}`}
+      >
+        {heart}
+        <span>{word}</span>
+      </button>
+    );
+  }
+
+  if (look === 'block') {
+    return (
+      <button
+        {...common}
+        className={`inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border py-2 font-[inherit] text-body-sm font-medium transition-colors ${saved ? 'border-brand bg-brand-soft text-brand' : 'border-line-strong bg-card text-ink hover:bg-sunken'}`}
+      >
+        {heart}
+        {loaded && !signedIn ? 'Sign in to save' : saved ? 'Saved' : 'Save property'}
       </button>
     );
   }

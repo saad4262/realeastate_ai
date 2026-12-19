@@ -57,6 +57,8 @@ export {
   getOffMarketProperty,
   liveListingIdForProperty,
   formerListingDestination,
+  addressDestination,
+  addressPagePath,
   HISTORIC_STATUSES,
   listingAgentCards,
   listingInspections,
@@ -82,10 +84,13 @@ export {
 } from './list-listings';
 export {
   getPublicListing,
+  getListingPage,
+  type ListingPageListing,
   livePropertyTypes,
   publicListingAddresses,
   liveSuburbs,
   searchPublicListings,
+  suburbPicks,
   searchPublicListingsPage,
   searchPublicPins,
   searchOpenInspections,
@@ -104,10 +109,8 @@ export {
   findLocalAgencies,
   type PublicLocalAgency,
   nearbySuburbs,
-  topSuburbAgents,
   type PublicNearbySuburb,
   type PublicLocalAgent,
-  type PublicSuburbAgent,
 } from './search-sidebar';
 export {
   approveListings,

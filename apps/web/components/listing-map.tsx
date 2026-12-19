@@ -22,17 +22,19 @@ export function ListingMap({
   latitude,
   longitude,
   label,
+  height = 300,
 }: {
   latitude: number | null;
   longitude: number | null;
   label: string;
+  height?: number;
 }) {
   if (latitude === null || longitude === null) return null;
 
   return (
     <MapView
       pins={[{ id: 'listing', lat: latitude, lng: longitude, label }]}
-      height={300}
+      height={height}
       zoom={16}
     />
   );

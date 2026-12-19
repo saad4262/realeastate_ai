@@ -12,6 +12,7 @@ import {
 import { formatAddress, type ListingChannel, type ListingStatus } from './listing-schema';
 import { addressKey, type AddressParts } from './address-key';
 import { publicListing } from './search-listings';
+import { SUSPENDED_AGENCY_IDS } from '../platform/access';
 import { lastAdFact, type FactColumn } from './facts';
 
 /**
@@ -538,4 +539,30 @@ export async function findPublicPropertyAt(db: Db, address: AddressParts): Promi
     .limit(200);
 
   return candidates.find((c) => addressKey(c) === key)?.id ?? null;
+}
+
+/**
+ * Where an address search lands (DETAIL-PAGES-PLAN step 3): the page of the address's current listing in its look.
+ * A live ad (for sale, rent or land) first; else, with nothing on the market, its latest sale (the Sold look); else the
+ * plain property page. An address under offer keeps the property page's answer. Pure, so the order is tested alone.
+ */
+export function addressPagePath(a: { propertyId: string; liveId: string | null; soldId: string | null; onMarket: boolean }): string {
+  if (a.liveId) return `/listing/${a.liveId}`;
+  if (a.soldId && !a.onMarket) return `/listing/${a.soldId}`;
+  return `/property/${a.propertyId}`;
+}
+
+/** The facts addressPagePath needs, in one statement. A suspended agency's ads are never a destination. */
+export async function addressDestination(db: Db, propertyId: string): Promise<string> {
+  const rows = await db.execute<{ live_id: string | null; sold_id: string | null; on_market: boolean }>(sql`
+    select
+      (select l.id from listing l where l.property_id = ${propertyId} and l.status = 'live' and l.agency_id not in ${SUSPENDED_AGENCY_IDS}
+        order by l.published_at desc nulls last, l.id desc limit 1) as live_id,
+      (select l.id from listing l where l.property_id = ${propertyId} and l.status = 'sold' and l.agency_id not in ${SUSPENDED_AGENCY_IDS}
+        order by l.sold_date desc nulls last, l.id desc limit 1) as sold_id,
+      exists (select 1 from listing m where m.property_id = ${propertyId}
+        and m.status in ${sql.raw(`(${ON_MARKET_STATUSES.map((x) => `'${x}'`).join(', ')})`)}) as on_market
+  `);
+  const r = rows[0];
+  return addressPagePath({ propertyId, liveId: r?.live_id ?? null, soldId: r?.sold_id ?? null, onMarket: Boolean(r?.on_market) });
 }

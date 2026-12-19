@@ -9,6 +9,8 @@ import {
   type PublicPin,
   getOffMarketProperty,
   getPublicListing,
+  getListingPage,
+  type ListingPageListing,
   listingAgentCards,
   listingInspections,
   propertyTimeline,
@@ -18,8 +20,8 @@ import {
   recentSalesPage,
   searchFacets,
   searchPublicListingsPage,
-  topSuburbAgents,
   nearbySuburbs,
+  suburbPicks,
   type OffMarketProperty,
   type PublicAgentCard,
   type PublicInspection,
@@ -27,7 +29,6 @@ import {
   type PublicListingSummary,
   type PublicTimelineEntry,
   type PublicSearchQuery,
-  type PublicSuburbAgent,
   type PublicLocalAgent,
   type PublicNearbySuburb,
   type SearchFacets,
@@ -431,6 +432,31 @@ export async function cachedListing(id: string): Promise<PublicListing | null> {
 }
 
 /**
+ * The listing page's read (DETAIL-PAGES-PLAN step 2): live or sold, under the same tags as cachedListing so a
+ * publish, an edit or a sale clears it. Dates come back as strings from the cache and are revived here.
+ */
+export async function cachedListingPage(id: string): Promise<ListingPageListing | null> {
+  const run = unstable_cache(
+    async () => {
+      return await getListingPage(getWebDb(), id);
+    },
+    ['listing-page', id],
+    { tags: [LISTINGS_TAG, `listing:${id}`], revalidate: 60 },
+  );
+  const row = await uncached(run, null, 'listing-page');
+  return (
+    row && {
+      ...row,
+      publishedAt: reviveDate(row.publishedAt),
+      soldDate: reviveDate(row.soldDate),
+      availableFrom: reviveDate(row.availableFrom),
+      auctionAt: reviveDate(row.auctionAt),
+      nextOpenAt: reviveDate(row.nextOpenAt),
+    }
+  );
+}
+
+/**
  * What has recently sold in an area, for the guide.
  *
  * Tagged with the global listings tag: recording a sale changes this answer,
@@ -627,31 +653,9 @@ export async function cachedPlace(query: string): Promise<ResolvedPlace | null> 
 }
 
 /**
- * The two sidebar panels on /search.
- *
- * Cached for five minutes and tagged like everything else, because both answers
- * only move when an agency publishes or withdraws — and a results page is
- * already paying for a search, a place lookup and a filter list. These must not
- * add two more cold round trips to Seoul on top of that.
- *
- * Both swallow their own failures. The sidebar is the least important thing on
- * this page; an outage there should cost the panel, not the results beside it.
+ * Suburbs near the search (Step 4 keeps it). Cached for five minutes behind the listings tag; a failure costs the
+ * panel, never the results beside it.
  */
-export async function cachedTopAgents(scope: {
-  suburb: string;
-  state?: string;
-  channel?: PublicSearchQuery['channel'];
-}): Promise<PublicSuburbAgent[]> {
-  const run = unstable_cache(
-    async () => {
-      return await topSuburbAgents(getWebDb(), scope);
-    },
-    ['top-agents', scope.suburb.toLowerCase(), scope.state ?? '', scope.channel ?? ''],
-    { tags: [LISTINGS_TAG], revalidate: 300 },
-  );
-  return uncached(run, [] as PublicSuburbAgent[], 'top-agents');
-}
-
 export async function cachedNearbySuburbs(scope: {
   suburb?: string;
   state?: string;
@@ -677,6 +681,22 @@ export async function cachedNearbySuburbs(scope: {
     { tags: [LISTINGS_TAG], revalidate: 300 },
   );
   return uncached(run, [] as PublicNearbySuburb[], 'nearby-suburbs');
+}
+
+/** The search sidebar's Popular / Cheapest panels (DETAIL-PAGES-PLAN step 4): five minutes behind the listings tag. */
+export async function cachedSuburbPicks(
+  scope: { suburb: string; state?: string; channel?: PublicSearchQuery['channel']; newBuild?: boolean },
+  kind: 'popular' | 'cheapest',
+): Promise<PublicListingSummary[]> {
+  const run = unstable_cache(
+    async () => {
+      return await suburbPicks(getWebDb(), scope, kind);
+    },
+    ['suburb-picks', kind, scope.suburb.toLowerCase(), scope.state ?? '', scope.channel ?? '', scope.newBuild ? 'new' : ''],
+    { tags: [LISTINGS_TAG], revalidate: 300 },
+  );
+  const rows = await uncached(run, [] as PublicListingSummary[], 'suburb-picks');
+  return rows.map((r) => ({ ...r, publishedAt: reviveDate(r.publishedAt), auctionAt: reviveDate(r.auctionAt), nextOpenAt: reviveDate(r.nextOpenAt) }));
 }
 
 /**

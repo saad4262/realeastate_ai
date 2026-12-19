@@ -5,8 +5,9 @@ import {
   listAgencyListingsPage,
   getListingForEdit,
 } from './list-listings';
-import { searchPublicListings, liveSuburbs, livePropertyTypes, searchOpenInspections, searchPublicPins } from './search-listings';
-import { findLocalAgencies, findLocalAgents, nearbySuburbs, topSuburbAgents } from './search-sidebar';
+import { searchPublicListings, liveSuburbs, livePropertyTypes, searchOpenInspections, searchPublicPins, getListingPage, suburbPicks } from './search-listings';
+import { addressDestination } from './listing-detail';
+import { findLocalAgencies, findLocalAgents, nearbySuburbs } from './search-sidebar';
 import { searchFacets } from './search-facets';
 import { nearbyMarket } from './nearby-market';
 import { recentSales } from './recent-sales';
@@ -167,6 +168,26 @@ describe('reads cost a fixed number of queries', () => {
     const books = countingDb();
     await notebooksForSummary(books.db, buyer);
     expect(books.count()).toBe(1);
+  });
+
+  it('Each sidebar suggestion panel is one query (DETAIL-PAGES-PLAN step 4)', async () => {
+    for (const kind of ['popular', 'cheapest'] as const) {
+      const { db, count } = countingDb();
+      await suburbPicks(db, { suburb: 'Pakenham', state: 'VIC', channel: 'sale' }, kind);
+      expect(count()).toBe(1);
+    }
+  });
+
+  it('An address search finds where to land in one query (DETAIL-PAGES-PLAN step 3)', async () => {
+    const { db, count } = countingDb();
+    await addressDestination(db, 'p-1');
+    expect(count()).toBe(1);
+  });
+
+  it('The listing page is one query: its office, agency and agents inside it (DETAIL-PAGES-PLAN step 2)', async () => {
+    const { db, count } = countingDb();
+    await getListingPage(db, 'l-1');
+    expect(count()).toBe(1);
   });
 
   it('Similar homes are two queries: the listing, then every candidate with its distance (ADR 0080 C7)', async () => {
@@ -608,10 +629,6 @@ describe('reads cost a fixed number of queries', () => {
   it('each results-page sidebar panel is one query', async () => {
     // Both are aggregates. The tempting shape — list the suburbs, then count
     // each one — is a query per suburb on a page that already ran a search.
-    const agents = countingDb();
-    await topSuburbAgents(agents.db, { suburb: 'Pakenham', state: 'VIC', channel: 'sale' });
-    expect(agents.count()).toBe(1);
-
     const suburbs = countingDb();
     await nearbySuburbs(suburbs.db, {
       suburb: 'Pakenham',
@@ -642,19 +659,10 @@ describe('reads cost a fixed number of queries', () => {
  * This is the third file in this repo to need the same assertion. The value
  * test passes either way — `"3"` and `3` both render as "3" — so it is the
  * TYPE that has to be asserted, which is the one line ARCHITECTURE.md § 6 says
- * actually catches this. Delete the Number() in search-sidebar.ts and only
- * these two tests go red.
+ * actually catches this. Delete the Number() in search-sidebar.ts and this
+ * test goes red.
  */
 describe('the sidebar counts are numbers, not the strings Postgres sends', () => {
-  it('an agent listing count is a number', async () => {
-    const { db } = countingDb([
-      { userId: 'u-1', name: 'Daniel Vance', agencyName: 'Harcourts', listingCount: '54' },
-    ]);
-    const [agent] = await topSuburbAgents(db, { suburb: 'Pakenham' });
-    expect(typeof agent?.listingCount).toBe('number');
-    expect(agent?.listingCount).toBe(54);
-  });
-
   it('a nearby suburb count is a number and its distance is a number or null', async () => {
     const { db } = countingDb([
       { suburb: 'Officer', state: 'VIC', postcode: '3809', listingCount: '3', distanceKm: '5.6' },

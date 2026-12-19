@@ -150,3 +150,52 @@ export function saleHistoryPath(
   if (s.liveListingId) return `/listing/${s.liveListingId}`;
   return s.onMarketNow ? null : `/property/${s.propertyId}`;
 }
+
+/**
+ * Which of the detail page's four looks a listing gets (DETAIL-PAGES-PLAN step 2, ADR 0125).
+ * Sold wins over everything; then rent; then Build (a new home or a land plot); else Buy.
+ */
+export type ListingLook = 'buy' | 'rent' | 'build' | 'sold';
+
+export function listingLook(l: { status?: string; channel: string; propertyType: string | null; isNewBuild?: boolean }): ListingLook {
+  if (l.status === 'sold' || l.channel === 'sold') return 'sold';
+  if (l.channel === 'rent' || l.channel === 'leased') return 'rent';
+  if (l.isNewBuild || isLandType(l.propertyType)) return 'build';
+  return 'buy';
+}
+
+/** A plot with no house: its land size leads and it has no rooms to show. */
+export function isLandType(type: string | null | undefined): boolean {
+  const t = type?.trim().toLowerCase();
+  return t === 'land' || t === 'acreage';
+}
+
+/** Whole dollars, as everywhere else on this site: "$840,000". */
+export function dollars(amount: number): string {
+  return AUD.format(amount);
+}
+
+/** "15 December 2026" in the property's own time zone. */
+export function longDate(d: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone }).format(d);
+}
+
+/**
+ * "Today", "Tomorrow" or "Saturday", relative to `now`, as calendar days in the property's zone.
+ * Beyond six days the weekday alone is ambiguous, so it says nothing extra and the caller's long date carries it.
+ */
+export function dayWord(d: Date, now: Date, timeZone: string): string | null {
+  const ymd = (x: Date) => new Intl.DateTimeFormat('en-CA', { timeZone }).format(x);
+  const days = Math.round((Date.parse(ymd(d)) - Date.parse(ymd(now))) / 86_400_000);
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Tomorrow';
+  if (days > 1 && days < 7) return new Intl.DateTimeFormat('en-AU', { weekday: 'long', timeZone }).format(d);
+  return null;
+}
+
+/** "9:00 am" in the property's zone. */
+export function clockTime(d: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-AU', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone })
+    .format(d)
+    .replace(/\s?([ap])\.?m\.?/i, (_, p: string) => ` ${p.toLowerCase()}m`);
+}

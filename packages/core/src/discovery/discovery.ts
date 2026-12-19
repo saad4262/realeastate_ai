@@ -143,14 +143,14 @@ async function candidates(db: DbOrTx, ask: DiscoveryAsk, opts: { anchorPropertyI
 export type SimilarHomes = { listingId: string; ask: DiscoveryAsk; homes: Suggestion[] };
 
 /**
- * Similar homes for one PUBLIC listing (decision 1): its suburb, kind, bedrooms and price, nothing about the visitor —
+ * Similar homes for one PUBLIC listing, or a sold one ("similar homes for sale" on its Sold page) (decision 1): its suburb, kind, bedrooms and price, nothing about the visitor —
  * the same list for everyone. Null when the listing is not public. Two reads.
  */
 export async function similarHomes(db: DbOrTx, listingId: string): Promise<SimilarHomes | null> {
   const [subject] = (await db.execute(sql`
     select l.property_id, l.channel::text as channel, p.suburb, p.state, ${L_BEDS} as bedrooms, ${L_TYPE} as property_type, ${TOP_PRICE} as top_price
     from listing l join property p on p.id = l.property_id
-    where l.id = ${listingId} and l.status = ${PUBLIC_STATUS} and l.agency_id not in ${SUSPENDED_AGENCY_IDS}
+    where l.id = ${listingId} and l.status in (${PUBLIC_STATUS}, 'sold') and l.agency_id not in ${SUSPENDED_AGENCY_IDS}
     limit 1`)) as unknown as { property_id: string; channel: string; suburb: string; state: string; bedrooms: number | string | null; property_type: string | null; top_price: string | null }[];
   if (!subject || (subject.channel !== 'sale' && subject.channel !== 'rent')) return null;
   const ask: DiscoveryAsk = {

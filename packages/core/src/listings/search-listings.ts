@@ -70,6 +70,21 @@ export type PublicListing = PublicListingSummary & {
   propertyId: string;
 };
 
+/** What the listing page draws (DETAIL-PAGES-PLAN step 2): the detail plus its look's facts. A live or a sold ad. */
+export type ListingPageListing = PublicListing & {
+  status: 'live' | 'sold';
+  soldPrice: number | null;
+  soldDate: Date | null;
+  availableFrom: Date | null;
+  isNewBuild: boolean;
+  buildingAreaSqm: number | null;
+  agencySlug: string;
+  agencyLogoUrl: string | null;
+  /** The office this ad belongs to, when the agency named one. */
+  officeName: string | null;
+  officeAddress: string | null;
+};
+
 /**
  * Re-exported from ./listing-schema, which is where the vocabularies live.
  *
@@ -286,6 +301,23 @@ function detailSelection() {
   } as const;
 }
 
+function pageSelection() {
+  return {
+    ...detailSelection(),
+    status: listing.status,
+    soldPrice: listing.soldPrice,
+    soldDate: listing.soldDate,
+    availableFrom: listing.availableFrom,
+    isNewBuild: listing.isNewBuild,
+    buildingAreaSqm: adFacts.buildingAreaSqm,
+    agencySlug: agency.slug,
+    agencyLogoUrl: agency.logoUrl,
+    // In this statement: one row, one probe of office's primary key.
+    officeName: sql<string | null>`(select o.name from office o where o.id = ${listing.officeId})`,
+    officeAddress: sql<string | null>`(select o.address from office o where o.id = ${listing.officeId})`,
+  } as const;
+}
+
 const dateOf = (v: Date | string | null | undefined) => (v === null || v === undefined ? null : new Date(v));
 
 function toSummary(r: Record<string, unknown>, agents: string[]): PublicListingSummary {
@@ -336,6 +368,27 @@ function toSummary(r: Record<string, unknown>, agents: string[]): PublicListingS
 function toDetail(r: Record<string, unknown>, agents: string[]): PublicListing {
   const row = r as { description: string | null; propertyId: string };
   return { ...toSummary(r, agents), description: row.description, propertyId: row.propertyId };
+}
+
+function toPage(r: Record<string, unknown>, agents: string[]): ListingPageListing {
+  const row = r as {
+    description: string | null; propertyId: string; status: string; soldPrice: string | null; soldDate: Date | string | null;
+    availableFrom: Date | string | null; isNewBuild: boolean; buildingAreaSqm: string | null; agencySlug: string;
+    agencyLogoUrl: string | null; officeName: string | null; officeAddress: string | null;
+  };
+  return {
+    ...toDetail(r, agents),
+    status: row.status === 'sold' ? 'sold' : 'live',
+    soldPrice: num(row.soldPrice),
+    soldDate: dateOf(row.soldDate),
+    availableFrom: dateOf(row.availableFrom),
+    isNewBuild: row.isNewBuild,
+    buildingAreaSqm: num(row.buildingAreaSqm),
+    agencySlug: row.agencySlug,
+    agencyLogoUrl: row.agencyLogoUrl,
+    officeName: row.officeName,
+    officeAddress: row.officeAddress,
+  };
 }
 
 /**
@@ -685,6 +738,22 @@ export async function searchPublicListings(
 }
 
 /** One live listing for the public detail page. Drafts stay invisible. */
+/**
+ * The listing page's one read (DETAIL-PAGES-PLAN step 2): a live ad, or a sold one for its Sold look.
+ * A suspended agency's ads stay hidden either way. One statement.
+ */
+export async function getListingPage(db: Db, id: string): Promise<ListingPageListing | null> {
+  const [row] = await db
+    .select(pageSelection())
+    .from(listing)
+    .innerJoin(property, eq(property.id, listing.propertyId))
+    .innerJoin(agency, eq(agency.id, listing.agencyId))
+    .where(and(eq(listing.id, id), sql`${listing.status} in ('live', 'sold')`, sql`${listing.agencyId} not in ${SUSPENDED_AGENCY_IDS}`))
+    .limit(1);
+  if (!row) return null;
+  return toPage(row, (row.agentNames as string[]) ?? []);
+}
+
 export async function getPublicListing(db: Db, id: string): Promise<PublicListing | null> {
   const [row] = await db
     .select(detailSelection())
@@ -736,4 +805,35 @@ export async function livePropertyTypes(db: Db): Promise<string[]> {
     .where(and(publicListing(), sql`${adFacts.propertyType} is not null`))
     .orderBy(adFacts.propertyType);
   return rows.map((r) => r.propertyType).filter((t): t is string => Boolean(t));
+}
+
+/**
+ * The search sidebar's two suggestion panels (DETAIL-PAGES-PLAN step 4), for one suburb:
+ * - popular: the listings saved most in the last 14 days (`shortlist`), ties by newest; a listing nobody saved is not "popular";
+ * - cheapest: the lowest asking price (sale: price_from; rent: rent_pw). A listing with no price is left out, never guessed.
+ * The search's own kind (channel, Build) applies. One statement each.
+ */
+export async function suburbPicks(
+  db: Db,
+  scope: { suburb: string; state?: string; channel?: ListingChannel; newBuild?: boolean },
+  kind: 'popular' | 'cheapest',
+  limit = 3,
+): Promise<PublicListingSummary[]> {
+  const saves = sql`(select count(*) from shortlist s where s.listing_id = ${listing.id} and s.created_at > now() - interval '14 days')`;
+  const price = isRental(scope.channel) ? listing.rentPw : listing.priceFrom;
+  const filters = [
+    ...baseFilters({ channel: scope.channel ?? 'sale', newBuild: scope.newBuild }),
+    eq(sql`lower(${property.suburb})`, scope.suburb.trim().toLowerCase()),
+    ...(scope.state ? [eq(property.state, scope.state.trim().toUpperCase())] : []),
+    kind === 'popular' ? sql`${saves} > 0` : sql`${price} is not null`,
+  ];
+  const rows = await db
+    .select(selection(undefined))
+    .from(listing)
+    .innerJoin(property, eq(property.id, listing.propertyId))
+    .innerJoin(agency, eq(agency.id, listing.agencyId))
+    .where(and(...filters))
+    .orderBy(...(kind === 'popular' ? [desc(saves), desc(listing.publishedAt)] : [asc(price), desc(listing.publishedAt)]), asc(listing.id))
+    .limit(limit);
+  return rows.map((r) => toSummary(r, (r.agentNames as string[]) ?? []));
 }

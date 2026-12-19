@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import { PROVIDER_NAME, ROOM_LABEL, type ListingExtras } from '@repo/core/media';
 import { pausedConsumerSkills } from '@repo/core/consumer-skills/catalog';
-import { Card } from './listing-sections';
+import { DetailSection } from './listing-detail';
 import { HideIfSkillOff } from './hide-if-skill-off';
 import { ClickToPlay } from './click-to-play';
 
@@ -17,8 +17,8 @@ export function Immersive({ extras }: { extras: ListingExtras | null }) {
   const rooms = [...new Set(floorplans.flatMap((f) => f.rooms ?? []))];
   return (
     <HideIfSkillOff skill="immersive">
-      <Card id="floorplan" eyebrow="Immersive Property AI" title="Floorplan, video and tour" note="As published by the agent.">
-        <div className="grid gap-md sm:grid-cols-2">
+      <DetailSection id="floorplan" title="Floorplans and tours" note="As published by the agent.">
+        <div className="mt-3 grid gap-md sm:grid-cols-2">
           {floorplans.map((f, i) => (
             <a key={f.id} href={f.url} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-lg border border-line-subtle bg-card">
               <span className="relative block aspect-[4/3] w-full">
@@ -41,7 +41,7 @@ export function Immersive({ extras }: { extras: ListingExtras | null }) {
             <p className="mt-1 text-label-sm text-ink-faint">Read from the floorplan by AI, room names only. For sizes, see the floorplan itself — we don&rsquo;t read or estimate dimensions.</p>
           </div>
         ) : null}
-      </Card>
+      </DetailSection>
     </HideIfSkillOff>
   );
 }
