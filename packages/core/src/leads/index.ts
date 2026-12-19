@@ -1,5 +1,6 @@
 export { createEnquiry, EnquiryError } from './create-enquiry';
-export { enquiryInputSchema, type EnquiryInput, type EnquiryResult } from './lead-schema';
+export { createAgentLead, AgentLeadError, type AgentLeadTarget } from './create-agent-lead';
+export { enquiryInputSchema, agentLeadInputSchema, type EnquiryInput, type EnquiryResult, type AgentLeadInput, type AgentLeadResult } from './lead-schema';
 export { createPrivateOffer, OfferError, type Offerer } from './create-private-offer';
 export {
   privateOfferInputSchema,

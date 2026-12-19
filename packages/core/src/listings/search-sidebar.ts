@@ -159,6 +159,12 @@ export type PublicLocalAgent = {
   agencyColor: string | null;
   /** ADR 0123: cover photo keys of the latest sales here, newest first, at most 5; null where a sale has no photo. */
   recentSoldPhotos: (string | null)[];
+  /** DETAIL-PAGES-PLAN step 5: the portrait, only when the agent's profile is public (uploaded key beats a pasted link). */
+  photoKey: string | null;
+  photoUrl: string | null;
+  /** The profile's address part, for the agent page (step 6); null without a profile. */
+  profileSlug: string | null;
+  agencyId: string;
 };
 
 /** A row of the Agency tab of `/agents` (ADR 0123). Counts and medians from SQL, never a score. */
@@ -175,6 +181,9 @@ export type PublicLocalAgency = {
   leasedLastYear: number;
   leasedMedianDays: number | null;
   recentSoldPhotos: (string | null)[];
+  /** DETAIL-PAGES-PLAN step 5: the agency page's address part, and its first office's address when it has one. */
+  slug: string;
+  address: string | null;
 };
 
 /** Sales and leases count from the last 12 months; on the market counts what the public can see now. */
@@ -270,6 +279,11 @@ export async function findLocalAgents(
         where la2.user_id = ${listingAgent.userId} and l2.status = 'sold' and l2.sold_date > now() - interval '12 months')`,
       agencyColor: sql<string | null>`max(${agency.brandColor})`,
       photos: recentSoldPhotos(sql`${listing.status} = 'sold'`),
+      agencyId: sql<string>`(array_agg(${agency.id}::text))[1]`,
+      // The profile, still this statement: one row per agent at most (agent_profile.user_id is unique).
+      photoKey: sql<string | null>`(select ap.photo_key from agent_profile ap where ap.user_id = ${listingAgent.userId} and ap.public)`,
+      photoUrl: sql<string | null>`(select ap.photo_url from agent_profile ap where ap.user_id = ${listingAgent.userId} and ap.public)`,
+      profileSlug: sql<string | null>`(select ap.slug from agent_profile ap where ap.user_id = ${listingAgent.userId} and ap.public)`,
     })
     .from(listingAgent)
     .innerJoin(listing, eq(listing.id, listingAgent.listingId))
@@ -295,6 +309,10 @@ export async function findLocalAgents(
     soldEverywhere: int(r.soldEverywhere),
     agencyColor: r.agencyColor ?? null,
     recentSoldPhotos: photosOf(r.photos),
+    photoKey: r.photoKey ?? null,
+    photoUrl: r.photoKey ? null : (r.photoUrl ?? null),
+    profileSlug: r.profileSlug ?? null,
+    agencyId: r.agencyId,
   }));
 }
 
@@ -335,6 +353,8 @@ export async function findLocalAgencies(
       leased: count(leasedHere),
       leasedDays: medianDays(leasedHere),
       photos: recentSoldPhotos(soldHere),
+      slug: agency.slug,
+      address: sql<string | null>`(select o.address from office o where o.agency_id = ${agency.id} and o.address is not null order by o.created_at, o.id limit 1)`,
     })
     .from(listing)
     .innerJoin(property, eq(property.id, listing.propertyId))
@@ -356,5 +376,7 @@ export async function findLocalAgencies(
     leasedLastYear: int(r.leased),
     leasedMedianDays: r.leasedDays === null ? null : int(r.leasedDays),
     recentSoldPhotos: photosOf(r.photos),
+    slug: r.slug,
+    address: r.address ?? null,
   }));
 }

@@ -26,3 +26,21 @@ export type EnquiryInput = z.infer<typeof enquiryInputSchema>;
 export type EnquiryResult =
   | { ok: true }
   | { ok: false; error: string; field?: keyof EnquiryInput };
+
+/**
+ * An enquiry or an appraisal request sent from an agent's or agency's card (DETAIL-PAGES-PLAN step 5).
+ * A lead is anchored to a property, so the visitor names theirs: the home to appraise, or the one the enquiry is about.
+ * Who receives it is never in here: the agent or agency comes from the card the visitor pressed, checked on the server.
+ */
+export const agentLeadInputSchema = enquiryInputSchema.extend({
+  kind: z.enum(['enquiry', 'appraisal']),
+  unit: z.string().trim().max(32).optional(),
+  streetNumber: z.string().trim().min(1, 'The street number').max(32),
+  street: z.string().trim().min(2, 'The street').max(200),
+  suburb: z.string().trim().min(2, 'The suburb').max(120),
+  state: z.enum(['NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'ACT', 'NT'], { message: 'The state' }),
+  postcode: z.string().trim().regex(/^\d{4}$/, 'A four-digit postcode'),
+});
+
+export type AgentLeadInput = z.infer<typeof agentLeadInputSchema>;
+export type AgentLeadResult = { ok: true } | { ok: false; error: string; field?: keyof AgentLeadInput };

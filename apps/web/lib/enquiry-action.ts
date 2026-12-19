@@ -4,9 +4,13 @@ import { headers } from 'next/headers';
 import { after } from 'next/server';
 import { noticeMailFromEnv } from '@repo/core/email';
 import {
+  AgentLeadError,
+  createAgentLead,
   createEnquiry,
   EnquiryError,
   notifyNewLead,
+  type AgentLeadResult,
+  type AgentLeadTarget,
   type EnquiryResult,
 } from '@repo/core/leads';
 import { ensureAppUser } from '@repo/core/identity';
@@ -93,6 +97,29 @@ export async function sendEnquiryAction(
       return { ok: false, error: e.message, field: e.field };
     }
     // Never hand a raw database error to a public page.
+    return { ok: false, error: 'Could not send that just now. Please try again.' };
+  }
+}
+
+/**
+ * An enquiry or appraisal request from a Find agents card (DETAIL-PAGES-PLAN step 5). The browser names the card it
+ * pressed; createAgentLead decides whether that agent or agency may receive it and which agency's inbox it lands in.
+ * Same limiter as a listing enquiry: one ceiling on a visitor's messages, whichever form they use.
+ */
+export async function sendAgentLeadAction(target: AgentLeadTarget, input: unknown): Promise<AgentLeadResult> {
+  if (await overLimit()) {
+    return { ok: false, error: 'Too many messages just now. Please try again in a minute.' };
+  }
+  try {
+    const userId = await signedInSender();
+    const { leadId } = await createAgentLead(getWebDb(), target, input, { userId, visitorId: userId ? null : await cookieVisitorId() });
+    after(() => emailListingAgents(leadId));
+    return { ok: true };
+  } catch (err) {
+    if (err instanceof AgentLeadError || (err as Error)?.name === 'AgentLeadError') {
+      const e = err as AgentLeadError;
+      return { ok: false, error: e.message, field: e.field };
+    }
     return { ok: false, error: 'Could not send that just now. Please try again.' };
   }
 }

@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, or } from 'drizzle-orm';
 import { listingAgent, membership, user, type Db } from '@repo/db';
 import { buildLeadNoticeEmail, type EmailTransport, type SenderIdentity } from '../email';
 import { threadReplyAddress, type MailConfig } from '../mail/address';
@@ -212,7 +212,10 @@ export async function notifyNewLead(db: Db, deps: NoticeDeps, leadId: string): P
         and(
           eq(membership.agencyId, facts.agencyId),
           eq(membership.status, 'active'),
-          inArray(membership.role, ['owner', 'admin']),
+          // No listing: the owners and admins, and the agent a lead was sent to from their card (DETAIL-PAGES-PLAN step 5).
+          facts.assignedTo
+            ? or(inArray(membership.role, ['owner', 'admin']), eq(membership.userId, facts.assignedTo))!
+            : inArray(membership.role, ['owner', 'admin']),
         ),
       );
   }

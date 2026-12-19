@@ -6,6 +6,8 @@ import { MAX_SEARCH_PLACES } from '@repo/core/listings/schema';
 import { WebShell } from '../../../components/web-shell';
 import { ListingMedia } from '../../../components/listing-card';
 import { initials, stripStyle } from '../../../components/result-row';
+import { AgentLeadButton } from '../../../components/agent-lead-button';
+import { mediaUrl } from '@repo/core/media/url';
 import { cachedLocalAgencies, cachedLocalAgents } from '../../../lib/cached';
 import { looksSignedIn } from '../../../lib/session';
 import { portalFonts } from '../../portal-fonts';
@@ -144,67 +146,76 @@ export default async function AgentsPage({
               </p>
             ) : agencyView ? (
               agenciesResult.agencies.map((a) => (
-                <Card key={a.agencyId} strip={a.name} color={a.color}>
-                  <div className="grid gap-md p-md md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.2fr)]">
-                    <div>
-                      <h2 className="text-title-sm font-semibold text-ink">{a.name}</h2>
-                      <p className="text-body-sm text-ink-soft">
+                <Card key={a.agencyId} strip={a.name} color={a.color} logo={a.logoUrl}>
+                  <div className="flex flex-col gap-5 p-4 sm:p-5 md:flex-row">
+                    <div className="shrink-0 md:w-[290px]">
+                      <h2 className="m-0 text-[15px] font-bold leading-snug text-ink">{a.name}</h2>
+                      {a.address ? <p className="m-0 mt-0.5 text-label-sm text-ink-soft">{a.address}</p> : null}
+                      <p className="m-0 mt-1.5 text-label-sm text-ink-soft">
                         {a.forSale} for sale · {a.forRent} for rent now
                       </p>
                     </div>
-                    <Stats
-                      title="Sales performance"
-                      items={[
-                        [String(a.soldLastYear), where ? `Properties sold in ${where}` : 'Properties sold'],
-                        [a.soldMedianDays === null ? '—' : String(a.soldMedianDays), 'Median days advertised'],
-                      ]}
-                    />
-                    <Stats
-                      title="Rent performance"
-                      items={[
-                        [String(a.leasedLastYear), where ? `Properties leased in ${where}` : 'Properties leased'],
-                        [a.leasedMedianDays === null ? '—' : String(a.leasedMedianDays), 'Median days advertised'],
-                      ]}
-                    />
+                    <div className="flex min-w-0 flex-1 flex-col gap-3.5">
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <Stats
+                          title="Sales performance"
+                          items={[
+                            [String(a.soldLastYear), where ? `Properties sold in ${where}` : 'Properties sold'],
+                            [a.soldMedianDays === null ? '—' : String(a.soldMedianDays), 'Median days advertised'],
+                          ]}
+                        />
+                        <div className="sm:border-l sm:border-line sm:pl-4">
+                          <Stats
+                            title="Rent performance"
+                            items={[
+                              [String(a.leasedLastYear), where ? `Properties leased in ${where}` : 'Properties leased'],
+                              [a.leasedMedianDays === null ? '—' : String(a.leasedMedianDays), 'Median days advertised'],
+                            ]}
+                          />
+                        </div>
+                      </div>
+                      <RecentlySold photos={a.recentSoldPhotos} where={where} />
+                      <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
+                        <AgentLeadButton target={{ agencyId: a.agencyId }} to={a.name} kind="enquiry" suburb={places[0]?.suburb} state={places[0]?.state} />
+                        <AgentLeadButton target={{ agencyId: a.agencyId }} to={a.name} kind="appraisal" suburb={places[0]?.suburb} state={places[0]?.state} />
+                      </div>
+                    </div>
                   </div>
-                  <Footer photos={a.recentSoldPhotos} where={where}>
-                    <Soon outline>Enquire</Soon>
-                    <Soon>Request a free appraisal</Soon>
-                  </Footer>
                 </Card>
               ))
             ) : (
               agentsResult.agents.map((a) => (
                 <Card key={a.userId} strip={a.agencyName} color={a.agencyColor}>
-                  <div className="grid gap-md p-md md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto]">
-                    <div className="flex items-start gap-sm">
-                      <span
-                        aria-hidden
-                        className="grid size-14 flex-none place-items-center rounded-full bg-sunken font-semibold text-ink-soft"
-                      >
-                        {initials(a.name)}
-                      </span>
+                  <div className="flex flex-col gap-5 p-4 sm:p-5 md:flex-row">
+                    <div className="flex shrink-0 items-start gap-4 md:w-[290px]">
+                      <Portrait name={a.name} photoKey={a.photoKey} photoUrl={a.photoUrl} />
                       <div className="min-w-0">
-                        <h2 className="text-title-sm font-semibold text-ink">{a.name}</h2>
-                        <p className="text-body-sm text-ink-soft">at {a.agencyName}</p>
+                        <h2 className="m-0 text-[15px] font-bold leading-snug text-ink">{a.name}</h2>
+                        <p className="m-0 mt-0.5 text-label-sm text-ink-soft">at {a.agencyName}</p>
                       </div>
                     </div>
-                    <div className="flex flex-wrap gap-lg">
-                      <Stats
-                        title={where || 'Last 12 months'}
-                        items={[
-                          [String(a.soldLastYear), 'Properties sold'],
-                          [money(a.medianSoldPrice), 'Median sold price'],
-                          [a.medianDaysOnMarket === null ? '—' : String(a.medianDaysOnMarket), 'Median days advertised'],
-                        ]}
-                      />
-                      {where ? <Stats title="All suburbs" items={[[String(a.soldEverywhere), 'Properties sold']]} /> : null}
-                    </div>
-                    <div>
-                      <Soon>Request a free appraisal</Soon>
+                    <div className="flex min-w-0 flex-1 flex-col gap-3.5">
+                      <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div className="flex flex-wrap items-start gap-4">
+                          <Stats
+                            title={places[0]?.suburb ?? 'Last 12 months'}
+                            items={[
+                              [String(a.soldLastYear), 'Properties sold'],
+                              [money(a.medianSoldPrice), 'Median sold price'],
+                              [a.medianDaysOnMarket === null ? '—' : String(a.medianDaysOnMarket), 'Median days advertised'],
+                            ]}
+                          />
+                          {where ? (
+                            <div className="border-l border-line pl-4">
+                              <Stats title="All suburbs" items={[[String(a.soldEverywhere), 'Properties sold']]} />
+                            </div>
+                          ) : null}
+                        </div>
+                        <AgentLeadButton target={{ agentUserId: a.userId }} to={a.name} kind="appraisal" suburb={places[0]?.suburb} state={places[0]?.state} />
+                      </div>
+                      <RecentlySold photos={a.recentSoldPhotos} where="" />
                     </div>
                   </div>
-                  <Footer photos={a.recentSoldPhotos} where={where} />
                 </Card>
               ))
             )}
@@ -225,31 +236,33 @@ export default async function AgentsPage({
   );
 }
 
-function Card({ strip, color, children }: { strip: string; color: string | null; children: ReactNode }) {
+function Card({ strip, color, logo, children }: { strip: string; color: string | null; logo?: string | null; children: ReactNode }) {
   const style = stripStyle(color);
   return (
-    <article className="overflow-hidden rounded-md border border-line-subtle bg-card shadow-card">
-      <div
-        style={style}
-        className={`px-md py-1.5 text-label-md font-semibold ${style ? '' : 'border-b border-line-subtle text-ink'}`}
-      >
-        {strip}
+    <article className="overflow-hidden rounded-xl border border-line bg-card shadow-card">
+      <div style={style} className={`flex h-7 items-center px-4 ${style ? '' : 'border-b border-line bg-sunken text-ink'}`}>
+        {logo ? (
+          /* eslint-disable-next-line @next/next/no-img-element -- an agency's own logo link, any host */
+          <img src={logo} alt={strip} className="max-h-5" />
+        ) : (
+          <span className="truncate text-[13px] font-extrabold italic tracking-tight">{strip}</span>
+        )}
       </div>
       {children}
     </article>
   );
 }
 
-/** A titled row of figures, each a number over its label. */
+/** A titled row of figures, each a number over its label. Every one of them is a count or a median from SQL. */
 function Stats({ title, items }: { title: string; items: [string, string][] }) {
   return (
     <div>
-      <p className="text-body-sm text-ink-soft">{title}</p>
-      <dl className="mt-1 flex gap-lg">
+      <p className="m-0 mb-1 text-[10px] font-medium text-ink-soft">{title}</p>
+      <dl className="m-0 flex items-start gap-6">
         {items.map(([value, label]) => (
           <div key={label} className="flex max-w-28 flex-col-reverse">
-            <dt className="text-[11px] leading-tight text-ink-soft">{label}</dt>
-            <dd className="text-headline-md font-semibold text-ink">{value}</dd>
+            <dt className="text-[10px] leading-tight text-ink-soft">{label}</dt>
+            <dd className="m-0 text-[15px] font-bold tabular-nums text-ink">{value}</dd>
           </div>
         ))}
       </dl>
@@ -257,45 +270,35 @@ function Stats({ title, items }: { title: string; items: [string, string][] }) {
   );
 }
 
-/** The latest sales as small photos, then the card's buttons. */
-function Footer({ photos, where, children }: { photos: (string | null)[]; where: string; children?: ReactNode }) {
-  if (!photos.length && !children) return null;
-  return (
-    <div className="flex flex-wrap items-end justify-between gap-sm px-md pb-md">
-      {photos.length ? (
-        <div>
-          <p className="mb-1 text-body-sm text-ink-soft">Recently sold{where ? ` in ${where}` : ''}</p>
-          <div className="flex gap-1.5">
-            {photos.map((key, i) => (
-              <ListingMedia
-                key={`${key ?? 'none'}-${i}`}
-                listing={{ id: key ?? `sold-${i}`, mainPhotoKey: key, address: 'A recent sale', suburb: where }}
-                className="h-10 w-16 overflow-hidden rounded-sm"
-                sizes="64px"
-              />
-            ))}
-          </div>
-        </div>
-      ) : (
-        <span />
-      )}
-      {children ? <div className="flex flex-wrap gap-sm">{children}</div> : null}
-    </div>
+/** The agent's portrait when their profile is public, else their initials. */
+function Portrait({ name, photoKey, photoUrl }: { name: string; photoKey: string | null; photoUrl: string | null }) {
+  const src = mediaUrl(photoKey) ?? photoUrl;
+  return src ? (
+    /* eslint-disable-next-line @next/next/no-img-element -- an upload or a pasted link; same rule as the listing page */
+    <img src={src} alt="" width={56} height={56} className="size-14 flex-none rounded-full object-cover" />
+  ) : (
+    <span aria-hidden className="grid size-14 flex-none place-items-center rounded-full bg-sunken font-semibold text-ink-soft">
+      {initials(name)}
+    </span>
   );
 }
 
-/** A button the design draws whose screen is not built yet (agent and agency pages come next): shown, marked, inert. */
-function Soon({ children, outline = false }: { children: ReactNode; outline?: boolean }) {
+/** The latest sales as small photos. */
+function RecentlySold({ photos, where }: { photos: (string | null)[]; where: string }) {
+  if (!photos.length) return null;
   return (
-    <span
-      aria-disabled="true"
-      title="Coming soon"
-      className={`inline-flex cursor-not-allowed items-center gap-1.5 whitespace-nowrap rounded-full px-md py-2 text-body-sm font-semibold opacity-70 ${
-        outline ? 'border border-line text-ink' : 'bg-brand text-brand-ink'
-      }`}
-    >
-      {children}
-      <span className="rounded-sm bg-black/10 px-1 text-[10px] uppercase">Soon</span>
-    </span>
+    <div>
+      <p className="m-0 mb-1.5 text-[10px] font-semibold text-ink-soft">Recently sold{where ? ` in ${where}` : ''}</p>
+      <div className="flex flex-wrap gap-2">
+        {photos.map((key, i) => (
+          <ListingMedia
+            key={`${key ?? 'none'}-${i}`}
+            listing={{ id: key ?? `sold-${i}`, mainPhotoKey: key, address: 'A recent sale', suburb: where }}
+            className="h-12 w-20 overflow-hidden rounded-md"
+            sizes="80px"
+          />
+        ))}
+      </div>
+    </div>
   );
 }
