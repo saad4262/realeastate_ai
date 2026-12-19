@@ -511,6 +511,8 @@ export type Action =
   | 'shortlist:read'
   /** Save, remove, note. The owner only; no agency role reaches it (C4 decision 7). */
   | 'shortlist:manage'
+  /** ADR 0126: a buyer's own trail read back in Property Hub (homes opened, searches, enquiries sent). The owner only. */
+  | 'buyer_history:read'
   /** A buyer's watched addresses and their history (ADR 0080 C4 Property Monitor). The owner only. */
   | 'property_watch:read'
   /** Watch, stop watching. The owner only; no agency sees who watches what (C4 decision 7). */
@@ -1169,6 +1171,7 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
     case 'notification:manage_own':
     case 'shortlist:read':
     case 'shortlist:manage':
+    case 'buyer_history:read':
     case 'property_watch:read':
     case 'property_watch:manage':
     case 'buyer_profile:read':

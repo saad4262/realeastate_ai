@@ -58,6 +58,7 @@ const FEATURE_GROUPS: Readonly<Record<string, FeatureGroup>> = Object.freeze({
   'consumer:visual_embed': CONSOLE('Indexing listing photos'),
   'property-chat': { label: 'Property chat (public)', public: true },
   'alert-summary': { label: 'Alert summaries', public: true },
+  'consumer:help': { label: 'Help bot (public)', public: true },
 });
 const BUYER_TOOLS: FeatureGroup = { label: 'Buyer tools (research, due diligence and more)', public: true };
 

@@ -3,20 +3,40 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
-## Detail pages, Build = land, agent and agency pages, reviews (DETAIL-PAGES-PLAN, ADR 0127, 0126, 2026-12-19): on `feat/detail-pages`, NOT pushed; migration 0124 on DEV only
+## Detail pages, Build = land, agent and agency pages, reviews (DETAIL-PAGES-PLAN, ADR 0127, 0128, 2026-12-19): on `main`, migration 0124 on production
 - Built in `../realestate_ai-detail` from the Stitch project "REAL AI USER PROJECT" (id 16158106449588743216, shared with this account).
   All seven plan steps: 1 Buy/Rent/Land on the listing form and Build finds land (ADR 0127); 2 one listing page in four looks (Buy, Rent,
   Build/Land, Sold; a sold ad renders its own look); 3 an address search opens the current listing's look; 4 search sidebar is Popular,
   Cheapest, Suburbs near (topSuburbAgents and its panel deleted); 5 Find agents cards to the design with real Enquire and appraisal leads;
   7 reviews (ADR 0128: tables, can() rules, bell + email, console /reviews, /my-reviews, admin /review-moderation, stars everywhere);
   6 `/agency/<slug>` and `/agent/<slug>`.
-- Not built: Property highlights (AI). The plan allows leaving it undrawn; caching it "on the listing" needs a column, and only step 7
-  was to change the database. Decide: a column (migration) or the Next data cache.
-- **Production needs the user's go**: encrypted backup, then migration 0124 (two new tables, idempotent, RLS on), then merge. Not done.
+- Not built, by the user's choice (2026-12-19): Property highlights (AI). The section is not drawn.
+- **Production, 2026-12-19 (the user's go)**: encrypted dump `prod-20261219T165422Z` (17M, 156 tables with data, read back in full);
+  migration 0124 dry-run in a rolled-back transaction, then applied with its ledger row (sha256 of the file, journal `when`); checked
+  read-only after: both tables, RLS on, 11 valid indexes, 5 CHECKs, 0 rows, 43 listings untouched. Then merged to `main` with main's
+  ADR 0125/0126 (buyer help centre, Property Hub tabs): this branch's ADRs were renumbered 0127 and 0128.
 - Checks: unit (core's 2 known Node 26 failures only), typecheck all 11, lint, both `next build`s, e2e specs per step on DEV (see SESSION),
-  guards broken on purpose and red. Smoke: the sidebar check was replaced and a group "Reviews (ADR 0128)" added; neither was run (needs the go).
-- Decisions taken here, open to change: a lead from a card asks for the visitor's address (lead.property_id is NOT NULL); "Add auction to
+  guards broken on purpose and red. Smoke on DEV (the user's go): "Search sidebar" and "Reviews (ADR 0128)" both green.
+- Decisions the user kept (2026-12-19): a lead from a card asks for the visitor's address (lead.property_id is NOT NULL); "Add auction to
   plan" is "Add auction to calendar" (an .ics, the plan holds open homes only); reviews show the author's first name; reporting needs sign-in.
+
+## Buyer help centre and help chat (ADR 0125, 2026-12-19): on branch `feat/buyer-help-centre`, not pushed, no migration
+- The name at the foot of the sidebar → Help → Help center / Chat with help / Terms / Privacy, each in a new tab. `/help` (10 collections,
+  ~40 articles in `packages/core/src/help/buyer.ts`), collection and article pages, and a corner chat (Home | Messages) on `/api/help`.
+- The chat is ADR 0088's help bot with `audience: 'buyer'` (prompt `help-buyer@v1`, `ai_run.feature = 'consumer:help'`): public, per-IP limit,
+  `AI_HELP_DAILY_CAP`, the AI budget. Registered in the isolation and AI-budget guard tests.
+- Checks: core buyer tests (link guard broken on purpose → red → restored), ai help-bot + parity, typecheck core/ai/web/console, lint, web unit,
+  browser screenshots (light, dark, phone; signed out; signed in with a throwaway DEV `e2e…@e2e.test` buyer, deleted after).
+  Live (user's go, 2026-12-19): one Haiku 4.5 answer on DEV, right and in 6.1 s, one `ai_run` row (`consumer:help`, `help-buyer@v1`,
+  US$0.0071: the first call writes the 4,555-token cache). It answered Roman Urdu in Urdu script.
+- **English by default (the user, 2026-12-19):** the bot answers in English whatever the person writes in; Urdu or Roman Urdu only when asked
+  for. A rule in the list was ignored live (casual Roman Urdu in, Roman Urdu out, US$0.0064, cache write 4,632, no cache read: a changed
+  prompt writes the cache again). Now a `Language:` paragraph before the rules, with that very example. Unit-checked, **not run live yet**.
+- `next build` of apps/web passes (/help static, every collection and article prerendered). No smoke or e2e.
+- On Windows, core's `help.test.ts` (2) and the route guards in `entrypoints.test.ts` / `ai-budget.test.ts` (4) fail for every route on `main`
+  too: they compare `relative()` paths, which have backslashes here. Not this change.
+- This Windows checkout has no `apps/web/.env.local`, so `pnpm dev` runs with no DB, Supabase or AI keys (login 500s). Started here with
+  `node --env-file=../../.env.local node_modules/next/dist/bin/next dev` from `apps/web`.
 
 ## Estimated auction price; a new listing opens on Open homes (ADR 0124, 2026-12-18): on `main`, migration 0123 on production
 - Inspection and auction times were already on a listing's Open homes tab (ADR 0081). "Save as draft" on a NEW listing now lands there, and the

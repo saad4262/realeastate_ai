@@ -8,7 +8,7 @@ export const ACCOUNT_NAV: readonly AccountNavGroup[] = [
   {
     title: 'Your homes',
     items: [
-      { href: '/account/hub', label: 'Property Hub', icon: 'heart', blurb: 'Your favourites, with your notes.' },
+      { href: '/account/hub', label: 'Property Hub', icon: 'heart', blurb: 'Saved homes, inspections, auctions, searches, enquiries and your activity.' },
       { href: '/account/watching', label: 'Watching', icon: 'eye', blurb: 'Addresses you follow, and what changed.' },
       { href: '/account/inspections', label: 'Inspection notes', icon: 'doc', blurb: 'Checklist, notes and photos from open homes.' },
       { href: '/account/for-you', label: 'For you', icon: 'home', blurb: 'Homes that fit what you look for.' },

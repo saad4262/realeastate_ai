@@ -50,6 +50,7 @@ const PUBLIC_ROUTES: Record<string, { why: string; guard: RegExp }> = {
   'apps/web/app/api/chat/route.ts': { why: 'the public property guide: anonymous, public listings only', guard: /runPropertyChat/ },
   'apps/web/app/api/places/route.ts': { why: 'public address autocomplete, rate-limited per IP', guard: /overLimit/ },
   // ADR 0101: smart search reads one typed sentence into search fields; it reads no table and returns no listing.
+  'apps/web/app/api/help/route.ts': { why: 'the help centre\'s chat: how to use the site, from written articles; reads no records, rate-limited and on the AI budget', guard: /overLimit[\s\S]*aiBudgetAllows[\s\S]*answerHelp/ },
   'apps/web/app/api/search/understand/route.ts': { why: 'public smart search: one sentence in, search fields out, rate-limited and on the AI budget', guard: /overLimit[\s\S]*aiBudgetAllows[\s\S]*understandSearch/ },
   // ADR 0099: the Address tab. Answers only with a redirect, and only for an address the public could once see a listing at.
   'apps/web/app/address/route.ts': { why: 'public address pin-point, a redirect to a page the public can already open', guard: /findPublicPropertyAt/ },

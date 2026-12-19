@@ -3,7 +3,7 @@
 Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`. Keep this file short: when it
 passes ~10 entries, move the older ones to a new archive file.
 
-## 2026-12-19 — Claude Code (Mac) — DETAIL-PAGES-PLAN steps 1 to 7 (ADR 0127, 0126), on `feat/detail-pages`
+## 2026-12-19 — Claude Code (Mac) — DETAIL-PAGES-PLAN steps 1 to 7 (ADR 0127, 0128), merged to `main`, migration 0124 on production
 - The user: follow docs/DETAIL-PAGES-PLAN.md end to end from Stitch "REAL AI USER PROJECT", stop only before production. The project is
   shared, not owned (id 16158106449588743216); its screens have no stored screenshots, so each was downloaded once and rendered locally.
 - Lesson: a Stitch download returns the whole screen, up to 1.2 MB with inlined images, and two came back inline into the context. Rule
@@ -14,7 +14,22 @@ passes ~10 entries, move the older ones to a new archive file.
 - Lesson: a break-and-restore on an UNTRACKED file cannot be undone with git checkout; keep a copy (it was restored from one).
 - e2e on DEV, all passing: land-build, listing-looks, address-look, search-sidebar, agent-leads, site-reviews-console, directory-pages,
   plus flows, a11y and devices for regressions (3 console tests time out on "networkidle", known, pages untouched). DEV left with no test rows.
-- Waiting on the user: production go (backup, migration 0124, merge, push); Property highlights decision; run the two smoke groups.
+- The user's go (same day): smoke "Search sidebar" and "Reviews (ADR 0128)" green on DEV; encrypted production dump; 0124 dry-run, then
+  applied (drizzle-kit refuses production by design, so the file's statements and its ledger row ran in one transaction); merged.
+- Found at merge: `main` had taken ADR 0125 and 0126 the same day (another session). Renumbered here 0127 and 0128. Lesson: check the
+  newest ADR number on `origin/main` before naming one. Migration 0124's comment keeps "ADR 0126": its sha256 is in production's ledger.
+
+## 2026-12-19 — Claude Code (Windows) — ADR 0125: a help centre for buyers, with a help chat
+- The user sent four Manus help-centre screenshots: the profile menu should open Help, Help opens a new page laid out like theirs, and a chat
+  that guides a buyer through the whole user platform (not the agency or agent side). Built with Property Platform's name, not Manus's.
+- Reused ADR 0088's help bot rather than a new pipeline: `answerHelp` takes `audience`, and its `userId`/`agencyId` may be null.
+- Lesson: this site skips Tailwind's preflight, so a page drawn only with utilities shows browser buttons, bullets and blue links. `/help`
+  zeroes them in its own module, inside `@layer base` (unlayered CSS would beat every utility).
+- Lesson: `TaskStop` on `pnpm dev` left Next's child holding :3000, so a restart "worked" against the old, env-less server.
+- Live answer (user's go): right, US$0.0071, logged as `consumer:help`. It replied to Roman Urdu in Urdu script; the prompt was tightened, not re-run.
+- The user then made English the default (Urdu or Roman Urdu only on request). Lesson: Haiku ignored that as one rule among many and
+  mirrored casual Roman Urdu; it now opens the prompt as its own paragraph with the exact example. Not re-run live (one query was allowed).
+- Committed on `feat/buyer-help-centre`. Waiting on the user: one live check of the English rule, then push and PR.
 
 ## 2026-12-18 (later) — Claude Code (Mac) — ADR 0124: estimated auction price; a new listing opens on Open homes
 - The user: agents and agencies need a proper place to add inspection times when listing (no time, not in Inspections), the same for
