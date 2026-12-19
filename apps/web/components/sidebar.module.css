@@ -1142,6 +1142,12 @@ a.infoName:hover {
   width: 13.25rem;
 }
 
+/* The Help box sits low in the menu: it grows upward so its last row stays on screen. */
+.menuSideUp {
+  top: auto;
+  bottom: 0;
+}
+
 .menuPlain > .menuSide {
   position: static;
   width: auto;
@@ -1164,6 +1170,12 @@ a.infoName:hover {
   font-size: 0.8125rem;
   text-align: left;
   cursor: pointer;
+}
+
+/* Help's rows are links (they open a new tab). */
+a.menuRow {
+  box-sizing: border-box;
+  text-decoration: none;
 }
 
 .menuRow:hover:not(:disabled),

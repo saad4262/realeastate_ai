@@ -3,6 +3,7 @@ import type Anthropic from '@anthropic-ai/sdk';
 import type { Db } from '@repo/db';
 import { answerHelp, type HelpAsk } from './help-bot';
 import { helpSystem } from '../prompts/help-v1';
+import { helpBuyerSystem } from '../prompts/help-buyer-v1';
 
 /** ADR 0088: the help bot's one request, against a fake model. */
 
@@ -81,5 +82,37 @@ describe('answerHelp', () => {
     const { db } = fakeDb();
     expect(await answerHelp({ apiKey: 'test', db, client: fakeClient({ stop: 'refusal' }).client, env: {} as NodeJS.ProcessEnv }, ask)).toBeNull();
     expect(await answerHelp({ apiKey: 'test', db, client: fakeClient({ text: '   ' }).client, env: {} as NodeJS.ProcessEnv }, ask)).toBeNull();
+  });
+});
+
+describe('answerHelp for the buyer site', () => {
+  const buyer: HelpAsk = { ...ask, audience: 'buyer', role: 'visitor', userId: null, agencyId: null, page: null, guide: '- /account/hub: Property Hub' };
+
+  it('uses the buyer prompt, not the console one', async () => {
+    const { client, create } = fakeClient();
+    const { db } = fakeDb();
+    await answerHelp({ apiKey: 'test', db, client, env: {} as NodeJS.ProcessEnv }, buyer);
+    const system = JSON.stringify(create.mock.calls[0]![0].system);
+    expect(system).toContain('Property Platform');
+    expect(system).not.toContain('LocalAgentHub');
+    expect(system).toContain('/account/hub');
+  });
+
+  it('answers in English unless the person asks for Urdu or Roman Urdu', () => {
+    const system = helpBuyerSystem('g');
+    expect(system).toContain('always reply in clear, plain English');
+    expect(system).toContain('only when the person explicitly asks');
+    expect(system).toContain('Writing in Roman Urdu is not asking for it.');
+    // Before the rules, so it is the first thing the model reads about how to answer.
+    expect(system.indexOf('Language:')).toBeLessThan(system.indexOf('Rules:'));
+    // The old rule mirrored the person's language; it must not come back.
+    expect(system).not.toMatch(/language the person writes in, including Roman Urdu|letters the person writes in/);
+  });
+
+  it('meters under its own feature and prompt version, with no user or agency', async () => {
+    const { client } = fakeClient();
+    const { db, rows } = fakeDb();
+    await answerHelp({ apiKey: 'test', db, client, env: {} as NodeJS.ProcessEnv }, buyer);
+    expect(rows[0]).toMatchObject({ feature: 'consumer:help', userId: null, agencyId: null, promptVersion: 'help-buyer@v1' });
   });
 });

@@ -92,6 +92,7 @@ describe('who a call with no agency was for', () => {
     for (const f of ['property-chat', 'alert-summary', 'consumer:research', 'consumer:due_diligence', 'consumer:task_summary']) expect(aiFeatureGroup(f).public).toBe(true);
     for (const f of ['skill:morning_brief', 'consumer:floorplan_rooms', 'consumer:visual_embed', 'something-new']) expect(aiFeatureGroup(f).public).toBe(false);
     expect(aiFeatureGroup('something-new').label).toBe('something-new');
+    expect(aiFeatureGroup('consumer:help')).toEqual({ label: 'Help bot (public)', public: true });
   });
 });
 

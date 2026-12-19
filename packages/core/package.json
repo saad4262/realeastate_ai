@@ -101,6 +101,7 @@
     "./recurring/detail-types": "./src/recurring/detail-types.ts",
     "./help": "./src/help/index.ts",
     "./help/pages": "./src/help/pages.ts",
+    "./help/buyer": "./src/help/buyer.ts",
     "./automation-status": "./src/automation-status/index.ts",
     "./control-centre": "./src/control-centre/index.ts",
     "./control-centre/types": "./src/control-centre/types.ts",
