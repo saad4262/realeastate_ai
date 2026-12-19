@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { auStateSchema } from '@repo/core/listings/schema';
-import { findPublicPropertyAt } from '@repo/core/listings';
+import { addressDestination, findPublicPropertyAt } from '@repo/core/listings';
 import { getWebDb } from '../../lib/db';
 
 export const dynamic = 'force-dynamic';
@@ -9,8 +9,8 @@ export const dynamic = 'force-dynamic';
 /**
  * The home page's Address tab lands here (ADR 0099).
  *
- * The address we have records for opens its property page (which itself
- * forwards to the live ad when there is one). Anything else — an address we
+ * The address we have records for opens the page of its current listing, in that listing's look (for sale, rent,
+ * land or sold), or the plain property page when nothing is listed (DETAIL-PAGES-PLAN step 3). Anything else — an address we
  * have never seen, a station, a geocoder outage — becomes homes for sale
  * within 2 km of the point, so the visitor always lands on something.
  */
@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
         state: a.state,
         postcode: a.postcode,
       });
-      if (id) return to(`/property/${id}`);
+      if (id) return to(await addressDestination(getWebDb(), id));
     } catch {
       // The database is down: the radius search below still has a page to show.
     }
