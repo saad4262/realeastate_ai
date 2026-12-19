@@ -3,6 +3,19 @@
 Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`. Keep this file short: when it
 passes ~10 entries, move the older ones to a new archive file.
 
+## 2026-12-19 — Claude Code (Mac) — DETAIL-PAGES-PLAN steps 1 to 7 (ADR 0125, 0126), on `feat/detail-pages`
+- The user: follow docs/DETAIL-PAGES-PLAN.md end to end from Stitch "REAL AI USER PROJECT", stop only before production. The project is
+  shared, not owned (id 16158106449588743216); its screens have no stored screenshots, so each was downloaded once and rendered locally.
+- Lesson: a Stitch download returns the whole screen, up to 1.2 MB with inlined images, and two came back inline into the context. Rule
+  added to CLAUDE.md/AGENTS.md (main folder, uncommitted there): download to a file once, extract only what is needed.
+- Found by the guards, not by hand: the member backup's table list, the help guide's page list, the tenant matrix and the schema
+  classification all failed until the review tables and actions were placed. Lesson: a heredoc `cat >` clobbered an existing
+  `apps/console/lib/review-actions.ts` (Google place picker); restored from git. Check a path is free before writing.
+- Lesson: a break-and-restore on an UNTRACKED file cannot be undone with git checkout; keep a copy (it was restored from one).
+- e2e on DEV, all passing: land-build, listing-looks, address-look, search-sidebar, agent-leads, site-reviews-console, directory-pages,
+  plus flows, a11y and devices for regressions (3 console tests time out on "networkidle", known, pages untouched). DEV left with no test rows.
+- Waiting on the user: production go (backup, migration 0124, merge, push); Property highlights decision; run the two smoke groups.
+
 ## 2026-12-18 (later) — Claude Code (Mac) — ADR 0124: estimated auction price; a new listing opens on Open homes
 - The user: agents and agencies need a proper place to add inspection times when listing (no time, not in Inspections), the same for
   auctions, plus an auction price field they set, shown on auction properties. Times already existed (ADR 0081, Open homes tab), so the

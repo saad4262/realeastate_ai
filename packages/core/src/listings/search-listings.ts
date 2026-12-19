@@ -837,3 +837,43 @@ export async function suburbPicks(
     .limit(limit);
   return rows.map((r) => toSummary(r, (r.agentNames as string[]) ?? []));
 }
+
+export type DirectoryListing = PublicListingSummary & { soldPrice: number | null; soldDate: Date | null };
+export type DirectoryKind = 'sold' | 'for_sale' | 'leased' | 'for_rent' | 'spotlight';
+
+/**
+ * An agency's or an agent's listings for their page (DETAIL-PAGES-PLAN step 6): sold or leased in the last 12 months
+ * (newest sale first), on the market now (newest first), or the spotlight (for sale with an open home coming, soonest
+ * first). A suspended agency's never. One statement.
+ */
+export async function directoryListings(
+  db: Db,
+  scope: { agencyId: string } | { agentUserId: string },
+  kind: DirectoryKind,
+  limit = 12,
+): Promise<DirectoryListing[]> {
+  const rental = sql`${listing.channel} in ('rent', 'leased')`;
+  const sold12 = sql`${listing.status} = 'sold' and ${listing.soldDate} > now() - interval '12 months'`;
+  const onMarket = sql`${listing.status} in ('live', 'under_offer')`;
+  const kindFilter = {
+    sold: sql`${sold12} and not ${rental}`,
+    leased: sql`${sold12} and ${rental}`,
+    for_sale: sql`${onMarket} and not ${rental}`,
+    for_rent: sql`${onMarket} and ${rental}`,
+    spotlight: sql`${listing.status} = 'live' and not ${rental} and exists (select 1 from inspection i where i.listing_id = ${listing.id} and i.kind = 'open' and i.starts_at > now())`,
+  }[kind];
+  const who = 'agencyId' in scope
+    ? sql`${listing.agencyId} = ${scope.agencyId}`
+    : sql`exists (select 1 from listing_agent la where la.listing_id = ${listing.id} and la.user_id = ${scope.agentUserId})`;
+  const next = sql`(select min(i.starts_at) from inspection i where i.listing_id = ${listing.id} and i.kind = 'open' and i.starts_at > now())`;
+  const order = kind === 'sold' || kind === 'leased' ? [desc(listing.soldDate)] : kind === 'spotlight' ? [asc(next)] : [desc(listing.publishedAt)];
+  const rows = await db
+    .select({ ...selection(undefined), soldPrice: listing.soldPrice, soldDate: listing.soldDate })
+    .from(listing)
+    .innerJoin(property, eq(property.id, listing.propertyId))
+    .innerJoin(agency, eq(agency.id, listing.agencyId))
+    .where(and(who, kindFilter, sql`${listing.agencyId} not in ${SUSPENDED_AGENCY_IDS}`))
+    .orderBy(...order, asc(listing.id))
+    .limit(Math.min(Math.max(limit, 1), 60));
+  return rows.map((r) => ({ ...toSummary(r, (r.agentNames as string[]) ?? []), soldPrice: num(r.soldPrice), soldDate: dateOf(r.soldDate as Date | string | null) }));
+}

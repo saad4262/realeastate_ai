@@ -119,7 +119,9 @@ function AgentLine({ agent, rating }: { agent: PublicAgentCard; rating: Rating |
         </span>
       )}
       <div className="min-w-0">
-        <p className="m-0 truncate text-body-sm font-semibold text-info">{agent.name}</p>
+        <p className="m-0 truncate text-body-sm font-semibold text-info">
+          {agent.profileSlug ? <a href={`/agent/${agent.profileSlug}`} className="text-info hover:underline">{agent.name}</a> : agent.name}
+        </p>
         <Stars rating={rating} />
         {agent.phone ? <RevealPhone phone={agent.phone} name={agent.name} /> : null}
       </div>
@@ -133,7 +135,9 @@ export function AgencyCard({ listing, agents, look, save, ratings }: { listing: 
     <div data-testid="agency-card" className="overflow-hidden rounded-xl border border-line bg-card shadow-card">
       <AgencyBar listing={listing} size="card" />
       <div className="p-4">
-        <p className="m-0 text-body-sm font-semibold text-info">{listing.officeName ? `${listing.agencyName} - ${listing.officeName}` : listing.agencyName}</p>
+        <p className="m-0 text-body-sm font-semibold text-info">
+          <a href={`/agency/${listing.agencySlug}`} className="text-info hover:underline">{listing.officeName ? `${listing.agencyName} - ${listing.officeName}` : listing.agencyName}</a>
+        </p>
         {listing.officeAddress ? <p className="mt-0.5 text-[10px] leading-snug text-ink-soft">{listing.officeAddress}</p> : null}
         {agents.length ? <ul className="m-0 mt-4 grid list-none gap-4 p-0">{agents.map((a) => <AgentLine key={`${a.name}-${a.phone}`} agent={a} rating={ratings?.get(a.userId)} />)}</ul> : null}
         <div className="mt-5 flex flex-col gap-2">

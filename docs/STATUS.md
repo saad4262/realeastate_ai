@@ -1,7 +1,22 @@
-# Status — 2026-12-18 (Claude Code, Mac)
+# Status — 2026-12-19 (Claude Code, Mac)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
+
+## Detail pages, Build = land, agent and agency pages, reviews (DETAIL-PAGES-PLAN, ADR 0125, 0126, 2026-12-19): on `feat/detail-pages`, NOT pushed; migration 0124 on DEV only
+- Built in `../realestate_ai-detail` from the Stitch project "REAL AI USER PROJECT" (id 16158106449588743216, shared with this account).
+  All seven plan steps: 1 Buy/Rent/Land on the listing form and Build finds land (ADR 0125); 2 one listing page in four looks (Buy, Rent,
+  Build/Land, Sold; a sold ad renders its own look); 3 an address search opens the current listing's look; 4 search sidebar is Popular,
+  Cheapest, Suburbs near (topSuburbAgents and its panel deleted); 5 Find agents cards to the design with real Enquire and appraisal leads;
+  7 reviews (ADR 0126: tables, can() rules, bell + email, console /reviews, /my-reviews, admin /review-moderation, stars everywhere);
+  6 `/agency/<slug>` and `/agent/<slug>`.
+- Not built: Property highlights (AI). The plan allows leaving it undrawn; caching it "on the listing" needs a column, and only step 7
+  was to change the database. Decide: a column (migration) or the Next data cache.
+- **Production needs the user's go**: encrypted backup, then migration 0124 (two new tables, idempotent, RLS on), then merge. Not done.
+- Checks: unit (core's 2 known Node 26 failures only), typecheck all 11, lint, both `next build`s, e2e specs per step on DEV (see SESSION),
+  guards broken on purpose and red. Smoke: the sidebar check was replaced and a group "Reviews (ADR 0126)" added; neither was run (needs the go).
+- Decisions taken here, open to change: a lead from a card asks for the visitor's address (lead.property_id is NOT NULL); "Add auction to
+  plan" is "Add auction to calendar" (an .ics, the plan holds open homes only); reviews show the author's first name; reporting needs sign-in.
 
 ## Estimated auction price; a new listing opens on Open homes (ADR 0124, 2026-12-18): on `main`, migration 0123 on production
 - Inspection and auction times were already on a listing's Open homes tab (ADR 0081). "Save as draft" on a NEW listing now lands there, and the

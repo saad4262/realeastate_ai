@@ -8,7 +8,7 @@ import { Stars } from './stars';
  * Reviews on an agent's or agency's page (ADR 0126): the SQL average, then the reviews with the agency's reply under
  * each, then the form. Read fresh (a review is seen by its author straight after writing it).
  */
-export async function ReviewsSection({ target, name, rating, id = 'reviews' }: { target: ReviewTarget; name: string; rating: Rating | undefined; id?: string }) {
+export async function ReviewsSection({ target, name, rating, id = 'reviews', first = false }: { target: ReviewTarget; name: string; rating: Rating | undefined; id?: string; /** At the top of its own card: no rule above it. */ first?: boolean }) {
   let reviews: Awaited<ReturnType<typeof publicReviews>> = [];
   try {
     reviews = await publicReviews(getWebDb(), target, 20);
@@ -16,7 +16,7 @@ export async function ReviewsSection({ target, name, rating, id = 'reviews' }: {
     // The page stands without its reviews rather than failing.
   }
   return (
-    <section id={id} className="scroll-mt-[calc(var(--frame-bar)+1.5rem)] border-t border-line pt-4">
+    <section id={id} className={`scroll-mt-[calc(var(--frame-bar)+1.5rem)] ${first ? '' : 'border-t border-line pt-4'}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="m-0 text-[15px] font-bold text-ink">Reviews</h2>
         <Stars rating={rating} size="md" />

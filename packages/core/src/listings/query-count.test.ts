@@ -5,7 +5,8 @@ import {
   listAgencyListingsPage,
   getListingForEdit,
 } from './list-listings';
-import { searchPublicListings, liveSuburbs, livePropertyTypes, searchOpenInspections, searchPublicPins, getListingPage, suburbPicks } from './search-listings';
+import { searchPublicListings, liveSuburbs, livePropertyTypes, searchOpenInspections, searchPublicPins, getListingPage, suburbPicks, directoryListings } from './search-listings';
+import { agencyPage, agentPage } from './directory-pages';
 import { addressDestination } from './listing-detail';
 import { findLocalAgencies, findLocalAgents, nearbySuburbs } from './search-sidebar';
 import { searchFacets } from './search-facets';
@@ -168,6 +169,20 @@ describe('reads cost a fixed number of queries', () => {
     const books = countingDb();
     await notebooksForSummary(books.db, buyer);
     expect(books.count()).toBe(1);
+  });
+
+  it('The agency and agent pages are two queries each, and each listing list one (DETAIL-PAGES-PLAN step 6)', async () => {
+    const a = countingDb([{ id: 'a-1', shown: 3, people: 2, sold: 1, for_sale: 0, leased: 0, for_rent: 0 }]);
+    await agencyPage(a.db, 'alpha');
+    expect(a.count()).toBe(2);
+    const g = countingDb([{ user_id: 'u-1', slug: 's', agency_id: 'a-1', sold_lead: 0, sold_secondary: 0, for_sale: 0 }]);
+    await agentPage(g.db, 'sam');
+    expect(g.count()).toBe(2);
+    for (const kind of ['sold', 'for_sale', 'leased', 'for_rent', 'spotlight'] as const) {
+      const l = countingDb();
+      await directoryListings(l.db, { agencyId: 'a-1' }, kind);
+      expect(l.count()).toBe(1);
+    }
   });
 
   it('Each sidebar suggestion panel is one query (DETAIL-PAGES-PLAN step 4)', async () => {

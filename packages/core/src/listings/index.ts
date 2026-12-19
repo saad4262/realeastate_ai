@@ -91,6 +91,9 @@ export {
   liveSuburbs,
   searchPublicListings,
   suburbPicks,
+  directoryListings,
+  type DirectoryListing,
+  type DirectoryKind,
   searchPublicListingsPage,
   searchPublicPins,
   searchOpenInspections,
@@ -141,3 +144,4 @@ export {
 } from './search-url';
 export { setImportedListingFields } from './import-fields';
 export { ACTIVE_LISTING_STATUSES, leadAgentIdSql, listingScopeFilters } from './scope';
+export { agencyPage, agentPage, type AgencyPage, type AgentPage, type Performance, type DirectoryPerson, type TypeRow } from './directory-pages';

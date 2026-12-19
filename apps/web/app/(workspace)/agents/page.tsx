@@ -152,7 +152,9 @@ export default async function AgentsPage({
                 <Card key={a.agencyId} strip={a.name} color={a.color} logo={a.logoUrl}>
                   <div className="flex flex-col gap-5 p-4 sm:p-5 md:flex-row">
                     <div className="shrink-0 md:w-[290px]">
-                      <h2 className="m-0 text-[15px] font-bold leading-snug text-ink">{a.name}</h2>
+                      <h2 className="m-0 text-[15px] font-bold leading-snug text-ink">
+                        <Link href={`/agency/${a.slug}`} className="text-ink hover:underline">{a.name}</Link>
+                      </h2>
                       {a.address ? <p className="m-0 mt-0.5 text-label-sm text-ink-soft">{a.address}</p> : null}
                       <div className="mt-1.5"><Stars rating={stars.agencies.get(a.agencyId)} /></div>
                       <p className="m-0 mt-1.5 text-label-sm text-ink-soft">
@@ -194,7 +196,9 @@ export default async function AgentsPage({
                     <div className="flex shrink-0 items-start gap-4 md:w-[290px]">
                       <Portrait name={a.name} photoKey={a.photoKey} photoUrl={a.photoUrl} />
                       <div className="min-w-0">
-                        <h2 className="m-0 text-[15px] font-bold leading-snug text-ink">{a.name}</h2>
+                        <h2 className="m-0 text-[15px] font-bold leading-snug text-ink">
+                          {a.profileSlug ? <Link href={`/agent/${a.profileSlug}`} className="text-ink hover:underline">{a.name}</Link> : a.name}
+                        </h2>
                         <p className="m-0 mt-0.5 text-label-sm text-ink-soft">at {a.agencyName}</p>
                         <div className="mt-1.5"><Stars rating={stars.agents.get(a.userId)} /></div>
                       </div>

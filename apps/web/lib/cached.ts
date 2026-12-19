@@ -1,4 +1,5 @@
 import { ratings, type Rating } from '@repo/core/site-reviews';
+import { agencyPage, agentPage, directoryListings, type AgencyPage, type AgentPage, type DirectoryKind, type DirectoryListing } from '@repo/core/listings';
 import { unstable_cache } from 'next/cache';
 import {
   findLocalAgencies,
@@ -815,4 +816,22 @@ export async function cachedRatings(ids: { agents?: string[]; agencies?: string[
   );
   const r = await uncached(run, { agents: [], agencies: [] } as { agents: [string, Rating][]; agencies: [string, Rating][] }, 'ratings');
   return { agents: new Map(r.agents), agencies: new Map(r.agencies) };
+}
+
+/** The agency and agent pages (DETAIL-PAGES-PLAN step 6): a minute behind the listings tag, like the listing page. */
+export async function cachedAgencyPage(slug: string): Promise<AgencyPage | null> {
+  const run = unstable_cache(async () => agencyPage(getWebDb(), slug), ['agency-page', slug], { tags: [LISTINGS_TAG], revalidate: 60 });
+  return uncached(run, null, 'agency-page');
+}
+
+export async function cachedAgentPage(slug: string): Promise<AgentPage | null> {
+  const run = unstable_cache(async () => agentPage(getWebDb(), slug), ['agent-page', slug], { tags: [LISTINGS_TAG], revalidate: 60 });
+  return uncached(run, null, 'agent-page');
+}
+
+export async function cachedDirectoryListings(scope: { agencyId: string } | { agentUserId: string }, kind: DirectoryKind, limit = 12): Promise<DirectoryListing[]> {
+  const key = 'agencyId' in scope ? `agency:${scope.agencyId}` : `agent:${scope.agentUserId}`;
+  const run = unstable_cache(async () => directoryListings(getWebDb(), scope, kind, limit), ['directory-listings', key, kind, String(limit)], { tags: [LISTINGS_TAG], revalidate: 60 });
+  const rows = await uncached(run, [] as DirectoryListing[], 'directory-listings');
+  return rows.map((r) => ({ ...r, publishedAt: reviveDate(r.publishedAt), soldDate: reviveDate(r.soldDate), auctionAt: reviveDate(r.auctionAt), nextOpenAt: reviveDate(r.nextOpenAt) }));
 }
