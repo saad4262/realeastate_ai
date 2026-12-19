@@ -1,0 +1,37 @@
+/*
+ * The site skips Tailwind's preflight (tailwind.css says why), so a bare <button>, <input>, <ul> or <a> keeps the
+ * browser's look. The help centre is drawn with utilities alone, so it zeroes those here, for itself only. In the base
+ * layer and with :where(), so every utility on an element still wins.
+ */
+@layer base {
+  .root :where(h1, h2, h3, p, ul, ol) {
+    margin: 0;
+  }
+
+  .root :where(ul, ol) {
+    padding: 0;
+    list-style: none;
+  }
+
+  .root :where(a) {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .root :where(button, input, textarea) {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+
+  .root :where(button) {
+    cursor: pointer;
+  }
+
+  .root :where(input[type='search'])::-webkit-search-cancel-button {
+    cursor: pointer;
+  }
+}

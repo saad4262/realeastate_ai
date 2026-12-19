@@ -10,14 +10,22 @@ import { useTheme } from './use-site-look';
 
 const THEME_ICON: Record<Theme, GlyphName> = { light: 'light_mode', dark: 'dark_mode', system: 'computer' };
 
+/** The help box's rows: each opens in a new tab, so the chat or search the buyer is in stays where it was. */
+const HELP_LINKS: readonly { href: string; label: string; icon: GlyphName }[] = [
+  { href: '/help', label: 'Help center', icon: 'help' },
+  { href: '/help#chat', label: 'Chat with help', icon: 'chat_bubble' },
+  { href: '/terms-of-service', label: 'Terms of service', icon: 'info' },
+  { href: '/privacy-policy', label: 'Privacy policy', icon: 'info' },
+];
+
 /**
- * The foot of the sidebar (2026-12-16): the buyer's name opens who is signed in, All settings, Appearance and Sign out.
- * Signed out, only Appearance. A second box opens beside a row; on a phone it opens under it. Escape and a click
+ * The foot of the sidebar (2026-12-16): the buyer's name opens who is signed in, All settings, Appearance, Help and Sign out.
+ * Signed out, Appearance and the help centre. A second box opens beside a row; on a phone it opens under it. Escape and a click
  * elsewhere close it.
  */
 export function AccountMenu({ account, onNavigate }: { account: SidebarAccount | null; onNavigate: () => void }) {
   const [open, setOpen] = useState(false);
-  const [side, setSide] = useState<'account' | 'look' | null>(null);
+  const [side, setSide] = useState<'account' | 'look' | 'help' | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const theme = useTheme();
@@ -39,7 +47,7 @@ export function AccountMenu({ account, onNavigate }: { account: SidebarAccount |
     };
   }, [open]);
 
-  const toggle = (which: 'account' | 'look') => setSide((was) => (was === which ? null : which));
+  const toggle = (which: 'account' | 'look' | 'help') => setSide((was) => (was === which ? null : which));
   const looks = (
     <div className={styles.menuSide} role="group" aria-label="Appearance">
       {THEMES.map((t) => (
@@ -50,6 +58,14 @@ export function AccountMenu({ account, onNavigate }: { account: SidebarAccount |
         </button>
       ))}
     </div>
+  );
+
+  const helpRow = (link: (typeof HELP_LINKS)[number]) => (
+    <a key={link.href} href={link.href} target="_blank" rel="noopener" className={styles.menuRow} onClick={() => setOpen(false)}>
+      <Glyph name={link.icon} className="size-[17px]" />
+      <span className={styles.menuText}>{link.label}</span>
+      <Glyph name="open_in_new" className="size-[15px]" />
+    </a>
   );
 
   return (
@@ -123,10 +139,27 @@ export function AccountMenu({ account, onNavigate }: { account: SidebarAccount |
               {side === 'look' ? looks : null}
             </div>
           ) : (
-            <div className={styles.menuPlain}>{looks}</div>
+            <div className={styles.menuPlain}>
+              {looks}
+              <hr className={styles.menuLine} />
+              {helpRow(HELP_LINKS[0]!)}
+            </div>
           )}
           {account ? (
             <>
+              <hr className={styles.menuLine} />
+              <div className={styles.menuSlot}>
+                <button type="button" className={styles.menuRow} aria-expanded={side === 'help'} onClick={() => toggle('help')}>
+                  <Glyph name="help" className="size-[17px]" />
+                  <span className={styles.menuText}>Help</span>
+                  <Glyph name="chevron_right" className="size-[17px]" />
+                </button>
+                {side === 'help' ? (
+                  <div className={`${styles.menuSide} ${styles.menuSideUp}`} role="group" aria-label="Help">
+                    {HELP_LINKS.map(helpRow)}
+                  </div>
+                ) : null}
+              </div>
               <hr className={styles.menuLine} />
               {/* A form: /sign-out is POST only, so nothing can follow it as a link. */}
               <form method="post" action="/sign-out">

@@ -1,7 +1,22 @@
-# Status — 2026-12-18 (Claude Code, Mac)
+# Status — 2026-12-19 (Claude Code, Windows)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
+
+## Buyer help centre and help chat (ADR 0125, 2026-12-19): on branch `feat/buyer-help-centre`, not pushed, no migration
+- The name at the foot of the sidebar → Help → Help center / Chat with help / Terms / Privacy, each in a new tab. `/help` (10 collections,
+  ~40 articles in `packages/core/src/help/buyer.ts`), collection and article pages, and a corner chat (Home | Messages) on `/api/help`.
+- The chat is ADR 0088's help bot with `audience: 'buyer'` (prompt `help-buyer@v1`, `ai_run.feature = 'consumer:help'`): public, per-IP limit,
+  `AI_HELP_DAILY_CAP`, the AI budget. Registered in the isolation and AI-budget guard tests.
+- Checks: core buyer tests (link guard broken on purpose → red → restored), ai help-bot + parity, typecheck core/ai/web/console, lint, web unit,
+  browser screenshots (light, dark, phone; signed out; signed in with a throwaway DEV `e2e…@e2e.test` buyer, deleted after).
+  Live (user's go, 2026-12-19): one Haiku 4.5 answer on DEV, right and in 6.1 s, one `ai_run` row (`consumer:help`, `help-buyer@v1`,
+  US$0.0071: the first call writes the 4,555-token cache). It answered Roman Urdu in Urdu script: the prompt now says Latin letters; that
+  line has a unit check but **no live run since**. No `next build`, smoke or e2e.
+- On Windows, core's `help.test.ts` (2) and the route guards in `entrypoints.test.ts` / `ai-budget.test.ts` (4) fail for every route on `main`
+  too: they compare `relative()` paths, which have backslashes here. Not this change.
+- This Windows checkout has no `apps/web/.env.local`, so `pnpm dev` runs with no DB, Supabase or AI keys (login 500s). Started here with
+  `node --env-file=../../.env.local node_modules/next/dist/bin/next dev` from `apps/web`.
 
 ## Estimated auction price; a new listing opens on Open homes (ADR 0124, 2026-12-18): on `main`, migration 0123 on production
 - Inspection and auction times were already on a listing's Open homes tab (ADR 0081). "Save as draft" on a NEW listing now lands there, and the

@@ -3,6 +3,16 @@
 Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`. Keep this file short: when it
 passes ~10 entries, move the older ones to a new archive file.
 
+## 2026-12-19 — Claude Code (Windows) — ADR 0125: a help centre for buyers, with a help chat
+- The user sent four Manus help-centre screenshots: the profile menu should open Help, Help opens a new page laid out like theirs, and a chat
+  that guides a buyer through the whole user platform (not the agency or agent side). Built with Property Platform's name, not Manus's.
+- Reused ADR 0088's help bot rather than a new pipeline: `answerHelp` takes `audience`, and its `userId`/`agencyId` may be null.
+- Lesson: this site skips Tailwind's preflight, so a page drawn only with utilities shows browser buttons, bullets and blue links. `/help`
+  zeroes them in its own module, inside `@layer base` (unlayered CSS would beat every utility).
+- Lesson: `TaskStop` on `pnpm dev` left Next's child holding :3000, so a restart "worked" against the old, env-less server.
+- Live answer (user's go): right, US$0.0071, logged as `consumer:help`. It replied to Roman Urdu in Urdu script; the prompt was tightened, not re-run.
+- Committed on `feat/buyer-help-centre`. Waiting on the user: push and PR.
+
 ## 2026-12-18 (later) — Claude Code (Mac) — ADR 0124: estimated auction price; a new listing opens on Open homes
 - The user: agents and agencies need a proper place to add inspection times when listing (no time, not in Inspections), the same for
   auctions, plus an auction price field they set, shown on auction properties. Times already existed (ADR 0081, Open homes tab), so the
