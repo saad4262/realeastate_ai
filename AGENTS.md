@@ -96,3 +96,7 @@ This file is the domain law; that file is how the app is built. Both apply.
 - Check .cursor/skills/ before starting any task.
 - Big decision? Write docs/adr/NNNN-title.md (10 lines) first.
 - Verify fast-moving APIs (Supabase SSR, Next.js 15, Drizzle) with Context7. Not from memory.
+- Stitch: `mcp__stitch__download_file` has no row, field or time-range options and returns the whole screen (up to
+  ~1.2 MB with inlined images). Download each screen once, straight to a file; never let it print inline. Extract only
+  the text or section you need with a script, look at a rendered screenshot instead of the HTML, and never download a
+  screen already saved.
