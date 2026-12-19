@@ -3,8 +3,6 @@ import Link from 'next/link';
 import { listShortlist, type ShortlistItem } from '@repo/core/shortlist';
 import { priceLabel } from '@repo/core/listings/format';
 import { MAX_PLAN_HOMES } from '@repo/core/inspections';
-import { AppFrame } from '../../../../components/app-frame';
-import { PageHead } from '../../../../components/page-head';
 import { ensureConsumerAccount } from '../../../../lib/account';
 import { getWebDb } from '../../../../lib/db';
 import { requireWebUser } from '../../../../lib/session';
@@ -61,8 +59,7 @@ function sorted(items: ShortlistItem[], sort: Sort): ShortlistItem[] {
 }
 
 /**
- * Property Hub (2026-12-16): everything the buyer keeps about homes. One tab today, Favourites; saved searches and
- * recently viewed homes come later.
+ * Property Hub's Saved Property tab (2026-12-16; ADR 0126 added the other six, the frame and tabs are the layout's).
  *
  * Saved homes (ADR 0080 C4, ADR 0100). One read. A home no longer advertised stays, in its own section, so the
  * buyer's note is not lost; only the buyer sees any of it. Removal, Undo and notes are the list's (`SavedList`).
@@ -108,10 +105,7 @@ export default async function PropertyHubPage({
   }));
 
   return (
-    <AppFrame wide>
-      <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-2 sm:px-8 lg:pt-8">
-        <PageHead title="Property Hub" tabs={[{ href: '/account/hub', label: 'Favourites', active: true }]} />
-
+    <>
         <SavedList
           homes={homes}
           planMax={MAX_PLAN_HOMES}
@@ -135,7 +129,6 @@ export default async function PropertyHubPage({
         <CompareChooser
           homes={onMarket.map((i) => ({ id: i.listingId, title: `${i.address}, ${i.suburb}` }))}
         />
-      </main>
-    </AppFrame>
+    </>
   );
 }

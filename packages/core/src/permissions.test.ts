@@ -483,6 +483,17 @@ describe('can()', () => {
     });
   });
 
+  /** ADR 0126: Property Hub's Watchlist, Enquiries and Activity read the buyer's own trail — nobody else's, no agency. */
+  describe('buyer history', () => {
+    it('lets a buyer read their own trail, and nobody else', () => {
+      const own = { type: 'buyer_history', ownerId: 'buyer-1' };
+      expect(can({ userId: 'buyer-1' }, 'buyer_history:read', own)).toBe(true);
+      expect(can({ userId: 'buyer-2' }, 'buyer_history:read', own)).toBe(false);
+      expect(can({ userId: 'owner-a', agencyId: agencyA, membershipRole: 'owner' }, 'buyer_history:read', own)).toBe(false);
+      expect(can({ userId: '' }, 'buyer_history:read', { type: 'buyer_history' })).toBe(false);
+    });
+  });
+
   /** The public site's bell: "read up to here" is one time on the person's own account. */
   it('lets a person move their own bell mark, and nobody else', () => {
     const own = { type: 'notification', ownerId: 'buyer-1' };

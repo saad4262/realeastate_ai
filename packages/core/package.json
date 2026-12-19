@@ -56,6 +56,7 @@
     "./affordability": "./src/affordability/index.ts",
     "./due-diligence": "./src/due-diligence/index.ts",
     "./shortlist": "./src/shortlist/index.ts",
+    "./hub": "./src/hub/index.ts",
     "./watch": "./src/watch/index.ts",
     "./profile": "./src/profile/index.ts",
     "./research": "./src/research/index.ts",
