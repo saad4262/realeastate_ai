@@ -4319,7 +4319,64 @@ export type AgencyGooglePlace = typeof agencyGooglePlace.$inferSelect;
 export type SearchEmbedding = typeof searchEmbedding.$inferSelect;
 export type Document = typeof document.$inferSelect;
 export type DocumentChunk = typeof documentChunk.$inferSelect;
+/**
+ * A review of an agent or an agency on this site (ADR 0126). `agency_id` is always set: on a review of an agent it is the
+ * agent's agency when the review was written, so it stays with that agency. Stars 1-5 and comment length are CHECKs in
+ * migration 0124. Hidden only by a platform admin, with a reason; the agency can reply once, never hide or edit.
+ */
+export const review = pgTable(
+  'review',
+  {
+    id: uuid('id').primaryKey().default(sql`uuid_v7()`),
+    authorId: uuid('author_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    agencyId: uuid('agency_id')
+      .notNull()
+      .references(() => agency.id, { onDelete: 'cascade' }),
+    agentUserId: uuid('agent_user_id').references(() => user.id, { onDelete: 'cascade' }),
+    stars: integer('stars').notNull(),
+    comment: text('comment').notNull().default(''),
+    reply: text('reply'),
+    repliedBy: uuid('replied_by').references(() => user.id, { onDelete: 'set null' }),
+    repliedAt: timestamp('replied_at', { withTimezone: true }),
+    hiddenAt: timestamp('hidden_at', { withTimezone: true }),
+    hiddenBy: uuid('hidden_by').references(() => user.id, { onDelete: 'set null' }),
+    hiddenReason: text('hidden_reason'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('review_author_agent_uq').on(t.authorId, t.agentUserId).where(sql`${t.agentUserId} is not null`),
+    uniqueIndex('review_author_agency_uq').on(t.authorId, t.agencyId).where(sql`${t.agentUserId} is null`),
+    index('review_agency_idx').on(t.agencyId, t.createdAt),
+    index('review_agent_idx').on(t.agentUserId, t.createdAt).where(sql`${t.agentUserId} is not null`),
+    // Foreign keys Postgres does not index on its own: a user's deletion cascades or nulls through these.
+    index('review_author_idx').on(t.authorId),
+    index('review_replied_by_idx').on(t.repliedBy).where(sql`${t.repliedBy} is not null`),
+    index('review_hidden_by_idx').on(t.hiddenBy).where(sql`${t.hiddenBy} is not null`),
+  ],
+);
+
+/** Somebody signed in saying a review breaks the rules (ADR 0126). Once per person per review. */
+export const reviewReport = pgTable(
+  'review_report',
+  {
+    id: uuid('id').primaryKey().default(sql`uuid_v7()`),
+    reviewId: uuid('review_id')
+      .notNull()
+      .references(() => review.id, { onDelete: 'cascade' }),
+    reporterId: uuid('reporter_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    reason: text('reason').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('review_report_once_uq').on(t.reviewId, t.reporterId), index('review_report_reporter_idx').on(t.reporterId)],
+);
+
 export type Opportunity = typeof opportunity.$inferSelect;
+export type Review = typeof review.$inferSelect;
 export type SocialPage = typeof socialPage.$inferSelect;
 export type SocialMessage = typeof socialMessage.$inferSelect;
 export type SocialPost = typeof socialPost.$inferSelect;

@@ -69,6 +69,7 @@ describe('every sensitive action writes the audit log', () => {
     ['team/invite-agent.ts', 'inviteAgent', 'invite_sent'],
     ['team/invite-agent.ts', 'claimAgentInvite', 'invite_claimed'],
     ['listings/delete-listing.ts', 'deleteListing', 'listing_deleted'],
+    ['site-reviews/index.ts', 'hideReview', 'review_hidden'],
   ])('%s %s → %s', (file, fn, action) => {
     const b = body(file, fn);
     expect(b).toMatch(/recordAudit\(tx,/);

@@ -52,6 +52,7 @@ import {
   cachedFormerListingDestination,
   cachedListingPhotos,
   cachedTimeline,
+  cachedRatings,
 } from '../../../../lib/cached';
 
 /**
@@ -110,6 +111,8 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
     headers(),
   ]);
 
+  // ADR 0126: the agents' stars from this site's reviews, after the agents are known.
+  const stars = await cachedRatings({ agents: agents.map((a) => a.userId) });
   const { street } = addressLines(listing);
   const timeZone = stateTimeZone(listing.state);
   const now = new Date();
@@ -316,6 +319,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
                 listing={listing}
                 agents={agents}
                 look={look}
+                ratings={stars.agents}
                 save={
                   <>
                     {sold ? null : <ShortlistHeart listingId={listing.id} look="block" address={street} />}

@@ -10,6 +10,8 @@ import { AddToDay, PlanLink } from './add-to-day';
 import { HideIfSkillOff } from './hide-if-skill-off';
 import { EnquiryForm } from './enquiry-form';
 import { RevealPhone } from './listing-detail-client';
+import { Stars } from './stars';
+import type { Rating } from '@repo/core/site-reviews';
 
 /**
  * The listing page's own sections, drawn to the Stitch screens of "REAL AI USER PROJECT" (DETAIL-PAGES-PLAN step 2):
@@ -102,7 +104,7 @@ export function AgencyBar({ listing, size }: { listing: ListingPageListing; size
 }
 
 /** One agent in the agency card: photo, name, number on a click. */
-function AgentLine({ agent }: { agent: PublicAgentCard }) {
+function AgentLine({ agent, rating }: { agent: PublicAgentCard; rating: Rating | undefined }) {
   const photo = mediaUrl(agent.photoKey);
   return (
     <li className="flex items-center gap-3">
@@ -118,6 +120,7 @@ function AgentLine({ agent }: { agent: PublicAgentCard }) {
       )}
       <div className="min-w-0">
         <p className="m-0 truncate text-body-sm font-semibold text-info">{agent.name}</p>
+        <Stars rating={rating} />
         {agent.phone ? <RevealPhone phone={agent.phone} name={agent.name} /> : null}
       </div>
     </li>
@@ -125,14 +128,14 @@ function AgentLine({ agent }: { agent: PublicAgentCard }) {
 }
 
 /** The right-hand card: the agency, its office, its people, and the two things to do. */
-export function AgencyCard({ listing, agents, look, save }: { listing: ListingPageListing; agents: PublicAgentCard[]; look: ListingLook; save: ReactNode }) {
+export function AgencyCard({ listing, agents, look, save, ratings }: { listing: ListingPageListing; agents: PublicAgentCard[]; look: ListingLook; save: ReactNode; ratings?: Map<string, Rating> }) {
   return (
     <div data-testid="agency-card" className="overflow-hidden rounded-xl border border-line bg-card shadow-card">
       <AgencyBar listing={listing} size="card" />
       <div className="p-4">
         <p className="m-0 text-body-sm font-semibold text-info">{listing.officeName ? `${listing.agencyName} - ${listing.officeName}` : listing.agencyName}</p>
         {listing.officeAddress ? <p className="mt-0.5 text-[10px] leading-snug text-ink-soft">{listing.officeAddress}</p> : null}
-        {agents.length ? <ul className="m-0 mt-4 grid list-none gap-4 p-0">{agents.map((a) => <AgentLine key={`${a.name}-${a.phone}`} agent={a} />)}</ul> : null}
+        {agents.length ? <ul className="m-0 mt-4 grid list-none gap-4 p-0">{agents.map((a) => <AgentLine key={`${a.name}-${a.phone}`} agent={a} rating={ratings?.get(a.userId)} />)}</ul> : null}
         <div className="mt-5 flex flex-col gap-2">
           <a href="#enquire" className="block w-full rounded-lg bg-brand py-2.5 text-center text-body-sm font-semibold text-brand-ink transition-colors hover:bg-brand-deep">
             {look === 'sold' ? 'Ask about a similar home' : 'Get in touch'}

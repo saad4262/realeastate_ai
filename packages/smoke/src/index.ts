@@ -8,6 +8,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import ts from 'typescript';
 import { and, eq, sql, type SQL } from 'drizzle-orm';
+import { hideReview, ratings, ReviewError, saveReview } from '@repo/core/site-reviews';
 import {
   getDb,
   listing,
@@ -11240,6 +11241,70 @@ async function main() {
 
   // ADR 0117. Its own group: SMOKE_ONLY="Social posting (ADR 0117)" pnpm smoke. No network (the stub's pretend
   // accounts, the mock publisher, fake storage), no model (a fake drafter). All in a rollback.
+  group('Reviews (ADR 0126)');
+
+  await check('stars are SQL: an agency counts its agents’ reviews, a hidden review never counts, nobody reviews their own agency', async () => {
+    /**
+     * Everything in a rolled-back transaction: two buyers review an agent and its agency, the averages are compared
+     * with what was written, then one review is hidden by a platform admin and must drop out of the agency's stars.
+     */
+    const [pick] = (await db.execute(sql`
+      select l.agency_id, la.user_id as agent_id from listing l
+      join listing_agent la on la.listing_id = l.id
+      join membership m on m.user_id = la.user_id and m.agency_id = l.agency_id and m.status = 'active' and m.removed_at is null
+      join agency a on a.id = l.agency_id and a.status <> 'suspended'
+      where l.status = 'live' limit 1`)) as unknown as { agency_id: string; agent_id: string }[];
+    if (!pick) skip('no live listing with an active agent');
+    const buyers = (await db.execute(sql`
+      select u.id from auth.users u join "user" p on p.id = u.id
+      where u.email_confirmed_at is not null
+        and not exists (select 1 from membership m where m.user_id = u.id and m.agency_id = ${pick.agency_id})
+      limit 2`)) as unknown as { id: string }[];
+    if (buyers.length < 2) skip('fewer than two confirmed users outside the agency');
+    const [admin] = (await db.execute(sql`select user_id from platform_admin limit 1`)) as unknown as { user_id: string }[];
+    if (!admin) skip('no platform admin');
+
+    const ROLLBACK = new Error('smoke rollback');
+    let out = '';
+    try {
+      await db.transaction(async (tx) => {
+        const t = tx as unknown as Db;
+        const a = await saveReview(t, { userId: buyers[0]!.id }, { agentUserId: pick.agent_id }, { stars: 5, comment: 'Smoke' });
+        const b = await saveReview(t, { userId: buyers[1]!.id }, { agencyId: pick.agency_id }, { stars: 2 });
+        assert(a.agencyId === pick.agency_id, 'an agent review was filed under another agency');
+        const again = await saveReview(t, { userId: buyers[0]!.id }, { agentUserId: pick.agent_id }, { stars: 4 });
+        assert(!again.created && again.reviewId === a.reviewId, 'writing again made a second review instead of editing');
+
+        const counted = (await t.execute(sql`
+          select round(avg(stars)::numeric, 1)::float8 as s, count(*)::int as n from review
+          where agency_id = ${pick.agency_id} and hidden_at is null`)) as unknown as { s: number; n: number }[];
+        const r1 = await ratings(t, { agents: [pick.agent_id], agencies: [pick.agency_id] });
+        assert(r1.agencies.get(pick.agency_id)?.stars === counted[0]!.s && r1.agencies.get(pick.agency_id)?.count === counted[0]!.n,
+          `the agency's stars say ${JSON.stringify(r1.agencies.get(pick.agency_id))}, its reviews average ${JSON.stringify(counted[0])}`);
+
+        await hideReview(t, { userId: admin.user_id, platformAdmin: true }, b.reviewId, 'Smoke check');
+        const r2 = await ratings(t, { agencies: [pick.agency_id] });
+        assert((r2.agencies.get(pick.agency_id)?.count ?? 0) === counted[0]!.n - 1, 'a hidden review still counts toward the agency');
+
+        const [bell] = (await t.execute(sql`select count(*)::int as n from notification where dedupe_key = ${`review:${a.reviewId}`} and user_id = ${pick.agent_id}`)) as unknown as { n: number }[];
+        assert((bell?.n ?? 0) === 1, 'the agent was not told about a review of them');
+
+        let refused = false;
+        try {
+          await saveReview(t, { userId: pick.agent_id }, { agencyId: pick.agency_id }, { stars: 5 });
+        } catch (err) {
+          refused = err instanceof ReviewError;
+        }
+        assert(refused, 'an agent could review their own agency');
+        out = `agency ${counted[0]!.s} from ${counted[0]!.n}, hidden one dropped, self-review refused`;
+        throw ROLLBACK;
+      });
+    } catch (err) {
+      if (err !== ROLLBACK) throw err;
+    }
+    return out;
+  });
+
   group('Social posting (ADR 0117)');
   await check('ADR 0117: accounts per role; no non-draft post without a person\'s approval (CHECK); the worker never touches a draft; only the author or an admin publishes, never another agency; mock lifecycle through processing to posted; #mockfail fails and retries only the failed; an AI caption brackets a figure the facts lack; the assistant card saves only a draft; Meta deletion clears the Page tokens', async () =>
     inRollback(async (t) => {

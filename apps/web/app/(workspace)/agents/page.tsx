@@ -8,7 +8,8 @@ import { ListingMedia } from '../../../components/listing-card';
 import { initials, stripStyle } from '../../../components/result-row';
 import { AgentLeadButton } from '../../../components/agent-lead-button';
 import { mediaUrl } from '@repo/core/media/url';
-import { cachedLocalAgencies, cachedLocalAgents } from '../../../lib/cached';
+import { cachedLocalAgencies, cachedLocalAgents, cachedRatings } from '../../../lib/cached';
+import { Stars } from '../../../components/stars';
 import { looksSignedIn } from '../../../lib/session';
 import { portalFonts } from '../../portal-fonts';
 
@@ -50,6 +51,8 @@ export default async function AgentsPage({
     looksSignedIn(),
   ]);
   const down = agentsResult.down || agenciesResult.down;
+  // ADR 0126: this site's stars for the people and agencies on this page, one statement.
+  const stars = await cachedRatings({ agents: agentsResult.agents.map((a) => a.userId), agencies: agenciesResult.agencies.map((a) => a.agencyId) });
   const count = agencyView ? agenciesResult.agencies.length : agentsResult.agents.length;
 
   const where = places.map((p) => p.suburb).join(', ');
@@ -151,6 +154,7 @@ export default async function AgentsPage({
                     <div className="shrink-0 md:w-[290px]">
                       <h2 className="m-0 text-[15px] font-bold leading-snug text-ink">{a.name}</h2>
                       {a.address ? <p className="m-0 mt-0.5 text-label-sm text-ink-soft">{a.address}</p> : null}
+                      <div className="mt-1.5"><Stars rating={stars.agencies.get(a.agencyId)} /></div>
                       <p className="m-0 mt-1.5 text-label-sm text-ink-soft">
                         {a.forSale} for sale · {a.forRent} for rent now
                       </p>
@@ -192,6 +196,7 @@ export default async function AgentsPage({
                       <div className="min-w-0">
                         <h2 className="m-0 text-[15px] font-bold leading-snug text-ink">{a.name}</h2>
                         <p className="m-0 mt-0.5 text-label-sm text-ink-soft">at {a.agencyName}</p>
+                        <div className="mt-1.5"><Stars rating={stars.agents.get(a.userId)} /></div>
                       </div>
                     </div>
                     <div className="flex min-w-0 flex-1 flex-col gap-3.5">

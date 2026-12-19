@@ -64,6 +64,8 @@ export {
   buildTeamMessageEmail,
   buildTeamMeetingEmail,
   buildZoomFailedEmail,
+  buildReviewNoticeEmail,
+  type ReviewNoticeEmailInput,
   type ZoomFailedEmailInput,
   type TeamMeetingEmailInput,
   type TeamMeetingEvent,

@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { lead, type Db } from '@repo/db';
+import { lead, type Db, type DbOrTx } from '@repo/db';
 import { upsertProperty } from '../listings/property-resolver';
 import { SUSPENDED_AGENCY_IDS } from '../platform/access';
 import { atomically, emitWorkflowEvent } from '../workflows/events';
@@ -23,7 +23,7 @@ export type AgentLeadTarget = { agentUserId: string } | { agencyId: string };
  * member of a not-suspended agency and is on a listing there that is public now or sold in the last 12 months; an
  * agency that is not suspended and has such a listing. One statement.
  */
-async function resolveTarget(db: Db, target: AgentLeadTarget): Promise<{ agencyId: string; assignedTo: string | null } | null> {
+export async function resolvePublicTarget(db: DbOrTx, target: AgentLeadTarget): Promise<{ agencyId: string; assignedTo: string | null } | null> {
   const visible = sql`(l.status in ('live', 'under_offer') or (l.status = 'sold' and l.sold_date > now() - interval '12 months'))
     and l.agency_id not in ${SUSPENDED_AGENCY_IDS}`;
   if ('agentUserId' in target) {
@@ -61,7 +61,7 @@ export async function createAgentLead(
     const first = parsed.error.issues[0];
     throw new AgentLeadError(first?.message ?? 'Check the highlighted fields', first?.path[0] as keyof AgentLeadInput | undefined);
   }
-  const resolved = await resolveTarget(db, target);
+  const resolved = await resolvePublicTarget(db, target);
   if (!resolved) throw new AgentLeadError('That agent or agency is not taking enquiries here');
 
   const d = parsed.data;

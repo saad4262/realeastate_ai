@@ -875,3 +875,35 @@ export function buildExportCodeEmail(input: ExportCodeEmailInput): Transactional
   const text = [heading, intro, '', `Code: ${input.code}`, '', after, '', ...textFooter(footer)].join('\n');
   return { kind: 'transactional', to: input.to, from: input.from, subject: heading, html, text, tags: { kind: 'export-code' } };
 }
+
+// ── A new review on this site (ADR 0126) ───────────────────────────────────
+
+export type ReviewNoticeEmailInput = {
+  to: { email: string; name?: string };
+  from: { email: string; name: string };
+  postalAddress: string;
+  agencyName: string;
+  /** "you" for the agent it is about; the agent's name, or "the agency", for an owner. */
+  about: string;
+  stars: number;
+  comment: string;
+  consoleUrl: string;
+};
+
+/** "A new 4-star review": what the buyer wrote, word for word, and the way to reply. Transactional. */
+export function buildReviewNoticeEmail(input: ReviewNoticeEmailInput): TransactionalMessage {
+  requireSenderFooter(input.from, input.postalAddress, 'review notice');
+  const heading = `A new ${input.stars}-star review`;
+  const intro = `About ${input.about}, on ${input.agencyName}'s page.`;
+  const footer: Footer = {
+    from: input.from,
+    postalAddress: input.postalAddress,
+    why: `Sent because a buyer reviewed ${input.about} at ${input.agencyName}. You can reply under it; only the platform can hide a review.`,
+  };
+  const body = input.comment
+    ? `<p style="font:400 15px/1.6 ${FONT};color:#1a1a1a;margin:12px 0 0;">${escapeHtml(input.comment).replace(/\n/g, '<br>')}</p>`
+    : `<p style="font:400 15px/1.6 ${FONT};color:#5f6b7d;margin:12px 0 0;">No comment, stars only.</p>`;
+  const html = layout({ heading, intro, body, button: { label: 'Read and reply', url: input.consoleUrl }, footer });
+  const text = [heading, intro, '', input.comment || 'No comment, stars only.', '', `Read and reply: ${input.consoleUrl}`, '', ...textFooter(footer)].join('\n');
+  return { kind: 'transactional', to: input.to, from: input.from, subject: heading, html, text, tags: { kind: 'review-notice' } };
+}

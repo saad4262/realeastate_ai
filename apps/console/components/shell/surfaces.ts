@@ -117,6 +117,8 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
           { href: '/bulk-sms', label: 'Bulk SMS', icon: 'sms' },
           { href: '/social-posts', label: 'Social posts', icon: 'share' },
           { href: '/marketing', label: 'Marketing & Reviews', icon: 'campaign' },
+          // ADR 0126: reviews written on this site, to read and reply.
+          { href: '/reviews', label: 'Reviews', icon: 'reviews' },
         ],
       },
       // Workflows are the Automations tab of Skills (ADR 0058).
@@ -187,7 +189,7 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
           { href: '/my-bulk-email', label: 'Bulk email', icon: 'forward_to_inbox' },
           { href: '/my-bulk-sms', label: 'Bulk SMS', icon: 'sms' },
           { href: '/my-social-posts', label: 'Social posts', icon: 'share' },
-          { href: '/my-reviews', label: 'Agency reviews', icon: 'reviews' },
+          { href: '/my-reviews', label: 'Reviews', icon: 'reviews' },
         ],
       },
       { label: 'Automation', items: [{ href: '/my-control-centre', label: 'Control Centre', icon: 'monitoring' }, { href: '/my-skills', label: 'Skills', icon: 'auto_awesome' }] },
@@ -228,6 +230,8 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
           { href: '/failed-work', label: 'Failed work', icon: 'error' },
           // Every admin page view (platform_view_log), across the platform.
           { href: '/access-log', label: 'Access log', icon: 'history' },
+          // ADR 0126: reported reviews, and hiding one with a reason.
+          { href: '/review-moderation', label: 'Reviews', icon: 'reviews' },
           SECURITY,
         ],
       },

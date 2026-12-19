@@ -1312,3 +1312,47 @@ describe('social posts (ADR 0117)', () => {
   });
 });
 
+
+describe('reviews (ADR 0126)', () => {
+  const buyer: Actor = { userId: 'buyer-1' };
+  const review = (over: Record<string, unknown> = {}) => ({ type: 'review', agencyId: agencyA, ownerId: 'buyer-1', emailVerified: true, selfReview: false, ...over });
+
+  it('a signed-in buyer with a verified email may review; unverified, someone else, or their own agency may not', () => {
+    expect(can(buyer, 'review:create', review())).toBe(true);
+    expect(can(buyer, 'review:create', review({ emailVerified: false }))).toBe(false);
+    expect(can(buyer, 'review:create', review({ emailVerified: undefined }))).toBe(false);
+    expect(can(buyer, 'review:create', review({ selfReview: true }))).toBe(false);
+    expect(can(buyer, 'review:create', review({ ownerId: 'someone-else' }))).toBe(false);
+    expect(can({ userId: '' }, 'review:create', review({ ownerId: '' }))).toBe(false);
+  });
+
+  it('only the author edits or deletes a review', () => {
+    expect(can(buyer, 'review:manage_own', review())).toBe(true);
+    const owner: Actor = { userId: 'owner-a', agencyId: agencyA, membershipRole: 'owner' };
+    expect(can(owner, 'review:manage_own', review())).toBe(false);
+  });
+
+  it('the reviewed agent and the agency owners and admins reply; another agent or agency does not', () => {
+    const reply = { type: 'review', agencyId: agencyA, ownerId: 'agent-a' };
+    expect(can({ userId: 'agent-a', agencyId: agencyA, membershipRole: 'agent' }, 'review:reply', reply)).toBe(true);
+    expect(can({ userId: 'owner-a', agencyId: agencyA, membershipRole: 'owner' }, 'review:reply', reply)).toBe(true);
+    expect(can({ userId: 'admin-a', agencyId: agencyA, membershipRole: 'admin' }, 'review:reply', { type: 'review', agencyId: agencyA })).toBe(true);
+    expect(can({ userId: 'agent-2', agencyId: agencyA, membershipRole: 'agent' }, 'review:reply', reply)).toBe(false);
+    expect(can({ userId: 'owner-b', agencyId: agencyB, membershipRole: 'owner' }, 'review:reply', reply)).toBe(false);
+  });
+
+  it('nobody in an agency may hide a review; a platform admin may, but not through a view of an agency', () => {
+    const owner: Actor = { userId: 'owner-a', agencyId: agencyA, membershipRole: 'owner' };
+    expect(can(owner, 'review:hide', { type: 'review', agencyId: agencyA })).toBe(false);
+    expect(can({ userId: 'pa', platformAdmin: true }, 'review:hide', { type: 'review', agencyId: agencyA })).toBe(true);
+    expect(can({ userId: 'pa', platformAdmin: true, via: 'platform', agencyId: agencyA, membershipRole: 'owner' }, 'review:hide', { type: 'review', agencyId: agencyA })).toBe(false);
+    expect(can({ userId: 'pa', platformAdmin: true, via: 'platform', agencyId: agencyA, membershipRole: 'owner' }, 'review:reply', { type: 'review', agencyId: agencyA })).toBe(false);
+  });
+
+  it('members read their agency reviews in the console; anyone signed in may report', () => {
+    expect(can({ userId: 'agent-a', agencyId: agencyA, membershipRole: 'agent' }, 'review:read', { type: 'review', agencyId: agencyA })).toBe(true);
+    expect(can({ userId: 'agent-b', agencyId: agencyB, membershipRole: 'agent' }, 'review:read', { type: 'review', agencyId: agencyA })).toBe(false);
+    expect(can(buyer, 'review:report', { type: 'review' })).toBe(true);
+    expect(can({ userId: '' }, 'review:report', { type: 'review' })).toBe(false);
+  });
+});

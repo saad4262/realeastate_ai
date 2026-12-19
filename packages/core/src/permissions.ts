@@ -539,10 +539,28 @@ export type Action =
    * The admin console's controls (ADR 0050): suspend or reactivate an agency, its plan and trial,
    * block or unblock a member, change the owner. Every platform admin, for now (no admin roles yet).
    */
-  | 'platform:manage';
+  | 'platform:manage'
+  /**
+   * ADR 0126: review an agent or agency. A signed-in person with a verified email who is not a member of that agency
+   * (`ownerId` is the author; the loader sets `emailVerified` and `selfReview`).
+   */
+  | 'review:create'
+  /** Edit or delete one's own review. The author only. */
+  | 'review:manage_own'
+  /** Report a review. Anyone signed in. */
+  | 'review:report'
+  /** The agency's reviews in the console. Any member of that agency. */
+  | 'review:read'
+  /** Reply under a review: the agent it is about (`ownerId`), or the agency's owners and admins. Never hide or edit it. */
+  | 'review:reply'
+  /** Hide a review, with a reason (ADR 0126). Platform admins only: the one write ADR 0049 does not cover. */
+  | 'review:hide';
 
 export type Resource = {
   type: 'listing' | 'lead' | 'team' | 'agency' | 'console' | 'schedule' | 'chat' | string;
+  /** ADR 0126, `review:create`: the author's email is verified, and the author is not a member of the reviewed agency. */
+  emailVerified?: boolean;
+  selfReview?: boolean;
   id?: string;
   agencyId?: string;
   /**
@@ -639,6 +657,7 @@ function isListingAgent(actor: Actor, listingId?: string): boolean {
  * agent sees, their own team conversations and assistant chats included.
  */
 export const PLATFORM_READ: ReadonlySet<Action> = new Set<Action>([
+  'review:read',
   'listing:read',
   'listing:read_all',
   'lead:read',
@@ -1110,6 +1129,24 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
     case 'console:agent':
       return Boolean(actor.agencyId && actor.membershipRole);
 
+    case 'review:create':
+      return Boolean(actor.userId) && actor.via === undefined && resource.ownerId === actor.userId
+        && resource.emailVerified === true && resource.selfReview === false;
+
+    case 'review:manage_own':
+      return Boolean(actor.userId) && actor.via === undefined && resource.ownerId === actor.userId;
+
+    case 'review:report':
+      return Boolean(actor.userId) && actor.via === undefined;
+
+    case 'review:read':
+      return sameAgency(actor, resource) && Boolean(actor.membershipRole);
+
+    case 'review:reply':
+      if (actor.via !== undefined || !sameAgency(actor, resource) || !actor.membershipRole) return false;
+      return isAgencyAdmin(actor) || (Boolean(resource.ownerId) && resource.ownerId === actor.userId);
+
+    case 'review:hide':
     case 'platform:read':
     case 'platform:manage':
       // The admin themself, never a view they opened (a view is already inside one agency).

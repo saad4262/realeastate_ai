@@ -419,6 +419,9 @@ export async function formerListingDestination(
 
 /** An agent as the public listing shows them. */
 export type PublicAgentCard = {
+  userId: string;
+  /** The agent page's address part, only when their profile is public. */
+  profileSlug: string | null;
   name: string;
   /** From listing_agent, so it is the number that was on this ad. Never null. */
   phone: string;
@@ -465,6 +468,8 @@ export async function listingAgentCards(
 ): Promise<PublicAgentCard[]> {
   const rows = await db
     .select({
+      userId: listingAgent.userId,
+      profileSlug: agentProfile.slug,
       name: listingAgent.snapshotName,
       phone: listingAgent.snapshotPhone,
       role: listingAgent.role,
@@ -483,6 +488,9 @@ export async function listingAgentCards(
   return rows.map((r) => {
     const shown = r.isPublic === true;
     return {
+      // For their stars (ADR 0126) and their page (step 6); the page shows neither id.
+      userId: r.userId,
+      profileSlug: shown ? (r.profileSlug ?? null) : null,
       name: r.name,
       phone: r.phone,
       role: r.role as string,

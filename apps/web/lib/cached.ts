@@ -1,3 +1,4 @@
+import { ratings, type Rating } from '@repo/core/site-reviews';
 import { unstable_cache } from 'next/cache';
 import {
   findLocalAgencies,
@@ -792,4 +793,26 @@ export async function cachedLocalAgents(
     console.error('[agents] failed', err instanceof Error ? err.message : err);
     return { agents: [], down: true };
   }
+}
+
+/** Reviews' tag: a review written, edited or deleted on this site clears it (ADR 0126). */
+export const REVIEWS_TAG = 'reviews';
+
+/**
+ * Stars for these agents and agencies (ADR 0126), one statement, five minutes behind the reviews tag. Maps do not
+ * survive the cache, so entries go in as pairs.
+ */
+export async function cachedRatings(ids: { agents?: string[]; agencies?: string[] }): Promise<{ agents: Map<string, Rating>; agencies: Map<string, Rating> }> {
+  const agents = [...new Set(ids.agents ?? [])].sort();
+  const agencies = [...new Set(ids.agencies ?? [])].sort();
+  const run = unstable_cache(
+    async () => {
+      const r = await ratings(getWebDb(), { agents, agencies });
+      return { agents: [...r.agents], agencies: [...r.agencies] };
+    },
+    ['ratings', agents.join(','), agencies.join(',')],
+    { tags: [REVIEWS_TAG], revalidate: 300 },
+  );
+  const r = await uncached(run, { agents: [], agencies: [] } as { agents: [string, Rating][]; agencies: [string, Rating][] }, 'ratings');
+  return { agents: new Map(r.agents), agencies: new Map(r.agencies) };
 }
