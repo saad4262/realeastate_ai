@@ -42,14 +42,6 @@ const dec = (v: string | number | null): number | null => {
   return Number.isFinite(n) ? n : null;
 };
 
-export type PublicSuburbAgent = {
-  userId: string;
-  name: string;
-  agencyName: string;
-  /** Live listings this agent is on, in this suburb. A real count, not a rank. */
-  listingCount: number;
-};
-
 export type PublicNearbySuburb = {
   suburb: string;
   state: string;
@@ -75,51 +67,6 @@ function scopeFilters(scope: Scope): SQL[] {
   if (scope.channel) filters.push(eq(listing.channel, scope.channel));
   if (scope.state) filters.push(sql`lower(${property.state}) = lower(${scope.state})`);
   return filters;
-}
-
-/**
- * The agents with the most live listings in a suburb.
- *
- * Grouped by `user_id` rather than by the snapshot name. listing_agent
- * snapshots a name per listing on purpose — the ad keeps showing who to call
- * after that person changes their number or leaves — so an agent who was
- * "Dan Vance" on one listing and "Daniel Vance" on the next would otherwise
- * appear twice with half their count each. `max()` picks one spelling; the
- * count is over distinct listings either way.
- */
-export async function topSuburbAgents(
-  db: Db,
-  scope: Scope & { suburb: string },
-): Promise<PublicSuburbAgent[]> {
-  const listings = sql<string>`count(distinct ${listing.id})`;
-
-  const rows = await db
-    .select({
-      userId: listingAgent.userId,
-      name: sql<string>`max(${listingAgent.snapshotName})`,
-      agencyName: sql<string>`max(${agency.name})`,
-      listingCount: listings,
-    })
-    .from(listingAgent)
-    .innerJoin(listing, eq(listing.id, listingAgent.listingId))
-    .innerJoin(property, eq(property.id, listing.propertyId))
-    .innerJoin(agency, eq(agency.id, listing.agencyId))
-    .where(
-      and(
-        ...scopeFilters(scope),
-        sql`lower(${property.suburb}) = lower(${scope.suburb})`,
-      ),
-    )
-    .groupBy(listingAgent.userId)
-    .orderBy(sql`${listings} desc, max(${listingAgent.snapshotName}) asc`)
-    .limit(scope.limit ?? DEFAULT_LIMIT);
-
-  return rows.map((r) => ({
-    userId: r.userId,
-    name: r.name,
-    agencyName: r.agencyName,
-    listingCount: int(r.listingCount),
-  }));
 }
 
 /**

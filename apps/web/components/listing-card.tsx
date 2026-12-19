@@ -142,7 +142,7 @@ function NoPhoto({ suburb }: { suburb: string }) {
   return (
     <div
       aria-hidden
-      className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-sunken px-2 text-center"
+      className="@container absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-sunken px-2 text-center"
     >
       <svg
         viewBox="0 0 120 80"
@@ -172,7 +172,8 @@ function NoPhoto({ suburb }: { suburb: string }) {
         {/* shrub */}
         <path d="M14 68a6 6 0 0 1 12 0" className="fill-card" />
       </svg>
-      <span className="text-label-sm uppercase text-ink-faint">{suburb}</span>
+      {/* Too narrow to read in a thumbnail (the sidebar's), so it is dropped there. */}
+      <span className="hidden text-label-sm uppercase text-ink-faint @[8rem]:block">{suburb}</span>
     </div>
   );
 }

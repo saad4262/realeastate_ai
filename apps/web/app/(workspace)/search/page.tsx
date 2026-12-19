@@ -8,7 +8,7 @@ import { ResultsSearch } from '../../../components/results-search';
 import { SearchBarSkeleton, ResultListSkeleton, PanelSkeleton } from '../../../components/skeletons';
 import { ResultsList, ResultsSummary } from './results';
 import { Refreshing, SortBar, SortingProvider, TabLinks } from './sorting';
-import { NearbySuburbsPanel, SuburbProfilePanel, TopAgentsPanel } from './sidebar';
+import { ListingPicksPanel, NearbySuburbsPanel } from './sidebar';
 import {
   normalisePlaces,
   placesPhrase,
@@ -596,25 +596,18 @@ export default async function SearchPage({
               for the sidebar.
             */}
               <aside className="grid gap-md xl:sticky xl:top-lg xl:col-span-4">
-                {query.channel !== 'rent' ? (
-                  <Link
-                    href="/affordability"
-                    className="flex items-center justify-between gap-sm rounded-md border border-line-subtle bg-card px-md py-sm text-body-sm text-ink shadow-card hover:border-line-strong"
-                  >
-                    <span>Find out how much it costs to buy{suburb && !severalPlaces ? ` in ${suburb}` : ''}</span>
-                    <span aria-hidden>›</span>
-                  </Link>
+                {/* DETAIL-PAGES-PLAN step 4: no ads, only suggestions. "About X" moved to the listing's Explore nearby
+                    and the suburb link above; "Agents listing in X" to Find agents. */}
+                {suburb && !severalPlaces ? (
+                  <>
+                    <Suspense key={`p-${searchKey}`} fallback={<PanelSkeleton rows={3} />}>
+                      <ListingPicksPanel kind="popular" suburb={suburb} state={state} channel={query.channel} newBuild={query.newBuild} />
+                    </Suspense>
+                    <Suspense key={`c-${searchKey}`} fallback={<PanelSkeleton rows={3} />}>
+                      <ListingPicksPanel kind="cheapest" suburb={suburb} state={state} channel={query.channel} newBuild={query.newBuild} />
+                    </Suspense>
+                  </>
                 ) : null}
-
-                <Suspense key={`s-${searchKey}`} fallback={<PanelSkeleton rows={3} />}>
-                  <SuburbProfilePanel suburb={severalPlaces ? undefined : suburb} state={state} />
-                </Suspense>
-
-                <Suspense key={`a-${searchKey}`} fallback={<PanelSkeleton rows={3} />}>
-                  {suburb ? (
-                    <TopAgentsPanel suburb={suburb} state={state} channel={query.channel} />
-                  ) : null}
-                </Suspense>
 
                 <Suspense key={`n-${searchKey}`} fallback={<PanelSkeleton rows={4} />}>
                   <NearbySuburbsPanel

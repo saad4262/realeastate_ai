@@ -34,7 +34,7 @@ import {
   searchPublicListingsPage,
   searchPublicPins,
   searchOpenInspections,
-  topSuburbAgents,
+  suburbPicks,
   nearbySuburbs,
   setListingStatus,
   type PublicListingSummary,
@@ -2012,61 +2012,44 @@ async function main() {
     return `skin applied, ${(skinBlock[1] as string).match(/--[a-z-]+:/g)?.length ?? 0} tokens overridden`;
   });
 
-  await check('the results sidebar counts what the database holds', async () => {
+  await check('the sidebar suggestions say what the database holds: cheapest is the lowest asking price, popular only saved homes (DETAIL-PAGES-PLAN step 4)', async () => {
     /**
-     * The panels beside the results are the only numbers on this page that are
-     * not a price or a result count, and they are the kind of number a portal
-     * normally invents — "54 listings", "top agent". Here they are aggregates
-     * over live rows, so the page and the database have to agree exactly.
-     *
-     * Checked against a second, independent count rather than against the same
-     * query: the panel query groups and counts, and a wrong GROUP BY returns a
-     * confident, plausible, wrong number. Counting the same agent's rows the
-     * long way is what catches that.
+     * Two panels a portal would fill with sponsored homes. Here "cheapest" has to be the real minimum (an unpriced
+     * home left out, never read as $0) and "popular" a home somebody saved in the last 14 days. Both are checked
+     * against a second, independent query, and the panel against the page.
      */
-    if (!webUp) skip('web app is not running');
     const suburb = (await liveSuburbs(db))[0];
     if (!suburb) skip('no live listings');
 
-    const agents = await topSuburbAgents(db, { suburb });
-    if (!agents.length) skip(`no agents listing in ${suburb}`);
-
-    const top = agents[0] as NonNullable<(typeof agents)[number]>;
+    const cheapest = await suburbPicks(db, { suburb, channel: 'sale' }, 'cheapest');
+    const [min] = (await db.execute(sql`
+      select min(l.price_from)::float8 as m from listing l
+      join property p on p.id = l.property_id join agency a on a.id = l.agency_id
+      where l.status = 'live' and l.channel = 'sale' and a.status <> 'suspended'
+        and lower(p.suburb) = lower(${suburb}) and l.price_from is not null`)) as unknown as { m: number | null }[];
     assert(
-      typeof top.listingCount === 'number' && Number.isInteger(top.listingCount),
-      `the agent count came back as ${typeof top.listingCount} — a bigint arrives as text`,
+      (cheapest[0]?.priceFrom ?? null) === (min?.m ?? null),
+      `the panel's cheapest is ${cheapest[0]?.priceFrom}, the lowest asking price in ${suburb} is ${min?.m}`,
+    );
+    assert(
+      cheapest.every((l, i) => l.priceFrom !== null && (i === 0 || (cheapest[i - 1]!.priceFrom ?? 0) <= l.priceFrom)),
+      'cheapest is not in price order, or lists an unpriced home',
     );
 
-    // The same figure, counted without grouping.
-    const [row] = await db
-      .select({ n: sql<string>`count(distinct ${listing.id})` })
-      .from(listing)
-      .innerJoin(property, eq(property.id, listing.propertyId))
-      .innerJoin(
-        sql`listing_agent`,
-        sql`listing_agent.listing_id = ${listing.id} and listing_agent.user_id = ${top.userId}`,
-      )
-      .where(
-        and(
-          eq(listing.status, 'live'),
-          sql`lower(${property.suburb}) = lower(${suburb})`,
-        ),
-      );
-    const independent = Number(row?.n ?? 0);
-    assert(
-      independent === top.listingCount,
-      `the panel says ${top.listingCount} for ${top.name}, counting the rows says ${independent}`,
-    );
+    const popular = await suburbPicks(db, { suburb, channel: 'sale' }, 'popular');
+    for (const l of popular) {
+      const [n] = (await db.execute(sql`select count(*)::int as n from shortlist where listing_id = ${l.id} and created_at > now() - interval '14 days'`)) as unknown as { n: number }[];
+      assert((n?.n ?? 0) > 0, `${l.address} is shown as popular with no save in 14 days`);
+    }
 
-    const res = await http(`${WEB}/search?suburb=${encodeURIComponent(suburb)}`);
-    assert(res.ok, `search returned HTTP ${res.status}`);
-    const html = await res.text();
-    assert(
-      html.includes(`Agents listing in ${suburb}`),
-      `the agents panel did not render for ${suburb}`,
-    );
-
-    return `${top.name}: ${top.listingCount} in ${suburb}`;
+    if (webUp && cheapest.length) {
+      const res = await http(`${WEB}/search?suburb=${encodeURIComponent(suburb)}`);
+      assert(res.ok, `search returned HTTP ${res.status}`);
+      const html = await res.text();
+      assert(html.includes(`Cheapest in ${suburb}`), `the Cheapest panel did not render for ${suburb}`);
+      assert(!html.includes(`Agents listing in ${suburb}`), 'the removed agents panel is still on the page');
+    }
+    return `${suburb}: cheapest ${cheapest.length} from $${min?.m ?? '-'}, popular ${popular.length}`;
   });
 
   await check('every nearby suburb the sidebar offers is a search that returns something', async () => {

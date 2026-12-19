@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import type { PublicSearchQuery } from '@repo/core/listings';
 import { isKnownSuburb } from '@repo/core/research';
-import { cachedNearbySuburbs, cachedSuburbProfile, cachedTopAgents } from '../../../lib/cached';
+import { addressLines, priceLabel } from '@repo/core/listings/format';
+import { cachedNearbySuburbs, cachedSuburbPicks, cachedSuburbProfile } from '../../../lib/cached';
+import { ListingMedia } from '../../../components/listing-card';
 import { suburbPath } from '../../../lib/suburb-slug';
 
 /**
@@ -45,64 +47,6 @@ export function Panel({ title, children }: { title: string; children: React.Reac
 /** "3 listings" / "1 listing" — a real count, so it has to read as one. */
 function listingsLabel(n: number): string {
   return `${n} ${n === 1 ? 'listing' : 'listings'}`;
-}
-
-/**
- * The agents selling in this suburb, by how much they have live.
- *
- * Deliberately not "Top agents" in the reference's sense — that is a ranking by
- * sales volume and review score, neither of which this platform records. The
- * heading says what the number underneath it actually is.
- */
-export async function TopAgentsPanel({
-  suburb,
-  state,
-  channel,
-}: {
-  suburb: string;
-  state?: string;
-  channel?: PublicSearchQuery['channel'];
-}) {
-  const agents = await cachedTopAgents({ suburb, state, channel });
-  if (!agents.length) return null;
-
-  return (
-    <Panel title={`Agents listing in ${suburb}`}>
-      <ul className="m-0 list-none divide-y divide-line-subtle p-0">
-        {agents.map((agent) => (
-          <li key={agent.userId} className="flex items-center gap-md px-md py-sm">
-            {/*
-              Initials, not an avatar.
-
-              `user.avatar_url` exists and nothing populates it, and a broken
-              image is worse than none. Two letters in a tinted circle is what
-              a portal falls back to anyway.
-            */}
-            <span
-              aria-hidden
-              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-label-md uppercase text-brand"
-            >
-              {agent.name
-                .split(/\s+/)
-                .slice(0, 2)
-                .map((part) => part[0] ?? '')
-                .join('')}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-body-md text-ink">{agent.name}</span>
-              <span className="block truncate text-body-sm text-ink-soft">{agent.agencyName}</span>
-            </span>
-            <span className="shrink-0 text-right">
-              <span className="block text-data text-ink">{agent.listingCount}</span>
-              <span className="block text-label-sm uppercase text-ink-faint">
-                {agent.listingCount === 1 ? 'listing' : 'listings'}
-              </span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </Panel>
-  );
 }
 
 /**
@@ -220,6 +164,48 @@ export async function SuburbProfilePanel({ suburb, state }: { suburb?: string; s
         </Link>
         <p className="mb-0 mt-xs text-label-sm text-ink-faint">Suburb AI: recent sales, the census, and a summary in plain words.</p>
       </div>
+    </Panel>
+  );
+}
+
+/**
+ * "Popular in X" and "Cheapest in X" (DETAIL-PAGES-PLAN step 4): three listings each, in the search's own kind.
+ * Popular is saves in the last 14 days; cheapest is the lowest asking price, unpriced ones left out. Nothing to show,
+ * no panel.
+ */
+export async function ListingPicksPanel({
+  kind,
+  suburb,
+  state,
+  channel,
+  newBuild,
+}: {
+  kind: 'popular' | 'cheapest';
+  suburb: string;
+  state?: string;
+  channel?: PublicSearchQuery['channel'];
+  newBuild?: boolean;
+}) {
+  const picks = await cachedSuburbPicks({ suburb, state, channel, newBuild }, kind);
+  if (!picks.length) return null;
+  return (
+    <Panel title={`${kind === 'popular' ? 'Popular' : 'Cheapest'} in ${suburb}`}>
+      <ul className="m-0 list-none divide-y divide-line-subtle p-0" data-testid={`picks-${kind}`}>
+        {picks.map((l) => {
+          const { street } = addressLines(l);
+          return (
+            <li key={l.id}>
+              <Link href={`/listing/${l.id}`} prefetch={false} className="flex items-center gap-sm px-md py-sm hover:bg-sunken">
+                <ListingMedia listing={l} sizes="64px" className="h-12 w-16 shrink-0 overflow-hidden rounded-sm" />
+                <span className="min-w-0">
+                  <span className="block truncate text-body-md font-semibold text-ink">{priceLabel(l)}</span>
+                  <span className="block truncate text-body-sm text-ink-soft">{street}</span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </Panel>
   );
 }
