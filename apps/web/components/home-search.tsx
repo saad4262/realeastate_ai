@@ -542,14 +542,20 @@ export function HomeSearch({
     if (tab === 'rent') params.set('channel', 'rent');
     if (tab === 'build') params.set('new', '1');
 
-    for (const c of chips) params.append('loc', formatLoc(c));
+    // "pakenham" + Search, not picked from the list: when it is exactly a suggested suburb's name, search that
+    // suburb as if picked, not the word anywhere in Australia (2026-12-21).
+    const named =
+      !chips.length && !point && typed
+        ? suggestions.map(suggestionToPlace).find((p) => p?.suburb.toLowerCase() === typed.toLowerCase())
+        : undefined;
+    for (const c of named ? [{ ...named, km: defaultKm }] : chips) params.append('loc', formatLoc(c));
     if (point) {
       params.set('lat', point.lat.toFixed(6));
       params.set('lng', point.lng.toFixed(6));
     }
     // Each suburb's distance rides in its own `loc`; the shared radius is only for a point.
     if (radius && point) params.set('radius', radius);
-    if (!chips.length && !point && typed) params.set('q', typed);
+    if (!chips.length && !point && !named && typed) params.set('q', typed);
     // /sold has no keyword filter; /search matches each in the listing's own words.
     if (tab !== 'sold') for (const k of keywords) params.append('kw', k);
 

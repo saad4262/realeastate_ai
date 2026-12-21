@@ -8,7 +8,6 @@ import { ResultsSearch } from '../../../components/results-search';
 import { SearchBarSkeleton, ResultListSkeleton, PanelSkeleton } from '../../../components/skeletons';
 import { ResultsList, ResultsSummary } from './results';
 import { Refreshing, SortBar, SortingProvider, TabLinks } from './sorting';
-import { ListingPicksPanel, NearbySuburbsPanel } from './sidebar';
 import {
   normalisePlaces,
   placesPhrase,
@@ -282,8 +281,6 @@ export default async function SearchPage({
     ...(places ?? []).map((p) => ({ suburb: p.suburb, km: p.near?.radiusKm })),
   ];
   const severalPlaces = placeList.length > 1 ? placesPhrase(placeList) : null;
-  /** Every picked suburb, so the sidebar does not suggest one already in the search. */
-  const names = placeList.map((p) => p.suburb);
   const place = severalPlaces ?? [suburb, state, postcode].filter(Boolean).join(' ');
 
   /** A link to another page of this same search, keeping every other filter. */
@@ -329,8 +326,12 @@ export default async function SearchPage({
     : suburb
     ? [suburb, [state, postcode].filter(Boolean).join(' ')].filter(Boolean).join(', ')
     : place;
-  const whereLabel = near ? 'in the area you searched' : 'across Australia';
-  const placeLabel = headingPlace ? `in ${headingPlace}` : whereLabel;
+  // A typed word that is not a place is a keyword: the heading says so rather than "across Australia".
+  const whereLabel = near ? 'in the area you searched' : text ? `matching “${text}”` : 'across Australia';
+  // One suburb with a distance says it, as several places already do (placesPhrase).
+  const placeLabel = headingPlace
+    ? `in ${headingPlace}${!severalPlaces && suburb && near ? ` and within ${near.radiusKm} km` : ''}`
+    : whereLabel;
 
   /**
    * The Inspections view's day, in the searched state's own time (VIC's, with no state): a day is a local
@@ -373,8 +374,8 @@ export default async function SearchPage({
   const sorts = [
     { value: '', label: near ? 'Nearest' : 'Featured' },
     { value: 'newest', label: 'Newest' },
-    { value: 'price_asc', label: 'Price ↑' },
-    { value: 'price_desc', label: 'Price ↓' },
+    { value: 'price_asc', label: 'Price: Low to High' },
+    { value: 'price_desc', label: 'Price: High to Low' },
   ].map((s) => ({ ...s, href: withParam('sort', s.value) }));
 
   // Several places: no single suburb to split "in X" from "nearby" by, so the
@@ -476,68 +477,76 @@ export default async function SearchPage({
               </Suspense>
             </div>
 
-            <h1 className="pt-sm text-headline-xl font-display text-ink">{heading}</h1>
-
-            <div className="mt-sm flex flex-wrap items-center justify-between gap-sm">
-              {/*
-              The one line that depends on the answer, streaming in beside a
-              search box that never leaves the screen.
-
-              Its wording is load-bearing beyond this page: packages/smoke reads
-              the result count straight out of this rendered HTML with
-              /([0-9]+) results?\s+—/, and five checks depend on it. The layout
-              around it changed twice now; the sentence deliberately did not.
+            {/*
+              One grid for the page under the search box (2026-12-21, the Lovable design): the heading, Save and
+              Sort sit over the listings (8 of 12), and the ads column (4) starts level with the first card.
+              `items-start` is what lets the ads stick: a stretched grid item never has anywhere to stick to.
             */}
-              {view === 'list' || view === 'auctions' ? (
-                <Suspense
-                  key={`s-${searchKey}`}
-                  fallback={<p className="text-body-md text-ink-soft">Searching…</p>}
-                >
-                  <ResultsSummary {...shared} />
-                </Suspense>
-              ) : (
-                <span />
-              )}
+            <div className="grid items-start gap-x-lg xl:grid-cols-12">
+              <div className="xl:col-span-8">
+                <h1 className="m-0 pt-sm text-headline-lg font-bold text-ink">{heading}</h1>
 
-              {/*
-              Save this search.
+                <div className="mt-sm flex flex-wrap items-center justify-between gap-sm">
+                  {/*
+                  The one line that depends on the answer, streaming in beside a
+                  search box that never leaves the screen.
 
-              It is handed the path rather than the parsed filters: the server
-              re-parses it with the same vocabulary this page just used, so what
-              gets saved is exactly what produced the results above (§ 9). The
-              signed-in flag is a display hint only — see looksSignedIn().
-            */}
-              <div className="flex flex-wrap items-center gap-sm">
-                <SaveSearch
-                  searchPath={savedQueryToPath(savedQuery)}
-                  signedIn={signedIn}
-                  hasFilters={Object.keys(savedQuery).length > 0}
-                />
-                {/* Suburb AI's door from a search; the sidebar panel sits below every result on a phone. */}
-                {suburb && state && !severalPlaces ? (
-                  <Link
-                    href={suburbPath(state, suburb)}
-                    className="rounded-full border border-line bg-card px-4 py-2 text-sm font-semibold text-ink hover:border-line-strong"
-                  >
-                    About {suburb} →
-                  </Link>
-                ) : null}
-              </div>
-            </div>
+                  Its wording is load-bearing beyond this page: packages/smoke reads
+                  the result count straight out of this rendered HTML with
+                  /([0-9]+) results?\s+—/, and five checks depend on it. The layout
+                  around it changed twice now; the sentence deliberately did not.
+                */}
+                  {view === 'list' || view === 'auctions' ? (
+                    <Suspense
+                      key={`s-${searchKey}`}
+                      fallback={<p className="text-body-md text-ink-soft">Searching…</p>}
+                    >
+                      <ResultsSummary {...shared} />
+                    </Suspense>
+                  ) : (
+                    <span />
+                  )}
 
-            {/* ADR 0123: List | Map | Inspections | Auctions, and sort where there is a list to sort. */}
-            <div className="mt-md flex flex-wrap items-end justify-between gap-sm border-b border-line-subtle">
-              <ViewTabs kind={query.channel === 'rent' ? 'rent' : 'sale'} current={view} hrefFor={viewHref} />
-              {view === 'list' || view === 'auctions' ? (
-                <div className="pb-2">
-                  <SortBar options={sorts} current={currentSort} />
+                  {/*
+                  Save this search.
+
+                  It is handed the path rather than the parsed filters: the server
+                  re-parses it with the same vocabulary this page just used, so what
+                  gets saved is exactly what produced the results above (§ 9). The
+                  signed-in flag is a display hint only — see looksSignedIn().
+                */}
+                  <div className="flex flex-wrap items-center gap-sm">
+                    <SaveSearch
+                      searchPath={savedQueryToPath(savedQuery)}
+                      signedIn={signedIn}
+                      hasFilters={Object.keys(savedQuery).length > 0}
+                    />
+                    {/* Suburb AI's door from a search. */}
+                    {suburb && state && !severalPlaces ? (
+                      <Link
+                        href={suburbPath(state, suburb)}
+                        className="rounded-full border border-line bg-card px-4 py-2 text-sm font-semibold text-ink hover:border-line-strong"
+                      >
+                        About {suburb} →
+                      </Link>
+                    ) : null}
+                  </div>
                 </div>
-              ) : null}
-            </div>
+
+                {/* ADR 0123: List | Map | Inspections | Auctions, and sort where there is a list to sort. */}
+                <div className="mt-md flex flex-wrap items-end justify-between gap-sm border-b border-line-subtle">
+                  <ViewTabs kind={query.channel === 'rent' ? 'rent' : 'sale'} current={view} hrefFor={viewHref} />
+                  {view === 'list' || view === 'auctions' ? (
+                    <div className="pb-2">
+                      <SortBar options={sorts} current={currentSort} />
+                    </div>
+                  ) : null}
+                </div>
+              </div>
 
             {view === 'map' ? (
               /* The map is the page: full width, no sidebar, every pin of the search. */
-              <div className="pt-lg">
+              <div className="pt-lg xl:col-span-12">
                 <Refreshing>
                   <Suspense key={`m-${searchKey}`} fallback={<PanelSkeleton rows={8} />}>
                     <MapResults query={query} />
@@ -545,17 +554,8 @@ export default async function SearchPage({
                 </Refreshing>
               </div>
             ) : (
-            /*
-            Results beside a sidebar, 8 and 4 of twelve — the split the listing
-            page already uses, so the two public pages have one column system
-            between them rather than one each.
-
-            `items-start` is what lets the sidebar stick: a stretched grid item
-            is as tall as the results column, and a sticky element inside
-            something that tall never has anywhere to stick to.
-          */
-            <div className="grid items-start gap-lg pt-lg xl:grid-cols-12">
-              <section className="xl:col-span-8">
+            <>
+              <section className="pt-lg xl:col-span-8">
                 {/*
                 Two loading states, for two different events, and they never
                 both run.
@@ -585,42 +585,22 @@ export default async function SearchPage({
                 </Refreshing>
               </section>
 
-              {/*
-              Its own boundary, and deliberately outside the results one.
-
-              These are two more reads. Inside the results boundary they would
-              hold the listings back; awaited in the page they would hold the
-              whole page back. In a boundary of their own the results render
-              the moment the search returns and the panels arrive when they
-              arrive — which is the right priority, because nobody came here
-              for the sidebar.
-            */}
-              <aside className="grid gap-md xl:sticky xl:top-lg xl:col-span-4">
-                {/* DETAIL-PAGES-PLAN step 4: no ads, only suggestions. "About X" moved to the listing's Explore nearby
-                    and the suburb link above; "Agents listing in X" to Find agents. */}
-                {suburb && !severalPlaces ? (
-                  <>
-                    <Suspense key={`p-${searchKey}`} fallback={<PanelSkeleton rows={3} />}>
-                      <ListingPicksPanel kind="popular" suburb={suburb} state={state} channel={query.channel} newBuild={query.newBuild} />
-                    </Suspense>
-                    <Suspense key={`c-${searchKey}`} fallback={<PanelSkeleton rows={3} />}>
-                      <ListingPicksPanel kind="cheapest" suburb={suburb} state={state} channel={query.channel} newBuild={query.newBuild} />
-                    </Suspense>
-                  </>
-                ) : null}
-
-                <Suspense key={`n-${searchKey}`} fallback={<PanelSkeleton rows={4} />}>
-                  <NearbySuburbsPanel
-                    suburb={suburb}
-                    state={state}
-                    channel={query.channel}
-                    near={near}
-                    exclude={names}
-                  />
-                </Suspense>
+              {/* shortcut: three empty ad slots (the user, 2026-12-21: ads only, nothing else for now); wire an ad
+                  source when ads are sold. The suggestion panels in ./sidebar.tsx are kept, not rendered. */}
+              <aside aria-label="Advertisements" className="grid gap-md pt-lg xl:sticky xl:top-lg xl:col-span-4">
+                {[1, 2, 3].map((n) => (
+                  <div
+                    key={n}
+                    data-ad-slot={n}
+                    className="grid h-24 place-items-center rounded-md border border-line-subtle bg-card text-label-md font-semibold text-ink-soft"
+                  >
+                    AD {n}
+                  </div>
+                ))}
               </aside>
-            </div>
+            </>
             )}
+            </div>
           </div>
         </main>
       </SortingProvider>

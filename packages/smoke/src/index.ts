@@ -2049,8 +2049,9 @@ async function main() {
       const res = await http(`${WEB}/search?suburb=${encodeURIComponent(suburb)}`);
       assert(res.ok, `search returned HTTP ${res.status}`);
       const html = await res.text();
-      assert(html.includes(`Cheapest in ${suburb}`), `the Cheapest panel did not render for ${suburb}`);
-      assert(!html.includes(`Agents listing in ${suburb}`), 'the removed agents panel is still on the page');
+      // 2026-12-21 (the user): the right column is three ad slots only; the panels' data is still checked above.
+      assert((html.match(/data-ad-slot="/g) ?? []).length === 3, `/search for ${suburb} does not show the three ad slots`);
+      assert(!html.includes(`Cheapest in ${suburb}`), 'a suggestion panel is still on /search beside the ads');
     }
     return `${suburb}: cheapest ${cheapest.length} from $${min?.m ?? '-'}, popular ${popular.length}`;
   });

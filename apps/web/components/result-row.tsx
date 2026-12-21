@@ -7,7 +7,6 @@ import type { PublicListingSummary } from '@repo/core/listings';
  */
 import {
   addressLines,
-  channelLabel,
   landLabel,
   priceBoundLabel,
   priceLabel,
@@ -15,43 +14,23 @@ import {
 import { propertyTypeLabel } from '@repo/core/listings/schema';
 import { mediaUrl } from '@repo/core/media/url';
 import { stateTimeZone } from '@repo/core/inspections/plan';
-import { ListingMedia } from './listing-card';
+import { PhotoCarousel } from './photo-carousel';
 import { Icon, type IconName } from './icons';
 import { ShortlistHeart } from './shortlist-heart';
 
 /**
- * One result, the way a portal shows it.
+ * One result, the way a portal shows it (2026-12-21, the Lovable design): the agency's banner with the agent's
+ * face, the photos with arrows, then the price beside Save, the address, and the specs.
  *
- * `ListingCard` is still the right shape everywhere it is used — the home page,
- * the chat sidebar, anywhere the column is narrow. This is the wide one: a
- * full-width band of media with the price sitting on it, then the address and
- * specs underneath, then a row of actions. It exists because a 17rem grid card
- * in a 700px column is mostly empty space, and because the price on the media
- * rather than beside it is the single most recognisable thing about the
- * reference design.
+ * `ListingCard` is still the right shape where the column is narrow (the home page, the chat sidebar).
  *
  * ## Why this is not one big <a>
  *
- * `ListingCard` wraps everything in a Link, which is fine when the whole card
- * does one thing. This row has a second action — enquire — and an anchor
- * inside an anchor is invalid HTML that browsers silently un-nest, which would
- * put the enquiry button outside the card.
- *
- * So the card is an <article>, the address is the only real link, and it
- * carries `after:absolute after:inset-0` — an overlay that makes the whole
- * card clickable without making it one link. The enquiry button sits above
- * that overlay on `relative z-10`. A screen reader hears one link named by the
- * address and one button, rather than a link whose accessible name is the
- * entire card.
+ * The card has other controls (Save, the photo arrows), and a button inside an anchor is invalid HTML. So the
+ * card is an <article>, the address is the only real link, and it carries `after:absolute after:inset-0`: an
+ * overlay that makes the whole card clickable. The other controls sit above it on `z-10`. A screen reader hears
+ * one link named by the address, rather than a link whose accessible name is the entire card.
  */
-
-/** A listing published within the week, which is what a portal badges. */
-const NEW_FOR_DAYS = 7;
-
-function isNew(publishedAt: Date | null): boolean {
-  if (!publishedAt || Number.isNaN(publishedAt.getTime())) return false;
-  return Date.now() - publishedAt.getTime() < NEW_FOR_DAYS * 86_400_000;
-}
 
 /**
  * The agency's own colour behind its name (ADR 0123), as a portal leads a result. `brand_color` is free text an
@@ -110,7 +89,7 @@ function when(at: Date, state: string): string {
 function Times({ listing }: { listing: PublicListingSummary }) {
   if (!listing.nextOpenAt && !listing.auctionAt) return null;
   return (
-    <p className="flex flex-wrap items-center gap-x-md gap-y-1 text-body-sm text-ink">
+    <p className="m-0 flex flex-wrap items-center gap-x-md gap-y-1 text-body-sm text-ink">
       {listing.nextOpenAt ? (
         <span className="flex items-center gap-1.5">
           <Icon name="calendar" />
@@ -177,6 +156,40 @@ export function Specs({ listing }: { listing: PublicListingSummary }) {
   );
 }
 
+/** The banner's colour when the agency has set none (2026-12-21, the Lovable design). */
+const BANNER_YELLOW = '#ffe512';
+
+/**
+ * The results card's banner: the agency's name on its colour (yellow when it has none), the lead agent's name,
+ * and their face in a circle over the banner's edge, or their first letter when there is no public photo.
+ */
+function Banner({ listing }: { listing: PublicListingSummary }) {
+  const style = stripStyle(listing.agencyColor) ?? stripStyle(BANNER_YELLOW);
+  const agent = listing.agents[0];
+  const photo = mediaUrl(listing.agentPhotoKey) ?? listing.agentPhotoUrl;
+  return (
+    <div style={style} className={`flex h-12 items-center gap-sm pl-md ${agent ? 'pr-28' : 'pr-md'}`}>
+      <span className="truncate text-label-md font-bold">{listing.agencyName}</span>
+      {agent ? (
+        <>
+          <span className="ml-auto truncate text-label-md font-semibold">{agent}</span>
+          <span
+            aria-hidden
+            className="absolute right-md top-1.5 z-[1] grid size-20 place-items-center overflow-hidden rounded-full bg-ink text-headline-lg font-bold text-canvas ring-2 ring-card"
+          >
+            {photo ? (
+              /* eslint-disable-next-line @next/next/no-img-element -- an upload or a pasted link; same rule as the listing page */
+              <img src={photo} alt="" width={80} height={80} className="size-full object-cover" />
+            ) : (
+              agent.trim().charAt(0).toUpperCase()
+            )}
+          </span>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 export function ResultRow({
   listing,
   searchedSuburb,
@@ -196,115 +209,45 @@ export function ResultRow({
 
   return (
     <article className="relative overflow-hidden rounded-md border border-line-subtle bg-card shadow-card transition hover:border-line-strong hover:shadow-raised motion-reduce:transition-none">
-      {/* The agency strip. A portal leads each result with who is selling it —
-          it is the one thing on the card that is not about the property. */}
-      <AgencyStrip listing={listing} />
+      <Banner listing={listing} />
+      <PhotoCarousel listing={listing} className="aspect-[2/1] w-full" />
 
-      <ListingMedia listing={listing} className="aspect-[16/9] w-full sm:aspect-[21/9]">
-        {/* Save, top-right, above the card's link overlay (z-10), as Enquire is. */}
-        <div className="absolute right-md top-md z-10">
-          <ShortlistHeart listingId={listing.id} look="icon" address={street} />
-        </div>
-
-        {/* Badges, top-left, in the reference's order: what the listing is,
-            then whether it is new. */}
-        <div className="absolute left-md top-md flex flex-wrap gap-1.5">
-          <span className="rounded-sm bg-brand px-2 py-1 text-label-sm uppercase text-brand-ink">
-            {channelLabel(listing.channel)}
-          </span>
-          {isNew(listing.publishedAt) ? (
-            <span className="rounded-sm bg-card/95 px-2 py-1 text-label-sm uppercase text-ink">
-              New to market
-            </span>
-          ) : null}
-        </div>
-
-        {/*
-          The price, on the media.
-
-          On a scrim rather than on the gradient alone: the hue is derived from
-          the listing id and lands anywhere on the wheel, so white-on-gradient
-          is legible for some listings and not others. A gradient to black
-          along the bottom edge makes it legible for all of them without
-          darkening the image a real photo will eventually be.
-
-          Only over a photo. With no photo the frame is the light drawn house
-          (ListingMedia's NoPhoto), where a black scrim reads as a grey smear
-          and dark ink is legible on its own.
-        */}
-        {mediaUrl(listing.mainPhotoKey) ? (
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-md pb-md pt-xl">
-            <span className="font-display text-headline-lg text-white">{priceLabel(listing)}</span>
+      <div className="grid gap-2 p-md sm:px-lg">
+        <div className="flex items-start justify-between gap-sm">
+          <p className="m-0 text-headline-md font-bold text-ink">{priceLabel(listing)}</p>
+          {/* Above the card's link overlay (z-10), as the arrows are. */}
+          <div className="relative z-10 -my-1 shrink-0">
+            <ShortlistHeart listingId={listing.id} look="icon" address={street} />
           </div>
-        ) : (
-          <div className="absolute inset-x-0 bottom-0 px-md pb-md">
-            <span className="font-display text-headline-lg text-ink">{priceLabel(listing)}</span>
-          </div>
-        )}
-      </ListingMedia>
-
-      <div className="grid gap-sm p-md sm:p-lg">
+        </div>
         <div>
-          <h3 className="text-headline-md text-ink">
+          <h3 className="m-0 text-body-lg font-semibold text-ink">
             <Link
               href={`/listing/${listing.id}`}
               prefetch={false}
               /*
-                `text-ink` is not decoration.
-
-                Preflight is deliberately off and the one rule put back in
-                `@layer base` resets `text-decoration` only — never `color`. So
-                an anchor with no colour of its own falls back to the browser's
-                link blue, which is exactly what every address on this page
-                rendered as. The heading above it is `text-ink`; an anchor does
-                not inherit that without being told.
-
-                after:absolute/inset-0 is the overlay that makes the whole card
-                clickable. See the note at the top of this file for why it is
-                here and not a wrapper.
+                `text-ink` because preflight is off and an anchor with no colour of its own is the browser's link
+                blue. after:absolute/inset-0 is the overlay that makes the whole card clickable without making it
+                one big link (see the note at the top of this file).
               */
               className="text-ink after:absolute after:inset-0 hover:text-brand"
             >
               {street}
             </Link>
           </h3>
-          <p className="text-body-md text-ink-soft">{locality}</p>
+          <p className="m-0 text-body-sm text-ink-soft">{locality}</p>
         </div>
 
         <Specs listing={listing} />
         <Times listing={listing} />
 
-        {listing.headline ? (
-          <p className="line-clamp-2 text-body-md text-ink-soft">{listing.headline}</p>
-        ) : null}
-
-        <div className="mt-1 flex flex-wrap items-center justify-between gap-sm border-t border-line-subtle pt-md">
-          {/* Which half of the union this result came from — the suburb itself,
-              or the radius drawn around it. Distance only ever appears when the
-              search had a centre, so it is never a distance from nowhere. */}
+        {/* Which half of a suburb-plus-distance search this came from; only when the search had a centre. */}
+        <div className="mt-1 min-h-2 border-t border-line-subtle pt-2">
           {inSearchedSuburb ? (
             <span className="text-label-md uppercase text-brand">In {listing.suburb}</span>
           ) : listing.distanceKm !== null ? (
-            <span className="text-label-md uppercase text-ink-faint">
-              {listing.distanceKm.toFixed(1)} km away
-            </span>
-          ) : (
-            <span />
-          )}
-
-          {/*
-            Above the overlay, so it is a second destination rather than part of
-            the card's one link. It goes to the same page, at the form — the
-            enquiry is the only thing on this site that writes a lead, and it
-            lives there.
-          */}
-          <Link
-            href={`/listing/${listing.id}#enquire`}
-            prefetch={false}
-            className="relative z-10 rounded-sm bg-brand px-md py-2 text-label-md uppercase text-brand-ink transition hover:bg-brand-deep motion-reduce:transition-none"
-          >
-            Enquire now
-          </Link>
+            <span className="text-label-md uppercase text-ink-faint">{listing.distanceKm.toFixed(1)} km away</span>
+          ) : null}
         </div>
       </div>
     </article>

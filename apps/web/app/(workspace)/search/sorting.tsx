@@ -1,8 +1,9 @@
 'use client';
 
-import { createContext, useContext, useMemo, useTransition, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import styles from './sorting.module.css';
+import { Icon } from '../../../components/icons';
 
 /**
  * Re-sorting is a refinement, not a new question.
@@ -56,45 +57,69 @@ export function SortingProvider({ children }: { children: ReactNode }) {
 type Option = { value: string; label: string; href: string };
 
 /**
- * The sort control: real links, intercepted.
+ * The sort control: a dropdown of real links, intercepted (2026-12-21, the Lovable design).
  *
- * Still <a href> rather than a button, because the href is the whole search
- * and it has to survive middle-click, "open in new tab", and JavaScript never
- * arriving — which is the path taken when the handler below does not run.
- * next/link would add prefetching of four full search pages nobody asked for.
+ * Still <a href> rather than buttons, because the href is the whole search and it has to survive middle-click,
+ * "open in new tab", and JavaScript never arriving. A <details> so the list opens with no JavaScript too; the
+ * effect only adds closing on a click outside or Escape. next/link would prefetch four full search pages.
  */
 export function SortBar({ options, current }: { options: Option[]; current: string }) {
   const { pending, go } = useContext(SortingContext);
+  const box = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+  const chosen = options.find((o) => o.value === current) ?? options[0];
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent | KeyboardEvent) => {
+      const outside = event instanceof KeyboardEvent ? event.key === 'Escape' : !box.current?.contains(event.target as Node);
+      if (outside && box.current) box.current.open = false;
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [open]);
 
   return (
-    <div className={styles.bar} role="group" aria-label="Sort results">
-      <span className="text-label-md uppercase text-ink-faint">Sort by</span>
-      {options.map((option) => {
-        const on = option.value === current;
-        return (
-          <a
-            key={option.value || 'default'}
-            href={option.href}
-            aria-current={on ? 'true' : undefined}
-            aria-disabled={pending || undefined}
-            className={on ? `${styles.option} ${styles.optionOn}` : styles.option}
-            onClick={(event) => {
-              // Anything that is not a plain left click is the browser's to
-              // handle: a new tab is a second search, not this one.
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-              event.preventDefault();
-              // Already the current order. Re-running the search to get the
-              // same rows back is the double-press this component exists to
-              // stop being invisible.
-              if (on) return;
-              go(option.href);
-            }}
-          >
-            {option.label}
-          </a>
-        );
-      })}
-    </div>
+    <details ref={box} className="relative" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full border border-line bg-card px-4 py-2 text-body-sm text-ink hover:border-line-strong [&::-webkit-details-marker]:hidden">
+        <span className="text-label-sm uppercase text-ink-faint">Sort by</span>
+        <span className="font-semibold">{chosen?.label}</span>
+        <Icon name="chevronDown" />
+      </summary>
+      <div
+        role="group"
+        aria-label="Sort results"
+        className="absolute right-0 top-full z-20 mt-1 min-w-52 rounded-md border border-line-subtle bg-card py-1 shadow-raised"
+      >
+        {options.map((option) => {
+          const on = option.value === current;
+          return (
+            <a
+              key={option.value || 'default'}
+              href={option.href}
+              aria-current={on ? 'true' : undefined}
+              aria-disabled={pending || undefined}
+              className={`flex items-center justify-between gap-md px-md py-2 text-body-sm ${on ? 'font-semibold text-brand' : 'text-ink hover:bg-sunken'}`}
+              onClick={(event) => {
+                // Anything that is not a plain left click is the browser's: a new tab is a second search.
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                if (box.current) box.current.open = false;
+                // Already the current order: re-running the search would return the same rows.
+                if (!on) go(option.href);
+              }}
+            >
+              {option.label}
+              {on ? <span aria-hidden>✓</span> : null}
+            </a>
+          );
+        })}
+      </div>
+    </details>
   );
 }
 

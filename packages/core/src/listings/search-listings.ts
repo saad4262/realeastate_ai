@@ -46,6 +46,11 @@ export type PublicListingSummary = {
    * every row and every component. See media/storage-key.ts.
    */
   mainPhotoKey: string | null;
+  /** Up to 10 photo keys, cover first, for the results card's carousel. `mainPhotoKey` is the first. */
+  photoKeys: string[];
+  /** The lead agent's portrait, only when their profile is public (as listingAgentCards). The key wins over the URL. */
+  agentPhotoKey: string | null;
+  agentPhotoUrl: string | null;
   /** ADR 0123: the agency's own colour for the strip on its results, as it typed it. The card checks it is a hex colour. */
   agencyColor: string | null;
   /** ADR 0123: the next open-for-inspection start still to come; null with none. */
@@ -247,7 +252,7 @@ function selection(near: Near | undefined) {
       from listing_agent la where la.listing_id = ${listing.id}
     ), '{}')`,
     /**
-     * The cover photo, in the SAME statement.
+     * The photos (cover first), in the SAME statement.
      *
      * The tempting shape is to fetch the rows and then ask for each one's main
      * photo, which on a page of 24 results is 24 extra round trips to a
@@ -260,11 +265,22 @@ function selection(near: Near | undefined) {
      * as it takes the promotion in removeListingPhoto to run, and a gallery
      * that empties itself mid-delete is worse than one showing the next photo.
      */
-    mainPhotoKey: sql<string | null>`(
+    photoKeys: sql<string[]>`array(
       select m.storage_key from media m
       where m.listing_id = ${listing.id} and m.kind = 'photo'
       order by m.is_main desc, m.sort_order asc, m.created_at asc
-      limit 1
+      limit 10
+    )`,
+    // The lead agent is the lowest display_order (ADR 0036 P4); a private profile shows no face.
+    agentPhotoKey: sql<string | null>`(
+      select case when ap.public then ap.photo_key end
+      from listing_agent la left join agent_profile ap on ap.user_id = la.user_id
+      where la.listing_id = ${listing.id} order by la.display_order limit 1
+    )`,
+    agentPhotoUrl: sql<string | null>`(
+      select case when ap.public and ap.photo_key is null then ap.photo_url end
+      from listing_agent la left join agent_profile ap on ap.user_id = la.user_id
+      where la.listing_id = ${listing.id} order by la.display_order limit 1
     )`,
     /**
      * How many rows matched before LIMIT, counted by the same statement.
@@ -329,7 +345,8 @@ function toSummary(r: Record<string, unknown>, agents: string[]): PublicListingS
     postcode: string; bedrooms: number | null; bathrooms: string | null;
     carSpaces: number | null; propertyType: string | null; landAreaSqm: string | null;
     latitude: string | null; longitude: string | null; distanceKm: string | null;
-    agencyName: string; mainPhotoKey: string | null;
+    agencyName: string; photoKeys: string[] | null;
+    agentPhotoKey: string | null; agentPhotoUrl: string | null;
     agencyColor: string | null; auctionAt: Date | string | null; nextOpenAt: Date | string | null;
     auctionEstimate: string | null;
   };
@@ -356,7 +373,10 @@ function toSummary(r: Record<string, unknown>, agents: string[]): PublicListingS
     agencyName: row.agencyName,
     agents,
     publishedAt: row.publishedAt,
-    mainPhotoKey: row.mainPhotoKey ?? null,
+    mainPhotoKey: row.photoKeys?.[0] ?? null,
+    photoKeys: row.photoKeys ?? [],
+    agentPhotoKey: row.agentPhotoKey ?? null,
+    agentPhotoUrl: row.agentPhotoUrl ?? null,
     agencyColor: row.agencyColor ?? null,
     // A raw sql expression comes back as text from postgres.js, not as a Date.
     auctionAt: dateOf(row.auctionAt),

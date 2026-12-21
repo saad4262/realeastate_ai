@@ -1,45 +1,4 @@
 /*
- * The sort control, and the shimmer over the results it is re-ordering.
- */
-
-.bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.option {
-  border-radius: 0.375rem;
-  padding: 0.25rem 0.75rem;
-  font-size: 0.875rem;
-  color: var(--color-ink-soft, #5c5c5c);
-  text-decoration: none;
-  cursor: pointer;
-  /* The pill under the current option appears and moves rather than cutting,
-     so pressing one reads as the same control changing state. */
-  transition: background-color 160ms ease-out, color 160ms ease-out;
-}
-
-.option:hover {
-  color: var(--color-brand-text);
-}
-
-.optionOn {
-  background: var(--color-brand, #0b3d2e);
-  color: var(--color-brand-ink, #fff);
-}
-
-.optionOn:hover {
-  color: var(--color-brand-ink, #fff);
-}
-
-.option:focus-visible {
-  outline: 2px solid var(--color-brand, #0b3d2e);
-  outline-offset: 2px;
-}
-
-/*
  * The results, mid-sort.
  *
  * Deliberately NOT a skeleton. The rows coming back are the same rows in a

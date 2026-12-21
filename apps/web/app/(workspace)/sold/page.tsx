@@ -328,8 +328,8 @@ export default async function SoldPage({
   const sorts = [
     { value: '', label: near && !several ? 'Nearest' : 'Newest' },
     ...(near && !several ? [{ value: 'newest', label: 'Newest' }] : []),
-    { value: 'price_asc', label: 'Price ↑' },
-    { value: 'price_desc', label: 'Price ↓' },
+    { value: 'price_asc', label: 'Price: Low to High' },
+    { value: 'price_desc', label: 'Price: High to Low' },
   ].map((o) => ({ ...o, href: sortHref(o.value) }));
   const currentSort = sort === 'newest' && !(near && !several) ? '' : (sort ?? '');
   /** The same search as a list or a map; sort is kept, the page is not. */
