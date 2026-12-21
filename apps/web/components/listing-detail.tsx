@@ -10,7 +10,6 @@ import { AddToDay, PlanLink } from './add-to-day';
 import { HideIfSkillOff } from './hide-if-skill-off';
 import { EnquiryForm } from './enquiry-form';
 import { RevealPhone } from './listing-detail-client';
-import { Stars } from './stars';
 import type { Rating } from '@repo/core/site-reviews';
 
 /**
@@ -87,17 +86,20 @@ export function PriceBlock({ listing, look, timeZone, now }: { listing: ListingP
   );
 }
 
-/** The agency's strip: its colour when it set one, its logo or its name. */
+/** The agency's strip: its colour when it set one, else the design's yellow; its logo, or a mark and its name. */
 export function AgencyBar({ listing, size }: { listing: ListingPageListing; size: 'hero' | 'card' }) {
-  const style = stripStyle(listing.agencyColor);
+  const style = stripStyle(listing.agencyColor) ?? { backgroundColor: '#FFE512', color: '#111827' };
   const h = size === 'hero' ? 'h-10' : 'h-8';
   return (
-    <div style={style} className={`${h} flex items-center justify-center gap-2 px-4 ${style ? '' : 'border-b border-line bg-sunken text-ink'}`}>
+    <div style={style} className={`${h} flex items-center justify-center gap-2 px-4`}>
       {listing.agencyLogoUrl ? (
         /* eslint-disable-next-line @next/next/no-img-element -- an agency's own logo link, any host; next/image refuses unknown hosts */
         <img src={listing.agencyLogoUrl} alt={listing.agencyName} className={size === 'hero' ? 'max-h-6' : 'max-h-5'} />
       ) : (
-        <span className={`truncate font-extrabold italic tracking-tight ${size === 'hero' ? 'text-[16px]' : 'text-[14px]'}`}>{listing.agencyName}</span>
+        <>
+          <span aria-hidden className={`shrink-0 rounded-[2px] bg-white ${size === 'hero' ? 'size-4' : 'size-3.5'}`} />
+          <span className={`truncate font-extrabold italic tracking-tight ${size === 'hero' ? 'text-[16px]' : 'text-[14px]'}`}>{listing.agencyName}</span>
+        </>
       )}
     </div>
   );
@@ -122,7 +124,11 @@ function AgentLine({ agent, rating }: { agent: PublicAgentCard; rating: Rating |
         <p className="m-0 truncate text-body-sm font-semibold text-info">
           {agent.profileSlug ? <a href={`/agent/${agent.profileSlug}`} className="text-info hover:underline">{agent.name}</a> : agent.name}
         </p>
-        <Stars rating={rating} />
+        {/* As the design: "★ 5.0 • 5 reviews", and 0 until this site has a review for the agent. */}
+        <p className="m-0 inline-flex items-center gap-1 text-label-sm text-ink-soft" data-testid="stars">
+          <span aria-hidden className="text-[#F59E0B]">★</span>
+          {(rating?.stars ?? 0).toFixed(1)} • {rating?.count ?? 0} {rating?.count === 1 ? 'review' : 'reviews'}
+        </p>
         {agent.phone ? <RevealPhone phone={agent.phone} name={agent.name} /> : null}
       </div>
     </li>
@@ -138,7 +144,7 @@ export function AgencyCard({ listing, agents, look, save, ratings }: { listing: 
         <p className="m-0 text-body-sm font-semibold text-info">
           <a href={`/agency/${listing.agencySlug}`} className="text-info hover:underline">{listing.officeName ? `${listing.agencyName} - ${listing.officeName}` : listing.agencyName}</a>
         </p>
-        {listing.officeAddress ? <p className="mt-0.5 text-[10px] leading-snug text-ink-soft">{listing.officeAddress}</p> : null}
+        <p className="mt-0.5 text-[10px] leading-snug text-ink-soft">{listing.officeAddress || 'Address not defined'}</p>
         {agents.length ? <ul className="m-0 mt-4 grid list-none gap-4 p-0">{agents.map((a) => <AgentLine key={`${a.name}-${a.phone}`} agent={a} rating={ratings?.get(a.userId)} />)}</ul> : null}
         <div className="mt-5 flex flex-col gap-2">
           <a href="#enquire" className="block w-full rounded-lg bg-brand py-2.5 text-center text-body-sm font-semibold text-brand-ink transition-colors hover:bg-brand-deep">

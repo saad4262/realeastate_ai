@@ -220,12 +220,18 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
                     <Icon name="sparkle" className="size-[15px] text-info" />
                     Explore nearby
                   </Link>
-                  <Link href={ask(`What is the lifestyle like around ${listing.address}? Cafes, parks, transport and schools nearby.`)} className={pill}>
-                    <Icon name="sparkle" className="size-[15px] text-info" />
-                    Discover lifestyle
-                  </Link>
                 </div>
               </div>
+
+              {/* The design's highlights. shortcut: no highlights field yet (the agency would write them in the console; AI copy
+                  in an agency's name needs a human, AGENTS.md #7), so the list is empty until that field exists. */}
+              <DetailSection id="highlights" title="Property highlights">
+                <Link href={ask(`What is the lifestyle like around ${listing.address}? Cafes, parks, transport and schools nearby.`)} className={`mt-3 ${pill}`}>
+                  <Icon name="sparkle" className="size-[15px] text-info" />
+                  Discover lifestyle
+                </Link>
+                <p className="mt-3 text-body-sm text-ink-faint">The agency has not added highlights for this home yet.</p>
+              </DetailSection>
 
               {/* A plot's planning facts matter more than its description (DETAIL-PAGES-PLAN step 2). */}
               {look === 'build' && plot ? landAndZoning : null}

@@ -50,7 +50,8 @@ export function ShortlistHeart({
       strokeWidth={2}
       strokeLinejoin="round"
     >
-      <path d="M12 20s-7-4.4-9.2-9A4.8 4.8 0 0 1 12 6.6 4.8 4.8 0 0 1 21.2 11C19 15.6 12 20 12 20Z" />
+      {/* The listing page's two buttons are the design's star; everywhere else the heart. */}
+      <path d={look === 'stack' || look === 'block' ? 'm12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9L12 3.5Z' : 'M12 20s-7-4.4-9.2-9A4.8 4.8 0 0 1 12 6.6 4.8 4.8 0 0 1 21.2 11C19 15.6 12 20 12 20Z'} />
     </svg>
   );
 
@@ -84,16 +85,18 @@ export function ShortlistHeart({
     );
   }
 
-  const word = loaded && !signedIn ? 'Sign in to save' : saved ? 'Saved' : 'Save';
+  // The listing page's buttons keep the design's words; signed out, a click goes to sign-in and the label says so.
+  const signInLabel = loaded && !signedIn ? `Sign in to save ${home}` : undefined;
 
   if (look === 'stack') {
     return (
       <button
         {...common}
+        aria-label={signInLabel}
         className={`inline-flex cursor-pointer flex-col items-center gap-0.5 border-0 bg-transparent p-0 font-[inherit] text-label-sm transition-colors ${saved ? 'text-brand' : 'text-ink-soft hover:text-brand'}`}
       >
         {heart}
-        <span>{word}</span>
+        <span>{saved ? 'Saved' : 'Save'}</span>
       </button>
     );
   }
@@ -102,10 +105,11 @@ export function ShortlistHeart({
     return (
       <button
         {...common}
+        aria-label={signInLabel}
         className={`inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border py-2 font-[inherit] text-body-sm font-medium transition-colors ${saved ? 'border-brand bg-brand-soft text-brand' : 'border-line-strong bg-card text-ink hover:bg-sunken'}`}
       >
         {heart}
-        {loaded && !signedIn ? 'Sign in to save' : saved ? 'Saved' : 'Save property'}
+        {saved ? 'Saved' : 'Save property'}
       </button>
     );
   }
