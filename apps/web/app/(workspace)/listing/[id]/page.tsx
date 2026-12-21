@@ -10,22 +10,16 @@ import { looksSignedIn } from '../../../../lib/session';
 import { ActivityBeacon } from '../../../../components/activity-beacon';
 import { ListingMap } from '../../../../components/listing-map';
 import { EnquiryForm } from '../../../../components/enquiry-form';
-import { CostsToBuy } from '../../../../components/costs-to-buy';
-import { PlanRenovationLink } from '../../../../components/plan-renovation-link';
 import { ShortlistHeart } from '../../../../components/shortlist-heart';
 import { WatchButton } from '../../../../components/watch-button';
-import { ExplainHome } from '../../../../components/explain-home';
 import { SimilarHomes } from '../../../../components/similar-homes';
 import { Immersive } from '../../../../components/immersive';
-import { LookLikeThis } from '../../../../components/look-like-this';
 import { suburbPath } from '../../../../lib/suburb-slug';
-import { BeforeYouBuy } from '../../../../components/before-you-buy';
 import { LandAndZoningSection } from '../../../../components/land-and-zoning';
-import { ListingReviews } from '../../../../components/listing-reviews';
 import { DwellBeacon } from '../../../../components/dwell-beacon';
 import { ResultsSearch } from '../../../../components/results-search';
 import { SearchBarSkeleton } from '../../../../components/skeletons';
-import { Timeline, DueDiligence } from '../../../../components/listing-sections';
+import { Timeline } from '../../../../components/listing-sections';
 import { Icon } from '../../../../components/icons';
 import { ListingGallery } from '../../../../components/listing-gallery';
 import {
@@ -43,10 +37,8 @@ import { BackToResults, ReadMore, ShareButton } from '../../../../components/lis
 import { portalFonts } from '../../../portal-fonts';
 import {
   cachedAgentCards,
-  cachedComparables,
   cachedSimilarHomes,
   cachedListingExtras,
-  cachedDueDiligence,
   cachedInspections,
   cachedListingPage,
   cachedFormerListingDestination,
@@ -97,15 +89,13 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
 
   const look = listingLook(listing);
   const sold = look === 'sold';
-  const [inspections, agents, photos, signedIn, timeline, facts, comps, similar, extras, requestHeaders] = await Promise.all([
+  const [inspections, agents, photos, signedIn, timeline, similar, extras, requestHeaders] = await Promise.all([
     sold ? Promise.resolve([]) : cachedInspections(listing.id),
     cachedAgentCards(listing.id),
     cachedListingPhotos(listing.id),
     // A cookie sniff, not a session: only decides whether the visit is counted and which save link to draw.
     looksSignedIn(),
     cachedTimeline(listing.propertyId),
-    cachedDueDiligence(listing.propertyId, listing.id),
-    sold ? Promise.resolve(null) : cachedComparables(listing.id),
     cachedSimilarHomes(listing.id),
     cachedListingExtras(listing.id),
     headers(),
@@ -259,25 +249,8 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
 
               <Immersive extras={extras} />
 
-              {/* What the page had before the redesign, below the design's sections (DETAIL-PAGES-PLAN step 2). */}
-              <Timeline entries={timeline} currentListingId={listing.id} />
-              {sold ? null : (
-                <>
-                  <CostsToBuy channel={listing.channel} state={listing.state} priceFrom={listing.priceFrom} priceTo={listing.priceTo} />
-                  <ExplainHome listingId={listing.id} comparables={comps} suburb={listing.suburb} suburbHref={suburbPath(listing.state, listing.suburb)} />
-                  <SimilarHomes homes={similar} />
-                </>
-              )}
-              <LookLikeThis photoId={photos[0]?.id ?? null} />
-              {sold ? null : <PlanRenovationLink listingId={listing.id} channel={listing.channel} />}
-              {look === 'build' && plot ? null : landAndZoning}
-              <ListingReviews listingId={listing.id} />
-              {sold ? null : (
-                <>
-                  <BeforeYouBuy state={listing.state} facts={facts} scope={`listing:${listing.id}`} subject={{ listingId: listing.id }} />
-                  <DueDiligence state={listing.state} />
-                </>
-              )}
+              {/* The rest (timeline, costs, AI explainers, similar homes, zoning, reviews, due diligence) is parked until the AI guide decides what goes back. */}
+              {sold ? <Timeline entries={timeline} currentListingId={listing.id} /> : null}
             </div>
 
             <aside className="grid gap-4 lg:sticky lg:top-[calc(var(--frame-bar)+1.5rem)]">
