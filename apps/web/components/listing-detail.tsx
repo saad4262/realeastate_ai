@@ -255,7 +255,7 @@ export function FeaturesSection({ listing }: { listing: ListingPageListing }) {
   if (land) rows.push(['ruler', `Land size: ${land}`]);
   const building = landLabel(listing.buildingAreaSqm);
   if (building) rows.push(['home', `Building size: ${building}`]);
-  if (listing.carSpaces !== null && !isLandType(listing.propertyType)) rows.push(['car', `${listing.carSpaces} car ${listing.carSpaces === 1 ? 'space' : 'spaces'}`]);
+  if (listing.carSpaces !== null && !isLandType(listing.propertyType)) rows.push(['car', `Car spaces: ${listing.carSpaces}`]);
   if (listing.isNewBuild) rows.push(['verified', 'New home, house-and-land or off the plan']);
   if (!rows.length) return null;
   return (

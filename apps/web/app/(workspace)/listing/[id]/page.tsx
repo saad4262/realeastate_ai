@@ -11,7 +11,6 @@ import { ActivityBeacon } from '../../../../components/activity-beacon';
 import { ListingMap } from '../../../../components/listing-map';
 import { EnquiryForm } from '../../../../components/enquiry-form';
 import { ShortlistHeart } from '../../../../components/shortlist-heart';
-import { WatchButton } from '../../../../components/watch-button';
 import { SimilarHomes } from '../../../../components/similar-homes';
 import { Immersive } from '../../../../components/immersive';
 import { suburbPath } from '../../../../lib/suburb-slug';
@@ -135,6 +134,10 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
     </Suspense>
   );
 
+  // The design's AI buttons are questions for the property guide (the skills answer there), not sections on the page.
+  const ask = (q: string) => `/chat?ask=${encodeURIComponent(q)}`;
+  const pill = 'inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-card px-3.5 py-1.5 text-body-sm font-medium text-ink hover:bg-sunken';
+
   return (
     <WebShell bare account={{ signedIn }}>
       {/* Counted after render, off this page's path (ADR 0051, 0114). */}
@@ -212,13 +215,16 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
                   </div>
                 ) : null}
                 {/* Suburb AI (ADR 0080, C5) stays one click from every listing. */}
-                <Link
-                  href={suburbPath(listing.state, listing.suburb)}
-                  className={`${hasMap ? 'mt-3 ' : ''}inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-card px-3.5 py-1.5 text-body-sm font-medium text-ink hover:bg-sunken`}
-                >
-                  <Icon name="sparkle" className="size-[15px] text-info" />
-                  Explore nearby
-                </Link>
+                <div className={`${hasMap ? 'mt-3 ' : ''}flex flex-wrap gap-2`}>
+                  <Link href={suburbPath(listing.state, listing.suburb)} className={pill}>
+                    <Icon name="sparkle" className="size-[15px] text-info" />
+                    Explore nearby
+                  </Link>
+                  <Link href={ask(`What is the lifestyle like around ${listing.address}? Cafes, parks, transport and schools nearby.`)} className={pill}>
+                    <Icon name="sparkle" className="size-[15px] text-info" />
+                    Discover lifestyle
+                  </Link>
+                </div>
               </div>
 
               {/* A plot's planning facts matter more than its description (DETAIL-PAGES-PLAN step 2). */}
@@ -236,6 +242,12 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
                       </ReadMore>
                     </div>
                   ) : null}
+                  {sold ? null : (
+                    <Link href={ask(`Is ${listing.address} a good fit for me?`)} className={`mt-3 ${pill}`}>
+                      <Icon name="sparkle" className="size-[15px] text-info" />
+                      See if it&rsquo;s a fit
+                    </Link>
+                  )}
                 </DetailSection>
               ) : null}
 
@@ -249,8 +261,9 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
 
               <Immersive extras={extras} />
 
-              {/* The rest (timeline, costs, AI explainers, similar homes, zoning, reviews, due diligence) is parked until the AI guide decides what goes back. */}
-              {sold ? <Timeline entries={timeline} currentListingId={listing.id} /> : null}
+              {/* Earlier sales at this address, by any agency (ADR 0013); draws nothing when there are none. */}
+              <Timeline entries={timeline} currentListingId={listing.id} />
+              {/* Costs, AI explainers, similar homes, zoning, reviews and due diligence are parked: buyers ask the guide or the skill. */}
             </div>
 
             <aside className="grid gap-4 lg:sticky lg:top-[calc(var(--frame-bar)+1.5rem)]">
@@ -259,19 +272,17 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
                 agents={agents}
                 look={look}
                 ratings={stars.agents}
-                save={
-                  <>
-                    {sold ? null : <ShortlistHeart listingId={listing.id} look="block" address={street} />}
-                    <WatchButton propertyId={listing.propertyId} returnTo={`/listing/${listing.id}`} />
-                  </>
-                }
+                save={sold ? null : <ShortlistHeart listingId={listing.id} look="block" address={street} />}
               />
+              {/* As the design: only the card's two buttons show; "Get in touch" (or any #enquire link) opens the form. */}
+              <div className="hidden has-[:target]:block">
               <EnquiryForm
                 listingId={listing.id}
                 agencyName={listing.agencyName}
                 title={sold ? 'Ask about a similar home' : 'Get in touch'}
                 initialMessage={sold ? "I'm looking for a home like this one. Do you have anything similar for sale?" : undefined}
               />
+              </div>
             </aside>
           </div>
         </div>
