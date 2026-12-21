@@ -32,6 +32,8 @@ export type MapViewProps = {
 };
 
 const SYDNEY = { lat: -33.8688, lng: 151.2093 };
+/** The portal's brand crimson (--color-brand in the web app's portal skin). */
+const PIN_RED = '#e11d48';
 
 /** Close enough to read a street sign, which is what dropping a pin needs. */
 const PIN_ZOOM = 17;
@@ -121,6 +123,9 @@ export function MapView({
           zoom: zoom ?? (first ? PIN_ZOOM : AREA_ZOOM),
           mapTypeControl: false,
           streetViewControl: false,
+          // +/- buttons, not the newer round camera control, which people did not read as zoom (2026-12-21).
+          zoomControl: true,
+          cameraControl: false,
           fullscreenControl: !editable,
           // A property is looked at from above; the default road map hides the
           // roof line an agent uses to check they have the right house.
@@ -179,7 +184,9 @@ export function MapView({
           position: { lat: group.lat, lng: group.lng },
           map: map.current,
           title: many ? `${group.pins.length} properties at this spot` : group.pins[0]!.label,
-          ...(many ? { label: { text: String(group.pins.length), color: '#ffffff', fontWeight: '700', fontSize: '12px' } } : {}),
+          // A red dot (the results design, 2026-12-21); a bigger one carries the count for a building.
+          icon: { path: maps.SymbolPath.CIRCLE, scale: many ? 11 : 7, fillColor: PIN_RED, fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 2 },
+          ...(many ? { label: { text: String(group.pins.length), color: '#ffffff', fontWeight: '700', fontSize: '11px' } } : {}),
           zIndex: many ? 2 : 1,
         });
         if (many || group.pins[0]!.label || group.pins[0]!.href) {

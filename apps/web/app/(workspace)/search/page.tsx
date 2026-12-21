@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import type { ListingChannel, PublicSearchQuery, SearchSort } from '@repo/core/listings';
@@ -9,6 +10,7 @@ import { SearchBarSkeleton, ResultListSkeleton, PanelSkeleton } from '../../../c
 import { ResultsList, ResultsSummary } from './results';
 import { Refreshing, SortBar, SortingProvider, TabLinks } from './sorting';
 import {
+  formatLoc,
   normalisePlaces,
   placesPhrase,
   parseLoc,
@@ -21,7 +23,7 @@ import { PROPERTY_TYPES } from '@repo/core/listings/schema';
 import { SaveSearch } from '../../../components/save-search';
 import { ActivityBeacon } from '../../../components/activity-beacon';
 import { looksSignedIn } from '../../../lib/session';
-import { cachedPlace } from '../../../lib/cached';
+import { cachedPlace, cachedSuburbsNamed } from '../../../lib/cached';
 import { portalFonts } from '../../portal-fonts';
 import { suburbPath } from '../../../lib/suburb-slug';
 import { ViewTabs, viewOf, type SearchView } from '../../../components/search-views';
@@ -126,6 +128,21 @@ export default async function SearchPage({
         : (Array.isArray(value) ? value : [value]).map((v) => [key, v] as [string, string]),
     ),
   );
+  /*
+   * A typed word that is exactly a suburb with live listings ("pakenham", not picked from the list) is that
+   * suburb, not a keyword anywhere in Australia, which put pins in Perth and Brisbane (the user, 2026-12-21).
+   * A redirect, so the box shows the chip and the heading, list, map and a saved search all use the suburb.
+   */
+  const typedWord = one('q')?.trim();
+  if (typedWord && !one('suburb') && !allParams.has('loc') && !one('lat')) {
+    const named = await cachedSuburbsNamed(typedWord);
+    if (named.length) {
+      const next = new URLSearchParams([...allParams].filter(([k]) => k !== 'q' && k !== 'page'));
+      for (const p of named) next.append('loc', formatLoc(p));
+      redirect(`/search?${next}`);
+    }
+  }
+
   const savedQuery = parseSearchParams(allParams);
   const signedIn = await looksSignedIn();
 
@@ -329,9 +346,10 @@ export default async function SearchPage({
   // A typed word that is not a place is a keyword: the heading says so rather than "across Australia".
   const whereLabel = near ? 'in the area you searched' : text ? `matching “${text}”` : 'across Australia';
   // One suburb with a distance says it, as several places already do (placesPhrase).
-  const placeLabel = headingPlace
-    ? `in ${headingPlace}${!severalPlaces && suburb && near ? ` and within ${near.radiusKm} km` : ''}`
-    : whereLabel;
+  const searched = headingPlace
+    ? `${headingPlace}${!severalPlaces && suburb && near ? ` and within ${near.radiusKm} km` : ''}`
+    : '';
+  const placeLabel = searched ? `in ${searched}` : whereLabel;
 
   /**
    * The Inspections view's day, in the searched state's own time (VIC's, with no state): a day is a local
@@ -520,6 +538,8 @@ export default async function SearchPage({
                       searchPath={savedQueryToPath(savedQuery)}
                       signedIn={signedIn}
                       hasFilters={Object.keys(savedQuery).length > 0}
+                      // Saved under what was searched (the user, 2026-12-21): the place, else the keyword.
+                      name={searched || text || heading}
                     />
                     {/* Suburb AI's door from a search. */}
                     {suburb && state && !severalPlaces ? (

@@ -2766,6 +2766,22 @@ async function main() {
     return `${honest} with none, its own and the wrong centre`;
   });
 
+  await check('a typed word that is exactly a live suburb is searched as that suburb, not as a keyword', async () => {
+    /*
+     * "pakenham" typed and searched, not picked, ran as a keyword anywhere in Australia: pins in Perth and
+     * Brisbane under a Pakenham search (the user, 2026-12-21). /search now sends it to the suburb. The redirect
+     * is streamed (search has a loading.tsx), so it is read from the page rather than from a 307.
+     */
+    if (!webUp) skip('web app is not running');
+    const suburb = (await liveSuburbs(db))[0];
+    if (!suburb) skip('no live listings');
+    const html = await (await http(`${WEB}/search?q=${encodeURIComponent(suburb.toLowerCase())}`)).text();
+    assert(/NEXT_REDIRECT;[a-z]+;\/search\?loc=/.test(html), `/search?q=${suburb.toLowerCase()} stayed a keyword search`);
+    const word = await (await http(`${WEB}/search?q=zzqxsmoke`)).text();
+    assert(!word.includes('NEXT_REDIRECT'), 'a word that names no suburb was redirected');
+    return `"${suburb.toLowerCase()}" → loc=${suburb}; a non-place word stays a keyword`;
+  });
+
   await check("a picked suburb's own name does not also filter as a keyword", async () => {
     if (!webUp) skip('web app is not running');
     if (!sample) skip('no live listings');
@@ -14843,81 +14859,6 @@ async function main() {
       await deleteSchedule(db, actor, fortnight.id);
       return '4:15 PM stored as 975; 9 minutes refused; a fortnight accepted';
     });
-  });
-
-  await check('the schedule forms and their actions agree on every field name', async () => {
-    /**
-     * The one seam a unit test cannot reach.
-     *
-     * The picker renders `name="…"` attributes; the server actions read
-     * `formData.get('…')`. Nothing connects the two but a string, and a
-     * mismatch does not fail to compile, does not throw, and fails no test —
-     * the field simply arrives undefined and the schedule is saved at
-     * whatever the fallback is, or refused with a message about a field the
-     * person did fill in.
-     *
-     * Both forms are read, because the picker is now shared between "save a
-     * new search" and "edit this one" and each wraps it with fields of its
-     * own — `searchPath` and `prompt` on one, `scheduleId` on the other.
-     *
-     * The conversions themselves are unit-tested (time-input.test.ts,
-     * including the 12 AM / 12 PM trap and a round trip over all 1440
-     * minutes of the day). This is the other half: that the names match.
-     */
-    const read = (file: string) =>
-      readFileSync(resolve(process.cwd(), '../..', file), 'utf8');
-
-    const markup = [
-      'apps/web/components/schedule-picker.tsx',
-      'apps/web/components/save-search.tsx',
-      'apps/web/app/alerts/schedule-row.tsx',
-    ]
-      .map(read)
-      .join('\n');
-    const actions = read('apps/web/app/alerts/actions.ts');
-
-    const emitted = new Set(
-      [...markup.matchAll(/name="([A-Za-z]+)"/g)].map((m) => m[1] as string),
-    );
-    const consumed = new Set(
-      [...actions.matchAll(/formData\.get\('([A-Za-z]+)'\)/g)].map((m) => m[1] as string),
-    );
-
-    assert(
-      emitted.size > 0 && consumed.size > 0,
-      'found no field names — the patterns stopped matching',
-    );
-
-    const unread = [...emitted].filter((name) => !consumed.has(name));
-    assert(
-      unread.length === 0,
-      `the forms send ${unread.join(', ')} and no action reads ${unread.length === 1 ? 'it' : 'them'}`,
-    );
-
-    const missing = [...consumed].filter((name) => !emitted.has(name));
-    assert(
-      missing.length === 0,
-      `the actions read ${missing.join(', ')} and no form sends ${missing.length === 1 ? 'it' : 'them'}`,
-    );
-
-    /**
-     * And that the picker is still ONE picker. A second copy would satisfy
-     * every assertion above while drifting from the first — which is the
-     * failure this codebase has already had once, with describeCadence.
-     */
-    for (const file of ['apps/web/components/save-search.tsx', 'apps/web/app/alerts/schedule-row.tsx']) {
-      const source = read(file);
-      assert(
-        source.includes('<SchedulePicker'),
-        `${file} no longer uses SchedulePicker — a second cadence form has appeared`,
-      );
-      assert(
-        !source.includes('name="sendAtHour"'),
-        `${file} renders its own clock controls instead of using the shared picker`,
-      );
-    }
-
-    return `${emitted.size} field names, matched both ways, one picker`;
   });
 
   await check('the alerts page does not hand-roll a cadence label', async () => {

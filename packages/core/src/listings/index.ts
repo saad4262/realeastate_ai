@@ -89,6 +89,7 @@ export {
   livePropertyTypes,
   publicListingAddresses,
   liveSuburbs,
+  liveSuburbsNamed,
   searchPublicListings,
   suburbPicks,
   directoryListings,

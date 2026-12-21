@@ -3,6 +3,7 @@ import { agencyPage, agentPage, directoryListings, type AgencyPage, type AgentPa
 import { unstable_cache } from 'next/cache';
 import {
   findLocalAgencies,
+  liveSuburbsNamed,
   findLocalAgents,
   searchOpenInspections,
   searchPublicPins,
@@ -172,6 +173,15 @@ export async function cachedSearch(query: PublicSearchQuery): Promise<{
     console.error('[search] failed', err instanceof Error ? err.message : err);
     return { rows: [], total: 0, down: true };
   }
+}
+
+/** The live suburbs a typed word names exactly (/search's keyword → suburb, 2026-12-21). None when the read fails. */
+export async function cachedSuburbsNamed(word: string): Promise<{ suburb: string; state: string }[]> {
+  const run = unstable_cache(() => liveSuburbsNamed(getWebDb(), word), ['suburbs-named', word.trim().toLowerCase()], {
+    tags: [LISTINGS_TAG],
+    revalidate: 300,
+  });
+  return uncached(run, [], 'suburbs-named');
 }
 
 /** The Map view's pins (ADR 0123). Same TTL and tag as the list, so the two views agree. */

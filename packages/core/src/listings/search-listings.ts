@@ -814,6 +814,23 @@ export async function liveSuburbs(db: Db): Promise<string[]> {
 }
 
 /**
+ * The live suburbs a typed word names exactly ("pakenham" → Pakenham, VIC), so /search can treat it as that
+ * suburb rather than a keyword anywhere in Australia (2026-12-21). One per state: there is a Richmond in four.
+ * Uses property_suburb_lower_idx.
+ */
+export async function liveSuburbsNamed(db: Db, name: string): Promise<{ suburb: string; state: string }[]> {
+  const word = name.trim().toLowerCase();
+  if (!word) return [];
+  return db
+    .selectDistinct({ suburb: property.suburb, state: property.state })
+    .from(listing)
+    .innerJoin(property, eq(property.id, listing.propertyId))
+    .where(and(publicListing(), eq(sql`lower(${property.suburb})`, word)))
+    .orderBy(property.state)
+    .limit(8);
+}
+
+/**
  * Property types with something live in them, so the filter only ever offers
  * a choice that can return a result.
  */
