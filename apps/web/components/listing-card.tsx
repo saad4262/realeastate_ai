@@ -68,6 +68,7 @@ export function ListingMedia({
   alt,
   sizes = '(max-width: 640px) 100vw, (max-width: 1200px) 50vw, 640px',
   priority = false,
+  fit = 'cover',
 }: {
   /**
    * Only what the frame reads — so a sold property's page, which has no live
@@ -105,6 +106,8 @@ export function ListingMedia({
   sizes?: string;
   /** Set on the one image above the fold — the gallery's hero. */
   priority?: boolean;
+  /** `contain` shows the whole photo (the full-screen viewer); a card crops to fill. */
+  fit?: 'cover' | 'contain';
 }) {
   const src = mediaUrl(photoKey === undefined ? listing.mainPhotoKey : photoKey);
 
@@ -117,7 +120,7 @@ export function ListingMedia({
           fill
           sizes={sizes}
           priority={priority}
-          className="object-cover"
+          className={fit === 'contain' ? 'object-contain' : 'object-cover'}
         />
       ) : (
         <NoPhoto suburb={listing.suburb} />

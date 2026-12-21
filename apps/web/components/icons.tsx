@@ -60,6 +60,10 @@ const PATHS = {
   expand: 'M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7',
   chevronDown: 'm6 9 6 6 6-6',
   chevronLeft: 'm15 6-6 6 6 6',
+  // The no-photo slides (2026-12-21).
+  sofa: 'M5 10V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2M3 12a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3v-5Zm3 5v2m12-2v2',
+  outdoor: 'M3 9l9-5 9 5H3Zm9 0v11m-5 0h10M8 14h8',
+  close: 'M6 6l12 12M18 6 6 18',
   chevronRight: 'm9 6 6 6-6 6',
   floorplan: 'M4 4h16v16H4V4Zm0 9h7v7m2-16v6h7',
   chart: 'M5 19V11m4.5 8V7m4.5 12v-6m4-8 2 14',

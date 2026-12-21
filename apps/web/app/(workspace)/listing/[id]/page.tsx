@@ -27,7 +27,7 @@ import { ResultsSearch } from '../../../../components/results-search';
 import { SearchBarSkeleton } from '../../../../components/skeletons';
 import { Timeline, DueDiligence } from '../../../../components/listing-sections';
 import { Icon } from '../../../../components/icons';
-import { ListingMedia } from '../../../../components/listing-card';
+import { ListingGallery } from '../../../../components/listing-gallery';
 import {
   AgencyBar,
   AgencyCard,
@@ -136,11 +136,8 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
       : []),
   ];
 
-  // The gallery's three small tiles: the floorplan first when there is one (the design's amber tile), then photos.
+  // The gallery's amber Floorplan tile, when there is one (ListingGallery draws the rest).
   const floorplan = extras?.floorplans[0] ?? null;
-  const thumbs = photos.slice(1, floorplan ? 3 : 4);
-  const shown = 1 + thumbs.length;
-  const more = photos.length - shown;
 
   const landAndZoning = (
     <Suspense fallback={null}>
@@ -207,43 +204,12 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
                 ) : null}
               </div>
 
-              <div className="flex flex-col bg-sunken">
-                <ListingMedia
-                  listing={listing}
-                  photoKey={photos[0]?.storageKey ?? null}
-                  alt={photos[0]?.caption ?? `${street}, ${listing.suburb}`}
-                  sizes="(max-width: 768px) 100vw, 620px"
-                  priority
-                  // With nothing for the small tiles, the photo takes their row too rather than leaving it empty.
-                  className={`${floorplan || thumbs.length ? 'h-[260px]' : 'h-[260px] md:h-full md:min-h-[348px]'} w-full`}
-                />
-                {floorplan || thumbs.length ? (
-                <div className="grid grid-cols-3 gap-0.5 border-t border-card bg-card">
-                  {floorplan ? (
-                    <a href="#floorplan" className="flex h-[88px] flex-col items-center justify-center bg-notice-soft text-notice">
-                      <Icon name="floorplan" className="size-6" />
-                      <span className="mt-0.5 text-[10px] font-medium">Floorplan</span>
-                    </a>
-                  ) : null}
-                  {thumbs.map((p, i) => (
-                    <ListingMedia
-                      key={p.storageKey}
-                      listing={listing}
-                      photoKey={p.storageKey}
-                      alt={p.caption ?? `${street} — photo ${i + 2}`}
-                      sizes="210px"
-                      className="h-[88px] w-full"
-                    >
-                      {i === thumbs.length - 1 && more > 0 ? (
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/55">
-                          <span className="text-[16px] font-bold text-white">+{more}</span>
-                        </div>
-                      ) : null}
-                    </ListingMedia>
-                  ))}
-                </div>
-                ) : null}
-              </div>
+              <ListingGallery
+                listing={listing}
+                photos={photos.map((p) => ({ key: p.storageKey, caption: p.caption }))}
+                floorplanHref={floorplan ? '#floorplan' : null}
+                alt={`${street}, ${listing.suburb}`}
+              />
             </div>
           </section>
 

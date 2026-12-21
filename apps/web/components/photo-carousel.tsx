@@ -2,14 +2,15 @@
 
 import { useRef, type ReactNode } from 'react';
 import type { PublicListingSummary } from '@repo/core/listings';
-import { ListingMedia } from './listing-card';
+import { SlideMedia, slidesOf } from './photo-slides';
 import { Icon } from './icons';
 
 /**
  * A results card's photos, one at a time, moved by the arrows (2026-12-21, the Lovable design).
  *
  * The track sits under the card's link overlay, so a click on a photo still opens the listing; only the arrows
- * are above it. With one photo, or none, there is nothing to move and no arrows.
+ * are above it. A listing with no photos moves through drawn placeholders (photo-slides.tsx), so the arrows are
+ * always there; one photo has nothing to move and no arrows.
  */
 export function PhotoCarousel({
   listing,
@@ -21,7 +22,7 @@ export function PhotoCarousel({
   children?: ReactNode;
 }) {
   const track = useRef<HTMLDivElement>(null);
-  const keys: (string | null)[] = listing.photoKeys.length ? listing.photoKeys : [null];
+  const slides = slidesOf(listing.photoKeys.map((key) => ({ key, caption: null })));
 
   function step(dir: 1 | -1) {
     const el = track.current;
@@ -37,18 +38,18 @@ export function PhotoCarousel({
   return (
     <div className={`relative overflow-hidden ${className}`}>
       <div ref={track} className="absolute inset-0 flex overflow-hidden">
-        {keys.map((key, i) => (
-          <ListingMedia
-            key={key ?? 'none'}
+        {slides.map((slide, i) => (
+          <SlideMedia
+            key={slide.key ?? `none-${i}`}
             listing={listing}
-            photoKey={key}
+            slide={slide}
             className="h-full w-full"
-            alt={keys.length > 1 ? `Photo ${i + 1} of ${keys.length}, ${listing.address}` : listing.address}
+            alt={slides.length > 1 ? `Photo ${i + 1} of ${slides.length}, ${listing.address}` : listing.address}
             sizes="(max-width: 1280px) 100vw, 800px"
           />
         ))}
       </div>
-      {keys.length > 1 ? (
+      {slides.length > 1 ? (
         <>
           <button type="button" aria-label="Previous photo" className={`${arrow} left-3`} onClick={() => step(-1)}>
             <Icon name="chevronLeft" className="size-5" />
