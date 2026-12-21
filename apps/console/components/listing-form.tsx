@@ -325,6 +325,10 @@ export function ListingForm({
         // ADR 0124: sale only; an empty box (or a rental) clears it.
         auctionEstimate: channel === 'sale' ? (opt(get('auctionEstimate')) ?? null) : null,
         isNewBuild: data.get('isNewBuild') === 'on',
+        // ADR 0129: the filled rows only; all three empty clears them.
+        highlights: [0, 1, 2]
+          .map((i) => ({ title: String(data.get(`highlightTitle${i}`) ?? '').trim(), detail: String(data.get(`highlightDetail${i}`) ?? '').trim() }))
+          .filter((h) => h.title || h.detail),
       },
       ...(editing ? {} : { agentUserIds: [] }),
     };
@@ -804,6 +808,35 @@ export function ListingForm({
               defaultValue={initial?.listing.description ?? ''}
             />
           </div>
+
+          {/* ADR 0129: written by a person; shown on the public page as "Property highlights". */}
+          <fieldset className={`${styles.field} ${styles.wide}`} style={{ border: 0, padding: 0, margin: 0 }}>
+            <legend>Property highlights</legend>
+            <p className={styles.sectionHint}>Up to three, shown on the public listing. A short title and one line each.</p>
+            {[0, 1, 2].map((i) => (
+              <div key={i} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 2fr)', gap: '0.5rem', marginTop: '0.5rem' }}>
+                <input
+                  name={`highlightTitle${i}`}
+                  aria-label={`Highlight ${i + 1} title`}
+                  className={styles.input}
+                  maxLength={60}
+                  placeholder={['Terrace with bay views', 'Private apartment layout', 'Close to transport'][i]}
+                  defaultValue={initial?.listing.highlights[i]?.title ?? ''}
+                />
+                <input
+                  name={`highlightDetail${i}`}
+                  aria-label={`Highlight ${i + 1} line`}
+                  className={styles.input}
+                  maxLength={140}
+                  placeholder={['Large sunny terrace for alfresco dining', 'No apartments above or on either side', 'Trams 100 m away, train station a 10-minute walk'][i]}
+                  defaultValue={initial?.listing.highlights[i]?.detail ?? ''}
+                />
+              </div>
+            ))}
+            <Err name="title" />
+            <Err name="detail" />
+            <Err name="highlights" />
+          </fieldset>
         </div>
       </section>
 

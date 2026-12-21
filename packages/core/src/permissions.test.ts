@@ -1016,6 +1016,13 @@ describe('Google reviews, step 1 (ADR 0028)', () => {
     expect(can(m('admin'), 'google_place:manage', place)).toBe(true);
     for (const r of ['agent', 'assistant', 'property_manager', 'read_only'] as const) expect(can(m(r), 'google_place:manage', place), r).toBe(false);
   });
+  it('only an owner or admin edits the agency profile (ADR 0129), and only their own agency', () => {
+    const own = { type: 'agency', agencyId: agencyA };
+    expect(can(m('owner'), 'agency:profile', own)).toBe(true);
+    expect(can(m('admin'), 'agency:profile', own)).toBe(true);
+    for (const r of ['agent', 'assistant', 'property_manager', 'read_only'] as const) expect(can(m(r), 'agency:profile', own), r).toBe(false);
+    expect(can(m('owner'), 'agency:profile', { type: 'agency', agencyId: 'another-agency' })).toBe(false);
+  });
   it('every member of the agency sees its reviews; nobody else does', () => {
     for (const r of ['owner', 'admin', 'agent', 'assistant', 'property_manager', 'read_only'] as const) expect(can(m(r), 'review:read', place), r).toBe(true);
     expect(can({ userId: 'u', agencyId: agencyB, membershipRole: 'owner' }, 'review:read', place)).toBe(false);

@@ -253,6 +253,15 @@ export const listingDraftSchema = z
     auctionEstimate: z.coerce.number().min(1, 'Enter the estimate in dollars, or leave it empty').max(1_000_000_000).nullable().optional(),
     /** ADR 0099: a new home, house-and-land or off the plan. Omitted = left as it is. */
     isNewBuild: z.boolean().optional(),
+    /** ADR 0129: the agency's highlights, written by a person. Omitted = left as it is; null or [] clears them. */
+    highlights: z
+      .array(z.object({
+        title: z.string().trim().min(1, 'Give each highlight a title').max(60, 'Keep a title under 60 characters'),
+        detail: z.string().trim().max(140, 'Keep the line under 140 characters'),
+      }))
+      .max(3, 'Up to three highlights')
+      .nullable()
+      .optional(),
   })
   .refine((v) => !(v.priceFrom && v.priceTo) || v.priceTo >= v.priceFrom, {
     message: 'Upper price cannot be below the lower price',
@@ -397,6 +406,7 @@ export type ListingForEdit = {
     rentPw: number | null;
     isNewBuild: boolean;
     auctionEstimate: number | null;
+    highlights: { title: string; detail: string }[];
   };
   /** Address as one line, for the page heading. */
   address: string;

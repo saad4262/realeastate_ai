@@ -479,6 +479,8 @@ export type Action =
   | 'gmail:configure_agency'
   /** Pick or change the agency's Google listing (ADR 0028): owner/admin. */
   | 'google_place:manage'
+  /** ADR 0129: the agency's public profile (its address on listings). Owner/admin, like the Google listing. */
+  | 'agency:profile'
   /** See the agency's Google rating and reviews in the console: any active member. */
   | 'review:read'
   | 'team:manage'
@@ -1045,6 +1047,7 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
     case 'gmail:configure_agency':
       return sameAgency(actor, resource) && isAgencyAdmin(actor);
 
+    case 'agency:profile':
     case 'google_place:manage':
       return sameAgency(actor, resource) && isAgencyAdmin(actor);
 

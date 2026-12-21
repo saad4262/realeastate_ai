@@ -223,14 +223,29 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
                 </div>
               </div>
 
-              {/* The design's highlights. shortcut: no highlights field yet (the agency would write them in the console; AI copy
-                  in an agency's name needs a human, AGENTS.md #7), so the list is empty until that field exists. */}
+              {/* ADR 0129: the agency's own highlights, written by a person in the console (AGENTS.md #7). */}
               <DetailSection id="highlights" title="Property highlights">
                 <Link href={ask(`What is the lifestyle like around ${listing.address}? Cafes, parks, transport and schools nearby.`)} className={`mt-3 ${pill}`}>
                   <Icon name="sparkle" className="size-[15px] text-info" />
                   Discover lifestyle
                 </Link>
-                <p className="mt-3 text-body-sm text-ink-faint">The agency has not added highlights for this home yet.</p>
+                {listing.highlights.length ? (
+                  <ul className="m-0 mt-4 grid list-none gap-3 p-0">
+                    {listing.highlights.map((h, i) => (
+                      <li key={i} className="flex items-start gap-3">
+                        <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-card text-ink-soft">
+                          <Icon name={i === 0 ? 'home' : i === 1 ? 'outdoor' : 'pin'} className="size-[18px]" />
+                        </span>
+                        <span>
+                          <span className="block text-body-sm font-semibold text-ink">{h.title}</span>
+                          {h.detail ? <span className="block text-label-sm text-ink-soft">{h.detail}</span> : null}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-3 text-body-sm text-ink-faint">Not added yet by the agency.</p>
+                )}
               </DetailSection>
 
               {/* A plot's planning facts matter more than its description (DETAIL-PAGES-PLAN step 2). */}
@@ -263,7 +278,13 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
 
               {sold ? null : <InspectionTimes listing={listing} inspections={inspections} street={street} now={now} timeZone={timeZone} />}
 
-              {auctionAt ? <AuctionBlock listing={listing} at={auctionAt} now={now} timeZone={timeZone} url={pageUrl} /> : null}
+              {auctionAt ? (
+                <AuctionBlock listing={listing} at={auctionAt} now={now} timeZone={timeZone} url={pageUrl} />
+              ) : look === 'buy' || look === 'build' ? (
+                <DetailSection id="auction" title="Attend the auction">
+                  <div className="mt-3 rounded-xl border border-line bg-card p-4 text-body-sm text-ink-faint shadow-card">Not added yet by the agency.</div>
+                </DetailSection>
+              ) : null}
 
               <Immersive extras={extras} />
 

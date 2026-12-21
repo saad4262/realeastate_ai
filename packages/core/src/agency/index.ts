@@ -27,3 +27,4 @@ export {
 } from './host';
 /** ADR 0113: the host rules live in @repo/auth (middleware is edge); re-exported for packages that only see core. */
 export { agencyHostBase, agencyOrigin, isAllowedAgencySlug } from '@repo/auth/agency-host';
+export { agencyAddressSchema, agencyProfile, setAgencyAddress, AgencyProfileError } from './profile';

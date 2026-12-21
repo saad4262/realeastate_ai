@@ -11,6 +11,10 @@ export default function SettingsPage() {
       </div>
       <div className={contactStyles.card}>
         <div className={contactStyles.section} style={{ borderTop: 0 }}>
+          <Link href="/settings/profile" className={contactStyles.name}>Agency profile →</Link>
+          <p className={contactStyles.note}>Your office address, shown on your live listings. Owners and admins.</p>
+        </div>
+        <div className={contactStyles.section}>
           <Link href="/settings/integrations" className={contactStyles.name}>Connectors →</Link>
           <p className={contactStyles.note}>Google Calendar, Zoom, Google Sheets and Google reviews.</p>
         </div>
