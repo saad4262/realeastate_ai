@@ -49,15 +49,34 @@ describe('findLocalAgents', () => {
   });
 
   it('turns the counts the driver hands back as text into numbers', async () => {
-    const { db } = proxy([['u-1', 'Sarah Ahmed', 'Alpha Realty', '7', '23', '28', '715000', '31', '#ffe512', ['k1', ''], 'ag-1', null, 'https://x/p.jpg', 'sarah-ahmed']]);
+    const { db } = proxy([['u-1', 'Sarah Ahmed', 'Alpha Realty', '7', '23', '28', '715000', '31', '#ffe512', ['k1', ''], 'ag-1', null, 'https://x/p.jpg', 'sarah-ahmed', '41']]);
     expect(await findLocalAgents(db, { name: 'sarah' })).toEqual([
       {
         userId: 'u-1', name: 'Sarah Ahmed', agencyName: 'Alpha Realty', forSale: 7, soldLastYear: 23, medianDaysOnMarket: 28,
         medianSoldPrice: 715000, soldEverywhere: 31, agencyColor: '#ffe512', recentSoldPhotos: ['k1', null],
         // Step 5: a pasted portrait when there is no upload, the profile's slug, and the agency.
-        agencyId: 'ag-1', photoKey: null, photoUrl: 'https://x/p.jpg', profileSlug: 'sarah-ahmed',
+        agencyId: 'ag-1', photoKey: null, photoUrl: 'https://x/p.jpg', profileSlug: 'sarah-ahmed', total: 41,
       },
     ]);
+  });
+});
+
+/** The design's "Showing 31 – 60 of N": pages of 30, and no deeper than page 20 however the URL is edited. */
+describe('pages of /agents', () => {
+  it('offsets by 30 a page, clamps a negative or huge page, and counts the whole match', async () => {
+    // drizzle leaves "offset 0" out; otherwise the last two parameters are the limit and the offset.
+    const paged = (q: string | undefined, offset: number) =>
+      offset ? expect(q).toMatch(new RegExp(`offset \\$\\d+ \\[.*,30,${offset}\\]$`)) : expect(q).toMatch(/limit \$\d+ \[.*,30\]$/);
+    for (const [page, offset] of [[1, 30], [-3, 0], [1e9, 600], [undefined, 0]] as const) {
+      const a = proxy();
+      await findLocalAgents(a.db, { name: 'x', page });
+      expect(a.seen[0]).toContain('count(*) over ()');
+      paged(a.seen[0], offset);
+      const b = proxy();
+      await findLocalAgencies(b.db, { name: 'x', page });
+      expect(b.seen[0]).toContain('count(*) over ()');
+      paged(b.seen[0], offset);
+    }
   });
 });
 
@@ -83,11 +102,11 @@ describe('findLocalAgencies', () => {
   });
 
   it('turns text counts and medians into numbers, and keeps a missing median null', async () => {
-    const { db } = proxy([['a-1', 'Alpha Realty', null, null, '4', '12', '30', '2', '0', null, null, 'alpha-realty', null]]);
+    const { db } = proxy([['a-1', 'Alpha Realty', null, null, '4', '12', '30', '2', '0', null, null, 'alpha-realty', null, '12']]);
     expect(await findLocalAgencies(db, { name: 'alpha' })).toEqual([
       {
         agencyId: 'a-1', name: 'Alpha Realty', color: null, logoUrl: null, forSale: 4, soldLastYear: 12, soldMedianDays: 30,
-        forRent: 2, leasedLastYear: 0, leasedMedianDays: null, recentSoldPhotos: [], slug: 'alpha-realty', address: null,
+        forRent: 2, leasedLastYear: 0, leasedMedianDays: null, recentSoldPhotos: [], slug: 'alpha-realty', address: null, total: 12,
       },
     ]);
   });

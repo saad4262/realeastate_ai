@@ -8,7 +8,7 @@ import { WebShell } from '../../../../components/web-shell';
 import { looksSignedIn } from '../../../../lib/session';
 import { portalFonts } from '../../../portal-fonts';
 import { cachedAgencyPage, cachedDirectoryListings, cachedRatings } from '../../../../lib/cached';
-import { Box, compact, ContactButtons, ContactCard, KindTabs, ListingsMapAndList, Portrait, Strip, Tile } from '../../../../components/directory-page';
+import { Box, compact, ContactButtons, ContactCard, Cover, KindTabs, ListingsMapAndList, NotSet, Portrait, Strip, Tile } from '../../../../components/directory-page';
 import { ListingMedia } from '../../../../components/listing-card';
 import { AgencyStrip } from '../../../../components/result-row';
 import { ReviewsSection } from '../../../../components/site-reviews';
@@ -61,13 +61,14 @@ export default async function AgencyPage({ params, searchParams }: { params: Pro
         <div className="mx-auto w-full max-w-[1000px] px-gutter py-lg">
           <section id="overview" className="overflow-hidden rounded-xl border border-line bg-card shadow-card">
             <Strip name={a.name} color={a.color} logoUrl={a.logoUrl} tall />
+            <Cover />
             <div className="flex flex-col gap-4 p-5 md:flex-row md:items-start md:justify-between">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h1 className="m-0 text-[22px] font-bold tracking-tight text-ink">{a.name}</h1>
                   <ShareButton title={a.name} />
                 </div>
-                {a.address ? <p className="m-0 mt-1 text-body-sm text-ink-soft">{a.address}</p> : null}
+                <p className="m-0 mt-1 text-body-sm text-ink-soft">{a.address ?? <NotSet what="Office address" />}</p>
                 <div className="mt-1.5"><Stars rating={rating} size="md" /></div>
                 {a.team.length ? (
                   <div className="mt-3 flex items-center gap-3">
@@ -81,8 +82,9 @@ export default async function AgencyPage({ params, searchParams }: { params: Pro
               <ContactButtons target={target} to={a.name} phone={a.phone} callLabel="Call agency" />
             </div>
             <nav aria-label="On this page" className="flex gap-6 overflow-x-auto border-t border-line px-5">
-              {tabs.map(([href, label]) => (
-                <a key={href} href={href} className="whitespace-nowrap border-b-2 border-transparent py-3 text-body-sm text-ink-soft hover:border-ink hover:text-ink">
+              {tabs.map(([href, label], i) => (
+                // In-page links, not tabs: the design underlines the first, where the page opens.
+                <a key={href} href={href} className={`whitespace-nowrap border-b-2 py-3 text-body-sm hover:border-ink hover:text-ink ${i === 0 ? 'border-ink font-semibold text-ink' : 'border-transparent text-ink-soft'}`}>
                   {label}
                 </a>
               ))}
@@ -157,7 +159,7 @@ export default async function AgencyPage({ params, searchParams }: { params: Pro
             </div>
 
             <aside className="lg:sticky lg:top-[calc(var(--frame-bar)+1.5rem)]">
-              <ContactCard name={a.name} color={a.color} logoUrl={a.logoUrl} rating={rating}>
+              <ContactCard name={a.name} color={a.color} logoUrl={a.logoUrl} rating={rating} share={<ShareButton title={a.name} />}>
                 <ContactButtons target={target} to={a.name} phone={a.phone} callLabel="Call agency" stacked />
               </ContactCard>
             </aside>

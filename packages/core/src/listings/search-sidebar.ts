@@ -165,6 +165,8 @@ export type PublicLocalAgent = {
   /** The profile's address part, for the agent page (step 6); null without a profile. */
   profileSlug: string | null;
   agencyId: string;
+  /** How many agents match in all, on every row (a window count in the same statement), for "1 – 30 of N". */
+  total: number;
 };
 
 /** A row of the Agency tab of `/agents` (ADR 0123). Counts and medians from SQL, never a score. */
@@ -184,6 +186,8 @@ export type PublicLocalAgency = {
   /** DETAIL-PAGES-PLAN step 5: the agency page's address part, and its first office's address when it has one. */
   slug: string;
   address: string | null;
+  /** How many agencies match in all, on every row, as on PublicLocalAgent. */
+  total: number;
 };
 
 /** Sales and leases count from the last 12 months; on the market counts what the public can see now. */
@@ -219,8 +223,11 @@ function placesMatch(places: { suburb: string; state?: string; postcode?: string
 /** A typed % or _ is a character, not a wildcard. */
 const likeOf = (name: string) => `%${name.toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
-/** Agents to list per search. A directory page, not an export. */
-const AGENTS_PAGE = 30;
+/** Agents to list per page of a search. A directory page, not an export. */
+export const AGENTS_PAGE = 30;
+/** Pages a search may go to: deep offsets are a scraper, not a buyer. */
+const MAX_PAGE = 20;
+const offsetOf = (page: number | undefined) => Math.min(Math.max(Math.trunc(page ?? 0), 0), MAX_PAGE) * AGENTS_PAGE;
 
 /**
  * Agents selling in these suburbs, or matching a name, for `/agents`.
@@ -234,7 +241,7 @@ const AGENTS_PAGE = 30;
  */
 export async function findLocalAgents(
   db: Db,
-  scope: { places?: { suburb: string; state?: string; postcode?: string }[]; name?: string },
+  scope: { places?: { suburb: string; state?: string; postcode?: string }[]; name?: string; /** 0-based. */ page?: number },
 ): Promise<PublicLocalAgent[]> {
   const places = (scope.places ?? []).slice(0, 10);
   const name = scope.name?.trim().slice(0, 80);
@@ -284,6 +291,7 @@ export async function findLocalAgents(
       photoKey: sql<string | null>`(select ap.photo_key from agent_profile ap where ap.user_id = ${listingAgent.userId} and ap.public)`,
       photoUrl: sql<string | null>`(select ap.photo_url from agent_profile ap where ap.user_id = ${listingAgent.userId} and ap.public)`,
       profileSlug: sql<string | null>`(select ap.slug from agent_profile ap where ap.user_id = ${listingAgent.userId} and ap.public)`,
+      total: sql<string>`count(*) over ()`,
     })
     .from(listingAgent)
     .innerJoin(listing, eq(listing.id, listingAgent.listingId))
@@ -295,8 +303,9 @@ export async function findLocalAgents(
     )
     .where(and(...where))
     .groupBy(listingAgent.userId)
-    .orderBy(sql`${sold} desc, ${forSale} desc, max(${listingAgent.snapshotName}) asc`)
-    .limit(AGENTS_PAGE);
+    .orderBy(sql`${sold} desc, ${forSale} desc, max(${listingAgent.snapshotName}) asc, ${listingAgent.userId} asc`)
+    .limit(AGENTS_PAGE)
+    .offset(offsetOf(scope.page));
 
   return rows.map((r) => ({
     userId: r.userId,
@@ -313,6 +322,7 @@ export async function findLocalAgents(
     photoUrl: r.photoKey ? null : (r.photoUrl ?? null),
     profileSlug: r.profileSlug ?? null,
     agencyId: r.agencyId,
+    total: int(r.total),
   }));
 }
 
@@ -324,7 +334,7 @@ export async function findLocalAgents(
  */
 export async function findLocalAgencies(
   db: Db,
-  scope: { places?: { suburb: string; state?: string; postcode?: string }[]; name?: string },
+  scope: { places?: { suburb: string; state?: string; postcode?: string }[]; name?: string; /** 0-based. */ page?: number },
 ): Promise<PublicLocalAgency[]> {
   const places = (scope.places ?? []).slice(0, 10);
   const name = scope.name?.trim().slice(0, 80);
@@ -355,6 +365,7 @@ export async function findLocalAgencies(
       photos: recentSoldPhotos(soldHere),
       slug: agency.slug,
       address: sql<string | null>`(select o.address from office o where o.agency_id = ${agency.id} and o.address is not null order by o.created_at, o.id limit 1)`,
+      total: sql<string>`count(*) over ()`,
     })
     .from(listing)
     .innerJoin(property, eq(property.id, listing.propertyId))
@@ -362,7 +373,8 @@ export async function findLocalAgencies(
     .where(and(...where))
     .groupBy(agency.id)
     .orderBy(sql`${sold} desc, count(*) desc, ${agency.name} asc, ${agency.id} asc`)
-    .limit(AGENTS_PAGE);
+    .limit(AGENTS_PAGE)
+    .offset(offsetOf(scope.page));
 
   return rows.map((r) => ({
     agencyId: r.agencyId,
@@ -378,5 +390,6 @@ export async function findLocalAgencies(
     recentSoldPhotos: photosOf(r.photos),
     slug: r.slug,
     address: r.address ?? null,
+    total: int(r.total),
   }));
 }

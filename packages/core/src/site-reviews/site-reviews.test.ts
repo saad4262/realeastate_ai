@@ -49,12 +49,14 @@ describe('site reviews (ADR 0128)', () => {
   });
 
   it('every read is one statement, and hidden reviews never count', async () => {
-    const r = scripted([[{ kind: 'agent', id: AGENT, stars: '4.5', count: 2 }, { kind: 'agency', id: AGENCY, stars: 4, count: 3 }]]);
+    const r = scripted([[{ kind: 'agent', id: AGENT, stars: '4.5', count: 2, last_year: 1 }, { kind: 'agency', id: AGENCY, stars: 4, count: 3, last_year: '3' }]]);
     const out = await ratings(r.db, { agents: [AGENT, 'not-a-uuid'], agencies: [AGENCY] });
     expect(r.asked).toHaveLength(1);
     expect(r.asked[0]?.match(/hidden_at is null/g)).toHaveLength(2);
-    expect(out.agents.get(AGENT)).toEqual({ stars: 4.5, count: 2 });
-    expect(out.agencies.get(AGENCY)).toEqual({ stars: 4, count: 3 });
+    expect(out.agents.get(AGENT)).toEqual({ stars: 4.5, count: 2, lastYear: 1 });
+    expect(out.agencies.get(AGENCY)).toEqual({ stars: 4, count: 3, lastYear: 3 });
+    // "N reviews in last 12 months" on the cards: counted in the same statement.
+    expect(r.asked[0]?.match(/interval '12 months'/g)).toHaveLength(2);
 
     const p = scripted([[]]);
     await publicReviews(p.db, { agencyId: AGENCY });

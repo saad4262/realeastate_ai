@@ -21,6 +21,28 @@ import { Stars } from './stars';
 const COMPACT = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD', notation: 'compact', maximumFractionDigits: 0 });
 export const compact = (n: number | null, suffix = '') => (n === null ? '—' : `${COMPACT.format(n).toLowerCase()}${suffix}`);
 
+/**
+ * Something the design shows that agents and agencies cannot fill in yet (no field for it): said plainly rather than
+ * drawn as an empty gap. shortcut: a placeholder on a public page, while testing; replace each with its field when it exists.
+ */
+export function NotSet({ what, className = '' }: { what?: string; className?: string }) {
+  return <span className={`text-label-sm italic text-ink-faint ${className}`}>{what ? `${what}: not defined yet` : 'Not defined yet'}</span>;
+}
+
+/** The design's cover photo under the strip. There is no cover photo field yet. */
+export function Cover() {
+  return (
+    <div className="grid h-[210px] place-items-center bg-sunken">
+      <NotSet what="Cover photo" />
+    </div>
+  );
+}
+
+/** Instagram, Facebook and the like: the design's icons under the contact buttons. No field for them yet. */
+export function Socials({ className = '' }: { className?: string }) {
+  return <p className={`m-0 text-center ${className}`}><NotSet what="Social links" /></p>;
+}
+
 export function Box({ id, title, note, children }: { id?: string; title?: ReactNode; note?: ReactNode; children: ReactNode }) {
   return (
     <section id={id} className="scroll-mt-[calc(var(--frame-bar)+1.5rem)] rounded-xl border border-line bg-card p-5 shadow-card">
@@ -69,16 +91,20 @@ export function Tile({ icon, value, label }: { icon: IconName; value: string; la
   );
 }
 
-/** Appraisal, Enquire, Call: the header's buttons and the right card's, both real (an agency or agent lead; a tel: link). */
+/**
+ * Appraisal, Enquire, Call: the header's buttons and the right card's, both real (an agency or agent lead; a tel: link).
+ * The header puts the appraisal on its own row and the other two side by side under it; the card stacks all three.
+ */
 export function ContactButtons({ target, to, phone, callLabel, suburb, state, stacked = false }: { target: AgentLeadTarget; to: string; phone: string | null; callLabel: string; suburb?: string; state?: string; stacked?: boolean }) {
   return (
-    <div className={stacked ? 'grid gap-2 [&>button]:w-full' : 'flex flex-wrap items-center justify-end gap-2'}>
+    // Without a phone, Enquire takes Call's place too.
+    <div className={`grid gap-2 [&>a]:w-full [&>a]:min-w-0 [&>button]:w-full [&>button]:min-w-0 ${stacked ? '' : `grid-cols-2 md:w-[215px] [&>button:first-child]:col-span-2 ${phone ? '' : '[&>button]:col-span-2'}`}`}>
       <AgentLeadButton target={target} to={to} kind="appraisal" suburb={suburb} state={state} />
       <AgentLeadButton target={target} to={to} kind="enquiry" suburb={suburb} state={state} />
       {phone ? (
         <a
           href={`tel:${phone.replace(/\s+/g, '')}`}
-          className={`inline-flex min-w-[140px] items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-card px-4 py-2 text-body-sm font-semibold text-ink hover:bg-sunken ${stacked ? 'w-full' : ''}`}
+          className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-card px-4 py-2 text-body-sm font-semibold text-ink hover:bg-sunken"
         >
           <Icon name="phone" className="size-[15px]" />
           {callLabel}
@@ -89,19 +115,21 @@ export function ContactButtons({ target, to, phone, callLabel, suburb, state, st
 }
 
 /** The right-hand card: the strip, the name and stars, then the three buttons. */
-export function ContactCard({ id = 'contact', name, stripName = name, color, logoUrl, rating, children, portrait }: { id?: string; name: string; /** The agency, on an agent's card. */ stripName?: string; color: string | null; logoUrl: string | null; rating: Rating | undefined; children: ReactNode; portrait?: ReactNode }) {
+export function ContactCard({ id = 'contact', name, stripName = name, color, logoUrl, rating, children, portrait, share }: { id?: string; name: string; /** The agency, on an agent's card. */ stripName?: string; color: string | null; logoUrl: string | null; rating: Rating | undefined; children: ReactNode; portrait?: ReactNode; share?: ReactNode }) {
   return (
     <div id={id} className="scroll-mt-[calc(var(--frame-bar)+1.5rem)] overflow-hidden rounded-xl border border-line bg-card shadow-card">
       <Strip name={stripName} color={color} logoUrl={logoUrl} />
       <div className="p-4">
         <div className="flex items-center gap-3">
           {portrait}
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="m-0 text-body-md font-semibold text-ink">{name}</p>
             <Stars rating={rating} />
           </div>
+          {share}
         </div>
         <div className="mt-4">{children}</div>
+        <Socials className="mt-4" />
       </div>
     </div>
   );
@@ -156,7 +184,9 @@ export function KindTabs({ options, current, hrefFor }: { options: { key: string
   );
 }
 
-/** The map of a list (pins link to the listings) and the list under it. */
+const FIRST_ROWS = 3;
+
+/** The map of a list (pins link to the listings) and the list under it: three rows, then "Show more listings". */
 export function ListingsMapAndList({ listings, sold, empty }: { listings: DirectoryListing[]; sold: boolean; empty: string }) {
   if (!listings.length) return <p className="mt-4 text-body-sm text-ink-soft">{empty}</p>;
   const pins = listings
@@ -171,8 +201,19 @@ export function ListingsMapAndList({ listings, sold, empty }: { listings: Direct
       ) : null}
       <p className="m-0 mt-3 text-label-sm text-ink-soft">Showing {listings.length} {listings.length === 1 ? 'property' : 'properties'}</p>
       <ul className="m-0 mt-2 grid list-none gap-3 p-0">
-        {listings.map((l) => <ListingRow key={l.id} listing={l} sold={sold} />)}
+        {listings.slice(0, FIRST_ROWS).map((l) => <ListingRow key={l.id} listing={l} sold={sold} />)}
       </ul>
+      {listings.length > FIRST_ROWS ? (
+        // The design's "Show more listings": the rest are already on the page, so a native disclosure, no script.
+        <details className="group mt-3">
+          <summary className="mx-auto w-fit cursor-pointer list-none rounded-full border border-line-strong bg-card px-5 py-2 text-body-sm font-semibold text-ink hover:bg-sunken group-open:hidden [&::-webkit-details-marker]:hidden">
+            Show more listings
+          </summary>
+          <ul className="m-0 grid list-none gap-3 p-0">
+            {listings.slice(FIRST_ROWS).map((l) => <ListingRow key={l.id} listing={l} sold={sold} />)}
+          </ul>
+        </details>
+      ) : null}
     </>
   );
 }

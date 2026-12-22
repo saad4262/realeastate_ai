@@ -53,7 +53,7 @@ export function AgentLeadButton({
   const bad = (name: string) => (error?.field === name ? ' border-brand' : '');
   const button =
     look === 'solid'
-      ? sent ? 'bg-success text-white' : 'bg-brand text-brand-ink hover:bg-brand-deep'
+      ? sent ? 'border border-transparent bg-success text-white' : 'border border-transparent bg-brand text-brand-ink hover:bg-brand-deep'
       : sent ? 'border border-success text-success bg-card' : 'border border-line-strong bg-card text-ink hover:bg-sunken';
 
   return (

@@ -3,10 +3,15 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { formatLoc, parseLoc, type PlaceRef } from '@repo/core/listings/url';
 import { MAX_SEARCH_PLACES } from '@repo/core/listings/schema';
+import { AGENTS_PAGE } from '@repo/core/listings';
+import type { Rating } from '@repo/core/site-reviews';
 import { WebShell } from '../../../components/web-shell';
 import { ListingMedia } from '../../../components/listing-card';
 import { initials, stripStyle } from '../../../components/result-row';
 import { AgentLeadButton } from '../../../components/agent-lead-button';
+import { NotSet } from '../../../components/directory-page';
+import { BackToResults } from '../../../components/listing-detail-client';
+import { Icon } from '../../../components/icons';
 import { mediaUrl } from '@repo/core/media/url';
 import { cachedLocalAgencies, cachedLocalAgents, cachedRatings } from '../../../lib/cached';
 import { Stars } from '../../../components/stars';
@@ -23,12 +28,16 @@ export const metadata: Metadata = {
 const COMPACT = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD', notation: 'compact', maximumFractionDigits: 1 });
 const money = (n: number | null) => (n === null ? '—' : COMPACT.format(n).toLowerCase());
 
+/** "Pakenham, VIC 3810" */
+const placeLabel = (p: PlaceRef) => [p.suburb, [p.state, p.postcode].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+
 /**
- * Find agents (ADR 0099), with an Agency tab (ADR 0123): who is selling in these suburbs, or by name.
+ * Find agents (ADR 0099), with an Agency tab (ADR 0123), drawn to Stitch "Browse Pakenham (2, v5)" (agents) and
+ * "(4, v5)" (agencies): who is selling in these suburbs, or by name.
  *
  * Every figure is a count or a median from SQL (`findLocalAgents`, `findLocalAgencies`), never a score or a rank
  * someone could pay for — the order is most sold, then most for sale. `?view=agency` is the Agency tab; the
- * suburbs and name stay in the URL across the switch, so it is the same search asked of agencies.
+ * suburbs and name stay in the URL across the switch, so it is the same search asked of agencies. `?page=` is 1-based.
  */
 export default async function AgentsPage({
   searchParams,
@@ -44,31 +53,36 @@ export default async function AgentsPage({
   const name = list(params.q)[0]?.trim().slice(0, 80) || undefined;
   const agencyView = list(params.view)[0] === 'agency';
   const asked = places.length > 0 || Boolean(name);
+  // Core clamps the page too; here it only has to be a whole number for the cache key and the links.
+  const page = Math.max(1, Math.trunc(Number(list(params.page)[0])) || 1);
 
   const [agentsResult, agenciesResult, signedIn] = await Promise.all([
-    asked && !agencyView ? cachedLocalAgents({ places, name }) : { agents: [], down: false },
-    asked && agencyView ? cachedLocalAgencies({ places, name }) : { agencies: [], down: false },
+    asked && !agencyView ? cachedLocalAgents({ places, name, page: page - 1 }) : { agents: [], down: false },
+    asked && agencyView ? cachedLocalAgencies({ places, name, page: page - 1 }) : { agencies: [], down: false },
     looksSignedIn(),
   ]);
   const down = agentsResult.down || agenciesResult.down;
   // ADR 0128: this site's stars for the people and agencies on this page, one statement.
   const stars = await cachedRatings({ agents: agentsResult.agents.map((a) => a.userId), agencies: agenciesResult.agencies.map((a) => a.agencyId) });
   const count = agencyView ? agenciesResult.agencies.length : agentsResult.agents.length;
+  const total = (agencyView ? agenciesResult.agencies[0]?.total : agentsResult.agents[0]?.total) ?? 0;
+  const from = (page - 1) * AGENTS_PAGE + 1;
 
   const where = places.map((p) => p.suburb).join(', ');
   const noun = agencyView ? 'agencies' : 'agents';
-  const heading = where
-    ? `Real estate ${noun} in ${where}`
+  const heading = places.length
+    ? `Real Estate ${agencyView ? 'Agencies' : 'Agents'} in ${places.length === 1 ? placeLabel(places[0]!) : where}`
     : name
       ? `${agencyView ? 'Agencies' : 'Agents'} matching “${name}”`
       : `Find a local ${agencyView ? 'agency' : 'agent'}`;
 
-  /** This search with one thing changed: the tab, or a suburb taken out. */
-  const href = (change: { agency?: boolean; drop?: PlaceRef }) => {
+  /** This search with one thing changed: the tab, a suburb taken out, or the page. */
+  const href = (change: { agency?: boolean; drop?: PlaceRef; page?: number }) => {
     const q = new URLSearchParams();
     if (change.agency ?? agencyView) q.set('view', 'agency');
     for (const p of places) if (p !== change.drop) q.append('loc', formatLoc(p));
     if (name) q.set('q', name);
+    if (change.page && change.page > 1) q.set('page', String(change.page));
     const s = q.toString();
     return s ? `/agents?${s}` : '/agents';
   };
@@ -77,14 +91,29 @@ export default async function AgentsPage({
     // In the workspace with the sidebar, like /search (ADR 0123); `looksSignedIn` only picks which links to draw.
     <WebShell bare account={{ signedIn }}>
       <div data-skin="portal" data-page="agents" className={`${portalFonts} min-h-screen bg-canvas`}>
-        <div className="mx-auto w-full max-w-[1000px] px-gutter py-xl">
+        <div className="relative mx-auto w-full max-w-[920px] px-gutter py-lg">
+          <div className="mb-2.5 lg:absolute lg:-left-6 lg:top-[3.4rem] lg:mb-0">
+            <BackToResults fallback="/" round />
+          </div>
+          <nav aria-label="Breadcrumb" className="mb-3 flex items-center gap-1.5 text-label-sm text-ink-soft">
+            <Link href={agencyView ? '/agents?view=agency' : '/agents'} className="text-ink-soft hover:text-ink">
+              Find {agencyView ? 'Agency' : 'Agent'}
+            </Link>
+            {where ? (
+              <>
+                <span aria-hidden>›</span>
+                <span className="font-medium text-ink">{where}</span>
+              </>
+            ) : null}
+          </nav>
+
           <form
             action="/agents"
             method="get"
             role="search"
-            className="flex flex-wrap items-center gap-sm rounded-lg border border-line-subtle bg-card p-sm shadow-card"
+            className="flex flex-wrap items-center gap-2.5 rounded-xl border border-line bg-card px-3.5 py-2.5 shadow-card"
           >
-            <div className="flex rounded-full bg-sunken p-1" role="group" aria-label="Search for">
+            <div className="flex rounded-full border border-line-strong bg-sunken p-0.5" role="group" aria-label="Search for">
               {[
                 { on: !agencyView, label: 'Agent', to: href({ agency: false }) },
                 { on: agencyView, label: 'Agency', to: href({ agency: true }) },
@@ -93,56 +122,63 @@ export default async function AgentsPage({
                   key={t.label}
                   href={t.to}
                   aria-current={t.on ? 'page' : undefined}
-                  className={`rounded-full px-md py-1.5 text-body-sm font-semibold ${t.on ? 'bg-card text-ink shadow-card' : 'text-ink-soft hover:text-ink'}`}
+                  className={`rounded-full px-3.5 py-1 text-label-md ${t.on ? 'border border-ink/15 bg-card font-semibold text-ink shadow-card' : 'font-medium text-ink-soft hover:text-ink'}`}
                 >
                   {t.label}
                 </Link>
               ))}
             </div>
             {agencyView ? <input type="hidden" name="view" value="agency" /> : null}
-            {places.map((p) => (
-              <span key={formatLoc(p)} className="flex items-center gap-1 rounded-full bg-sunken py-1 pl-3 pr-1 text-body-sm text-ink">
-                <input type="hidden" name="loc" value={formatLoc(p)} />
-                {[p.suburb, [p.state, p.postcode].filter(Boolean).join(' ')].filter(Boolean).join(', ')}
-                <Link
-                  href={href({ drop: p })}
-                  aria-label={`Remove ${p.suburb}`}
-                  className="grid size-6 place-items-center rounded-full text-ink-soft hover:bg-card hover:text-ink"
-                >
-                  ×
-                </Link>
-              </span>
-            ))}
-            <input
-              name="q"
-              defaultValue={name ?? ''}
-              maxLength={80}
-              placeholder={agencyView ? "An agency's name" : "An agent's or agency's name"}
-              aria-label={`Search ${noun} by name`}
-              className="min-w-40 flex-1 border-0 bg-transparent px-sm py-1.5 text-body-md text-ink outline-none"
-            />
-            <button type="submit" className="rounded-full bg-brand px-lg py-2 text-body-sm font-semibold text-brand-ink hover:bg-brand-deep">
-              Search
-            </button>
+            <div className="flex min-w-[200px] flex-1 flex-wrap items-center gap-2 rounded-full border border-line-strong bg-card px-3 py-1.5">
+              {/* The design's magnifier is the submit: Enter in the box does the same. */}
+              <button type="submit" aria-label="Search" className="grid cursor-pointer place-items-center border-0 bg-transparent p-0 text-ink-soft hover:text-ink">
+                <Icon name="search" className="size-4" />
+              </button>
+              {places.map((p) => (
+                <span key={formatLoc(p)} className="flex items-center gap-1 text-label-md text-ink">
+                  <input type="hidden" name="loc" value={formatLoc(p)} />
+                  {placeLabel(p)}
+                  <Link
+                    href={href({ drop: p })}
+                    aria-label={`Remove ${p.suburb}`}
+                    className="grid size-5 place-items-center rounded-full text-ink-soft hover:bg-sunken hover:text-ink"
+                  >
+                    ×
+                  </Link>
+                </span>
+              ))}
+              <input
+                name="q"
+                defaultValue={name ?? ''}
+                maxLength={80}
+                placeholder={agencyView ? "An agency's name" : "An agent's or agency's name"}
+                aria-label={`Search ${noun} by name`}
+                className="min-w-32 flex-1 border-0 bg-transparent p-0 text-label-md text-ink outline-none"
+              />
+            </div>
+            {/* Every figure on the page is the last 12 months; there is no other period to pick. */}
+            <span className="rounded-full border border-line-strong bg-card px-3 py-1.5 text-label-md font-medium text-ink">12 months</span>
           </form>
 
-          <h1 className="pt-lg text-headline-xl font-display text-ink">{heading}</h1>
-          <div className="mt-1 flex flex-wrap items-center justify-between gap-sm text-body-sm text-ink-soft">
+          <h1 className="m-0 mt-5 text-[20px] font-bold tracking-tight text-ink">{heading}</h1>
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-label-md text-ink-soft">
             <span>
               {!asked
                 ? 'Search a suburb from the home page (Agents tab), or by name above.'
                 : down
                   ? ''
-                  : `Showing ${count} ${count === 1 ? 'result' : 'results'}`}
+                  : count
+                    ? `Showing ${from} – ${from + count - 1} of ${total} ${total === 1 ? 'result' : 'results'}`
+                    : 'Showing 0 results'}
             </span>
             {asked ? (
               <span>
-                Sorted by: <span className="font-semibold text-ink">properties sold in the last 12 months</span>
+                <span className="font-semibold text-ink">Sorted by:</span> Number of properties sold in the last 12 months
               </span>
             ) : null}
           </div>
 
-          <div className="mt-md grid gap-md">
+          <div className="mt-4 grid gap-4">
             {down ? (
               <p className="text-body-md text-ink-soft">
                 {agencyView ? 'Agencies' : 'Agents'} are temporarily unavailable. Please try again shortly.
@@ -155,11 +191,8 @@ export default async function AgentsPage({
                       <h2 className="m-0 text-[15px] font-bold leading-snug text-ink">
                         <Link href={`/agency/${a.slug}`} className="text-ink hover:underline">{a.name}</Link>
                       </h2>
-                      {a.address ? <p className="m-0 mt-0.5 text-label-sm text-ink-soft">{a.address}</p> : null}
-                      <div className="mt-1.5"><Stars rating={stars.agencies.get(a.agencyId)} /></div>
-                      <p className="m-0 mt-1.5 text-label-sm text-ink-soft">
-                        {a.forSale} for sale · {a.forRent} for rent now
-                      </p>
+                      <p className="m-0 mt-0.5 text-label-sm text-ink-soft">{a.address ?? <NotSet what="Office address" />}</p>
+                      <RatingLines rating={stars.agencies.get(a.agencyId)} />
                     </div>
                     <div className="flex min-w-0 flex-1 flex-col gap-3.5">
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -180,7 +213,7 @@ export default async function AgentsPage({
                           />
                         </div>
                       </div>
-                      <RecentlySold photos={a.recentSoldPhotos} where={where} />
+                      <RecentlySold photos={a.recentSoldPhotos} label={where ? 'Recently sold in this area' : 'Recently sold'} />
                       <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
                         <AgentLeadButton target={{ agencyId: a.agencyId }} to={a.name} kind="enquiry" suburb={places[0]?.suburb} state={places[0]?.state} />
                         <AgentLeadButton target={{ agencyId: a.agencyId }} to={a.name} kind="appraisal" suburb={places[0]?.suburb} state={places[0]?.state} />
@@ -193,19 +226,20 @@ export default async function AgentsPage({
               agentsResult.agents.map((a) => (
                 <Card key={a.userId} strip={a.agencyName} color={a.agencyColor}>
                   <div className="flex flex-col gap-5 p-4 sm:p-5 md:flex-row">
-                    <div className="flex shrink-0 items-start gap-4 md:w-[290px]">
+                    <div className="flex shrink-0 items-start gap-4 md:w-[250px]">
                       <Portrait name={a.name} photoKey={a.photoKey} photoUrl={a.photoUrl} />
                       <div className="min-w-0">
                         <h2 className="m-0 text-[15px] font-bold leading-snug text-ink">
                           {a.profileSlug ? <Link href={`/agent/${a.profileSlug}`} className="text-ink hover:underline">{a.name}</Link> : a.name}
                         </h2>
+                        <p className="m-0 mt-0.5"><NotSet what="Job title" /></p>
                         <p className="m-0 mt-0.5 text-label-sm text-ink-soft">at {a.agencyName}</p>
-                        <div className="mt-1.5"><Stars rating={stars.agents.get(a.userId)} /></div>
+                        <RatingLines rating={stars.agents.get(a.userId)} />
                       </div>
                     </div>
                     <div className="flex min-w-0 flex-1 flex-col gap-3.5">
-                      <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div className="flex flex-wrap items-start gap-4">
+                      <div className="flex flex-wrap items-start justify-between gap-4 lg:flex-nowrap">
+                        <div className="flex flex-wrap items-start gap-4 lg:flex-nowrap">
                           <Stats
                             title={places[0]?.suburb ?? 'Last 12 months'}
                             items={[
@@ -220,9 +254,19 @@ export default async function AgentsPage({
                             </div>
                           ) : null}
                         </div>
-                        <AgentLeadButton target={{ agentUserId: a.userId }} to={a.name} kind="appraisal" suburb={places[0]?.suburb} state={places[0]?.state} />
+                        <div className="shrink-0 [&>button]:whitespace-nowrap">
+                          <AgentLeadButton target={{ agentUserId: a.userId }} to={a.name} kind="appraisal" suburb={places[0]?.suburb} state={places[0]?.state} />
+                        </div>
                       </div>
-                      <RecentlySold photos={a.recentSoldPhotos} where="" />
+                      <div className="flex flex-wrap items-start gap-4">
+                        <div>
+                          <p className="m-0 mb-1.5 text-[10px] font-semibold text-ink-soft">Agent video</p>
+                          <div className="grid h-12 w-20 place-items-center rounded-md bg-sunken px-1 text-center leading-none">
+                            <NotSet className="text-[9px]" />
+                          </div>
+                        </div>
+                        <RecentlySold photos={a.recentSoldPhotos} label="Recently sold" />
+                      </div>
                     </div>
                   </div>
                 </Card>
@@ -230,10 +274,28 @@ export default async function AgentsPage({
             )}
             {asked && !down && count === 0 ? (
               <p className="text-body-md text-ink-soft">
-                No {noun} have listed or sold {where ? `in ${where}` : 'under that name'} on this site in the last 12 months.
+                {page > 1
+                  ? 'No more results.'
+                  : `No ${noun} have listed or sold ${where ? `in ${where}` : 'under that name'} on this site in the last 12 months.`}
               </p>
             ) : null}
           </div>
+
+          {asked && !down && (page > 1 || from + count - 1 < total) ? (
+            <nav aria-label="Pages" className="mt-5 flex items-center justify-center gap-3 text-body-sm">
+              {page > 1 ? (
+                <Link href={href({ page: page - 1 })} className="rounded-full border border-line-strong bg-card px-4 py-1.5 font-semibold text-ink hover:bg-sunken">
+                  Previous
+                </Link>
+              ) : null}
+              <span className="text-ink-soft">Page {page} of {Math.max(1, Math.ceil(total / AGENTS_PAGE))}</span>
+              {from + count - 1 < total ? (
+                <Link href={href({ page: page + 1 })} className="rounded-full border border-line-strong bg-card px-4 py-1.5 font-semibold text-ink hover:bg-sunken">
+                  Next
+                </Link>
+              ) : null}
+            </nav>
+          ) : null}
           {asked ? (
             <p className="mt-md text-body-sm text-ink-faint">
               Counts are from listings on this site: sold or leased in the last 12 months, and on the market now.
@@ -262,14 +324,27 @@ function Card({ strip, color, logo, children }: { strip: string; color: string |
   );
 }
 
+/** Stars, then "N reviews in last 12 months" (both SQL, ADR 0128). Nothing at all before the first review. */
+function RatingLines({ rating }: { rating: Rating | undefined }) {
+  if (!rating?.count) return null;
+  return (
+    <>
+      <div className="mt-1.5"><Stars rating={rating} /></div>
+      <p className="m-0 mt-0.5 text-[10px] text-ink-soft">
+        {rating.lastYear} {rating.lastYear === 1 ? 'review' : 'reviews'} in last 12 months
+      </p>
+    </>
+  );
+}
+
 /** A titled row of figures, each a number over its label. Every one of them is a count or a median from SQL. */
 function Stats({ title, items }: { title: string; items: [string, string][] }) {
   return (
     <div>
       <p className="m-0 mb-1 text-[10px] font-medium text-ink-soft">{title}</p>
-      <dl className="m-0 flex items-start gap-6">
+      <dl className="m-0 flex items-start gap-4">
         {items.map(([value, label]) => (
-          <div key={label} className="flex max-w-28 flex-col-reverse">
+          <div key={label} className="flex max-w-[78px] flex-col-reverse">
             <dt className="text-[10px] leading-tight text-ink-soft">{label}</dt>
             <dd className="m-0 text-[15px] font-bold tabular-nums text-ink">{value}</dd>
           </div>
@@ -284,25 +359,25 @@ function Portrait({ name, photoKey, photoUrl }: { name: string; photoKey: string
   const src = mediaUrl(photoKey) ?? photoUrl;
   return src ? (
     /* eslint-disable-next-line @next/next/no-img-element -- an upload or a pasted link; same rule as the listing page */
-    <img src={src} alt="" width={56} height={56} className="size-14 flex-none rounded-full object-cover" />
+    <img src={src} alt="" width={60} height={60} className="size-[60px] flex-none rounded-full object-cover" />
   ) : (
-    <span aria-hidden className="grid size-14 flex-none place-items-center rounded-full bg-sunken font-semibold text-ink-soft">
+    <span aria-hidden className="grid size-[60px] flex-none place-items-center rounded-full bg-sunken font-semibold text-ink-soft">
       {initials(name)}
     </span>
   );
 }
 
 /** The latest sales as small photos. */
-function RecentlySold({ photos, where }: { photos: (string | null)[]; where: string }) {
+function RecentlySold({ photos, label }: { photos: (string | null)[]; label: string }) {
   if (!photos.length) return null;
   return (
     <div>
-      <p className="m-0 mb-1.5 text-[10px] font-semibold text-ink-soft">Recently sold{where ? ` in ${where}` : ''}</p>
+      <p className="m-0 mb-1.5 text-[10px] font-semibold text-ink-soft">{label}</p>
       <div className="flex flex-wrap gap-2">
         {photos.map((key, i) => (
           <ListingMedia
             key={`${key ?? 'none'}-${i}`}
-            listing={{ id: key ?? `sold-${i}`, mainPhotoKey: key, address: 'A recent sale', suburb: where }}
+            listing={{ id: key ?? `sold-${i}`, mainPhotoKey: key, address: 'A recent sale', suburb: '' }}
             className="h-12 w-20 overflow-hidden rounded-md"
             sizes="80px"
           />

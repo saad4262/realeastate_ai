@@ -136,7 +136,8 @@ export async function reportReview(db: DbOrTx, actor: Actor, reviewId: string, r
   return made.length > 0;
 }
 
-export type Rating = { stars: number; count: number };
+/** `lastYear`: how many of `count` were written in the last 12 months. */
+export type Rating = { stars: number; count: number; lastYear: number };
 
 /**
  * Stars for these agents and agencies, in one statement. An agent's are the reviews about them; an agency's are every
@@ -149,13 +150,15 @@ export async function ratings(db: DbOrTx, ids: { agents?: string[]; agencies?: s
   if (!agents.length && !agencies.length) return out;
   const arr = (xs: string[]) => sql`array[${sql.join(xs.length ? xs.map((x) => sql`${x}`) : [sql`null`], sql`, `)}]::uuid[]`;
   const rows = (await db.execute(sql`
-    select 'agent' as kind, r.agent_user_id::text as id, round(avg(r.stars)::numeric, 1)::float8 as stars, count(*)::int as count
+    select 'agent' as kind, r.agent_user_id::text as id, round(avg(r.stars)::numeric, 1)::float8 as stars, count(*)::int as count,
+      (count(*) filter (where r.created_at > now() - interval '12 months'))::int as last_year
     from review r where r.hidden_at is null and r.agent_user_id = any(${arr(agents)}) group by r.agent_user_id
     union all
-    select 'agency', r.agency_id::text, round(avg(r.stars)::numeric, 1)::float8, count(*)::int
+    select 'agency', r.agency_id::text, round(avg(r.stars)::numeric, 1)::float8, count(*)::int,
+      (count(*) filter (where r.created_at > now() - interval '12 months'))::int
     from review r where r.hidden_at is null and r.agency_id = any(${arr(agencies)}) group by r.agency_id
-  `)) as unknown as { kind: 'agent' | 'agency'; id: string; stars: number; count: number }[];
-  for (const r of rows) (r.kind === 'agent' ? out.agents : out.agencies).set(r.id, { stars: Number(r.stars), count: Number(r.count) });
+  `)) as unknown as { kind: 'agent' | 'agency'; id: string; stars: number; count: number; last_year: number }[];
+  for (const r of rows) (r.kind === 'agent' ? out.agents : out.agencies).set(r.id, { stars: Number(r.stars), count: Number(r.count), lastYear: Number(r.last_year) });
   return out;
 }
 

@@ -83,8 +83,9 @@ export function ReadMore({ children }: { children: ReactNode }) {
 /**
  * "Back to results": the visitor's own search when they came from one on this site, otherwise the search this
  * listing belongs to. A history step keeps their filters and scroll position, which a rebuilt link cannot.
+ * `round`: the Find agents design's icon-only circle.
  */
-export function BackToResults({ fallback }: { fallback: string }) {
+export function BackToResults({ fallback, round = false }: { fallback: string; round?: boolean }) {
   const router = useRouter();
   return (
     <Link
@@ -96,10 +97,13 @@ export function BackToResults({ fallback }: { fallback: string }) {
           router.back();
         }
       }}
-      className="inline-flex items-center gap-1 font-medium text-info hover:underline"
+      aria-label={round ? 'Go back' : undefined}
+      className={round
+        ? 'grid size-8 place-items-center rounded-full border border-line bg-card text-ink-soft shadow-card hover:text-ink'
+        : 'inline-flex items-center gap-1 font-medium text-info hover:underline'}
     >
-      <Icon name="arrowLeft" className="size-3.5" />
-      Back to results
+      <Icon name="arrowLeft" className={round ? 'size-[18px]' : 'size-3.5'} />
+      {round ? null : 'Back to results'}
     </Link>
   );
 }
