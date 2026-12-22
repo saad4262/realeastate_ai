@@ -8,7 +8,7 @@ import { WebShell } from '../../../../components/web-shell';
 import { looksSignedIn } from '../../../../lib/session';
 import { portalFonts } from '../../../portal-fonts';
 import { cachedAgencyPage, cachedDirectoryListings, cachedRatings } from '../../../../lib/cached';
-import { Box, compact, ContactButtons, ContactCard, Cover, KindTabs, ListingsMapAndList, NotSet, Portrait, Strip, Tile } from '../../../../components/directory-page';
+import { Box, compact, ContactButtons, ContactCard, Cover, KindTabs, STRIP_YELLOW, ListingsMapAndList, NotSet, Portrait, Strip, Tile } from '../../../../components/directory-page';
 import { ListingMedia } from '../../../../components/listing-card';
 import { AgencyStrip } from '../../../../components/result-row';
 import { ReviewsSection } from '../../../../components/site-reviews';
@@ -115,7 +115,7 @@ export default async function AgencyPage({ params, searchParams }: { params: Pro
                   <ul className="m-0 mt-4 grid list-none gap-3 p-0 sm:grid-cols-2">
                     {spotlight.map((l) => (
                       <li key={l.id} className="relative overflow-hidden rounded-xl border border-line bg-card">
-                        <AgencyStrip listing={l} />
+                        <AgencyStrip listing={{ ...l, agencyColor: l.agencyColor ?? STRIP_YELLOW }} />
                         <ListingMedia listing={l} sizes="320px" className="h-40 w-full" />
                         <div className="grid gap-1 p-3">
                           <p className="m-0 text-[15px] font-bold text-ink">{priceLabel(l)}</p>

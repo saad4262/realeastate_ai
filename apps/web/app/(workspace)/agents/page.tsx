@@ -7,9 +7,8 @@ import { AGENTS_PAGE } from '@repo/core/listings';
 import type { Rating } from '@repo/core/site-reviews';
 import { WebShell } from '../../../components/web-shell';
 import { ListingMedia } from '../../../components/listing-card';
-import { stripStyle } from '../../../components/result-row';
 import { AgentLeadButton } from '../../../components/agent-lead-button';
-import { NotSet } from '../../../components/directory-page';
+import { NotSet, stripOrYellow } from '../../../components/directory-page';
 import { BackToResults } from '../../../components/listing-detail-client';
 import { Icon } from '../../../components/icons';
 import { mediaUrl } from '@repo/core/media/url';
@@ -308,16 +307,14 @@ export default async function AgentsPage({
 }
 
 function Card({ strip, color, logo, children }: { strip: string; color: string | null; logo?: string | null; children: ReactNode }) {
-  const style = stripStyle(color);
   return (
     <article className="overflow-hidden rounded-xl border border-line bg-card shadow-card">
-      {/* No brand colour: the design's dark strip with the name in capitals ("AREA SPECIALIST"). */}
-      <div style={style} className={`flex h-7 items-center px-4 ${style ? '' : 'bg-[#111827] text-white'}`}>
+      <div style={stripOrYellow(color)} className="flex h-7 items-center px-4">
         {logo ? (
           /* eslint-disable-next-line @next/next/no-img-element -- an agency's own logo link, any host */
           <img src={logo} alt={strip} className="max-h-5" />
         ) : (
-          <span className={`truncate ${style ? 'text-[13px] font-extrabold italic tracking-tight' : 'text-[11px] font-semibold uppercase tracking-wider'}`}>{strip}</span>
+          <span className="truncate text-[13px] font-extrabold italic tracking-tight">{strip}</span>
         )}
       </div>
       {children}

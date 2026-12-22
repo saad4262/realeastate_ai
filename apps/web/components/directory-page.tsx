@@ -53,15 +53,18 @@ export function Box({ id, title, note, children }: { id?: string; title?: ReactN
   );
 }
 
+/** The design's yellow, for an agency that has not set a brand colour (or typed one that is not a hex). */
+export const STRIP_YELLOW = '#fee500';
+export const stripOrYellow = (color: string | null) => stripStyle(color) ?? stripStyle(STRIP_YELLOW);
+
 export function Strip({ name, color, logoUrl, tall = false }: { name: string; color: string | null; logoUrl: string | null; tall?: boolean }) {
-  const style = stripStyle(color);
   return (
-    <div style={style} className={`flex ${tall ? 'h-9' : 'h-8'} items-center justify-center px-4 ${style ? '' : 'bg-[#111827] text-white'}`}>
+    <div style={stripOrYellow(color)} className={`flex ${tall ? 'h-9' : 'h-8'} items-center justify-center px-4`}>
       {logoUrl ? (
         /* eslint-disable-next-line @next/next/no-img-element -- an agency's own logo link, any host */
         <img src={logoUrl} alt={name} className="max-h-6" />
       ) : (
-        <span className={`truncate ${style ? 'text-[15px] font-extrabold italic tracking-tight' : 'text-[12px] font-semibold uppercase tracking-wider'}`}>{name}</span>
+        <span className="truncate text-[15px] font-extrabold italic tracking-tight">{name}</span>
       )}
     </div>
   );
