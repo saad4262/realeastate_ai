@@ -1037,3 +1037,15 @@ passes ~10 entries, move the older ones to a new archive file.
 - Left unfinished (exact next step): merge `chore/tech-debt` (the user's go), a full smoke run, the two local-only
   branches (keep or delete — the user).
 - Risks / watch: dev DB = production DB; never run the minute cron locally; test agency only; alias emails only.
+
+## 2026-12-23 — Claude Code (Windows) — LIVE HUB (ADR 0130)
+- Goal: the user's ask — build every screen of the Stitch "LIVE HUB" design, dynamic, same UI, in a Live Hub sidebar section; the
+  user chose the agency console (every figure in the design is agency data).
+- Done: ADR 0130, plan, mocks saved; core `live-hub/` (agents, approvals + editProposedEmail, events, workforce, recommendations, pins);
+  console layout/tabs/toast/fonts (design's Alata, Instrument Sans, Spline Sans Mono, Newsreader), six pages, sidebar items.
+- Decisions: Shortlist in a cookie, not a table (no migration for a preference); dashboard rows name widgets, no figures; Resume links
+  to Skills; "Ask the agent" types into the assistant's box; Reschedule only where the platform can (cancel a scheduled card or post).
+- Checks: typecheck core + console, eslint on new files, `src/live-hub/live-hub.test.ts` 14 green.
+- Then (the user: compare, fix, then push and merge): DEV screenshots vs mocks, five fixes, Save Draft and Dismiss tried; merged to main.
+- Left unfinished (exact next step): an e2e spec for /live-hub; Approve/Postpone not clicked on DEV (it would send).
+- Risks / watch: dev DB = production DB — the hub's Approve/Pause act on real rows; test agency only.

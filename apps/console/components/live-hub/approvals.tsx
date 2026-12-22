@@ -1,0 +1,284 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useEffect, useMemo, useState, useTransition } from 'react';
+import { ASSISTANT_AGENT, hubAgent, type HubAgentKey } from '@repo/core/live-hub/agents';
+import { approveProposedActionAction, rejectProposedActionAction } from '@/lib/assistant-actions';
+import { editProposedEmailAction } from '@/lib/live-hub-actions';
+import { ago } from './format';
+import { useHubToast } from './toast';
+import s from './live-hub.module.css';
+
+/**
+ * "Completed by AI · Awaiting approval" and its dialog (the design's task modal). Approve, Reject and Postpone are the
+ * assistant's own server actions; Edit saves an email's subject and body through the hub's. Nothing here decides who
+ * may do what: the buttons ask, core answers.
+ */
+
+export type ApprovalItem = {
+  id: string;
+  tool: string;
+  agent: HubAgentKey | null;
+  origin: 'assistant' | 'workflow';
+  title: string;
+  contactName: string | null;
+  lines: { label: string; value: string }[];
+  text: { label: string; value: string } | null;
+  notes: string[];
+  figures: string[];
+  recipients: number | null;
+  createdAt: Date;
+  expiresAt: Date;
+  editable: boolean;
+};
+
+const ORIGIN_WORDS = { assistant: 'From the assistant', workflow: 'From a workflow' } as const;
+
+export function agentMeta(agent: HubAgentKey | null) {
+  return agent ? hubAgent(agent) : { ...ASSISTANT_AGENT, key: null };
+}
+
+export function approvalSummary(a: Pick<ApprovalItem, 'contactName' | 'origin' | 'tool'>): string {
+  const what = a.tool === 'send_email' || a.tool === 'draft_email' ? 'Prepared an email' : a.tool === 'send_template_email' ? 'Prepared a bulk email' : a.tool === 'send_template_sms' ? 'Prepared a bulk text' : 'Prepared this';
+  return `${what}${a.contactName ? ` for ${a.contactName}` : ''}. Ready for review.`;
+}
+
+export function ApprovalRows({
+  items,
+  now,
+  timeZone,
+  scheduling,
+  limit,
+  emptyText,
+}: {
+  items: ApprovalItem[];
+  now: Date;
+  timeZone: string;
+  scheduling: boolean;
+  /** Home shows the first few; the AI Approval tab all. */
+  limit?: number;
+  emptyText: string;
+}) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const shown = limit ? items.slice(0, limit) : items;
+  const open = items.find((i) => i.id === openId) ?? null;
+  return (
+    <>
+      <div className={s.panel}>
+        {shown.length === 0 ? <p className={s.empty}>{emptyText}</p> : null}
+        {shown.map((a) => {
+          const meta = agentMeta(a.agent);
+          return (
+            <article key={a.id} className={s.row}>
+              <div className={s.rowMain}>
+                <div className={s.meta}>
+                  <span className={`${s.i} ${s.i17} ${s.metaIcon}`} aria-hidden="true">{meta.icon}</span>
+                  <span className={s.agentName}>{meta.name}</span>
+                  <span className={`${s.chip} ${s.toneOk}`}>Completed</span>
+                  <span className={s.time}>{ago(a.createdAt, now, timeZone)}</span>
+                </div>
+                <h3 className={s.rowTitle}>{a.title}</h3>
+                <p className={s.rowText}>{approvalSummary(a)}</p>
+              </div>
+              <button type="button" className={s.btn} onClick={() => setOpenId(a.id)}>
+                <span className={`${s.i} ${s.i16} ${s.btnIcon}`} aria-hidden="true">visibility</span>
+                <span>View</span>
+              </button>
+            </article>
+          );
+        })}
+      </div>
+      {open ? <ApprovalDialog item={open} now={now} timeZone={timeZone} scheduling={scheduling} onClose={() => setOpenId(null)} /> : null}
+    </>
+  );
+}
+
+/** `datetime-local` value for an instant, in the browser's clock (the picker's own). */
+function localInput(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function ApprovalDialog({ item, now, timeZone, scheduling, onClose }: { item: ApprovalItem; now: Date; timeZone: string; scheduling: boolean; onClose: () => void }) {
+  const router = useRouter();
+  const toast = useHubToast();
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<'view' | 'edit' | 'postpone'>('view');
+  const subjectLine = item.lines.find((l) => l.label === 'Subject')?.value ?? '';
+  const [subject, setSubject] = useState(subjectLine);
+  const [body, setBody] = useState(item.text?.value ?? '');
+  // Postpone: approve now, run later — at most 48 h ahead and before the card would expire (core checks both again).
+  const latest = useMemo(() => new Date(Math.min(now.getTime() + 48 * 3_600_000, item.expiresAt.getTime() - 15 * 60_000)), [now, item.expiresAt]);
+  const [runAt, setRunAt] = useState(() => localInput(new Date(Math.min(now.getTime() + 3_600_000, latest.getTime()))));
+  const meta = agentMeta(item.agent);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const details = [...item.lines.map((l) => `${l.label}: ${l.value}`), ...(item.text ? ['', item.text.value] : [])].join('\n');
+  const tags = [
+    item.recipients !== null ? `${item.recipients} recipient${item.recipients === 1 ? '' : 's'}` : null,
+    ORIGIN_WORDS[item.origin],
+    item.contactName,
+  ].filter((t): t is string => Boolean(t));
+
+  function run(work: () => Promise<{ ok: true; message?: string } | { ok: false; error: string }>, done: string) {
+    setError(null);
+    start(async () => {
+      const r = await work();
+      if (!r.ok) {
+        setError(r.error);
+        return;
+      }
+      toast(r.message ?? done);
+      onClose();
+      router.refresh();
+    });
+  }
+
+  function approve(at: string | null) {
+    run(async () => {
+      const r = await approveProposedActionAction(item.id, at);
+      if (!r.ok) return r;
+      const status = r.card.status;
+      if (status === 'failed') return { ok: false as const, error: r.card.error ?? 'It could not be done.' };
+      return { ok: true as const, message: r.message ?? (status === 'scheduled' ? 'Approved for later' : 'Approved') };
+    }, 'Approved');
+  }
+
+  return (
+    <div role="presentation" className={s.backdrop} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-labelledby="task-modal-title" className={s.modal}>
+        <div className={s.modalHead}>
+          <div className={s.modalHeadMain}>
+            <span className={s.iconBox}>
+              <span className={`${s.i} ${s.i18}`} aria-hidden="true">{meta.icon}</span>
+            </span>
+            <div className={s.meta}>
+              <span className={s.agentName}>{meta.name}</span>
+              <span className={`${s.chip} ${s.toneOk}`}>Completed</span>
+              <span className={s.time}>{ago(item.createdAt, now, timeZone)}</span>
+            </div>
+          </div>
+          <button type="button" aria-label="Close popup" className={s.iconBtn} onClick={onClose}>
+            <span className={`${s.i} ${s.i18}`} aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <div className={s.modalBody}>
+          <div className={s.stack} style={{ gap: 4 }}>
+            <h3 id="task-modal-title" className={s.modalTitle}>{item.title}</h3>
+            <p className={s.modalSummary}>{approvalSummary(item)}</p>
+          </div>
+
+          <div className={s.detailBox}>
+            <span className={s.kicker}>Full Details &amp; AI Draft</span>
+            {mode === 'edit' ? (
+              <div className={s.stackSm}>
+                <label className={s.fieldLabel} htmlFor="hub-edit-subject">Subject</label>
+                <input id="hub-edit-subject" className={s.field} value={subject} maxLength={200} onChange={(e) => setSubject(e.target.value)} />
+                <label className={s.fieldLabel} htmlFor="hub-edit-body">Email</label>
+                <textarea id="hub-edit-body" rows={8} className={s.field} value={body} maxLength={5000} onChange={(e) => setBody(e.target.value)} />
+                <div className={s.editActions}>
+                  <button type="button" className={`${s.btn} ${s.btnSm}`} onClick={() => setMode('view')} disabled={pending}>Cancel</button>
+                  <button
+                    type="button"
+                    className={`${s.btnFill} ${s.btnBlue}`}
+                    style={{ padding: '4px 12px' }}
+                    disabled={pending}
+                    onClick={() => run(() => editProposedEmailAction(item.id, subject, body), 'Draft saved')}
+                  >
+                    Save Draft
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <p className={s.details}>{details}</p>
+            )}
+            {mode === 'postpone' ? (
+              <div className={s.stackSm}>
+                <label className={s.fieldLabel} htmlFor="hub-postpone">Approve now, and do it at</label>
+                <input
+                  id="hub-postpone"
+                  type="datetime-local"
+                  className={s.field}
+                  value={runAt}
+                  min={localInput(new Date(now.getTime() + 5 * 60_000))}
+                  max={localInput(latest)}
+                  onChange={(e) => setRunAt(e.target.value)}
+                />
+                <div className={s.editActions}>
+                  <button type="button" className={`${s.btn} ${s.btnSm}`} onClick={() => setMode('view')} disabled={pending}>Cancel</button>
+                  <button
+                    type="button"
+                    className={`${s.btnFill} ${s.btnBlue}`}
+                    style={{ padding: '4px 12px' }}
+                    disabled={pending || !runAt}
+                    onClick={() => approve(new Date(runAt).toISOString())}
+                  >
+                    Save Schedule
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          {item.figures.length ? (
+            <p className={s.notice}>Check every figure before you approve: {item.figures.join(' · ')}</p>
+          ) : null}
+          {item.notes.length ? (
+            <ul className={s.stackSm}>
+              {item.notes.map((n) => (
+                <li key={n} className={s.rowText}>{n}</li>
+              ))}
+            </ul>
+          ) : null}
+          {tags.length ? (
+            <div className={s.tags}>
+              {tags.map((t) => (
+                <span key={t} className={s.tag}>{t}</span>
+              ))}
+            </div>
+          ) : null}
+          {error ? <p role="alert" className={s.error}>{error}</p> : null}
+        </div>
+
+        <div className={s.modalFoot}>
+          <span className={s.footNote}>Review and choose an action</span>
+          <div className={s.footActions}>
+            <button type="button" className={`${s.btnFill} ${s.btnOk}`} disabled={pending || mode !== 'view'} onClick={() => approve(null)}>
+              Approve
+            </button>
+            <button
+              type="button"
+              className={s.btn}
+              disabled={pending || !item.editable}
+              title={item.editable ? undefined : 'Only an email can be changed here. Open it in the assistant to change anything else.'}
+              onClick={() => setMode('edit')}
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              className={s.btn}
+              disabled={pending || !scheduling}
+              title={scheduling ? undefined : 'Doing it later is not switched on for this agency yet.'}
+              onClick={() => setMode('postpone')}
+            >
+              Postpone
+            </button>
+            <button type="button" className={`${s.btnFill} ${s.btnBad}`} disabled={pending} onClick={() => run(() => rejectProposedActionAction(item.id), 'Rejected')}>
+              Reject
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

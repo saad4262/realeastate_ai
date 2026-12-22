@@ -1,7 +1,22 @@
-# Status — 2026-12-19 (Claude Code, Mac)
+# Status — 2026-12-23 (Claude Code, Windows)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
+
+## LIVE HUB in the agency console (ADR 0130, docs/LIVE-HUB-PLAN.md, 2026-12-23): merged to `main`, no migration
+- From the Stitch project "LIVE HUB" (owned by another account; remixed into this account as 4914566480815743957; a duplicate remix
+  12611731412579994847 can be deleted — the user's call). Saved mocks: `docs/mocks/live-hub/`.
+- Sidebar: Live Hub (first) and Scheduled timeline under it. Routes `/live-hub` (Home: 4 tiles, approvals, recommendations, dashboards,
+  workforce), `/approvals`, `/recommendations`, `/dashboards` (Shortlist), `/workforce`, `/schedule` (day/week/month).
+- Core `packages/core/src/live-hub/`: six agents as views over skills/tools, `listHubApprovals`, `editProposedEmail` (author only),
+  `hubEvents` (one statement, 11 sources, agency clock), `hubWorkforce`/`pauseHubAgent`, `listHubRecommendations`, Shortlist pins.
+- Writes reuse existing actions (approve/reject/cancel card, resolve opportunity, unschedule post) plus `lib/live-hub-actions.ts`
+  (edit email, pause agent, shortlist cookie). Postpone only with `ASSISTANT_SCHEDULING=1`.
+- Checks: core + console typecheck, lint on the new files, 14 new unit/permission tests green, console `next build`. On DEV with a
+  throwaway agency (removed after): every tab and dialog screenshotted next to the mocks; fixed what differed (reset specificity ate
+  button padding, drawer under the Help button, select caret, cancelled/failed items, a scheduled card showing its approval time
+  instead of its run time). Save Draft and Dismiss tried for real. No e2e spec yet.
+- Known, not from this work: `isolation/entrypoints.test.ts` fails on Windows (backslash paths vs the allowlist).
 
 ## Detail pages, Build = land, agent and agency pages, reviews (DETAIL-PAGES-PLAN, ADR 0127, 0128, 2026-12-19): on `main`, migration 0124 on production
 - Built in `../realestate_ai-detail` from the Stitch project "REAL AI USER PROJECT" (id 16158106449588743216, shared with this account).

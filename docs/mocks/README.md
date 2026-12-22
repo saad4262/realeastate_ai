@@ -17,6 +17,9 @@ crimson on neutral grey, where the mock is cool slate with `#E11D48`.
 | ---------------------- | ----------------------------------------------------- |
 | `listing-detail.html`  | 12/1A Rogers Street, Pakenham VIC 3810 — Property Listing |
 | `listing-detail.png`   | The same screen, rendered (1400 × 5296)               |
+| `live-hub/home-popup-2.html`, `live-hub/home-popup-3.html` | LIVE HUB Home with the task dialog (Stitch "LIVE HUB", remixed as project 4914566480815743957). Built as ADR 0130: console /live-hub |
+| `live-hub/scheduled-timeline-1.html`, `-2.html` | LIVE HUB Scheduled timeline (day / week / month, item inspector). Built: /live-hub/schedule |
+| `live-hub/ai-workforce-2.html` | LIVE HUB Your AI Workforce, rows and the agent workspace dialog. Built: /live-hub/workforce |
 | `skills-control-centre.html` | Console: Skills (platform skills, AI skills, automations), agency and agent views. Hand-made for ROADMAP 1.2, sample data. Approved 2026-10-27; built as ADR 0058. Updated 2026-10-29 for ADR 0069: every skill off until switched on, Workflow emails, and a Phone & SMS group whose skills need the agency's and the agent's switch (awaiting the client's approval) |
 | `matched-buyers.html` | Console: a listing's Matching buyers tab, the Buyers column on Listings, and the Email-them dialog (owner and agent views; `#list` / `#email` open those screens). Hand-made for ROADMAP 1.4, sample data. Approved 2026-10-27; ADR 0060 |
 | `inbox-ai-reply.html` | Console: a conversation with the assistant's summary (each point citing its message) and a reply drafted into the composer; the switched-off state. `#draft` opens the drafted state. Hand-made for ROADMAP 1.6, sample data. Approved 2026-10-27 (summary on a button); ADR 0062 |

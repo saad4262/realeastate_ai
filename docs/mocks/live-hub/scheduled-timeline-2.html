@@ -1,0 +1,776 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Property AI — Scheduled Timeline</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#202124',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#F1F0F4',
+        'on-primary-container': '#202124',
+        'secondary': '#5F5E5F',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#EBE7E7',
+        'on-secondary-container': '#202124',
+        'background': '#FFFFFF',
+        'on-background': '#202124',
+        'surface': '#FFFFFF',
+        'on-surface': '#202124',
+        'surface-panel': '#F7F7F7',
+        'on-surface-panel': '#202124',
+        'surface-container-low': '#F7F7F7',
+        'surface-container': '#F1F0F4',
+        'surface-container-high': '#EBE7E7',
+        'on-surface-variant': '#5F5E5E',
+        'muted-text': '#777777',
+        'border-subtle': '#E5E5E5',
+        'outline': '#777777',
+        'outline-variant': '#E5E5E5',
+        'action-blue': '#1D4ED8',
+        'action-blue-bg': '#EFF6FF',
+        'action-blue-border': '#BFDBFE',
+        'status-confirmed-bg': '#EEF6F0',
+        'status-confirmed-text': '#1E5631',
+        'status-tentative-bg': '#FFF7ED',
+        'status-tentative-text': '#B45309',
+        'status-urgent-bg': '#FCE8E6',
+        'status-urgent-text': '#A50E0E',
+        'status-paused-bg': '#F1F0F4',
+        'status-paused-text': '#5F5E5E',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'xs': '6px',
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'panel-gap': '20px',
+        'section-gap': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '400' }],
+        'headline-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Newsreader:opsz,wght@6..72,600&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; font-variation-settings: 'wght' 350; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-screen w-full flex bg-surface">
+
+    <!-- LEFT SIDEBAR (Matches Shared App Shell) -->
+    <aside id="manus-sidebar" class="w-[232px] shrink-0 bg-surface-panel border-r border-border-subtle flex flex-col justify-between min-h-screen select-none">
+
+      <div class="flex flex-col px-gutter-sm pt-gutter-md pb-gutter-md gap-gutter-md">
+
+        <!-- Brand Header Row -->
+        <div class="flex items-center justify-between px-gutter-sm py-1">
+          <a href="../real-ai-user-project-agents/RealAiUserProjectAgents-copy-7f87e8.html" class="flex items-center gap-gutter-sm text-on-surface">
+            <svg class="w-5 h-5 text-on-surface" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v0"></path>
+              <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"></path>
+              <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"></path>
+              <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+            </svg>
+            <span class="text-headline-md font-semibold tracking-tight" style="font-family: 'Newsreader', serif;" data-design-text-token="headline-md">Property AI</span>
+          </a>
+          <div class="flex items-center gap-gutter-xs text-on-surface-variant">
+            <button id="collapse-sidebar-btn" type="button" aria-label="Toggle sidebar" class="w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Primary Actions -->
+        <nav aria-label="Primary navigation" class="flex flex-col gap-0.5">
+          <a href="../real-ai-user-project-agents/RealAiUserProjectAgents-copy-7f87e8.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface" aria-hidden="true">sensors</span>
+            <span data-design-text-token="body-md">LIVE HUB</span>
+          </a>
+          <a href="../property-front-page-variant-2.7-1/PropertyFrontPageVariant271.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">edit_square</span>
+            <span data-design-text-token="body-md">New Task</span>
+          </a>
+          <a href="ScheduledTimeline.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">hub</span>
+            <span data-design-text-token="body-md">Schedule Tasks</span>
+          </a>
+          <a href="../real-ai-user-project-agents/RealAiUserProjectAgents-copy-f91492.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">smart_toy</span>
+            <span data-design-text-token="body-md">AI Agents</span>
+          </a>
+        </nav>
+
+        <!-- My Agents -->
+        <div class="flex flex-col gap-0.5">
+          <span class="px-gutter-sm pb-0.5 text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">My Agents</span>
+          <a href="../property-comparison-ai/PropertyComparisonAi.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">apps</span>
+            <span data-design-text-token="body-md">Comparison AI</span>
+          </a>
+          <a href="../property-property-monitor-variant-1/PropertyPropertyMonitorVariant1.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">newsstand</span>
+            <span data-design-text-token="body-md">Property Monitor</span>
+          </a>
+          <a href="../property-make-an-offer-ai-variant-1/PropertyMakeAnOfferAiVariant1.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">desktop_windows</span>
+            <span data-design-text-token="body-md">Make an Offer AI</span>
+          </a>
+        </div>
+
+        <!-- Searches -->
+        <div class="flex flex-col gap-0.5">
+          <span class="px-gutter-sm pb-0.5 text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Searches</span>
+          <a href="#" class="px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change truncate" data-design-text-token="body-md">
+            Comprehensive Alphabet stock analysis
+          </a>
+          <a href="#" class="px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change truncate" data-design-text-token="body-md">
+            Find real estate agents in Pakenham
+          </a>
+        </div>
+
+      </div>
+
+      <!-- Bottom User Profile Footer -->
+      <div class="px-gutter-md py-gutter-md flex items-center justify-between">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <span class="w-6 h-6 rounded-full flex items-center justify-center text-label-sm font-label text-on-primary shrink-0" style="background-color: #D81B60;" aria-hidden="true">W</span>
+          <span class="text-body-md font-medium text-on-surface truncate" data-design-text-token="body-md">Wahid Najibi</span>
+        </div>
+        <div class="flex items-center gap-gutter-xs text-on-surface-variant shrink-0">
+          <button type="button" aria-label="Devices" class="w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">devices</span>
+          </button>
+          <button type="button" aria-label="Notifications" class="relative w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">notifications</span>
+            <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-error" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- MAIN WORKSPACE: SCHEDULED TIMELINE -->
+    <main class="flex-1 min-w-0 flex flex-col min-h-screen bg-surface">
+
+      <!-- Top Workspace Tabs Bar -->
+      <header class="w-full border-b border-border-subtle bg-surface sticky top-0 z-10">
+        <div class="w-full max-w-[1000px] mx-auto px-page-margin flex items-center justify-between h-12">
+          <div class="flex items-center gap-gutter-md h-full">
+            <button id="expand-sidebar-btn" type="button" hidden aria-label="Open sidebar" class="w-8 h-8 rounded-sm hover:bg-surface-panel inline-flex items-center justify-center text-on-surface-variant shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
+            </button>
+            <nav aria-label="Workspace views" class="flex items-center gap-panel-gap h-full overflow-x-auto">
+              <a href="../real-ai-user-project-agents/RealAiUserProjectAgents-copy-7f87e8.html" class="h-full inline-flex items-center gap-1.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-title text-title-sm whitespace-nowrap shrink-0 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">space_dashboard</span>
+                <span>Home</span>
+              </a>
+              <button type="button" data-workspace-tab="approval" class="workspace-tab h-full inline-flex items-center gap-1.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-title text-title-sm whitespace-nowrap shrink-0 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
+                <span>AI Approval</span>
+              </button>
+              <button type="button" data-workspace-tab="recommendation" aria-current="page" class="workspace-tab h-full inline-flex items-center gap-1.5 border-b-2 border-action-blue text-action-blue font-title text-title-sm whitespace-nowrap shrink-0 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">lightbulb</span>
+                <span>AI Recommendation</span>
+              </button>
+              <a href="../custom-dashboard/CustomDashboard.html" class="h-full inline-flex items-center gap-1.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-title text-title-sm whitespace-nowrap shrink-0 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">tune</span>
+                <span>Custom Dashboard</span>
+              </a>
+              <a href="../your-ai-workforce/YourAiWorkforce-copy-d1f883.html" class="h-full inline-flex items-center gap-1.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-title text-title-sm whitespace-nowrap shrink-0 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">smart_toy</span>
+                <span>Your AI Workforce</span>
+              </a>
+            </nav>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm">Approved Queue Only</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Tab Panel 1: AI Approval -->
+      <div id="tab-panel-approval" hidden class="workspace-tab-panel w-full max-w-[1000px] mx-auto px-page-margin py-section-gap flex flex-col gap-panel-gap">
+
+        <!-- Title + Controls Row -->
+        <div class="flex flex-col gap-gutter-md">
+          <div class="flex items-start justify-between gap-gutter-md flex-wrap">
+            <div class="flex flex-col gap-0.5">
+              <h1 class="font-title text-headline-lg font-semibold text-on-surface">Scheduled Timeline</h1>
+              <p class="font-body text-body-sm text-muted-text">Approved AI tasks and upcoming agency automation schedule.</p>
+            </div>
+            <!-- View Switcher: Daily / Weekly / Monthly -->
+            <div class="inline-flex items-center bg-surface-container-low border border-border-subtle rounded-sm p-0.5" role="tablist" aria-label="Calendar view">
+              <button type="button" data-view="daily" role="tab" aria-selected="true" class="view-tab px-3 py-1 rounded-xs bg-surface text-on-surface border border-border-subtle font-label text-label-md">Daily</button>
+              <button type="button" data-view="weekly" role="tab" aria-selected="false" class="view-tab px-3 py-1 rounded-xs text-on-surface-variant hover:text-on-surface font-label text-label-md">Weekly</button>
+              <button type="button" data-view="monthly" role="tab" aria-selected="false" class="view-tab px-3 py-1 rounded-xs text-on-surface-variant hover:text-on-surface font-label text-label-md">Monthly</button>
+            </div>
+          </div>
+
+          <!-- Date Nav + Filters Bar -->
+          <div class="flex items-center justify-between gap-gutter-md flex-wrap bg-surface-container-low border border-border-subtle rounded-sm px-gutter-md py-gutter-sm">
+            <div class="flex items-center gap-gutter-xs">
+              <button id="prev-date-btn" type="button" aria-label="Previous day" class="w-7 h-7 rounded-xs bg-surface border border-border-subtle hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_left</span>
+              </button>
+              <span id="current-date-label" class="px-2.5 font-title text-body-md font-semibold text-on-surface">Today · Sat, Dec 19, 2026</span>
+              <button id="next-date-btn" type="button" aria-label="Next day" class="w-7 h-7 rounded-xs bg-surface border border-border-subtle hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-gutter-sm flex-wrap">
+              <select id="filter-agent" aria-label="Filter by AI agent" class="h-8 rounded-xs border border-border-subtle bg-surface text-body-sm font-label text-on-surface pl-2.5 pr-7 py-0 focus:border-action-blue focus:ring-0">
+                <option value="all">All Agents</option>
+                <option value="Email Assistant">Email Assistant</option>
+                <option value="Lead Assistant">Lead Assistant</option>
+                <option value="Listing Assistant">Listing Assistant</option>
+                <option value="Scheduling Agent">Scheduling Agent</option>
+                <option value="Property Monitor">Property Monitor</option>
+                <option value="Marketing Agent">Marketing Agent</option>
+              </select>
+
+              <select id="filter-type" aria-label="Filter by activity type" class="h-8 rounded-xs border border-border-subtle bg-surface text-body-sm font-label text-on-surface pl-2.5 pr-7 py-0 focus:border-action-blue focus:ring-0">
+                <option value="all">All Activities</option>
+                <option value="Email">Email</option>
+                <option value="Leads">Leads</option>
+                <option value="Listings">Listings</option>
+                <option value="Inspections">Inspections</option>
+                <option value="Monitoring">Monitoring</option>
+                <option value="Marketing">Marketing</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Interactive Queue Status Filter Pills -->
+          <div class="flex items-center gap-gutter-sm flex-wrap text-label-sm font-label" role="group" aria-label="Filter by status">
+            <button type="button" data-status-filter="all" aria-pressed="true" class="status-filter-pill px-2.5 py-0.5 rounded-full bg-primary text-on-primary transition-colors duration-state-change">All</button>
+            <button type="button" data-status-filter="Waiting" aria-pressed="false" class="status-filter-pill px-2.5 py-0.5 rounded-full bg-status-tentative-bg text-status-tentative-text hover:opacity-85 transition-colors duration-state-change">Waiting</button>
+            <button type="button" data-status-filter="Completed" aria-pressed="false" class="status-filter-pill px-2.5 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text hover:opacity-85 transition-colors duration-state-change">Completed</button>
+            <button type="button" data-status-filter="Approved" aria-pressed="false" class="status-filter-pill px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant hover:opacity-85 transition-colors duration-state-change">Approved</button>
+            <button type="button" data-status-filter="Rejected" aria-pressed="false" class="status-filter-pill px-2.5 py-0.5 rounded-full bg-status-urgent-bg text-status-urgent-text hover:opacity-85 transition-colors duration-state-change">Rejected</button>
+          </div>
+        </div>
+
+        <!-- DAILY CHRONOLOGICAL TIMELINE VIEW -->
+        <section id="view-daily" aria-label="Daily scheduled timeline" class="bg-surface-container-low border border-border-subtle rounded-md p-gutter-lg">
+          <div class="relative pl-6 flex flex-col gap-gutter-md" id="timeline-list">
+            <!-- Vertical connecting line -->
+            <div class="absolute left-[9px] top-3 bottom-3 w-px bg-border-subtle" aria-hidden="true"></div>
+
+            <!-- Item 1: Completed -->
+            <article class="timeline-item relative bg-surface border border-border-subtle rounded-sm p-gutter-md flex items-center justify-between gap-gutter-md hover:border-outline transition-colors duration-state-change cursor-pointer" data-agent="Email Assistant" data-type="Email" data-status="Completed" data-time="09:00 AM">
+              <span class="absolute -left-[20px] top-4 w-3 h-3 rounded-full bg-status-confirmed-text border-2 border-surface" aria-hidden="true"></span>
+              <div class="flex flex-col gap-1 min-w-0">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <span class="font-mono text-mono-sm text-muted-text">09:00 AM</span>
+                  <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-label text-label-sm">Completed</span>
+                  <span class="inline-flex items-center gap-1 text-body-sm font-medium text-on-surface">
+                    <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">mail</span>
+                    <span>Email Assistant</span>
+                  </span>
+                </div>
+                <h2 class="font-title text-title-sm text-on-surface">Sent morning market digest to 18 VIP buyers</h2>
+                <p class="font-body text-body-sm text-muted-text">Delivered St Kilda &amp; Pakenham weekly auction results. 100% open tracking active.</p>
+              </div>
+              <div class="flex items-center gap-gutter-sm shrink-0">
+                <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm shrink-0">Email</span>
+                <button type="button" class="view-task-btn px-3.5 py-1.5 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 shrink-0 transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">visibility</span>
+                  <span>View</span>
+                </button>
+              </div>
+            </article>
+
+            <!-- Item 2: Completed -->
+            <article class="timeline-item relative bg-surface border border-border-subtle rounded-sm p-gutter-md flex items-center justify-between gap-gutter-md hover:border-outline transition-colors duration-state-change cursor-pointer" data-agent="Lead Assistant" data-type="Leads" data-status="Completed" data-time="10:30 AM">
+              <span class="absolute -left-[20px] top-4 w-3 h-3 rounded-full bg-status-confirmed-text border-2 border-surface" aria-hidden="true"></span>
+              <div class="flex flex-col gap-1 min-w-0">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <span class="font-mono text-mono-sm text-muted-text">10:30 AM</span>
+                  <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-label text-label-sm">Completed</span>
+                  <span class="inline-flex items-center gap-1 text-body-sm font-medium text-on-surface">
+                    <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">group</span>
+                    <span>Lead Assistant</span>
+                  </span>
+                </div>
+                <h2 class="font-title text-title-sm text-on-surface">Synced 6 new Domain.com.au enquiries to CRM</h2>
+                <p class="font-body text-body-sm text-muted-text">Enriched contact profiles and matched against active 2-bedroom listings.</p>
+              </div>
+              <div class="flex items-center gap-gutter-sm shrink-0">
+                <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm shrink-0">Leads</span>
+                <button type="button" class="view-task-btn px-3.5 py-1.5 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 shrink-0 transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">visibility</span>
+                  <span>View</span>
+                </button>
+              </div>
+            </article>
+
+            <!-- Item 3: Currently running -->
+            <article class="timeline-item relative bg-surface border border-action-blue-border rounded-sm p-gutter-md flex items-center justify-between gap-gutter-md hover:border-action-blue transition-colors duration-state-change cursor-pointer" data-agent="Email Assistant" data-type="Email" data-status="Currently running" data-time="12:15 PM">
+              <span class="absolute -left-[20px] top-4 w-3 h-3 rounded-full bg-action-blue border-2 border-surface animate-pulse" aria-hidden="true"></span>
+              <div class="flex flex-col gap-1 min-w-0">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <span class="font-mono text-mono-sm text-action-blue">12:15 PM</span>
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue font-label text-label-sm">
+                    <span class="w-1.5 h-1.5 rounded-full bg-action-blue animate-pulse"></span>
+                    <span>Currently running</span>
+                  </span>
+                  <span class="inline-flex items-center gap-1 text-body-sm font-medium text-on-surface">
+                    <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">mail</span>
+                    <span>Email Assistant</span>
+                  </span>
+                </div>
+                <h2 class="font-title text-title-sm text-on-surface">Drafting personalized welcome emails for 3 new buyers</h2>
+                <p class="font-body text-body-sm text-muted-text">Generating property brochures and inspection links for approved contacts.</p>
+              </div>
+              <div class="flex items-center gap-gutter-sm shrink-0">
+                <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm shrink-0">Email</span>
+                <button type="button" class="view-task-btn px-3.5 py-1.5 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 shrink-0 transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">visibility</span>
+                  <span>View</span>
+                </button>
+              </div>
+            </article>
+
+            <!-- Item 4: Scheduled -->
+            <article class="timeline-item relative bg-surface border border-border-subtle rounded-sm p-gutter-md flex items-center justify-between gap-gutter-md hover:border-outline transition-colors duration-state-change cursor-pointer" data-agent="Listing Assistant" data-type="Listings" data-status="Scheduled" data-time="02:00 PM">
+              <span class="absolute -left-[20px] top-4 w-3 h-3 rounded-full bg-outline border-2 border-surface" aria-hidden="true"></span>
+              <div class="flex flex-col gap-1 min-w-0">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <span class="font-mono text-mono-sm text-muted-text">02:00 PM</span>
+                  <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm">Scheduled</span>
+                  <span class="inline-flex items-center gap-1 text-body-sm font-medium text-on-surface">
+                    <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">description</span>
+                    <span>Listing Assistant</span>
+                  </span>
+                </div>
+                <h2 class="font-title text-title-sm text-on-surface">Publish updated listing description for Property #204</h2>
+                <p class="font-body text-body-sm text-muted-text">Approved copy update scheduled for REA &amp; Domain portal push.</p>
+              </div>
+              <div class="flex items-center gap-gutter-sm shrink-0">
+                <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm shrink-0">Listings</span>
+                <button type="button" class="view-task-btn px-3.5 py-1.5 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 shrink-0 transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">visibility</span>
+                  <span>View</span>
+                </button>
+              </div>
+            </article>
+
+            <!-- Item 5: Scheduled -->
+            <article class="timeline-item relative bg-surface border border-border-subtle rounded-sm p-gutter-md flex items-center justify-between gap-gutter-md hover:border-outline transition-colors duration-state-change cursor-pointer" data-agent="Scheduling Agent" data-type="Inspections" data-status="Scheduled" data-time="03:30 PM">
+              <span class="absolute -left-[20px] top-4 w-3 h-3 rounded-full bg-outline border-2 border-surface" aria-hidden="true"></span>
+              <div class="flex flex-col gap-1 min-w-0">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <span class="font-mono text-mono-sm text-muted-text">03:30 PM</span>
+                  <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm">Scheduled</span>
+                  <span class="inline-flex items-center gap-1 text-body-sm font-medium text-on-surface">
+                    <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">calendar_today</span>
+                    <span>Scheduling Agent</span>
+                  </span>
+                </div>
+                <h2 class="font-title text-title-sm text-on-surface">Send Saturday open-home reminders to 24 attendees</h2>
+                <p class="font-body text-body-sm text-muted-text">Includes parking notes and calendar invites for 201/76 Barkly St.</p>
+              </div>
+              <div class="flex items-center gap-gutter-sm shrink-0">
+                <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm shrink-0">Inspections</span>
+                <button type="button" class="view-task-btn px-3.5 py-1.5 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 shrink-0 transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">visibility</span>
+                  <span>View</span>
+                </button>
+              </div>
+            </article>
+
+            <!-- Item 6: Failed -->
+            <article class="timeline-item relative bg-surface border border-border-subtle rounded-sm p-gutter-md flex items-center justify-between gap-gutter-md hover:border-outline transition-colors duration-state-change cursor-pointer" data-agent="Marketing Agent" data-type="Marketing" data-status="Failed" data-time="04:00 PM">
+              <span class="absolute -left-[20px] top-4 w-3 h-3 rounded-full bg-status-urgent-text border-2 border-surface" aria-hidden="true"></span>
+              <div class="flex flex-col gap-1 min-w-0">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <span class="font-mono text-mono-sm text-muted-text">04:00 PM</span>
+                  <span class="px-2 py-0.5 rounded-full bg-status-urgent-bg text-status-urgent-text font-label text-label-sm">Failed</span>
+                  <span class="inline-flex items-center gap-1 text-body-sm font-medium text-on-surface">
+                    <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">campaign</span>
+                    <span>Marketing Agent</span>
+                  </span>
+                </div>
+                <h2 class="font-title text-title-sm text-on-surface">Sync Meta Ads campaign metrics for 42 Barkly St</h2>
+                <p class="font-body text-body-sm text-status-urgent-text">Failed due to temporary Meta API rate limit. Click to retry.</p>
+              </div>
+              <div class="flex items-center gap-gutter-sm shrink-0">
+                <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm shrink-0">Marketing</span>
+                <button type="button" class="view-task-btn px-3.5 py-1.5 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 shrink-0 transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">visibility</span>
+                  <span>View</span>
+                </button>
+              </div>
+            </article>
+
+            <!-- Item 7: Scheduled -->
+            <article class="timeline-item relative bg-surface border border-border-subtle rounded-sm p-gutter-md flex items-center justify-between gap-gutter-md hover:border-outline transition-colors duration-state-change cursor-pointer" data-agent="Property Monitor" data-type="Monitoring" data-status="Scheduled" data-time="05:15 PM">
+              <span class="absolute -left-[20px] top-4 w-3 h-3 rounded-full bg-outline border-2 border-surface" aria-hidden="true"></span>
+              <div class="flex flex-col gap-1 min-w-0">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <span class="font-mono text-mono-sm text-muted-text">05:15 PM</span>
+                  <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm">Scheduled</span>
+                  <span class="inline-flex items-center gap-1 text-body-sm font-medium text-on-surface">
+                    <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">analytics</span>
+                    <span>Property Monitor</span>
+                  </span>
+                </div>
+                <h2 class="font-title text-title-sm text-on-surface">Run afternoon comparable sales scan for St Kilda</h2>
+                <p class="font-body text-body-sm text-muted-text">Updates agency CMA benchmarks with Saturday auction clearance data.</p>
+              </div>
+              <div class="flex items-center gap-gutter-sm shrink-0">
+                <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm shrink-0">Monitoring</span>
+                <button type="button" class="view-task-btn px-3.5 py-1.5 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 shrink-0 transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">visibility</span>
+                  <span>View</span>
+                </button>
+              </div>
+            </article>
+
+            <!-- Item 8: Cancelled -->
+            <article class="timeline-item relative bg-surface border border-border-subtle rounded-sm p-gutter-md flex items-center justify-between gap-gutter-md opacity-70 hover:opacity-100 transition-opacity duration-state-change cursor-pointer" data-agent="Property Monitor" data-type="Monitoring" data-status="Cancelled" data-time="06:00 PM">
+              <span class="absolute -left-[20px] top-4 w-3 h-3 rounded-full bg-surface-container-high border-2 border-outline" aria-hidden="true"></span>
+              <div class="flex flex-col gap-1 min-w-0">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <span class="font-mono text-mono-sm text-muted-text">06:00 PM</span>
+                  <span class="px-2 py-0.5 rounded-full bg-surface-container-low border border-border-subtle text-muted-text font-label text-label-sm">Cancelled</span>
+                  <span class="inline-flex items-center gap-1 text-body-sm font-medium text-on-surface">
+                    <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">analytics</span>
+                    <span>Property Monitor</span>
+                  </span>
+                </div>
+                <h2 class="font-title text-title-sm text-on-surface line-through">Send evening price-drop alert to Pakenham subscribers</h2>
+                <p class="font-body text-body-sm text-muted-text">Cancelled by Wahid Najibi · Rescheduled to Monday morning.</p>
+              </div>
+              <div class="flex items-center gap-gutter-sm shrink-0">
+                <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm shrink-0">Monitoring</span>
+                <button type="button" class="view-task-btn px-3.5 py-1.5 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 shrink-0 transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">visibility</span>
+                  <span>View</span>
+                </button>
+              </div>
+            </article>
+
+          </div>
+        </section>
+
+        <!-- WEEKLY VIEW (Hidden by default) -->
+        <section id="view-weekly" hidden aria-label="Weekly schedule view" class="bg-surface-container-low border border-border-subtle rounded-md p-gutter-md">
+          <div class="grid grid-cols-1 md:grid-cols-7 gap-gutter-sm">
+            <div class="bg-surface border border-border-subtle rounded-sm p-gutter-sm flex flex-col gap-2">
+              <span class="font-label text-label-sm text-muted-text">Mon 14</span>
+              <div class="p-1.5 rounded-xs bg-status-confirmed-bg text-status-confirmed-text text-label-sm">3 Completed</div>
+            </div>
+            <div class="bg-surface border border-border-subtle rounded-sm p-gutter-sm flex flex-col gap-2">
+              <span class="font-label text-label-sm text-muted-text">Tue 15</span>
+              <div class="p-1.5 rounded-xs bg-status-confirmed-bg text-status-confirmed-text text-label-sm">5 Completed</div>
+            </div>
+            <div class="bg-surface border border-border-subtle rounded-sm p-gutter-sm flex flex-col gap-2">
+              <span class="font-label text-label-sm text-muted-text">Wed 16</span>
+              <div class="p-1.5 rounded-xs bg-status-confirmed-bg text-status-confirmed-text text-label-sm">4 Completed</div>
+            </div>
+            <div class="bg-surface border border-border-subtle rounded-sm p-gutter-sm flex flex-col gap-2">
+              <span class="font-label text-label-sm text-muted-text">Thu 17</span>
+              <div class="p-1.5 rounded-xs bg-status-confirmed-bg text-status-confirmed-text text-label-sm">6 Completed</div>
+            </div>
+            <div class="bg-surface border border-border-subtle rounded-sm p-gutter-sm flex flex-col gap-2">
+              <span class="font-label text-label-sm text-muted-text">Fri 18</span>
+              <div class="p-1.5 rounded-xs bg-status-confirmed-bg text-status-confirmed-text text-label-sm">4 Completed</div>
+            </div>
+            <div class="bg-surface border border-action-blue rounded-sm p-gutter-sm flex flex-col gap-2">
+              <span class="font-label text-label-sm font-semibold text-action-blue">Sat 19 · Today</span>
+              <div class="p-1.5 rounded-xs bg-action-blue-bg text-action-blue text-label-sm">1 Running</div>
+              <div class="p-1.5 rounded-xs bg-surface-container text-on-surface text-label-sm">3 Scheduled</div>
+            </div>
+            <div class="bg-surface border border-border-subtle rounded-sm p-gutter-sm flex flex-col gap-2">
+              <span class="font-label text-label-sm text-muted-text">Sun 20</span>
+              <div class="p-1.5 rounded-xs bg-surface-container text-on-surface-variant text-label-sm">2 Scheduled</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- MONTHLY VIEW (Hidden by default) -->
+        <section id="view-monthly" hidden aria-label="Monthly schedule view" class="bg-surface-container-low border border-border-subtle rounded-md p-gutter-md">
+          <div class="grid grid-cols-7 gap-gutter-xs text-center font-label text-label-sm text-muted-text pb-2">
+            <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+          </div>
+          <div class="grid grid-cols-7 gap-gutter-xs">
+            <div class="bg-surface border border-border-subtle rounded-xs p-2 h-20 text-label-sm text-muted-text">14<div class="mt-1 text-[10px] text-status-confirmed-text">3 done</div></div>
+            <div class="bg-surface border border-border-subtle rounded-xs p-2 h-20 text-label-sm text-muted-text">15<div class="mt-1 text-[10px] text-status-confirmed-text">5 done</div></div>
+            <div class="bg-surface border border-border-subtle rounded-xs p-2 h-20 text-label-sm text-muted-text">16<div class="mt-1 text-[10px] text-status-confirmed-text">4 done</div></div>
+            <div class="bg-surface border border-border-subtle rounded-xs p-2 h-20 text-label-sm text-muted-text">17<div class="mt-1 text-[10px] text-status-confirmed-text">6 done</div></div>
+            <div class="bg-surface border border-border-subtle rounded-xs p-2 h-20 text-label-sm text-muted-text">18<div class="mt-1 text-[10px] text-status-confirmed-text">4 done</div></div>
+            <div class="bg-surface border border-action-blue rounded-xs p-2 h-20 text-label-sm font-semibold text-action-blue">19<div class="mt-1 text-[10px]">8 tasks</div></div>
+            <div class="bg-surface border border-border-subtle rounded-xs p-2 h-20 text-label-sm text-muted-text">20<div class="mt-1 text-[10px]">2 queued</div></div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Tab Panel 2: AI Recommendation (Exact copy of AI Approval) -->
+      <div id="tab-panel-recommendation" class="workspace-tab-panel w-full max-w-[1000px] mx-auto px-page-margin py-section-gap flex flex-col gap-panel-gap"></div>
+
+    </main>
+
+  </div>
+
+  <!-- RIGHT SLIDE-OUT TIMELINE ITEM INSPECTOR -->
+  <div id="timeline-backdrop" hidden class="fixed inset-0 bg-primary/20 z-30"></div>
+  <aside id="timeline-drawer" hidden aria-label="Scheduled Task Details" class="fixed top-0 right-0 h-full w-full max-w-[400px] bg-surface border-l border-border-subtle z-40 flex flex-col justify-between shadow-lg">
+    <div class="p-page-margin flex flex-col gap-gutter-lg overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-border-subtle pb-gutter-md">
+        <div class="flex flex-col">
+          <span id="td-time" class="font-mono text-mono-sm text-muted-text">02:00 PM</span>
+          <h3 id="td-title" class="font-title text-title-sm text-on-surface mt-0.5">Task Title</h3>
+        </div>
+        <button id="close-td-btn" type="button" aria-label="Close details" class="w-8 h-8 rounded-sm hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm">
+        <span id="td-status" class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm">Scheduled</span>
+        <span id="td-agent" class="font-label text-label-md text-on-surface">Listing Assistant</span>
+      </div>
+
+      <p id="td-desc" class="font-body text-body-md text-on-surface-variant"></p>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="td-reschedule-input" class="text-label-sm font-label text-muted-text">Reschedule Time</label>
+        <input id="td-reschedule-input" type="text" value="02:00 PM" class="h-9 rounded-xs border border-border-subtle px-3 text-body-md text-on-surface focus:border-action-blue focus:ring-0">
+      </div>
+    </div>
+
+    <div class="px-page-margin py-gutter-md border-t border-border-subtle bg-surface-panel flex items-center justify-between gap-gutter-sm">
+      <button id="td-cancel-task-btn" type="button" class="px-3.5 py-1.5 rounded-xs bg-status-urgent-bg text-status-urgent-text font-label text-label-md hover:opacity-90">Cancel Task</button>
+      <button id="td-save-btn" type="button" class="px-3.5 py-1.5 rounded-xs bg-action-blue text-on-primary font-label text-label-md hover:opacity-90">Save Schedule</button>
+    </div>
+  </aside>
+
+  <script>
+    // Sidebar collapse/expand
+    const sidebar = document.getElementById('manus-sidebar');
+    const collapseBtn = document.getElementById('collapse-sidebar-btn');
+    const expandBtn = document.getElementById('expand-sidebar-btn');
+
+    collapseBtn.addEventListener('click', () => {
+      sidebar.hidden = true;
+      expandBtn.hidden = false;
+    });
+
+    expandBtn.addEventListener('click', () => {
+      sidebar.hidden = false;
+      expandBtn.hidden = true;
+    });
+
+    // Clone AI Approval content into AI Recommendation tab panel
+    const approvalPanel = document.getElementById('tab-panel-approval');
+    const recommendationPanel = document.getElementById('tab-panel-recommendation');
+    recommendationPanel.innerHTML = approvalPanel.innerHTML;
+
+    // Workspace tab switcher (AI Approval / AI Recommendation)
+    const workspaceTabs = document.querySelectorAll('.workspace-tab');
+    const workspacePanels = {
+      approval: approvalPanel,
+      recommendation: recommendationPanel
+    };
+
+    workspaceTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const target = tab.getAttribute('data-workspace-tab');
+        workspaceTabs.forEach((t) => {
+          t.removeAttribute('aria-current');
+          t.className = 'workspace-tab h-full inline-flex items-center gap-1.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-title text-title-sm transition-colors duration-state-change';
+        });
+        tab.setAttribute('aria-current', 'page');
+        tab.className = 'workspace-tab h-full inline-flex items-center gap-1.5 border-b-2 border-action-blue text-action-blue font-title text-title-sm transition-colors duration-state-change';
+        Object.keys(workspacePanels).forEach((k) => {
+          workspacePanels[k].hidden = k !== target;
+        });
+      });
+    });
+
+    // Timeline item drawer
+    const tdDrawer = document.getElementById('timeline-drawer');
+    const tdBackdrop = document.getElementById('timeline-backdrop');
+    const closeTdBtn = document.getElementById('close-td-btn');
+    let activeItem = null;
+
+    function closeTd() {
+      tdDrawer.hidden = true;
+      tdBackdrop.hidden = true;
+      activeItem = null;
+    }
+
+    closeTdBtn.addEventListener('click', closeTd);
+    tdBackdrop.addEventListener('click', closeTd);
+
+    document.getElementById('td-save-btn').addEventListener('click', () => {
+      if (activeItem) {
+        const newTime = document.getElementById('td-reschedule-input').value.trim();
+        if (newTime) {
+          activeItem.setAttribute('data-time', newTime);
+          activeItem.querySelector('.font-mono').textContent = newTime;
+        }
+      }
+      closeTd();
+    });
+
+    document.getElementById('td-cancel-task-btn').addEventListener('click', () => {
+      if (activeItem) {
+        activeItem.setAttribute('data-status', 'Cancelled');
+        activeItem.classList.add('opacity-70');
+        activeItem.querySelector('h2').classList.add('line-through');
+      }
+      closeTd();
+    });
+
+    // Initialize view switcher, filters, and timeline clicks per panel
+    function initTimelinePanel(panel) {
+      const viewTabs = panel.querySelectorAll('.view-tab');
+      const views = {
+        daily: panel.querySelector('#view-daily'),
+        weekly: panel.querySelector('#view-weekly'),
+        monthly: panel.querySelector('#view-monthly')
+      };
+
+      viewTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const target = tab.getAttribute('data-view');
+          viewTabs.forEach((t) => {
+            t.setAttribute('aria-selected', 'false');
+            t.className = 'view-tab px-3 py-1 rounded-xs text-on-surface-variant hover:text-on-surface font-label text-label-md';
+          });
+          tab.setAttribute('aria-selected', 'true');
+          tab.className = 'view-tab px-3 py-1 rounded-xs bg-surface text-on-surface border border-border-subtle font-label text-label-md';
+          Object.keys(views).forEach((k) => { if (views[k]) views[k].hidden = k !== target; });
+        });
+      });
+
+      const filterAgent = panel.querySelector('#filter-agent');
+      const filterType = panel.querySelector('#filter-type');
+      const statusPills = panel.querySelectorAll('.status-filter-pill');
+      const timelineItems = panel.querySelectorAll('.timeline-item');
+      let activeStatus = 'all';
+
+      const pillBaseClasses = {
+        all: 'status-filter-pill px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant hover:opacity-85 transition-colors duration-state-change',
+        Waiting: 'status-filter-pill px-2.5 py-0.5 rounded-full bg-status-tentative-bg text-status-tentative-text hover:opacity-85 transition-colors duration-state-change',
+        Completed: 'status-filter-pill px-2.5 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text hover:opacity-85 transition-colors duration-state-change',
+        Approved: 'status-filter-pill px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant hover:opacity-85 transition-colors duration-state-change',
+        Rejected: 'status-filter-pill px-2.5 py-0.5 rounded-full bg-status-urgent-bg text-status-urgent-text hover:opacity-85 transition-colors duration-state-change'
+      };
+
+      function matchesStatusFilter(itemStatus, filter) {
+        if (filter === 'all') return true;
+        if (filter === 'Waiting') return itemStatus === 'Scheduled' || itemStatus === 'Currently running' || itemStatus === 'Waiting';
+        if (filter === 'Completed') return itemStatus === 'Completed';
+        if (filter === 'Approved') return itemStatus === 'Scheduled' || itemStatus === 'Currently running' || itemStatus === 'Completed' || itemStatus === 'Approved';
+        if (filter === 'Rejected') return itemStatus === 'Failed' || itemStatus === 'Cancelled' || itemStatus === 'Rejected';
+        return itemStatus === filter;
+      }
+
+      function applyTimelineFilters() {
+        const agent = filterAgent.value;
+        const type = filterType.value;
+        timelineItems.forEach((item) => {
+          const matchAgent = agent === 'all' || item.getAttribute('data-agent') === agent;
+          const matchType = type === 'all' || item.getAttribute('data-type') === type;
+          const matchStatus = matchesStatusFilter(item.getAttribute('data-status'), activeStatus);
+          item.hidden = !(matchAgent && matchType && matchStatus);
+        });
+      }
+
+      statusPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          activeStatus = pill.getAttribute('data-status-filter');
+          statusPills.forEach((p) => {
+            const key = p.getAttribute('data-status-filter');
+            const isSelected = key === activeStatus;
+            p.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+            p.className = isSelected
+              ? 'status-filter-pill px-2.5 py-0.5 rounded-full bg-primary text-on-primary transition-colors duration-state-change'
+              : pillBaseClasses[key];
+          });
+          applyTimelineFilters();
+        });
+      });
+
+      if (filterAgent) filterAgent.addEventListener('change', applyTimelineFilters);
+      if (filterType) filterType.addEventListener('change', applyTimelineFilters);
+
+      timelineItems.forEach((item) => {
+        item.addEventListener('click', () => {
+          activeItem = item;
+          document.getElementById('td-time').textContent = item.getAttribute('data-time');
+          document.getElementById('td-title').textContent = item.querySelector('h2').textContent;
+          document.getElementById('td-status').textContent = item.getAttribute('data-status');
+          document.getElementById('td-agent').textContent = item.getAttribute('data-agent');
+          document.getElementById('td-desc').textContent = item.querySelector('p').textContent;
+          document.getElementById('td-reschedule-input').value = item.getAttribute('data-time');
+          tdDrawer.hidden = false;
+          tdBackdrop.hidden = false;
+        });
+      });
+    }
+
+    initTimelinePanel(approvalPanel);
+    initTimelinePanel(recommendationPanel);
+  </script>
+
+
+<div data-snapdom-internal id="snapdom-sandbox" data-snapdom-sandbox="true" aria-hidden="true" style="position: absolute; left: -9999px; top: -9999px; width: 0px; height: 0px; overflow: hidden;"></div></body></html>

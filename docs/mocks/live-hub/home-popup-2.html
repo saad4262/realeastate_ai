@@ -1,0 +1,1133 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Property AI — Home</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#202124',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#F1F0F4',
+        'on-primary-container': '#202124',
+        'secondary': '#5F5E5F',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#EBE7E7',
+        'on-secondary-container': '#202124',
+        'background': '#FFFFFF',
+        'on-background': '#202124',
+        'surface': '#FFFFFF',
+        'on-surface': '#202124',
+        'surface-panel': '#F7F7F7',
+        'on-surface-panel': '#202124',
+        'surface-container-low': '#F7F7F7',
+        'surface-container': '#F1F0F4',
+        'surface-container-high': '#EBE7E7',
+        'on-surface-variant': '#5F5E5E',
+        'muted-text': '#777777',
+        'border-subtle': '#E5E5E5',
+        'outline': '#777777',
+        'outline-variant': '#E5E5E5',
+        'action-blue': '#1D4ED8',
+        'action-blue-bg': '#EFF6FF',
+        'action-blue-border': '#BFDBFE',
+        'status-confirmed-bg': '#EEF6F0',
+        'status-confirmed-text': '#1E5631',
+        'status-tentative-bg': '#FFF7ED',
+        'status-tentative-text': '#B45309',
+        'status-urgent-bg': '#FCE8E6',
+        'status-urgent-text': '#A50E0E',
+        'status-paused-bg': '#F1F0F4',
+        'status-paused-text': '#5F5E5E',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'xs': '6px',
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'panel-gap': '20px',
+        'section-gap': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '400' }],
+        'headline-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Newsreader:opsz,wght@6..72,600&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; font-variation-settings: 'wght' 350; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-screen w-full flex bg-surface">
+
+    <!-- LEFT SIDEBAR (Permanent Collapsible App Shell) -->
+    <aside id="manus-sidebar" class="w-[232px] shrink-0 bg-surface-panel border-r border-border-subtle flex flex-col justify-between min-h-screen select-none">
+
+      <div class="flex flex-col px-gutter-sm pt-gutter-md pb-gutter-md gap-gutter-md">
+
+        <!-- Brand Header Row -->
+        <div class="flex items-center justify-between px-gutter-sm py-1">
+          <a href="#" class="flex items-center gap-gutter-sm text-on-surface">
+            <svg class="w-5 h-5 text-on-surface" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v0"></path>
+              <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"></path>
+              <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"></path>
+              <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+            </svg>
+            <span class="text-headline-md font-semibold tracking-tight" style="font-family: 'Newsreader', serif;" data-design-text-token="headline-md">Property AI</span>
+          </a>
+          <div class="flex items-center gap-gutter-xs text-on-surface-variant">
+            <button id="collapse-sidebar-btn" type="button" aria-label="Toggle sidebar" class="w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Primary Actions -->
+        <nav aria-label="Primary navigation" class="flex flex-col gap-0.5">
+          <a href="RealAiUserProjectAgents-copy-7f87e8.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface" aria-hidden="true">sensors</span>
+            <span data-design-text-token="body-md">LIVE HUB</span>
+          </a>
+          <a href="../property-front-page-variant-2.7-1/PropertyFrontPageVariant271.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">edit_square</span>
+            <span data-design-text-token="body-md">New Task</span>
+          </a>
+          <a href="../scheduled-timeline/ScheduledTimeline.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">hub</span>
+            <span data-design-text-token="body-md">Schedule Tasks</span>
+          </a>
+          <a href="RealAiUserProjectAgents-copy-f91492.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">smart_toy</span>
+            <span data-design-text-token="body-md">AI Agents</span>
+          </a>
+        </nav>
+
+        <!-- My Agents -->
+        <div class="flex flex-col gap-0.5">
+          <span class="px-gutter-sm pb-0.5 text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">My Agents</span>
+          <a href="../property-comparison-ai/PropertyComparisonAi.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">apps</span>
+            <span data-design-text-token="body-md">Comparison AI</span>
+          </a>
+          <a href="../property-property-monitor-variant-1/PropertyPropertyMonitorVariant1.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">newsstand</span>
+            <span data-design-text-token="body-md">Property Monitor</span>
+          </a>
+          <a href="../property-make-an-offer-ai-variant-1/PropertyMakeAnOfferAiVariant1.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">desktop_windows</span>
+            <span data-design-text-token="body-md">Make an Offer AI</span>
+          </a>
+        </div>
+
+        <!-- Searches -->
+        <div class="flex flex-col gap-0.5">
+          <span class="px-gutter-sm pb-0.5 text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Searches</span>
+          <a href="#" class="px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change truncate" data-design-text-token="body-md">
+            Comprehensive Alphabet stock analysis
+          </a>
+          <a href="#" class="px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change truncate" data-design-text-token="body-md">
+            Find real estate agents in Pakenham
+          </a>
+        </div>
+
+      </div>
+
+      <!-- Bottom User Profile Footer -->
+      <div class="px-gutter-md py-gutter-md flex items-center justify-between">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <span class="w-6 h-6 rounded-full flex items-center justify-center text-label-sm font-label text-on-primary shrink-0" style="background-color: #D81B60;" aria-hidden="true">W</span>
+          <span class="text-body-md font-medium text-on-surface truncate" data-design-text-token="body-md">Wahid Najibi</span>
+        </div>
+        <div class="flex items-center gap-gutter-xs text-on-surface-variant shrink-0">
+          <button type="button" aria-label="Devices" class="w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">devices</span>
+          </button>
+          <button type="button" aria-label="Notifications" class="relative w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">notifications</span>
+            <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-error" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- MAIN WORKSPACE: AI OPERATIONS HOME -->
+    <main class="flex-1 min-w-0 flex flex-col min-h-screen bg-surface">
+
+      <!-- Top Workspace Tabs Bar -->
+      <header class="w-full border-b border-border-subtle bg-surface sticky top-0 z-10">
+        <div class="w-full max-w-[1000px] mx-auto px-page-margin flex items-center justify-between h-12">
+          <div class="flex items-center gap-gutter-md h-full">
+            <button id="expand-sidebar-btn" type="button" hidden aria-label="Open sidebar" class="w-8 h-8 rounded-sm hover:bg-surface-panel inline-flex items-center justify-center text-on-surface-variant shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
+            </button>
+            <nav aria-label="Workspace views" class="flex items-center gap-panel-gap h-full overflow-x-auto">
+              <a href="RealAiUserProjectAgents-copy-7f87e8.html" aria-current="page" class="h-full inline-flex items-center gap-1.5 border-b-2 border-action-blue text-action-blue font-title text-title-sm whitespace-nowrap shrink-0">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">space_dashboard</span>
+                <span>Home</span>
+              </a>
+              <a href="#section-approval-title" class="h-full inline-flex items-center gap-1.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-title text-title-sm whitespace-nowrap shrink-0 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">task_alt</span>
+                <span>AI Approval</span>
+              </a>
+              <a href="#section-recommendations-title" class="h-full inline-flex items-center gap-1.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-title text-title-sm whitespace-nowrap shrink-0 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
+                <span>AI Recommendation</span>
+              </a>
+              <a href="#section-custom-dashboard-title" class="h-full inline-flex items-center gap-1.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-title text-title-sm whitespace-nowrap shrink-0 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">tune</span>
+                <span>Custom Dashboard</span>
+              </a>
+              <a href="#section-workforce-title" class="h-full inline-flex items-center gap-1.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-title text-title-sm whitespace-nowrap shrink-0 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">smart_toy</span>
+                <span>Your AI Workforce</span>
+              </a>
+            </nav>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-label text-label-sm">
+              <span class="w-1.5 h-1.5 rounded-full bg-status-confirmed-text animate-pulse"></span>
+              <span>Live Sync</span>
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Dashboard Content -->
+      <div class="w-full max-w-[1000px] mx-auto px-page-margin py-section-gap flex flex-col gap-section-gap">
+
+        <!-- COMPACT OPERATIONS SUMMARY STRIP -->
+        <section aria-label="Operations overview" class="grid grid-cols-2 md:grid-cols-4 gap-gutter-md">
+          <div class="bg-surface-container-low border border-border-subtle rounded-sm px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col">
+              <span class="font-label text-label-sm text-muted-text">Awaiting Approval</span>
+              <span class="font-display text-display-md text-on-surface mt-0.5">8</span>
+            </div>
+            <span class="w-8 h-8 rounded-xs bg-status-tentative-bg text-status-tentative-text inline-flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">pending_actions</span>
+            </span>
+          </div>
+          <div class="bg-surface-container-low border border-border-subtle rounded-sm px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col">
+              <span class="font-label text-label-sm text-muted-text">AI Recommendations</span>
+              <span class="font-display text-display-md text-on-surface mt-0.5">5</span>
+            </div>
+            <span class="w-8 h-8 rounded-xs bg-action-blue-bg text-action-blue inline-flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">auto_awesome</span>
+            </span>
+          </div>
+          <div class="bg-surface-container-low border border-border-subtle rounded-sm px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col">
+              <span class="font-label text-label-sm text-muted-text">Active Agents</span>
+              <span class="font-display text-display-md text-on-surface mt-0.5">6 <span class="font-body text-body-sm text-muted-text">/ 6</span></span>
+            </div>
+            <span class="w-8 h-8 rounded-xs bg-status-confirmed-bg text-status-confirmed-text inline-flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">smart_toy</span>
+            </span>
+          </div>
+          <div class="bg-surface-container-low border border-border-subtle rounded-sm px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col">
+              <span class="font-label text-label-sm text-muted-text">Completed Today</span>
+              <span class="font-display text-display-md text-on-surface mt-0.5">42</span>
+            </div>
+            <span class="w-8 h-8 rounded-xs bg-surface-container text-on-surface-variant inline-flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">task_alt</span>
+            </span>
+          </div>
+        </section>
+
+        <!-- TWO-COLUMN SPLIT WORKSPACE -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-section-gap items-start">
+
+          <!-- LEFT COLUMN (8/12): APPROVALS & RECOMMENDATIONS -->
+          <div class="lg:col-span-8 flex flex-col gap-section-gap">
+
+            <!-- SECTION 1: COMPLETED BY AI · AWAITING APPROVAL -->
+            <section aria-labelledby="section-approval-title" class="flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between">
+                <h2 id="section-approval-title" class="font-title text-headline-md font-semibold text-on-surface">1. Completed by AI · Awaiting approval</h2>
+                <div class="flex items-center gap-gutter-md">
+                  <span id="pending-count-badge" class="px-2.5 py-0.5 rounded-full bg-status-tentative-bg text-status-tentative-text font-label text-label-md">8 pending</span>
+                  <button id="view-all-approvals-btn" type="button" class="text-label-md font-label text-action-blue hover:underline inline-flex items-center gap-1">
+                    <span>View All</span>
+                    <span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
+                  </button>
+                </div>
+              </div>
+
+              <div id="approval-list" class="bg-surface-container-low border border-border-subtle rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+
+                <!-- Approval Card 1 -->
+                <article class="task-card bg-surface border border-border-subtle rounded-sm p-gutter-lg flex items-center justify-between gap-gutter-md hover:border-outline transition-colors duration-state-change" data-section="approval" data-task-id="approval-1">
+                  <div class="flex flex-col gap-1 min-w-0">
+                    <div class="flex items-center gap-gutter-sm flex-wrap">
+                      <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">mail</span>
+                      <span class="font-title text-body-md font-semibold text-on-surface">Email Assistant</span>
+                      <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-label text-label-sm">Completed</span>
+                      <span class="font-mono text-mono-sm text-muted-text">2m ago</span>
+                    </div>
+                    <h3 class="font-title text-title-sm text-on-surface">Send welcome email to new buyer</h3>
+                    <p class="font-body text-body-sm text-muted-text">Prepared an email for Sarah Williams. Ready for review.</p>
+                  </div>
+                  <button type="button" data-action="view" class="px-3.5 py-1.5 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 shrink-0 transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">visibility</span>
+                    <span>View</span>
+                  </button>
+                </article>
+
+                <!-- Approval Card 2 -->
+                <article class="task-card bg-surface border border-border-subtle rounded-sm p-gutter-lg flex items-center justify-between gap-gutter-md hover:border-outline transition-colors duration-state-change" data-section="approval" data-task-id="approval-2">
+                  <div class="flex flex-col gap-1 min-w-0">
+                    <div class="flex items-center gap-gutter-sm flex-wrap">
+                      <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">description</span>
+                      <span class="font-title text-body-md font-semibold text-on-surface">Listing Assistant</span>
+                      <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-label text-label-sm">Completed</span>
+                      <span class="font-mono text-mono-sm text-muted-text">14m ago</span>
+                    </div>
+                    <h3 class="font-title text-title-sm text-on-surface">Update property listing description</h3>
+                    <p class="font-body text-body-sm text-muted-text">Revised the description and prepared it for publication.</p>
+                  </div>
+                  <button type="button" data-action="view" class="px-3.5 py-1.5 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 shrink-0 transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">visibility</span>
+                    <span>View</span>
+                  </button>
+                </article>
+
+                <!-- Approval Card 3 (Hidden until View All) -->
+                <article hidden class="extra-approval-card task-card bg-surface border border-border-subtle rounded-sm p-gutter-lg flex items-center justify-between gap-gutter-md hover:border-outline transition-colors duration-state-change" data-section="approval" data-task-id="approval-3">
+                  <div class="flex flex-col gap-1 min-w-0">
+                    <div class="flex items-center gap-gutter-sm flex-wrap">
+                      <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">calendar_today</span>
+                      <span class="font-title text-body-md font-semibold text-on-surface">Scheduling Agent</span>
+                      <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-label text-label-sm">Completed</span>
+                      <span class="font-mono text-mono-sm text-muted-text">28m ago</span>
+                    </div>
+                    <h3 class="font-title text-title-sm text-on-surface">Confirm Saturday open home inspections</h3>
+                    <p class="font-body text-body-sm text-muted-text">Drafted SMS &amp; email confirmations for 24 registered attendees.</p>
+                  </div>
+                  <button type="button" data-action="view" class="px-3.5 py-1.5 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 shrink-0 transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">visibility</span>
+                    <span>View</span>
+                  </button>
+                </article>
+
+              </div>
+            </section>
+
+            <!-- SECTION 2: AI RECOMMENDATIONS -->
+            <section aria-labelledby="section-recommendations-title" class="flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between">
+                <h2 id="section-recommendations-title" class="font-title text-headline-md font-semibold text-on-surface">2. AI Recommendations</h2>
+                <span id="new-rec-badge" class="px-2.5 py-0.5 rounded-full bg-action-blue-bg text-action-blue font-label text-label-md">5 new</span>
+              </div>
+
+              <div class="bg-surface-container-low border border-border-subtle rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+
+                <!-- Recommendation Card 1 -->
+                <article class="task-card bg-surface border border-border-subtle rounded-sm p-gutter-lg flex items-center justify-between gap-gutter-md hover:border-outline transition-colors duration-state-change" data-section="recommendation" data-task-id="rec-1">
+                  <div class="flex flex-col gap-1 min-w-0">
+                    <div class="flex items-center gap-gutter-sm flex-wrap">
+                      <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">trending_up</span>
+                      <span class="font-title text-body-md font-semibold text-on-surface">Lead Assistant</span>
+                      <span class="px-2 py-0.5 rounded-full bg-status-urgent-bg text-status-urgent-text font-label text-label-sm">High priority</span>
+                    </div>
+                    <h3 class="font-title text-title-sm text-on-surface">Follow up with 3 potential buyers</h3>
+                    <p class="font-body text-body-sm text-muted-text">These leads have shown interest but haven't received a follow-up.</p>
+                  </div>
+                  <button type="button" data-action="view" class="px-3.5 py-1.5 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 shrink-0 transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">visibility</span>
+                    <span>View</span>
+                  </button>
+                </article>
+
+                <!-- Recommendation Card 2 -->
+                <article class="task-card bg-surface border border-border-subtle rounded-sm p-gutter-lg flex items-center justify-between gap-gutter-md hover:border-outline transition-colors duration-state-change" data-section="recommendation" data-task-id="rec-2">
+                  <div class="flex flex-col gap-1 min-w-0">
+                    <div class="flex items-center gap-gutter-sm flex-wrap">
+                      <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">monitoring</span>
+                      <span class="font-title text-body-md font-semibold text-on-surface">Property Monitor</span>
+                      <span class="px-2 py-0.5 rounded-full bg-status-tentative-bg text-status-tentative-text font-label text-label-sm">Medium priority</span>
+                    </div>
+                    <h3 class="font-title text-title-sm text-on-surface">Review 2 underperforming property listings</h3>
+                    <p class="font-body text-body-sm text-muted-text">AI identified listings with lower enquiry activity than expected.</p>
+                  </div>
+                  <button type="button" data-action="view" class="px-3.5 py-1.5 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 shrink-0 transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">visibility</span>
+                    <span>View</span>
+                  </button>
+                </article>
+
+                <!-- Recommendation Card 3 -->
+                <article class="task-card bg-surface border border-border-subtle rounded-sm p-gutter-lg flex items-center justify-between gap-gutter-md hover:border-outline transition-colors duration-state-change" data-section="recommendation" data-task-id="rec-3">
+                  <div class="flex flex-col gap-1 min-w-0">
+                    <div class="flex items-center gap-gutter-sm flex-wrap">
+                      <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">campaign</span>
+                      <span class="font-title text-body-md font-semibold text-on-surface">Marketing Agent</span>
+                      <span class="px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue font-label text-label-sm">Low priority</span>
+                    </div>
+                    <h3 class="font-title text-title-sm text-on-surface">Refresh weekend social ad creative for 42 Barkly St</h3>
+                    <p class="font-body text-body-sm text-muted-text">Swap primary carousel photo to boost Saturday open-home registrations.</p>
+                  </div>
+                  <button type="button" data-action="view" class="px-3.5 py-1.5 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 shrink-0 transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">visibility</span>
+                    <span>View</span>
+                  </button>
+                </article>
+
+              </div>
+            </section>
+
+          </div>
+
+          <!-- RIGHT COLUMN (4/12): CUSTOM DASHBOARD & YOUR AI WORKFORCE -->
+          <div class="lg:col-span-4 flex flex-col gap-section-gap">
+
+            <!-- SECTION 3: CUSTOM DASHBOARD -->
+            <section aria-labelledby="section-custom-dashboard-title" class="flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <h2 id="section-custom-dashboard-title" class="font-title text-headline-md font-semibold text-on-surface">3. Custom Dashboard</h2>
+                <button type="button" onclick="showToast('Custom Dashboard options')" class="text-label-md font-label text-action-blue hover:underline inline-flex items-center gap-1">
+                  <span>All</span>
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
+                </button>
+              </div>
+
+              <div class="bg-surface-container-low border border-border-subtle rounded-md p-gutter-md flex flex-col gap-gutter-sm" id="custom-dashboard-grid">
+
+                <!-- Option 1: Revenue -->
+                <article class="bg-surface border border-border-subtle rounded-sm p-gutter-md flex flex-col gap-2 hover:border-outline transition-colors duration-state-change">
+                  <div class="flex items-center justify-between gap-gutter-sm w-full">
+                    <div class="flex items-center gap-gutter-sm min-w-0">
+                      <span class="material-symbols-outlined text-[17px] text-on-surface-variant shrink-0" aria-hidden="true">payments</span>
+                      <span class="font-title text-body-md font-semibold text-on-surface">Revenue</span>
+                    </div>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-label text-label-sm shrink-0 whitespace-nowrap">Active</span>
+                  </div>
+                  <p class="font-body text-body-sm text-on-surface-variant truncate">Commission pipeline &amp; monthly GCI</p>
+                  <div class="flex items-center justify-between gap-gutter-sm pt-0.5">
+                    <span class="font-mono text-mono-sm text-muted-text">Updated 4m ago</span>
+                    <button type="button" onclick="showToast('Viewing Revenue dashboard')" class="px-3 py-1 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 shrink-0 transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">visibility</span>
+                      <span>View</span>
+                    </button>
+                  </div>
+                </article>
+
+                <!-- Option 2: Agent Monitoring -->
+                <article class="bg-surface border border-border-subtle rounded-sm p-gutter-md flex flex-col gap-2 hover:border-outline transition-colors duration-state-change">
+                  <div class="flex items-center justify-between gap-gutter-sm w-full">
+                    <div class="flex items-center gap-gutter-sm min-w-0">
+                      <span class="material-symbols-outlined text-[17px] text-on-surface-variant shrink-0" aria-hidden="true">monitoring</span>
+                      <span class="font-title text-body-md font-semibold text-on-surface">Agent Monitoring</span>
+                    </div>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-label text-label-sm shrink-0 whitespace-nowrap">Active</span>
+                  </div>
+                  <p class="font-body text-body-sm text-on-surface-variant truncate">Response SLAs, KPIs &amp; agent throughput</p>
+                  <div class="flex items-center justify-between gap-gutter-sm pt-0.5">
+                    <span class="font-mono text-mono-sm text-muted-text">Updated 11m ago</span>
+                    <button type="button" onclick="showToast('Viewing Agent Monitoring dashboard')" class="px-3 py-1 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 shrink-0 transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">visibility</span>
+                      <span>View</span>
+                    </button>
+                  </div>
+                </article>
+
+                <!-- Option 3: Lead to Appraisal Monitoring -->
+                <article class="bg-surface border border-border-subtle rounded-sm p-gutter-md flex flex-col gap-2 hover:border-outline transition-colors duration-state-change">
+                  <div class="flex items-center justify-between gap-gutter-sm w-full">
+                    <div class="flex items-center gap-gutter-sm min-w-0">
+                      <span class="material-symbols-outlined text-[17px] text-on-surface-variant shrink-0" aria-hidden="true">real_estate_agent</span>
+                      <span class="font-title text-body-md font-semibold text-on-surface">Lead to Appraisal Monitoring</span>
+                    </div>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-label text-label-sm shrink-0 whitespace-nowrap">Active</span>
+                  </div>
+                  <p class="font-body text-body-sm text-on-surface-variant truncate">Enquiry-to-appraisal conversion funnel</p>
+                  <div class="flex items-center justify-between gap-gutter-sm pt-0.5">
+                    <span class="font-mono text-mono-sm text-muted-text">Updated 18m ago</span>
+                    <button type="button" onclick="showToast('Viewing Lead to Appraisal Monitoring')" class="px-3 py-1 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 shrink-0 transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">visibility</span>
+                      <span>View</span>
+                    </button>
+                  </div>
+                </article>
+
+              </div>
+            </section>
+
+            <!-- SECTION 4: YOUR AI WORKFORCE -->
+            <section aria-labelledby="section-workforce-title" class="flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <h2 id="section-workforce-title" class="font-title text-headline-md font-semibold text-on-surface">4. Your AI Workforce</h2>
+                <a href="../real-ai-user-project-agents/RealAiUserProjectAgents-copy-f91492.html" class="text-label-md font-label text-action-blue hover:underline inline-flex items-center gap-1">
+                  <span>All</span>
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
+                </a>
+              </div>
+
+              <div class="bg-surface-container-low border border-border-subtle rounded-md p-gutter-md flex flex-col gap-gutter-sm" id="workforce-grid">
+
+                <!-- Agent 1: Email Assistant -->
+                <button type="button" data-agent-id="email" class="agent-card text-left bg-surface border border-border-subtle rounded-sm p-gutter-md flex flex-col gap-1.5 hover:border-outline transition-colors duration-state-change">
+                  <div class="flex items-center justify-between gap-gutter-sm w-full">
+                    <div class="flex items-center gap-gutter-sm">
+                      <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">mail</span>
+                      <span class="font-title text-body-md font-semibold text-on-surface">Email Assistant</span>
+                    </div>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-label text-label-sm">Working</span>
+                  </div>
+                  <p class="font-body text-body-sm text-on-surface-variant truncate">Drafting buyer welcome &amp; follow-up emails</p>
+                  <div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+                    <div class="h-full bg-status-confirmed-text rounded-full" style="width: 75%;"></div>
+                  </div>
+                </button>
+
+                <!-- Agent 2: Lead Assistant -->
+                <button type="button" data-agent-id="lead" class="agent-card text-left bg-surface border border-border-subtle rounded-sm p-gutter-md flex flex-col gap-1.5 hover:border-outline transition-colors duration-state-change">
+                  <div class="flex items-center justify-between gap-gutter-sm w-full">
+                    <div class="flex items-center gap-gutter-sm">
+                      <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">group</span>
+                      <span class="font-title text-body-md font-semibold text-on-surface">Lead Assistant</span>
+                    </div>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-label text-label-sm">Working</span>
+                  </div>
+                  <p class="font-body text-body-sm text-on-surface-variant truncate">Scoring 14 new enquiry leads from Domain</p>
+                  <div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+                    <div class="h-full bg-status-confirmed-text rounded-full" style="width: 58%;"></div>
+                  </div>
+                </button>
+
+                <!-- Agent 3: Listing Assistant -->
+                <button type="button" data-agent-id="listing" class="agent-card text-left bg-surface border border-border-subtle rounded-sm p-gutter-md flex flex-col gap-1.5 hover:border-outline transition-colors duration-state-change">
+                  <div class="flex items-center justify-between gap-gutter-sm w-full">
+                    <div class="flex items-center gap-gutter-sm">
+                      <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">home</span>
+                      <span class="font-title text-body-md font-semibold text-on-surface">Listing Assistant</span>
+                    </div>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-label text-label-sm">Working</span>
+                  </div>
+                  <p class="font-body text-body-sm text-on-surface-variant truncate">Updating copy for 201/76 Barkly St</p>
+                  <div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+                    <div class="h-full bg-status-confirmed-text rounded-full" style="width: 85%;"></div>
+                  </div>
+                </button>
+
+                <!-- Agent 4: Property Monitor -->
+                <button type="button" data-agent-id="monitor" class="agent-card text-left bg-surface border border-border-subtle rounded-sm p-gutter-md flex flex-col gap-1.5 hover:border-outline transition-colors duration-state-change">
+                  <div class="flex items-center justify-between gap-gutter-sm w-full">
+                    <div class="flex items-center gap-gutter-sm">
+                      <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">analytics</span>
+                      <span class="font-title text-body-md font-semibold text-on-surface">Property Monitor</span>
+                    </div>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm">Idle</span>
+                  </div>
+                  <p class="font-body text-body-sm text-on-surface-variant truncate">Next comparable scan at 5:15 PM</p>
+                  <div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+                    <div class="h-full bg-outline rounded-full" style="width: 100%;"></div>
+                  </div>
+                </button>
+
+                <!-- Agent 5: Scheduling Agent -->
+                <button type="button" data-agent-id="scheduling" class="agent-card text-left bg-surface border border-border-subtle rounded-sm p-gutter-md flex flex-col gap-1.5 hover:border-outline transition-colors duration-state-change">
+                  <div class="flex items-center justify-between gap-gutter-sm w-full">
+                    <div class="flex items-center gap-gutter-sm">
+                      <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">calendar_today</span>
+                      <span class="font-title text-body-md font-semibold text-on-surface">Scheduling Agent</span>
+                    </div>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue font-label text-label-sm">Approval</span>
+                  </div>
+                  <p class="font-body text-body-sm text-on-surface-variant truncate">3 open home inspection slots ready</p>
+                  <div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+                    <div class="h-full bg-action-blue rounded-full" style="width: 90%;"></div>
+                  </div>
+                </button>
+
+                <!-- Agent 6: Marketing Agent -->
+                <button type="button" data-agent-id="marketing" class="agent-card text-left bg-surface border border-border-subtle rounded-sm p-gutter-md flex flex-col gap-1.5 hover:border-outline transition-colors duration-state-change">
+                  <div class="flex items-center justify-between gap-gutter-sm w-full">
+                    <div class="flex items-center gap-gutter-sm">
+                      <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">campaign</span>
+                      <span class="font-title text-body-md font-semibold text-on-surface">Marketing Agent</span>
+                    </div>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-status-tentative-bg text-status-tentative-text font-label text-label-sm">Paused</span>
+                  </div>
+                  <p class="font-body text-body-sm text-on-surface-variant truncate">Paused pending Meta Ads rate-limit reset</p>
+                  <div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+                    <div class="h-full bg-status-tentative-text rounded-full" style="width: 40%;"></div>
+                  </div>
+                </button>
+
+              </div>
+            </section>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- RIGHT SLIDE-OUT AGENT ACTIVITY DRAWER -->
+  <div id="drawer-backdrop" hidden class="fixed inset-0 bg-primary/20 z-30 transition-opacity duration-surface-enter"></div>
+  <aside id="agent-drawer" hidden aria-label="Agent Activity Details" class="fixed top-0 right-0 h-full w-full max-w-[420px] bg-surface border-l border-border-subtle z-40 flex flex-col justify-between shadow-lg">
+    <div class="flex flex-col h-full overflow-y-auto">
+      <!-- Drawer Header -->
+      <div class="px-page-margin py-gutter-lg border-b border-border-subtle flex items-center justify-between">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="w-9 h-9 rounded-xs bg-surface-container-low border border-border-subtle inline-flex items-center justify-center text-on-surface">
+            <span id="drawer-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">mail</span>
+          </span>
+          <div class="flex flex-col">
+            <h3 id="drawer-agent-name" class="font-title text-title-sm text-on-surface">Email Assistant</h3>
+            <span id="drawer-status-badge" class="w-fit mt-0.5 px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-label text-label-sm">Working</span>
+          </div>
+        </div>
+        <button id="close-drawer-btn" type="button" aria-label="Close drawer" class="w-8 h-8 rounded-sm hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <!-- Drawer Body -->
+      <div class="p-page-margin flex flex-col gap-section-gap">
+        <!-- Current Task -->
+        <div class="flex flex-col gap-1.5">
+          <span class="text-label-sm font-label uppercase tracking-wider text-muted-text">Current Task</span>
+          <p id="drawer-current-task" class="font-title text-title-sm text-on-surface">Drafting buyer welcome &amp; follow-up emails</p>
+          <p id="drawer-description" class="font-body text-body-md text-on-surface-variant">Personalizing outreach templates using recent inspection notes and CRM buyer preferences.</p>
+        </div>
+
+        <!-- Progress & Counts -->
+        <div class="bg-surface-container-low border border-border-subtle rounded-sm p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between text-label-md font-label">
+            <span class="text-on-surface">Progress</span>
+            <span id="drawer-progress-pct" class="text-on-surface font-semibold">75%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+            <div id="drawer-progress-bar" class="h-full bg-status-confirmed-text rounded-full" style="width: 75%;"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-gutter-sm pt-1">
+            <div class="bg-surface border border-border-subtle rounded-xs p-gutter-sm">
+              <span class="block text-label-sm text-muted-text">Completed tasks</span>
+              <span id="drawer-completed-count" class="font-title text-title-sm text-on-surface">3</span>
+            </div>
+            <div class="bg-surface border border-border-subtle rounded-xs p-gutter-sm">
+              <span class="block text-label-sm text-muted-text">Remaining tasks</span>
+              <span id="drawer-remaining-count" class="font-title text-title-sm text-on-surface">1</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Activity History -->
+        <div class="flex flex-col gap-gutter-sm">
+          <span class="text-label-sm font-label uppercase tracking-wider text-muted-text">Recent Activity History</span>
+          <ul id="drawer-history-list" class="flex flex-col gap-gutter-sm text-body-sm">
+            <!-- Populated by JS -->
+          </ul>
+        </div>
+
+        <!-- Errors / Issues -->
+        <div class="flex flex-col gap-1.5">
+          <span class="text-label-sm font-label uppercase tracking-wider text-muted-text">Errors / Issues</span>
+          <div id="drawer-errors-box" class="bg-surface-container-low border border-border-subtle rounded-xs p-gutter-sm text-body-sm text-on-surface-variant">
+            No active issues detected.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Drawer Footer Controls -->
+    <div class="px-page-margin py-gutter-md border-t border-border-subtle bg-surface-panel flex items-center justify-between gap-gutter-sm">
+      <button id="drawer-pause-btn" type="button" class="px-3.5 py-1.5 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md transition-colors duration-state-change">
+        Pause Agent
+      </button>
+      <a href="../scheduled-timeline/ScheduledTimeline.html" class="px-3.5 py-1.5 rounded-xs bg-action-blue text-on-primary hover:opacity-90 font-label text-label-md transition-opacity duration-state-change">
+        View Full History
+      </a>
+    </div>
+  </aside>
+
+  <!-- TASK DETAIL POPUP MODAL (Centered) -->
+  <div id="task-modal-backdrop" hidden class="fixed inset-0 bg-primary/30 z-50 flex items-center justify-center p-gutter-lg">
+    <div id="task-modal" role="dialog" aria-modal="true" aria-labelledby="task-modal-title" class="w-full max-w-[580px] bg-surface border border-border-subtle rounded-md shadow-xl flex flex-col overflow-hidden">
+      <div class="px-page-margin py-gutter-lg border-b border-border-subtle flex items-center justify-between gap-gutter-md bg-surface-panel">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <span class="w-8 h-8 rounded-xs bg-surface border border-border-subtle inline-flex items-center justify-center text-on-surface-variant shrink-0">
+            <span id="task-modal-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">mail</span>
+          </span>
+          <div class="flex items-center gap-gutter-sm flex-wrap">
+            <span id="task-modal-agent" class="font-title text-body-md font-semibold text-on-surface">Email Assistant</span>
+            <span id="task-modal-badge" class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-label text-label-sm">Completed</span>
+            <span id="task-modal-time" class="font-mono text-mono-sm text-muted-text">2m ago</span>
+          </div>
+        </div>
+        <button id="close-task-modal-btn" type="button" aria-label="Close popup" class="w-8 h-8 rounded-sm hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <div class="p-page-margin flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-1">
+          <h3 id="task-modal-title" class="font-title text-headline-md font-semibold text-on-surface">Task Title</h3>
+          <p id="task-modal-summary" class="font-body text-body-md text-on-surface-variant">Task summary</p>
+        </div>
+
+        <div class="bg-surface-container-low border border-border-subtle rounded-sm p-gutter-lg flex flex-col gap-gutter-sm">
+          <span class="text-label-sm font-label uppercase tracking-wider text-muted-text">Full Details &amp; AI Draft</span>
+          <p id="task-modal-details" class="font-body text-body-md text-on-surface whitespace-pre-line leading-relaxed"></p>
+        </div>
+
+        <div id="task-modal-tags" class="flex items-center gap-gutter-xs flex-wrap"></div>
+      </div>
+
+      <div class="px-page-margin py-gutter-md border-t border-border-subtle bg-surface-panel flex items-center justify-between gap-gutter-sm flex-wrap">
+        <span class="font-label text-label-sm text-muted-text">Review and choose an action</span>
+        <div class="flex items-center gap-gutter-xs flex-wrap">
+          <button type="button" data-modal-action="approve" class="px-3.5 py-1.5 rounded-xs bg-status-confirmed-bg text-status-confirmed-text hover:opacity-90 font-label text-label-md transition-opacity duration-state-change">Approve</button>
+          <button type="button" data-modal-action="edit" class="px-3.5 py-1.5 rounded-xs bg-surface border border-border-subtle text-on-surface hover:bg-surface-container font-label text-label-md transition-colors duration-state-change">Edit</button>
+          <button type="button" data-modal-action="postpone" class="px-3.5 py-1.5 rounded-xs bg-surface border border-border-subtle text-on-surface hover:bg-surface-container font-label text-label-md transition-colors duration-state-change">Postpone</button>
+          <button type="button" data-modal-action="reject" class="px-3.5 py-1.5 rounded-xs bg-status-urgent-bg text-status-urgent-text hover:opacity-90 font-label text-label-md transition-opacity duration-state-change">Reject</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtle Action Toast -->
+  <div id="action-toast" hidden class="fixed bottom-5 right-5 z-50 bg-primary text-on-primary px-gutter-lg py-gutter-sm rounded-sm text-body-md font-label shadow-md flex items-center gap-gutter-sm">
+    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>
+    <span id="action-toast-text">Action updated</span>
+  </div>
+
+  <script>
+    // Sidebar collapse/expand
+    const sidebar = document.getElementById('manus-sidebar');
+    const collapseBtn = document.getElementById('collapse-sidebar-btn');
+    const expandBtn = document.getElementById('expand-sidebar-btn');
+
+    collapseBtn.addEventListener('click', () => {
+      sidebar.hidden = true;
+      expandBtn.hidden = false;
+    });
+
+    expandBtn.addEventListener('click', () => {
+      sidebar.hidden = false;
+      expandBtn.hidden = true;
+    });
+
+    // View All Approvals toggle
+    const viewAllApprovalsBtn = document.getElementById('view-all-approvals-btn');
+    let showingAllApprovals = false;
+    viewAllApprovalsBtn.addEventListener('click', () => {
+      showingAllApprovals = !showingAllApprovals;
+      document.querySelectorAll('.extra-approval-card').forEach((card) => {
+        card.hidden = !showingAllApprovals;
+      });
+      viewAllApprovalsBtn.querySelector('span').textContent = showingAllApprovals ? 'Show Less' : 'View All';
+    });
+
+    // Toast helper
+    const toast = document.getElementById('action-toast');
+    const toastText = document.getElementById('action-toast-text');
+    let toastTimer = null;
+    function showToast(message) {
+      toastText.textContent = message;
+      toast.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
+    }
+
+    // Task Detail Popup Data & Handlers
+    const TASKS = {
+      'approval-1': {
+        agent: 'Email Assistant',
+        icon: 'mail',
+        badge: 'Completed',
+        badgeClass: 'bg-status-confirmed-bg text-status-confirmed-text',
+        time: '2m ago',
+        title: 'Send welcome email to new buyer',
+        summary: 'Prepared an email for Sarah Williams. Ready for review.',
+        details: 'To: sarah.williams@email.com\nSubject: Welcome — Upcoming Open Homes in St Kilda\n\nHi Sarah,\n\nThank you for registering your interest in 201/76 Barkly St, St Kilda. I have attached the Statement of Information, floorplan, and Saturday inspection times (11:00 AM – 11:30 AM). Let me know if you would like a private walkthrough beforehand.',
+        tags: ['1 recipient', 'Marketing', 'Property #201']
+      },
+      'approval-2': {
+        agent: 'Listing Assistant',
+        icon: 'description',
+        badge: 'Completed',
+        badgeClass: 'bg-status-confirmed-bg text-status-confirmed-text',
+        time: '14m ago',
+        title: 'Update property listing description',
+        summary: 'Revised the description and prepared it for publication.',
+        details: 'Listing: Property #204 (42 Barkly St, St Kilda)\nPortals: Domain.com.au, realestate.com.au\n\nUpdated headline and opening paragraph to highlight north-facing courtyard, renovated stone kitchen, and 2-minute walk to Fitzroy Street tram stop.',
+        tags: ['Property #204', 'Listing', 'Portal Sync']
+      },
+      'approval-3': {
+        agent: 'Scheduling Agent',
+        icon: 'calendar_today',
+        badge: 'Completed',
+        badgeClass: 'bg-status-confirmed-bg text-status-confirmed-text',
+        time: '28m ago',
+        title: 'Confirm Saturday open home inspections',
+        summary: 'Drafted SMS & email confirmations for 24 registered attendees.',
+        details: 'Properties: 201/76 Barkly St, 42 Barkly St, 18 Acland St\nWindow: Saturday 10:00 AM – 12:30 PM\n\nAll 24 attendees have been matched to staggered 30-minute inspection slots with calendar invites and SMS reminders queued.',
+        tags: ['3 properties', 'Inspections', '24 attendees']
+      },
+      'rec-1': {
+        agent: 'Lead Assistant',
+        icon: 'trending_up',
+        badge: 'High priority',
+        badgeClass: 'bg-status-urgent-bg text-status-urgent-text',
+        time: 'Recommended now',
+        title: 'Follow up with 3 potential buyers',
+        summary: 'These leads have shown interest but haven\'t received a follow-up.',
+        details: '1. Michael Chen — Viewed 201/76 Barkly St 3 times; pre-approved up to $950k.\n2. Priya Patel — Requested contract of sale 48 hours ago.\n3. Liam O\'Connor — Attended last Saturday\'s inspection; no follow-up logged yet.\n\nRecommended action: Send personalized SMS + contract summary.',
+        tags: ['High priority', 'Lead management', '3 buyers']
+      },
+      'rec-2': {
+        agent: 'Property Monitor',
+        icon: 'monitoring',
+        badge: 'Medium priority',
+        badgeClass: 'bg-status-tentative-bg text-status-tentative-text',
+        time: 'Recommended today',
+        title: 'Review 2 underperforming property listings',
+        summary: 'AI identified listings with lower enquiry activity than expected.',
+        details: '• 14/88 Carlisle St: 38% fewer enquiries than suburb median over the past 10 days.\n• 7/12 Inkerman St: High detail-page views but low inspection bookings.\n\nSuggested fix: Refresh hero thumbnail and adjust price guide copy.',
+        tags: ['Medium priority', 'Listing', '2 properties']
+      },
+      'rec-3': {
+        agent: 'Marketing Agent',
+        icon: 'campaign',
+        badge: 'Low priority',
+        badgeClass: 'bg-action-blue-bg text-action-blue',
+        time: 'Recommended today',
+        title: 'Refresh weekend social ad creative for 42 Barkly St',
+        summary: 'Swap primary carousel photo to boost Saturday open-home registrations.',
+        details: 'Current creative CTR: 1.4% (down from 2.1% last week).\nAI recommends promoting the sunlit living room photo as Card 1 in the Meta carousel and tightening the radius to 8 km around St Kilda.',
+        tags: ['Low priority', 'Marketing', 'Meta Ads']
+      }
+    };
+
+    let pendingCount = 8;
+    let newRecCount = 5;
+    const pendingBadge = document.getElementById('pending-count-badge');
+    const newRecBadge = document.getElementById('new-rec-badge');
+
+    const modalBackdrop = document.getElementById('task-modal-backdrop');
+    const closeModalBtn = document.getElementById('close-task-modal-btn');
+    let activeCardEl = null;
+
+    function openTaskModal(taskId, cardEl) {
+      const data = TASKS[taskId];
+      if (!data) return;
+      activeCardEl = cardEl;
+
+      document.getElementById('task-modal-icon').textContent = data.icon;
+      document.getElementById('task-modal-agent').textContent = data.agent;
+      const badge = document.getElementById('task-modal-badge');
+      badge.textContent = data.badge;
+      badge.className = 'px-2 py-0.5 rounded-full font-label text-label-sm ' + data.badgeClass;
+      document.getElementById('task-modal-time').textContent = data.time;
+      document.getElementById('task-modal-title').textContent = data.title;
+      document.getElementById('task-modal-summary').textContent = data.summary;
+      document.getElementById('task-modal-details').textContent = data.details;
+
+      document.getElementById('task-modal-tags').innerHTML = data.tags.map((t) =>
+        `<span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm">${t}</span>`
+      ).join('');
+
+      modalBackdrop.hidden = false;
+    }
+
+    function closeTaskModal() {
+      modalBackdrop.hidden = true;
+      activeCardEl = null;
+    }
+
+    document.querySelectorAll('.task-card button[data-action="view"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const card = btn.closest('.task-card');
+        openTaskModal(card.getAttribute('data-task-id'), card);
+      });
+    });
+
+    closeModalBtn.addEventListener('click', closeTaskModal);
+    modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === modalBackdrop) closeTaskModal();
+    });
+
+    document.querySelectorAll('button[data-modal-action]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!activeCardEl) return;
+        const action = btn.getAttribute('data-modal-action');
+        const section = activeCardEl.getAttribute('data-section');
+        const title = activeCardEl.querySelector('h3').textContent;
+
+        if (action === 'edit') {
+          showToast('Editing: ' + title);
+          return;
+        }
+
+        if (action === 'approve') {
+          showToast('Approved & scheduled: ' + title);
+        } else if (action === 'postpone') {
+          showToast('Postponed: ' + title);
+        } else if (action === 'reject') {
+          showToast('Rejected: ' + title);
+        }
+
+        activeCardEl.style.opacity = '0.45';
+        activeCardEl.querySelectorAll('button[data-action]').forEach((b) => { b.disabled = true; });
+
+        if (section === 'approval' && pendingCount > 0) {
+          pendingCount -= 1;
+          pendingBadge.textContent = pendingCount + ' pending';
+        } else if (section === 'recommendation' && newRecCount > 0) {
+          newRecCount -= 1;
+          newRecBadge.textContent = newRecCount + ' new';
+        }
+
+        closeTaskModal();
+      });
+    });
+
+    // Agent Drawer Data & Interactions
+    const AGENTS = {
+      email: {
+        name: 'Email Assistant',
+        icon: 'mail',
+        status: 'Working',
+        statusClass: 'bg-status-confirmed-bg text-status-confirmed-text',
+        task: 'Drafting buyer welcome & follow-up emails',
+        description: 'Personalizing outreach templates using recent inspection notes and CRM buyer preferences.',
+        progress: 75,
+        barClass: 'bg-status-confirmed-text',
+        completed: 3,
+        remaining: 1,
+        history: [
+          { time: '12:10 PM', text: 'Prepared welcome email for Sarah Williams' },
+          { time: '11:30 AM', text: 'Synced 6 buyer enquiry threads from Gmail' },
+          { time: '09:00 AM', text: 'Sent morning market digest to 18 VIP buyers' }
+        ],
+        error: null
+      },
+      lead: {
+        name: 'Lead Assistant',
+        icon: 'group',
+        status: 'Working',
+        statusClass: 'bg-status-confirmed-bg text-status-confirmed-text',
+        task: 'Scoring 14 new enquiry leads from Domain',
+        description: 'Evaluating buyer readiness, pre-approval signals, and suburb match scores for St Kilda & Pakenham.',
+        progress: 58,
+        barClass: 'bg-status-confirmed-text',
+        completed: 8,
+        remaining: 6,
+        history: [
+          { time: '12:05 PM', text: 'Flagged 3 high-intent buyers for immediate follow-up' },
+          { time: '10:30 AM', text: 'Synced 6 new Domain.com.au enquiries to CRM' }
+        ],
+        error: null
+      },
+      listing: {
+        name: 'Listing Assistant',
+        icon: 'home',
+        status: 'Working',
+        statusClass: 'bg-status-confirmed-bg text-status-confirmed-text',
+        task: 'Updating copy for 201/76 Barkly St',
+        description: 'Refining headline, lifestyle highlights, and floorplan callouts for portal syndication.',
+        progress: 85,
+        barClass: 'bg-status-confirmed-text',
+        completed: 5,
+        remaining: 1,
+        history: [
+          { time: '11:45 AM', text: 'Revised description for Property #204 (awaiting approval)' },
+          { time: '10:00 AM', text: 'Checked compliance disclosures for St Kilda listing' }
+        ],
+        error: null
+      },
+      monitor: {
+        name: 'Property Monitor',
+        icon: 'analytics',
+        status: 'Idle',
+        statusClass: 'bg-surface-container text-on-surface-variant',
+        task: 'Next comparable scan at 5:15 PM',
+        description: 'Monitoring enquiry velocity and competing listings across active agency suburbs.',
+        progress: 100,
+        barClass: 'bg-outline',
+        completed: 4,
+        remaining: 0,
+        history: [
+          { time: '11:00 AM', text: 'Flagged 2 underperforming listings with low enquiry rate' },
+          { time: '08:30 AM', text: 'Completed overnight sold-price index refresh' }
+        ],
+        error: null
+      },
+      scheduling: {
+        name: 'Scheduling Agent',
+        icon: 'calendar_today',
+        status: 'Awaiting Approval',
+        statusClass: 'bg-action-blue-bg text-action-blue',
+        task: '3 open home inspection slots ready',
+        description: 'Coordinating Saturday inspection windows and attendee SMS reminders across 3 properties.',
+        progress: 90,
+        barClass: 'bg-action-blue',
+        completed: 9,
+        remaining: 1,
+        history: [
+          { time: '11:50 AM', text: 'Queued 24 attendee confirmations for approval' },
+          { time: '09:40 AM', text: 'Resolved vendor availability for 201/76 Barkly St' }
+        ],
+        error: null
+      },
+      marketing: {
+        name: 'Marketing Agent',
+        icon: 'campaign',
+        status: 'Paused',
+        statusClass: 'bg-status-tentative-bg text-status-tentative-text',
+        task: 'Paused pending Meta Ads rate-limit reset',
+        description: 'Managing social carousel ads and retargeting budgets for weekend open homes.',
+        progress: 40,
+        barClass: 'bg-status-tentative-text',
+        completed: 2,
+        remaining: 3,
+        history: [
+          { time: '11:20 AM', text: 'Paused campaign sync due to temporary API limit' },
+          { time: '09:15 AM', text: 'Generated ad creative recommendation for 42 Barkly St' }
+        ],
+        error: 'Meta Marketing API rate limit reached at 11:20 AM. Auto-retry scheduled or resume manually.'
+      }
+    };
+
+    const drawer = document.getElementById('agent-drawer');
+    const backdrop = document.getElementById('drawer-backdrop');
+    const closeDrawerBtn = document.getElementById('close-drawer-btn');
+    const pauseBtn = document.getElementById('drawer-pause-btn');
+    let activeAgentId = null;
+
+    function openDrawer(agentId) {
+      const data = AGENTS[agentId];
+      if (!data) return;
+      activeAgentId = agentId;
+
+      document.getElementById('drawer-icon').textContent = data.icon;
+      document.getElementById('drawer-agent-name').textContent = data.name;
+      const badge = document.getElementById('drawer-status-badge');
+      badge.textContent = data.status;
+      badge.className = 'w-fit mt-0.5 px-2 py-0.5 rounded-full font-label text-label-sm ' + data.statusClass;
+
+      document.getElementById('drawer-current-task').textContent = data.task;
+      document.getElementById('drawer-description').textContent = data.description;
+      document.getElementById('drawer-progress-pct').textContent = data.progress + '%';
+      const bar = document.getElementById('drawer-progress-bar');
+      bar.style.width = data.progress + '%';
+      bar.className = 'h-full rounded-full ' + data.barClass;
+      document.getElementById('drawer-completed-count').textContent = data.completed;
+      document.getElementById('drawer-remaining-count').textContent = data.remaining;
+
+      const historyList = document.getElementById('drawer-history-list');
+      historyList.innerHTML = data.history.map((item) => `
+        <li class="flex items-start gap-gutter-sm bg-surface-container-low border border-border-subtle rounded-xs p-gutter-sm">
+          <span class="font-mono text-mono-sm text-muted-text shrink-0 pt-0.5">${item.time}</span>
+          <span class="text-on-surface">${item.text}</span>
+        </li>
+      `).join('');
+
+      const errBox = document.getElementById('drawer-errors-box');
+      if (data.error) {
+        errBox.textContent = data.error;
+        errBox.className = 'bg-status-urgent-bg border border-status-urgent-bg rounded-xs p-gutter-sm text-body-sm text-status-urgent-text';
+      } else {
+        errBox.textContent = 'No active issues detected.';
+        errBox.className = 'bg-surface-container-low border border-border-subtle rounded-xs p-gutter-sm text-body-sm text-on-surface-variant';
+      }
+
+      pauseBtn.textContent = data.status === 'Paused' ? 'Resume Agent' : 'Pause Agent';
+
+      backdrop.hidden = false;
+      drawer.hidden = false;
+    }
+
+    function closeDrawer() {
+      backdrop.hidden = true;
+      drawer.hidden = true;
+      activeAgentId = null;
+    }
+
+    document.querySelectorAll('.agent-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        openDrawer(card.getAttribute('data-agent-id'));
+      });
+    });
+
+    closeDrawerBtn.addEventListener('click', closeDrawer);
+    backdrop.addEventListener('click', closeDrawer);
+
+    pauseBtn.addEventListener('click', () => {
+      if (!activeAgentId) return;
+      const data = AGENTS[activeAgentId];
+      if (data.status === 'Paused') {
+        data.status = 'Working';
+        data.statusClass = 'bg-status-confirmed-bg text-status-confirmed-text';
+        data.barClass = 'bg-status-confirmed-text';
+        showToast(data.name + ' resumed');
+      } else {
+        data.status = 'Paused';
+        data.statusClass = 'bg-status-tentative-bg text-status-tentative-text';
+        data.barClass = 'bg-status-tentative-text';
+        showToast(data.name + ' paused');
+      }
+      openDrawer(activeAgentId);
+    });
+  </script>
+
+</body></html>
