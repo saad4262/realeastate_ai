@@ -181,7 +181,7 @@ const darkButton = 'inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-ink 
 export function InspectionTimes({ listing, inspections, street, now, timeZone }: { listing: ListingPageListing; inspections: PublicInspection[]; street: string; now: Date; timeZone: string }) {
   const times = inspections.filter((i) => i.kind !== 'auction');
   return (
-    <DetailSection id="inspections" title={`${street} inspections`} note={times.length ? 'Add a time to your plan to see the day’s inspections together.' : 'No inspection times are set yet.'}>
+    <DetailSection id="inspections" title={`${street} inspections`} note={times.length ? 'Get notified of changes and cancellations by adding an inspection to your plan.' : 'No inspection times are set yet.'}>
       <div className="mt-3 divide-y divide-line-subtle overflow-hidden rounded-xl border border-line bg-card shadow-card">
         {times.map((i) => (
           <div key={i.id} className="flex flex-wrap items-center justify-between gap-3 p-4">

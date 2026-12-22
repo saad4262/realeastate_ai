@@ -278,13 +278,8 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
 
               {sold ? null : <InspectionTimes listing={listing} inspections={inspections} street={street} now={now} timeZone={timeZone} />}
 
-              {auctionAt ? (
-                <AuctionBlock listing={listing} at={auctionAt} now={now} timeZone={timeZone} url={pageUrl} />
-              ) : look === 'buy' || look === 'build' ? (
-                <DetailSection id="auction" title="Attend the auction">
-                  <div className="mt-3 rounded-xl border border-line bg-card p-4 text-body-sm text-ink-faint shadow-card">Not added yet by the agency.</div>
-                </DetailSection>
-              ) : null}
+              {/* Only when the agency set an auction in Open homes: a private sale has none, so no empty box. */}
+              {auctionAt ? <AuctionBlock listing={listing} at={auctionAt} now={now} timeZone={timeZone} url={pageUrl} /> : null}
 
               <Immersive extras={extras} />
 

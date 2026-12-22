@@ -9,6 +9,6 @@
 - **Agency address**: no new column. It is `office.address` of the agency's first office (the one registration made). Settings →
   Agency profile edits it, `can(actor, 'agency:profile')`, owner/admin. The listing page shows the listing's own office's address, else
   that one, else "Address not added yet".
-- **Auction**: unchanged data (the Open homes tab). On a buy or build listing with no auction the section shows "Not added yet by the
-  agency", as the user asked. The button still adds to a calendar, not to the inspection plan.
+- **Auction**: unchanged data (the Open homes tab). The section shows only when the agency set an auction there; a private sale has
+  none, so an empty "Not added yet" box was dropped (2026-12-22). The button still adds to a calendar, not to the inspection plan.
 - Agent stars show "0.0 • 0 reviews" until this site has a review (ADR 0128), on the listing card only.
