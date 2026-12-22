@@ -408,3 +408,30 @@ body {
 [data-theme='dark'] .hover\:bg-brand-deep:hover {
   background-color: #be123c;
 }
+
+/*
+ * Find agents, an agent's page, an agency's page: Stitch "Browse Pakenham" v5 sets its main area in Inter with
+ * neutral greys and its own crimson, whatever the rest of the site uses (the design's `.pakenham-scope`). Fonts in
+ * both themes; the colours in light only, so dark keeps its own values.
+ */
+[data-skin='portal'][data-page='agents'],
+[data-skin='portal'][data-page='agent-page'],
+[data-skin='portal'][data-page='agency-page'] {
+  --font-sans: var(--font-inter), 'Segoe UI', sans-serif;
+  --font-display: var(--font-inter), 'Segoe UI', sans-serif;
+  --font-heading: var(--font-inter), 'Segoe UI', sans-serif;
+  font-family: var(--font-sans);
+}
+:root:not([data-theme='dark']) [data-skin='portal'][data-page='agents'],
+:root:not([data-theme='dark']) [data-skin='portal'][data-page='agent-page'],
+:root:not([data-theme='dark']) [data-skin='portal'][data-page='agency-page'] {
+  --color-canvas: #f7f8fa;
+  --color-sunken: #f3f4f6;
+  --color-ink: #111827;
+  --color-ink-soft: #6b7280;
+  --color-line-subtle: #f3f4f6;
+  --color-line: #e5e7eb;
+  --color-line-strong: #d1d5db;
+  --color-brand: #d91643;
+  --color-brand-deep: #be123c;
+}

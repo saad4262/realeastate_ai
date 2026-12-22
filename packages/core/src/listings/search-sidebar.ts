@@ -202,10 +202,11 @@ const COVER = sql`(select m.storage_key from media m where m.listing_id = ${list
 const recentSoldPhotos = (sold: SQL) =>
   sql<string[] | null>`(array_agg(coalesce(${COVER}, '') order by ${listing.soldDate} desc) filter (where ${sold}))[1:5]`;
 const photosOf = (keys: string[] | null) => (keys ?? []).map((k) => k || null);
+// A sale dated before its ad went up is left out, not counted as negative days (seen live: "-4").
 const medianDays = (where: SQL) =>
   sql<string | null>`round((percentile_cont(0.5) within group (
     order by extract(epoch from ${listing.soldDate} - ${listing.publishedAt}) / 86400
-  ) filter (where ${where} and ${listing.publishedAt} is not null))::numeric)`;
+  ) filter (where ${where} and ${listing.soldDate} >= ${listing.publishedAt}))::numeric)`;
 
 /** These suburbs, matched by name (and state/postcode when given). */
 function placesMatch(places: { suburb: string; state?: string; postcode?: string }[]): SQL {

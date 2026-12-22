@@ -58,7 +58,7 @@ export default async function AgencyPage({ params, searchParams }: { params: Pro
   return (
     <WebShell bare account={{ signedIn }}>
       <main data-skin="portal" data-page="agency-page" className={`${portalFonts} min-h-screen bg-canvas`}>
-        <div className="mx-auto w-full max-w-[1000px] px-gutter py-lg">
+        <div className="mx-auto w-full max-w-[968px] px-6 py-lg">
           <section id="overview" className="overflow-hidden rounded-xl border border-line bg-card shadow-card">
             <Strip name={a.name} color={a.color} logoUrl={a.logoUrl} tall />
             <Cover />
@@ -94,14 +94,14 @@ export default async function AgencyPage({ params, searchParams }: { params: Pro
           <div className="mt-5 grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_290px]">
             <div className="flex min-w-0 flex-col gap-5">
               <Box id="performance" title="Market performance snapshot" note={`In the last 12 months ${a.name} has sold ${a.sales.closed} and leased ${a.rent.closed} ${a.rent.closed === 1 ? 'property' : 'properties'} on this site.`}>
-                <p className="m-0 mt-4 text-label-sm font-semibold uppercase tracking-wide text-ink-soft">Sales performance</p>
+                <p className="m-0 mt-4 text-[11px] font-semibold uppercase tracking-wide text-ink-soft">Sales performance</p>
                 <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <Tile icon="chart" value={compact(a.sales.medianPrice)} label="Median sold price" />
                   <Tile icon="history" value={a.sales.medianDays === null ? '—' : String(a.sales.medianDays)} label="Median days advertised" />
                   <Tile icon="verified" value={String(a.sales.closed)} label="Properties sold" />
                   <Tile icon="home" value={String(a.sales.onMarket)} label="Properties for sale" />
                 </div>
-                <p className="m-0 mt-5 text-label-sm font-semibold uppercase tracking-wide text-ink-soft">Rent performance</p>
+                <p className="m-0 mt-5 text-[11px] font-semibold uppercase tracking-wide text-ink-soft">Rent performance</p>
                 <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <Tile icon="chart" value={compact(a.rent.medianPrice, 'pw')} label="Median leased price" />
                   <Tile icon="history" value={a.rent.medianDays === null ? '—' : String(a.rent.medianDays)} label="Median days advertised" />
@@ -120,7 +120,7 @@ export default async function AgencyPage({ params, searchParams }: { params: Pro
                         <div className="grid gap-1 p-3">
                           <p className="m-0 text-[15px] font-bold text-ink">{priceLabel(l)}</p>
                           <Link href={`/listing/${l.id}`} prefetch={false} className="text-body-sm text-ink-soft after:absolute after:inset-0 hover:text-ink">{addressLines(l).street}, {l.suburb}</Link>
-                          {l.nextOpenAt ? <p className="m-0 text-label-sm text-ink-faint">Open {new Intl.DateTimeFormat('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: stateTimeZone(l.state) }).format(l.nextOpenAt)}</p> : null}
+                          {l.nextOpenAt ? <p className="m-0 text-[11px] text-ink-faint">Open {new Intl.DateTimeFormat('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: stateTimeZone(l.state) }).format(l.nextOpenAt)}</p> : null}
                         </div>
                       </li>
                     ))}
@@ -137,7 +137,7 @@ export default async function AgencyPage({ params, searchParams }: { params: Pro
                 {a.address ? <p className="m-0 mt-2 text-body-md text-ink">{a.address}</p> : null}
                 {a.team.length ? (
                   <>
-                    <p className="m-0 mt-4 text-label-sm font-semibold uppercase tracking-wide text-ink-soft">Our people</p>
+                    <p className="m-0 mt-4 text-[11px] font-semibold uppercase tracking-wide text-ink-soft">Our people</p>
                     <ul className="m-0 mt-2 grid list-none gap-3 p-0 sm:grid-cols-2">
                       {a.team.map((t) => (
                         <li key={t.userId} className="flex items-center gap-3">

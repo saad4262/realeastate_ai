@@ -35,4 +35,16 @@ describe('the agency and agent pages are public only while they should be (DETAI
     const page = await agentPage(db, 's');
     expect(page).toMatchObject({ photoKey: null, photoUrl: null, bio: null, specialties: [], yearsExperience: null, soldAsLead: 1 });
   });
+
+  it('median days advertised leaves out a sale dated before its ad went up (live showed "-4")', async () => {
+    const agency = scripted([[{ id: 'a-1', name: 'A', slug: 'a', people: 1, shown: 1, sold: 1, for_sale: 0, leased: 0, for_rent: 0 }], [], [], []]);
+    await agencyPage(agency.db, 'a');
+    const agent = scripted([[{ user_id: 'u-1', slug: 's', public: true, name: 'Sam', agency_id: 'a-1', agency_name: 'A', agency_slug: 'a', sold_lead: 1, sold_secondary: 0, for_sale: 0 }], [], [], []]);
+    await agentPage(agent.db, 's');
+    for (const q of [...agency.asked, ...agent.asked].filter((q) => q.includes('l.sold_date - l.published_at'))) {
+      expect(q).toContain('l.sold_date >= l.published_at');
+      expect(q).not.toContain('l.published_at is not null');
+    }
+    expect([...agency.asked, ...agent.asked].join('\n')).toContain('l.sold_date - l.published_at');
+  });
 });

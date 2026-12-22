@@ -15,6 +15,7 @@ const RENTAL = sql`l.channel in ('rent', 'leased')`;
 const SOLD12 = sql`l.status = 'sold' and l.sold_date > now() - interval '12 months'`;
 const median = (expr: ReturnType<typeof sql>, where: ReturnType<typeof sql>) =>
   sql`round((percentile_cont(0.5) within group (order by ${expr}) filter (where ${where}))::numeric)`;
+// Always used with `l.sold_date >= l.published_at`: a sale dated before its ad went up is not "-4 days advertised".
 const DAYS = sql`extract(epoch from l.sold_date - l.published_at) / 86400`;
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
 
@@ -48,11 +49,11 @@ export async function agencyPage(db: DbOrTx, slug: string): Promise<AgencyPage |
     cross join lateral (
       select
         ${median(sql`l.sold_price`, sql`${SOLD12} and not ${RENTAL} and l.sold_price is not null`)} as sale_price,
-        ${median(DAYS, sql`${SOLD12} and not ${RENTAL} and l.published_at is not null`)} as sale_days,
+        ${median(DAYS, sql`${SOLD12} and not ${RENTAL} and l.sold_date >= l.published_at`)} as sale_days,
         count(*) filter (where ${SOLD12} and not ${RENTAL})::int as sold,
         count(*) filter (where l.status in ('live', 'under_offer') and not ${RENTAL})::int as for_sale,
         ${median(sql`l.rent_pw`, sql`${SOLD12} and ${RENTAL} and l.rent_pw is not null`)} as rent_price,
-        ${median(DAYS, sql`${SOLD12} and ${RENTAL} and l.published_at is not null`)} as rent_days,
+        ${median(DAYS, sql`${SOLD12} and ${RENTAL} and l.sold_date >= l.published_at`)} as rent_days,
         count(*) filter (where ${SOLD12} and ${RENTAL})::int as leased,
         count(*) filter (where l.status in ('live', 'under_offer') and ${RENTAL})::int as for_rent,
         count(*) filter (where ${SHOWN})::int as shown
@@ -140,7 +141,7 @@ export async function agentPage(db: DbOrTx, slug: string): Promise<AgentPage | n
     cross join lateral (
       select
         ${median(sql`l.sold_price`, sql`${SOLD12} and not ${RENTAL} and l.sold_price is not null`)} as sale_price,
-        ${median(DAYS, sql`${SOLD12} and not ${RENTAL} and l.published_at is not null`)} as sale_days,
+        ${median(DAYS, sql`${SOLD12} and not ${RENTAL} and l.sold_date >= l.published_at`)} as sale_days,
         count(*) filter (where ${SOLD12} and not ${RENTAL} and la.role = 'lead')::int as sold_lead,
         count(*) filter (where ${SOLD12} and not ${RENTAL} and la.role <> 'lead')::int as sold_secondary,
         count(*) filter (where l.status in ('live', 'under_offer') and not ${RENTAL})::int as for_sale
@@ -154,7 +155,7 @@ export async function agentPage(db: DbOrTx, slug: string): Promise<AgentPage | n
   const types = (await db.execute(sql`
     select ${BUCKET} as bucket, count(*)::int as sold,
       ${median(sql`l.sold_price`, sql`l.sold_price is not null`)} as price,
-      ${median(DAYS, sql`l.published_at is not null`)} as days
+      ${median(DAYS, sql`l.sold_date >= l.published_at`)} as days
     from listing_agent la join listing l on l.id = la.listing_id join property p on p.id = l.property_id
     where la.user_id = ${a.user_id as string} and ${SOLD12} and not ${RENTAL} and ${BUCKET} is not null
     group by 1`)) as unknown as { bucket: TypeRow['type']; sold: number; price: unknown; days: unknown }[];

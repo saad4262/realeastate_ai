@@ -47,7 +47,7 @@ export default async function AgentPage({ params, searchParams }: { params: Prom
   return (
     <WebShell bare account={{ signedIn }}>
       <main data-skin="portal" data-page="agent-page" className={`${portalFonts} min-h-screen bg-canvas`}>
-        <div className="mx-auto w-full max-w-[1000px] px-gutter py-lg">
+        <div className="mx-auto w-full max-w-[968px] px-6 py-lg">
           <section className="overflow-hidden rounded-xl border border-line bg-card shadow-card">
             <Strip name={a.agency.name} color={a.agency.color} logoUrl={a.agency.logoUrl} tall />
             <Cover />
@@ -84,7 +84,7 @@ export default async function AgentPage({ params, searchParams }: { params: Prom
                     [String(a.soldAsSecondary), 'Properties sold (as secondary agent)'],
                   ].map(([value, label]) => (
                     <div key={label} className="flex flex-col-reverse">
-                      <dt className="text-label-sm text-ink-soft">{label}</dt>
+                      <dt className="text-[11px] text-ink-soft">{label}</dt>
                       <dd className="m-0 text-[20px] font-bold tabular-nums text-ink">{value}</dd>
                     </div>
                   ))}
@@ -117,7 +117,7 @@ export default async function AgentPage({ params, searchParams }: { params: Prom
                     </dl>
                   </div>
                 ))}
-                <p className="m-0 mt-4 border-t border-line pt-3 text-label-sm text-ink-faint">Properties sold may include other property types not listed here. From this site&rsquo;s sold listings in the last 12 months.</p>
+                <p className="m-0 mt-4 border-t border-line pt-3 text-[11px] text-ink-faint">Properties sold may include other property types not listed here. From this site&rsquo;s sold listings in the last 12 months.</p>
               </Box>
 
               <Box id="about" title={`About ${first}`} note={a.yearsExperience ? `${a.yearsExperience} ${a.yearsExperience === 1 ? 'year' : 'years'} experience` : undefined}>
@@ -141,7 +141,7 @@ export default async function AgentPage({ params, searchParams }: { params: Prom
                 <h3 className="m-0 mt-5 text-body-md font-bold text-ink">Community involvement</h3>
                 <p className="m-0 mt-2"><NotSet what="Community involvement" /></p>
                 <div className="mt-5 flex items-center gap-3 border-t border-line pt-4">
-                  <span className="text-label-sm font-semibold uppercase tracking-wide text-ink-soft">View other profiles</span>
+                  <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-soft">View other profiles</span>
                   <Socials />
                 </div>
               </Box>

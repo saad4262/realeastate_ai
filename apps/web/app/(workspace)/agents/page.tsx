@@ -7,7 +7,7 @@ import { AGENTS_PAGE } from '@repo/core/listings';
 import type { Rating } from '@repo/core/site-reviews';
 import { WebShell } from '../../../components/web-shell';
 import { ListingMedia } from '../../../components/listing-card';
-import { initials, stripStyle } from '../../../components/result-row';
+import { stripStyle } from '../../../components/result-row';
 import { AgentLeadButton } from '../../../components/agent-lead-button';
 import { NotSet } from '../../../components/directory-page';
 import { BackToResults } from '../../../components/listing-detail-client';
@@ -91,11 +91,11 @@ export default async function AgentsPage({
     // In the workspace with the sidebar, like /search (ADR 0123); `looksSignedIn` only picks which links to draw.
     <WebShell bare account={{ signedIn }}>
       <div data-skin="portal" data-page="agents" className={`${portalFonts} min-h-screen bg-canvas`}>
-        <div className="relative mx-auto w-full max-w-[920px] px-gutter py-lg">
-          <div className="mb-2.5 lg:absolute lg:-left-6 lg:top-[3.4rem] lg:mb-0">
+        <div className="relative mx-auto w-full max-w-[968px] px-6 py-lg">
+          <div className="mb-2.5 lg:absolute lg:left-[-16px] lg:top-[3.4rem] lg:mb-0">
             <BackToResults fallback="/" round />
           </div>
-          <nav aria-label="Breadcrumb" className="mb-3 flex items-center gap-1.5 text-label-sm text-ink-soft">
+          <nav aria-label="Breadcrumb" className="mb-3 flex items-center gap-1.5 text-[11px] text-ink-soft">
             <Link href={agencyView ? '/agents?view=agency' : '/agents'} className="text-ink-soft hover:text-ink">
               Find {agencyView ? 'Agency' : 'Agent'}
             </Link>
@@ -122,7 +122,7 @@ export default async function AgentsPage({
                   key={t.label}
                   href={t.to}
                   aria-current={t.on ? 'page' : undefined}
-                  className={`rounded-full px-3.5 py-1 text-label-md ${t.on ? 'border border-ink/15 bg-card font-semibold text-ink shadow-card' : 'font-medium text-ink-soft hover:text-ink'}`}
+                  className={`rounded-full px-3.5 py-1 text-[12px] ${t.on ? 'border border-ink/15 bg-card font-semibold text-ink shadow-card' : 'font-medium text-ink-soft hover:text-ink'}`}
                 >
                   {t.label}
                 </Link>
@@ -135,7 +135,7 @@ export default async function AgentsPage({
                 <Icon name="search" className="size-4" />
               </button>
               {places.map((p) => (
-                <span key={formatLoc(p)} className="flex items-center gap-1 text-label-md text-ink">
+                <span key={formatLoc(p)} className="flex items-center gap-1 text-[12px] text-ink">
                   <input type="hidden" name="loc" value={formatLoc(p)} />
                   {placeLabel(p)}
                   <Link
@@ -153,15 +153,15 @@ export default async function AgentsPage({
                 maxLength={80}
                 placeholder={agencyView ? "An agency's name" : "An agent's or agency's name"}
                 aria-label={`Search ${noun} by name`}
-                className="min-w-32 flex-1 border-0 bg-transparent p-0 text-label-md text-ink outline-none"
+                className="min-w-32 flex-1 border-0 bg-transparent p-0 text-[12px] text-ink outline-none"
               />
             </div>
             {/* Every figure on the page is the last 12 months; there is no other period to pick. */}
-            <span className="rounded-full border border-line-strong bg-card px-3 py-1.5 text-label-md font-medium text-ink">12 months</span>
+            <span className="rounded-full border border-line-strong bg-card px-3 py-1.5 text-[12px] font-medium text-ink">12 months</span>
           </form>
 
           <h1 className="m-0 mt-5 text-[20px] font-bold tracking-tight text-ink">{heading}</h1>
-          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-label-md text-ink-soft">
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-soft">
             <span>
               {!asked
                 ? 'Search a suburb from the home page (Agents tab), or by name above.'
@@ -191,7 +191,7 @@ export default async function AgentsPage({
                       <h2 className="m-0 text-[15px] font-bold leading-snug text-ink">
                         <Link href={`/agency/${a.slug}`} className="text-ink hover:underline">{a.name}</Link>
                       </h2>
-                      <p className="m-0 mt-0.5 text-label-sm text-ink-soft">{a.address ?? <NotSet what="Office address" />}</p>
+                      <p className="m-0 mt-0.5 text-[11px] text-ink-soft">{a.address ?? <NotSet what="Office address" />}</p>
                       <RatingLines rating={stars.agencies.get(a.agencyId)} />
                     </div>
                     <div className="flex min-w-0 flex-1 flex-col gap-3.5">
@@ -233,7 +233,7 @@ export default async function AgentsPage({
                           {a.profileSlug ? <Link href={`/agent/${a.profileSlug}`} className="text-ink hover:underline">{a.name}</Link> : a.name}
                         </h2>
                         <p className="m-0 mt-0.5"><NotSet what="Job title" /></p>
-                        <p className="m-0 mt-0.5 text-label-sm text-ink-soft">at {a.agencyName}</p>
+                        <p className="m-0 mt-0.5 text-[11px] text-ink-soft">at {a.agencyName}</p>
                         <RatingLines rating={stars.agents.get(a.userId)} />
                       </div>
                     </div>
@@ -311,12 +311,13 @@ function Card({ strip, color, logo, children }: { strip: string; color: string |
   const style = stripStyle(color);
   return (
     <article className="overflow-hidden rounded-xl border border-line bg-card shadow-card">
-      <div style={style} className={`flex h-7 items-center px-4 ${style ? '' : 'border-b border-line bg-sunken text-ink'}`}>
+      {/* No brand colour: the design's dark strip with the name in capitals ("AREA SPECIALIST"). */}
+      <div style={style} className={`flex h-7 items-center px-4 ${style ? '' : 'bg-[#111827] text-white'}`}>
         {logo ? (
           /* eslint-disable-next-line @next/next/no-img-element -- an agency's own logo link, any host */
           <img src={logo} alt={strip} className="max-h-5" />
         ) : (
-          <span className="truncate text-[13px] font-extrabold italic tracking-tight">{strip}</span>
+          <span className={`truncate ${style ? 'text-[13px] font-extrabold italic tracking-tight' : 'text-[11px] font-semibold uppercase tracking-wider'}`}>{strip}</span>
         )}
       </div>
       {children}
@@ -354,15 +355,15 @@ function Stats({ title, items }: { title: string; items: [string, string][] }) {
   );
 }
 
-/** The agent's portrait when their profile is public, else their initials. */
+/** The agent's portrait when their profile is public, else the design's grey circle with a person. */
 function Portrait({ name, photoKey, photoUrl }: { name: string; photoKey: string | null; photoUrl: string | null }) {
   const src = mediaUrl(photoKey) ?? photoUrl;
   return src ? (
     /* eslint-disable-next-line @next/next/no-img-element -- an upload or a pasted link; same rule as the listing page */
-    <img src={src} alt="" width={60} height={60} className="size-[60px] flex-none rounded-full object-cover" />
+    <img src={src} alt="" width={64} height={64} className="size-16 flex-none rounded-full border-2 border-card object-cover shadow-card" />
   ) : (
-    <span aria-hidden className="grid size-[60px] flex-none place-items-center rounded-full bg-sunken font-semibold text-ink-soft">
-      {initials(name)}
+    <span aria-hidden title={name} className="grid size-16 flex-none place-items-center rounded-full border-2 border-card bg-line text-ink-soft shadow-card">
+      <Icon name="user" className="size-8" />
     </span>
   );
 }

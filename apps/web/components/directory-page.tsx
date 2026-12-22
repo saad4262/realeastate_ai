@@ -7,7 +7,7 @@ import { mediaUrl } from '@repo/core/media/url';
 import type { Rating } from '@repo/core/site-reviews';
 import type { AgentLeadTarget } from '@repo/core/leads';
 import { ListingMedia } from './listing-card';
-import { initials, stripStyle } from './result-row';
+import { stripStyle } from './result-row';
 import { AgentLeadButton } from './agent-lead-button';
 import { Icon, type IconName } from './icons';
 import { PinsMap } from './pins-map';
@@ -26,7 +26,7 @@ export const compact = (n: number | null, suffix = '') => (n === null ? '—' : 
  * drawn as an empty gap. shortcut: a placeholder on a public page, while testing; replace each with its field when it exists.
  */
 export function NotSet({ what, className = '' }: { what?: string; className?: string }) {
-  return <span className={`text-label-sm italic text-ink-faint ${className}`}>{what ? `${what}: not defined yet` : 'Not defined yet'}</span>;
+  return <span className={`text-[11px] italic text-ink-faint ${className}`}>{what ? `${what}: not defined yet` : 'Not defined yet'}</span>;
 }
 
 /** The design's cover photo under the strip. There is no cover photo field yet. */
@@ -56,12 +56,12 @@ export function Box({ id, title, note, children }: { id?: string; title?: ReactN
 export function Strip({ name, color, logoUrl, tall = false }: { name: string; color: string | null; logoUrl: string | null; tall?: boolean }) {
   const style = stripStyle(color);
   return (
-    <div style={style} className={`flex ${tall ? 'h-9' : 'h-8'} items-center justify-center px-4 ${style ? '' : 'border-b border-line bg-sunken text-ink'}`}>
+    <div style={style} className={`flex ${tall ? 'h-9' : 'h-8'} items-center justify-center px-4 ${style ? '' : 'bg-[#111827] text-white'}`}>
       {logoUrl ? (
         /* eslint-disable-next-line @next/next/no-img-element -- an agency's own logo link, any host */
         <img src={logoUrl} alt={name} className="max-h-6" />
       ) : (
-        <span className="truncate text-[15px] font-extrabold italic tracking-tight">{name}</span>
+        <span className={`truncate ${style ? 'text-[15px] font-extrabold italic tracking-tight' : 'text-[12px] font-semibold uppercase tracking-wider'}`}>{name}</span>
       )}
     </div>
   );
@@ -74,8 +74,8 @@ export function Portrait({ name, photoKey, photoUrl, size = 'md' }: { name: stri
     /* eslint-disable-next-line @next/next/no-img-element -- an upload or a pasted link, gated on a public profile in SQL */
     <img src={src} alt="" className={`${px} shrink-0 rounded-full object-cover ring-2 ring-card`} />
   ) : (
-    <span aria-hidden className={`${px} grid shrink-0 place-items-center rounded-full bg-sunken font-semibold text-ink-soft ring-2 ring-card`}>
-      {initials(name)}
+    <span aria-hidden title={name} className={`${px} grid shrink-0 place-items-center rounded-full bg-line text-ink-soft ring-2 ring-card`}>
+      <Icon name="user" className="size-1/2" />
     </span>
   );
 }
@@ -86,7 +86,7 @@ export function Tile({ icon, value, label }: { icon: IconName; value: string; la
     <div className="rounded-xl border border-line-subtle bg-sunken/60 p-4">
       <Icon name={icon} className="size-5 text-ink-soft" />
       <p className="m-0 mt-2 text-[20px] font-bold tabular-nums text-ink">{value}</p>
-      <p className="m-0 mt-0.5 text-label-sm text-ink-soft">{label}</p>
+      <p className="m-0 mt-0.5 text-[11px] text-ink-soft">{label}</p>
     </div>
   );
 }
@@ -150,13 +150,13 @@ export function ListingRow({ listing, sold }: { listing: DirectoryListing; sold:
         <Link href={`/listing/${listing.id}`} prefetch={false} className="text-body-sm text-ink-soft after:absolute after:inset-0 hover:text-ink">
           {street}, {locality}
         </Link>
-        <p className="m-0 flex flex-wrap items-center gap-2 text-label-sm text-ink-soft">
+        <p className="m-0 flex flex-wrap items-center gap-2 text-[11px] text-ink-soft">
           {listing.bedrooms !== null ? <span className="inline-flex items-center gap-1"><Icon name="bed" className="size-3.5" />{listing.bedrooms}</span> : null}
           {listing.bathrooms !== null ? <span className="inline-flex items-center gap-1"><Icon name="bath" className="size-3.5" />{listing.bathrooms}</span> : null}
           {listing.carSpaces !== null ? <span className="inline-flex items-center gap-1"><Icon name="car" className="size-3.5" />{listing.carSpaces}</span> : null}
           {listing.propertyType ? <span className="border-l border-line pl-2">{listing.propertyType.replace(/^./, (c) => c.toUpperCase())}</span> : null}
         </p>
-        {when ? <p className="m-0 text-label-sm text-ink-faint">{when}</p> : null}
+        {when ? <p className="m-0 text-[11px] text-ink-faint">{when}</p> : null}
       </div>
     </li>
   );
@@ -199,7 +199,7 @@ export function ListingsMapAndList({ listings, sold, empty }: { listings: Direct
           <PinsMap pins={pins} height={260} />
         </div>
       ) : null}
-      <p className="m-0 mt-3 text-label-sm text-ink-soft">Showing {listings.length} {listings.length === 1 ? 'property' : 'properties'}</p>
+      <p className="m-0 mt-3 text-[11px] text-ink-soft">Showing {listings.length} {listings.length === 1 ? 'property' : 'properties'}</p>
       <ul className="m-0 mt-2 grid list-none gap-3 p-0">
         {listings.slice(0, FIRST_ROWS).map((l) => <ListingRow key={l.id} listing={l} sold={sold} />)}
       </ul>

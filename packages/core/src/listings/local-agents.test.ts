@@ -80,6 +80,18 @@ describe('pages of /agents', () => {
   });
 });
 
+/** Live, 2026-12-23: a test sale dated before its ad went up showed "-4 median days advertised". */
+describe('median days advertised', () => {
+  it('leaves out a sale dated before its ad went up, on both tabs', async () => {
+    const a = proxy();
+    await findLocalAgents(a.db, { name: 'x' });
+    expect(a.seen[0]).toContain('"listing"."sold_date" >= "listing"."published_at"');
+    const b = proxy();
+    await findLocalAgencies(b.db, { name: 'x' });
+    expect(b.seen[0]?.match(/"listing"\."sold_date" >= "listing"\."published_at"/g)).toHaveLength(2);
+  });
+});
+
 /** ADR 0123: the Agency tab of /agents. */
 describe('findLocalAgencies', () => {
   it('asks nothing when there is no suburb and no name', async () => {
