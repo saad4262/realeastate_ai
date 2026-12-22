@@ -313,6 +313,7 @@ export async function getListingForEdit(
       rentPw: listing.rentPw,
       isNewBuild: listing.isNewBuild,
       auctionEstimate: listing.auctionEstimate,
+      highlights: listing.highlights,
       propertyId: property.id,
       unit: property.unit,
       streetNumber: property.streetNumber,
@@ -374,6 +375,7 @@ export async function getListingForEdit(
       rentPw: num(row.rentPw),
       isNewBuild: row.isNewBuild,
       auctionEstimate: num(row.auctionEstimate),
+      highlights: row.highlights ?? [],
     },
     address: formatAddress(row),
   };

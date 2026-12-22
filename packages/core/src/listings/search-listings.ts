@@ -88,6 +88,8 @@ export type ListingPageListing = PublicListing & {
   /** The office this ad belongs to, when the agency named one. */
   officeName: string | null;
   officeAddress: string | null;
+  /** ADR 0129: the agency's highlights, as written; [] with none. */
+  highlights: { title: string; detail: string }[];
 };
 
 /**
@@ -330,7 +332,12 @@ function pageSelection() {
     agencyLogoUrl: agency.logoUrl,
     // In this statement: one row, one probe of office's primary key.
     officeName: sql<string | null>`(select o.name from office o where o.id = ${listing.officeId})`,
-    officeAddress: sql<string | null>`(select o.address from office o where o.id = ${listing.officeId})`,
+    // ADR 0129: the listing's office, else the agency's first office — the address it set in Settings → Agency profile.
+    officeAddress: sql<string | null>`coalesce(
+      (select o.address from office o where o.id = ${listing.officeId}),
+      (select o.address from office o where o.agency_id = ${listing.agencyId} order by o.created_at, o.id limit 1)
+    )`,
+    highlights: listing.highlights,
   } as const;
 }
 
@@ -395,6 +402,7 @@ function toPage(r: Record<string, unknown>, agents: string[]): ListingPageListin
     description: string | null; propertyId: string; status: string; soldPrice: string | null; soldDate: Date | string | null;
     availableFrom: Date | string | null; isNewBuild: boolean; buildingAreaSqm: string | null; agencySlug: string;
     agencyLogoUrl: string | null; officeName: string | null; officeAddress: string | null;
+    highlights: { title: string; detail: string }[] | null;
   };
   return {
     ...toDetail(r, agents),
@@ -408,6 +416,7 @@ function toPage(r: Record<string, unknown>, agents: string[]): ListingPageListin
     agencyLogoUrl: row.agencyLogoUrl,
     officeName: row.officeName,
     officeAddress: row.officeAddress,
+    highlights: row.highlights ?? [],
   };
 }
 

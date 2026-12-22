@@ -128,6 +128,7 @@ const HELP_DETAILS: Readonly<Record<HelpSurface, readonly HelpDetail[]>> = Objec
   agency: [
     ...sharedDetails({ people: '/customers', listing: '/live-listings', email: '/bulk-email', sms: '/bulk-sms', inbox: '/inbox', projects: '/projects', property: '/properties', skills: '/skills', socialPosts: '/social-posts' }),
     { pattern: '/missed-calls/settings', name: 'Missed call settings', what: 'The greeting, the text and the daily limits.' },
+    { pattern: '/settings/profile', name: 'Agency profile', what: 'The agency’s office address, shown on the agency card of every live listing. Owners and admins change it.' },
     { pattern: '/settings/reviews', name: 'Google reviews', what: 'The agency’s public Google rating and reviews, shown on live listings’ pages.' },
     { pattern: '/ai', name: 'Old AI page', what: 'An old link: it opens the Overview, where the agency assistant is.' },
     { pattern: '/settings/ads', name: 'Ad audiences', what: 'The agency’s own Meta Conversions API and Google Customer Match file. Only contacts who agreed (recorded on the contact) are sent, as hashes. Owners and admins.' },

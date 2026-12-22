@@ -112,6 +112,8 @@ export async function updateListing(
         ...(l.isNewBuild !== undefined ? { isNewBuild: l.isNewBuild } : {}),
         // ADR 0124: the same rule; the form sends null to clear it.
         ...(l.auctionEstimate !== undefined ? { auctionEstimate: money(l.auctionEstimate ?? undefined) } : {}),
+        // ADR 0129: the same rule; an empty list is stored as none.
+        ...(l.highlights !== undefined ? { highlights: l.highlights?.length ? l.highlights : null } : {}),
         // ADR 0075: the facts as this ad states them — blanks clear them (the agent correcting their own ad).
         ...physicalFields(draft.property),
         updatedAt: sql`now()`,

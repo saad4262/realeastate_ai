@@ -92,6 +92,7 @@ export async function createListing(
         availableFrom: l.availableFrom ?? null,
         auctionDate: l.auctionDate ?? null,
         auctionEstimate: money(l.auctionEstimate ?? undefined),
+        highlights: l.highlights?.length ? l.highlights : null,
         isNewBuild: l.isNewBuild ?? false,
         source: 'portal',
         // ADR 0075: the facts as this ad states them.

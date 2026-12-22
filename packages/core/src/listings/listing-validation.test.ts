@@ -135,6 +135,17 @@ describe('estimated auction price (ADR 0124)', () => {
   });
 });
 
+describe('highlights (ADR 0129)', () => {
+  const h = (title: string, detail = '') => ({ title, detail });
+  it.each([[undefined], [null], [[]], [[h('Bay views', 'Sunny terrace')]], [[h('A'), h('B'), h('C')]]])('accepts %j', (highlights) => {
+    expect(draft({ highlights }).success).toBe(true);
+  });
+
+  it.each([[[h('A'), h('B'), h('C'), h('D')]], [[h('  ')]], [[h('x'.repeat(61))]], [[h('ok', 'x'.repeat(141))]]])('refuses %j', (highlights) => {
+    expect(draft({ highlights }).success).toBe(false);
+  });
+});
+
 describe('room counts', () => {
   const withProperty = (property: Record<string, unknown>) =>
     createListingInputSchema.safeParse({

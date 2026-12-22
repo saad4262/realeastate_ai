@@ -144,7 +144,7 @@ export function AgencyCard({ listing, agents, look, save, ratings }: { listing: 
         <p className="m-0 text-body-sm font-semibold text-info">
           <a href={`/agency/${listing.agencySlug}`} className="text-info hover:underline">{listing.officeName ? `${listing.agencyName} - ${listing.officeName}` : listing.agencyName}</a>
         </p>
-        <p className="mt-0.5 text-[10px] leading-snug text-ink-soft">{listing.officeAddress || 'Address not defined'}</p>
+        <p className="mt-0.5 text-[10px] leading-snug text-ink-soft">{listing.officeAddress || 'Address not added yet'}</p>
         {agents.length ? <ul className="m-0 mt-4 grid list-none gap-4 p-0">{agents.map((a) => <AgentLine key={`${a.name}-${a.phone}`} agent={a} rating={ratings?.get(a.userId)} />)}</ul> : null}
         <div className="mt-5 flex flex-col gap-2">
           <a href="#enquire" className="block w-full rounded-lg bg-brand py-2.5 text-center text-body-sm font-semibold text-brand-ink transition-colors hover:bg-brand-deep">

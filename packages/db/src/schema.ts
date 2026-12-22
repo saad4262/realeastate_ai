@@ -467,6 +467,8 @@ export const listing = pgTable(
     auctionDate: timestamp('auction_date', { withTimezone: true }),
     /** ADR 0124: the agency's estimated auction price, whole dollars, shown on auction cards. A figure the agency states, never derived. */
     auctionEstimate: numeric('auction_estimate', { precision: 14, scale: 2 }),
+    /** ADR 0129: up to three highlights the agency writes for the public page (a title and one line each). Null: none. */
+    highlights: jsonb('highlights').$type<{ title: string; detail: string }[]>(),
     publishedAt: timestamp('published_at', { withTimezone: true }),
     expiresAt: timestamp('expires_at', { withTimezone: true }),
     source: listingSourceEnum('source').notNull().default('portal'),
