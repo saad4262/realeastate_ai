@@ -303,3 +303,15 @@ export function DayTabs({ tabs, current, label }: { tabs: { key: string; label: 
     </nav>
   );
 }
+
+export type ActivityBucket = 'Today' | 'Yesterday' | 'Last week' | 'Last month' | 'Later';
+
+/** The Activity tab's groups (2026-12-21, the Lovable design), by Sydney calendar days back from now. */
+export function activityBucket(at: Date, now: Date): ActivityBucket {
+  const back = Math.round((Date.parse(dayKey(now)) - Date.parse(dayKey(at))) / 86_400_000);
+  if (back <= 0) return 'Today';
+  if (back === 1) return 'Yesterday';
+  if (back <= 7) return 'Last week';
+  if (back <= 31) return 'Last month';
+  return 'Later';
+}
