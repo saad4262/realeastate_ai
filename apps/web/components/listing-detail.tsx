@@ -9,6 +9,7 @@ import { initials, stripStyle } from './result-row';
 import { AddToDay, PlanLink } from './add-to-day';
 import { HideIfSkillOff } from './hide-if-skill-off';
 import { EnquiryForm } from './enquiry-form';
+import { ShortlistHeart } from './shortlist-heart';
 import { RevealPhone } from './listing-detail-client';
 import type { Rating } from '@repo/core/site-reviews';
 
@@ -172,7 +173,6 @@ function DateStack({ at, now, timeZone, line }: { at: Date; now: Date; timeZone:
   );
 }
 
-const darkButton = 'inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-ink px-3.5 py-2 text-body-sm font-medium text-canvas hover:opacity-90';
 
 /**
  * The inspection times, each with "Add to plan" (the Inspection AI day, ADR 0080 C6), then a request for another time,
@@ -226,7 +226,10 @@ export function InspectionTimes({ listing, inspections, street, now, timeZone }:
   );
 }
 
-/** The auction still to come, and a calendar file for it built on the page (no endpoint): its time is public. */
+/**
+ * The auction still to come. "Add auction to plan" saves the home, which is what puts it in Property Hub → Auctions
+ * (ADR 0126); the open-home plan holds open homes only (ADR 0080). The calendar file is built on the page: its time is public.
+ */
 export function AuctionBlock({ listing, at, now, timeZone, url }: { listing: ListingPageListing; at: Date; now: Date; timeZone: string; url: string }) {
   const ics = buildMeetingIcs({
     appointmentId: `auction-${listing.id}`,
@@ -245,11 +248,14 @@ export function AuctionBlock({ listing, at, now, timeZone, url }: { listing: Lis
     <DetailSection id="auction" title="Attend the auction">
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card p-4 shadow-card">
         <DateStack at={at} now={now} timeZone={timeZone} line={`Starts ${clockTime(at, timeZone)}`} />
-        <a href={`data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`} download="auction.ics" className={darkButton}>
-          <Icon name="calendar" />
-          Add auction to calendar
-        </a>
+        <ShortlistHeart listingId={listing.id} look="auction" address={listing.address} />
       </div>
+      <p className="mt-2 text-label-sm text-ink-faint">
+        In your plan it shows under Property Hub → Auctions.{' '}
+        <a href={`data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`} download="auction.ics" className="font-medium text-info hover:underline">
+          Add to calendar
+        </a>
+      </p>
     </DetailSection>
   );
 }

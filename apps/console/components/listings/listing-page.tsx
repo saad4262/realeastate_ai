@@ -24,7 +24,7 @@ import styles from './matching-buyers.module.css';
 
 export const LISTING_TABS = ['details', 'photos', 'open_homes', 'documents', 'buyers', 'deal'] as const;
 export type ListingTab = (typeof LISTING_TABS)[number];
-const TAB_LABELS: Record<ListingTab, string> = { details: 'Details', photos: 'Photos', open_homes: 'Open homes', documents: 'Documents', buyers: 'Matching buyers', deal: 'Deal' };
+const TAB_LABELS: Record<ListingTab, string> = { details: 'Details', photos: 'Photos', open_homes: 'Inspections & auction', documents: 'Documents', buyers: 'Matching buyers', deal: 'Deal' };
 
 export function parseListingTab(raw: unknown): ListingTab {
   const v = Array.isArray(raw) ? raw[0] : raw;
@@ -54,7 +54,6 @@ export async function ListingPage({ surface, id, tab }: { surface: 'agency' | 'a
   ]);
   const count = counts[id] ?? 0;
   const mayEdit = listingActor !== null && can(listingActor, 'listing:edit', { type: 'listing', id, agencyId: session.actor.agencyId });
-  const shown = mayEdit ? LISTING_TABS : LISTING_TABS.filter((t) => t !== 'open_homes');
 
   return (
     <div style={{ display: 'grid', gap: '1rem' }}>
@@ -70,7 +69,7 @@ export async function ListingPage({ surface, id, tab }: { surface: 'agency' | 'a
       </div>
 
       <nav className={contactStyles.tabs} aria-label="Listing sections">
-        {shown.map((t) => (
+        {LISTING_TABS.map((t) => (
           <Link key={t} href={href(t)} className={`${contactStyles.tab} ${tab === t ? contactStyles.tabOn : ''}`} aria-current={tab === t ? 'page' : undefined}>
             {TAB_LABELS[t]}
             {t === 'buyers' && count ? <span className={styles.tabCount}>{count}</span> : null}
@@ -89,6 +88,12 @@ export async function ListingPage({ surface, id, tab }: { surface: 'agency' | 'a
         <Suspense fallback={<ListingPhotosSkeleton />}>
           <OpenHomes listingId={id} actor={listingActor} />
         </Suspense>
+      ) : null}
+      {/* ADR 0081: times are set by this listing's agents or an agency admin. The tab stays, so another agent sees why rather than no tab. */}
+      {tab === 'open_homes' && !mayEdit ? (
+        <p role="note" className={styles.empty}>
+          Inspection and auction times on this listing are set by its listing agent or an agency admin. Ask one of them, or ask an admin to add you to this listing.
+        </p>
       ) : null}
       {tab === 'documents' ? (
         <Suspense fallback={null}>

@@ -791,7 +791,7 @@ export function ListingForm({
                   defaultValue={initial?.listing.auctionEstimate ?? ''}
                 />
                 <p id="auctionEstimateHint" className={styles.sectionHint}>
-                  Going to auction? Shown beside the auction time in search. Set the time on the Open homes tab.
+                  Going to auction? Shown beside the auction time in search. Set the time on the Inspections &amp; auction tab.
                 </p>
                 <Err name="auctionEstimate" />
               </div>

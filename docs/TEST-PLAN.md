@@ -2226,7 +2226,7 @@ Agency and agent consoles, and the public site. Migration 0091 applied. Mock: `d
 | CR13 | Mark the listing sold | The tab says times are hidden; the public page shows none; set it live and they return |
 | CR14 | A draft listing | "This listing isn't public yet"; times save; they show once published |
 | CR15 | An agent named on the listing | The tab works |
-| CR16 | An agent not named on the listing | No Open homes tab; `?tab=open_homes` shows Details |
+| CR16 | An agent not named on the listing | The Inspections & auction tab says times are set by the listing agent or an admin; no form, nothing saved |
 | CR17 | Import a CSV with `open_homes` = `2027-02-13 10:00-10:30; 14/11 10am` | The row imports with one time and a warning naming "14/11 10am" |
 | CR18 | Re-import the same file with Update from file | No duplicates, nothing removed |
 | CR19 | Inspection AI on /inspections with two homes that now have times | A plan with those times |

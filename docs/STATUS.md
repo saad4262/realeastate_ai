@@ -18,7 +18,8 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
 - Checks: unit (core's 2 known Node 26 failures only), typecheck all 11, lint, both `next build`s, e2e specs per step on DEV (see SESSION),
   guards broken on purpose and red. Smoke on DEV (the user's go): "Search sidebar" and "Reviews (ADR 0128)" both green.
 - Decisions the user kept (2026-12-19): a lead from a card asks for the visitor's address (lead.property_id is NOT NULL); "Add auction to
-  plan" is "Add auction to calendar" (an .ics, the plan holds open homes only); reviews show the author's first name; reporting needs sign-in.
+  plan" (changed 2026-12-22 on the user's ask) saves the home, so it shows in Property Hub → Auctions; the .ics is a small link under it,
+  and the open-home plan still holds open homes only; reviews show the author's first name; reporting needs sign-in.
 
 ## Buyer help centre and help chat (ADR 0125, 2026-12-19): on branch `feat/buyer-help-centre`, not pushed, no migration
 - The name at the foot of the sidebar → Help → Help center / Chat with help / Terms / Privacy, each in a new tab. `/help` (10 collections,

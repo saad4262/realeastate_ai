@@ -22,7 +22,8 @@ export function ShortlistHeart({
   listingId: string;
   /** 'stack' is the listing page's icon over "Save"; 'block' its full-width "Save property" (DETAIL-PAGES-PLAN step 2). */
   /** 'star' is 'icon' drawn as the hub cards' plain star (2026-12-21, the Lovable design). */
-  look?: 'pill' | 'icon' | 'star' | 'stack' | 'block';
+  /** 'auction' is the auction card's dark "Add auction to plan": saving puts the home in Property Hub → Auctions (ADR 0126). */
+  look?: 'pill' | 'icon' | 'star' | 'stack' | 'block' | 'auction';
   address?: string;
 }) {
   const { loaded, signedIn, ids, busy } = useSavedHomes();
@@ -98,6 +99,19 @@ export function ShortlistHeart({
       >
         {heart}
         <span>{saved ? 'Saved' : 'Save'}</span>
+      </button>
+    );
+  }
+
+  if (look === 'auction') {
+    return (
+      <button
+        {...common}
+        aria-label={loaded && !signedIn ? `Sign in to add the auction at ${home} to your plan` : undefined}
+        className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border-0 px-3.5 py-2 font-[inherit] text-body-sm font-medium transition-colors hover:opacity-90 ${saved ? 'bg-success text-white' : 'bg-ink text-canvas'}`}
+      >
+        <svg aria-hidden viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.8}><path d="M4 6h16v14H4V6Zm0 4h16M8 3v4m8-4v4" /></svg>
+        {saved ? 'In my plan' : 'Add auction to plan'}
       </button>
     );
   }
