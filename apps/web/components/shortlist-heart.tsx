@@ -21,7 +21,8 @@ export function ShortlistHeart({
 }: {
   listingId: string;
   /** 'stack' is the listing page's icon over "Save"; 'block' its full-width "Save property" (DETAIL-PAGES-PLAN step 2). */
-  look?: 'pill' | 'icon' | 'stack' | 'block';
+  /** 'star' is 'icon' drawn as the hub cards' plain star (2026-12-21, the Lovable design). */
+  look?: 'pill' | 'icon' | 'star' | 'stack' | 'block';
   address?: string;
 }) {
   const { loaded, signedIn, ids, busy } = useSavedHomes();
@@ -42,7 +43,7 @@ export function ShortlistHeart({
     <svg
       key={pop}
       viewBox="0 0 24 24"
-      className={`${look === 'icon' ? 'size-5' : 'size-4'} ${styles.heart} ${pop ? styles.pop : ''}`}
+      className={`${look === 'icon' || look === 'star' ? 'size-5' : 'size-4'} ${styles.heart} ${pop ? styles.pop : ''}`}
       aria-hidden
       fill="currentColor"
       style={{ fillOpacity: saved ? 1 : 0 }}
@@ -51,7 +52,7 @@ export function ShortlistHeart({
       strokeLinejoin="round"
     >
       {/* The listing page's two buttons are the design's star; everywhere else the heart. */}
-      <path d={look === 'stack' || look === 'block' ? 'm12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9L12 3.5Z' : 'M12 20s-7-4.4-9.2-9A4.8 4.8 0 0 1 12 6.6 4.8 4.8 0 0 1 21.2 11C19 15.6 12 20 12 20Z'} />
+      <path d={look === 'stack' || look === 'block' || look === 'star' ? 'm12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9L12 3.5Z' : 'M12 20s-7-4.4-9.2-9A4.8 4.8 0 0 1 12 6.6 4.8 4.8 0 0 1 21.2 11C19 15.6 12 20 12 20Z'} />
     </svg>
   );
 
@@ -62,7 +63,7 @@ export function ShortlistHeart({
     'aria-busy': busy.has(listingId) || undefined,
   };
 
-  if (look === 'icon') {
+  if (look === 'icon' || look === 'star') {
     return (
       <button
         {...common}
@@ -72,7 +73,7 @@ export function ShortlistHeart({
         title={loaded && !signedIn ? 'Sign in to save' : saved ? 'Remove from saved' : 'Save'}
         className={[
           // No preflight on this site: a <button> keeps the browser's border unless told.
-          'relative grid size-10 cursor-pointer place-items-center rounded-full border-0 bg-card/95 shadow-card backdrop-blur-sm',
+          `relative grid size-10 cursor-pointer place-items-center rounded-full border-0 ${look === 'star' ? 'bg-transparent' : 'bg-card/95 shadow-card backdrop-blur-sm'}`,
           'transition duration-200 ease-out hover:scale-110 hover:bg-card hover:text-brand active:scale-90',
           'motion-reduce:transition-none motion-reduce:hover:scale-100',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',

@@ -802,6 +802,22 @@ export async function publicListingAddresses(db: Db, ids: readonly string[]): Pr
   return [...new Set(ids)].flatMap((id) => (byId.has(id) ? [{ id, address: byId.get(id)! }] : []));
 }
 
+/**
+ * The search card's summary for these listings, in the order given; one that is not public is dropped. Property
+ * Hub draws saved homes with the search's own cards (2026-12-21, the Lovable design). One read.
+ */
+export async function publicListingSummaries(db: Db, ids: readonly string[]): Promise<PublicListingSummary[]> {
+  if (!ids.length) return [];
+  const rows = await db
+    .select(selection(undefined))
+    .from(listing)
+    .innerJoin(property, eq(property.id, listing.propertyId))
+    .innerJoin(agency, eq(agency.id, listing.agencyId))
+    .where(and(inArray(listing.id, [...ids]), publicListing()));
+  const byId = new Map(rows.map((r) => [r.id, toSummary(r, (r.agentNames as string[]) ?? [])]));
+  return [...new Set(ids)].flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
+}
+
 /** Suburbs that currently have something live, for the search box. */
 export async function liveSuburbs(db: Db): Promise<string[]> {
   const rows = await db

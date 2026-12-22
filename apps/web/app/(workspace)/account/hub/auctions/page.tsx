@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { hubAuctions, type HubAuctionHome } from '@repo/core/hub';
 import { stateTimeZone } from '@repo/core/inspections/plan';
+import { publicListingSummaries } from '@repo/core/listings';
+import { ResultRow } from '../../../../../components/result-row';
 import { ensureConsumerAccount } from '../../../../../lib/account';
 import { getWebDb } from '../../../../../lib/db';
 import { requireWebUser } from '../../../../../lib/session';
@@ -9,6 +11,7 @@ import {
   BTN_DARK,
   CardList,
   DateBlock,
+  DayTabs,
   HomeThumb,
   HomeTitle,
   HubEmpty,
@@ -18,7 +21,9 @@ import {
   Specs,
   SplitCard,
   clock,
+  dayKey,
   dayMonth,
+  hubDays,
   hubPrice,
   relativeDays,
 } from '../hub-ui';
@@ -32,11 +37,12 @@ const AUD = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD',
  * Auctions (ADR 0126): the buyer's saved homes going to auction, not every auction in a search. Upcoming soonest
  * first, then the last 90 days. The estimate is the agency's published figure (ADR 0124), never a reserve. One read.
  */
-export default async function HubAuctionsPage() {
+export default async function HubAuctionsPage({ searchParams }: { searchParams: Promise<{ day?: string }> }) {
   await requireWebUser('/account/hub/auctions');
   const session = await ensureConsumerAccount();
   if (!session) return null;
-  const homes = await hubAuctions(getWebDb(), { userId: session.id });
+  const db = getWebDb();
+  const homes = await hubAuctions(db, { userId: session.id });
   const now = new Date();
 
   if (!homes.length)
@@ -53,22 +59,38 @@ export default async function HubAuctionsPage() {
       />
     );
 
-  const upcoming = homes.filter((h) => h.upcoming);
-  const past = homes.filter((h) => !h.upcoming);
+  const { current, tabs } = hubDays((await searchParams).day, now, '/account/hub/auctions');
+  const upcoming = homes.filter((h) => h.upcoming && (current === 'all' || dayKey(h.auctionAt, stateTimeZone(h.state)) === current));
+  // Past auctions only under "All": a day filter looks forward.
+  const past = current === 'all' ? homes.filter((h) => !h.upcoming) : [];
+  // The search's banner card for each upcoming home still advertised (2026-12-21, the Lovable design). One more read.
+  const cards = new Map((await publicListingSummaries(db, upcoming.map((h) => h.listingId))).map((s) => [s.id, s]));
 
   return (
     <div className="grid gap-8">
-      {upcoming.length ? (
-        <HubSection title="Upcoming auctions" count={upcoming.length} hint="Saved homes going under the hammer, soonest first.">
-          <CardList>
-            {upcoming.map((h) => (
-              <AuctionCard key={h.listingId} home={h} now={now} />
-            ))}
-          </CardList>
-        </HubSection>
-      ) : (
-        <HubEmpty icon="gavel" title="No auctions coming up" text="None of your saved homes has an auction to come. Recent ones are below." />
-      )}
+      <HubSection title="Upcoming auctions" count={upcoming.length} hint="Saved homes going under the hammer, soonest first.">
+        <DayTabs label="Auction day" tabs={tabs} current={current} />
+        {upcoming.length ? (
+          <ul className="m-0 grid max-w-3xl list-none gap-4 p-0">
+            {upcoming.map((h) => {
+              const listing = cards.get(h.listingId);
+              return listing ? (
+                <li key={h.listingId}>
+                  <ResultRow listing={listing} look="hub" />
+                </li>
+              ) : (
+                <AuctionCard key={h.listingId} home={h} now={now} />
+              );
+            })}
+          </ul>
+        ) : (
+          <HubEmpty
+            icon="gavel"
+            title="No auctions coming up"
+            text={current === 'all' ? 'None of your saved homes has an auction to come. Recent ones are below.' : 'None of your saved homes goes to auction that day. Try another day above.'}
+          />
+        )}
+      </HubSection>
       {past.length ? (
         <HubSection title="Recent auctions" count={past.length} hint="The last 90 days, and where each home stands now.">
           <CardList>

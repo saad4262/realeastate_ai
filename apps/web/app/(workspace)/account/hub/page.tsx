@@ -2,12 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { listShortlist, type ShortlistItem } from '@repo/core/shortlist';
 import { priceLabel } from '@repo/core/listings/format';
+import { publicListingSummaries } from '@repo/core/listings';
+import { ResultRow } from '../../../../components/result-row';
 import { MAX_PLAN_HOMES } from '@repo/core/inspections';
 import { ensureConsumerAccount } from '../../../../lib/account';
 import { getWebDb } from '../../../../lib/db';
 import { requireWebUser } from '../../../../lib/session';
 import { CompareChooser } from './compare-chooser';
-import { SavedList, type SavedHome } from './saved-list';
+import { SavedList, SavedNote, type SavedHome } from './saved-list';
 
 export const dynamic = 'force-dynamic';
 
@@ -74,8 +76,11 @@ export default async function PropertyHubPage({
   if (!session) return null;
   const asked = (await searchParams).sort;
   const sort: Sort = asked && asked in SORTS ? (asked as Sort) : 'newest';
-  const items = sorted(await listShortlist(getWebDb(), { userId: session.id }), sort);
+  const db = getWebDb();
+  const items = sorted(await listShortlist(db, { userId: session.id }), sort);
   const onMarket = items.filter(live);
+  // The search's own card for each home still advertised (2026-12-21, the Lovable design). One more read.
+  const cards = new Map((await publicListingSummaries(db, onMarket.map((i) => i.listingId))).map((s) => [s.id, s]));
 
   const homes: SavedHome[] = items.map((i) => ({
     id: i.listingId,
@@ -102,6 +107,11 @@ export default async function PropertyHubPage({
     savedOn: day(i.savedAt),
     priceChanged: i.lastPriceChangeAt ? day(i.lastPriceChangeAt) : null,
     note: i.note ?? '',
+    card: cards.has(i.listingId) ? (
+      <ResultRow listing={cards.get(i.listingId)!} look="hub">
+        <SavedNote listingId={i.listingId} note={i.note ?? ''} street={i.address} />
+      </ResultRow>
+    ) : undefined,
   }));
 
   return (

@@ -88,6 +88,7 @@ export {
   type ListingPageListing,
   livePropertyTypes,
   publicListingAddresses,
+  publicListingSummaries,
   liveSuburbs,
   liveSuburbsNamed,
   searchPublicListings,

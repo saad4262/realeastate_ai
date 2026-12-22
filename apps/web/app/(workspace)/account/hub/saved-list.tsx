@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { startTransition, useId, useOptimistic, useState, useTransition } from 'react';
 import { ListingMedia } from '../../../../components/listing-card';
 import { Icon } from '../../../../components/icons';
-import { notify, undoRemove } from '../../../../lib/saved-homes';
+import { notify, undoRemove, useSavedHomes } from '../../../../lib/saved-homes';
 import { saveNote, setSaved } from '../../../../lib/shortlist-action';
 
 /** One saved home, every word and figure already formatted on the server (numbers come from SQL, § 4). */
@@ -26,6 +26,8 @@ export type SavedHome = {
   savedOn: string;
   priceChanged: string | null;
   note: string;
+  /** The search's banner card (ResultRow look="hub"), drawn on the server, for a home still advertised. */
+  card?: ReactNode;
 };
 
 type Change = { kind: 'remove'; id: string } | { kind: 'note'; id: string; note: string };
@@ -81,14 +83,17 @@ export function SavedList({
     );
   }
 
-  const market = shown.filter((h) => h.available);
-  const gone = shown.filter((h) => !h.available);
+  // A card's star un-saves through the shared store (toast and Undo included); the list follows it.
+  const store = useSavedHomes();
+  const visible = shown.filter((h) => !h.card || !store.loaded || store.ids.has(h.id));
+  const market = visible.filter((h) => h.available);
+  const gone = visible.filter((h) => !h.available);
 
   const count = (
     <div className="mt-1 flex flex-wrap items-center justify-between gap-sm">
       <p className="m-0 text-body-md text-ink-soft">
-        {shown.length
-          ? `${shown.length} ${shown.length === 1 ? 'home' : 'homes'} · only you can see this list`
+        {visible.length
+          ? `${visible.length} ${visible.length === 1 ? 'home' : 'homes'} · only you can see this list`
           : 'Only you can see this list.'}
       </p>
       {/* ADR 0080 C6: the planner picks each home's open time and the day most of them are open. */}
@@ -106,7 +111,7 @@ export function SavedList({
     </div>
   );
 
-  if (!shown.length)
+  if (!visible.length)
     return (
       <>
         {count}
@@ -117,7 +122,7 @@ export function SavedList({
   return (
     <>
       {count}
-      {shown.length > 1 ? sortNav : null}
+      {visible.length > 1 ? sortNav : null}
       {market.length ? (
         <Section title="On the market" homes={market} onRemove={remove} onNote={note} />
       ) : null}
@@ -148,14 +153,14 @@ function Section(props: {
         <span className="text-label-md text-ink-faint">{props.homes.length}</span>
       </div>
       {props.hint ? <p className="m-0 mb-sm text-body-sm text-ink-soft">{props.hint}</p> : null}
-      <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className={`m-0 grid list-none gap-4 p-0 ${props.homes.some((h) => h.card) ? 'max-w-3xl' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
         {props.homes.map((h) => (
           <li key={h.id}>
-            <SavedCard
+            {h.card ?? <SavedCard
               home={h}
               onRemove={() => props.onRemove(h)}
               onNote={(n) => props.onNote(h.id, n)}
-            />
+            />}
           </li>
         ))}
       </ul>
@@ -262,6 +267,23 @@ function SavedCard({
         <NoteEditor note={home.note} street={home.street} onSave={onNote} />
       </div>
     </article>
+  );
+}
+
+/** The note under a banner card: saves straight away, as the store's star does. */
+export function SavedNote({ listingId, note, street }: { listingId: string; note: string; street: string }) {
+  const [current, setCurrent] = useState(note);
+  return (
+    <NoteEditor
+      note={current}
+      street={street}
+      onSave={async (text) => {
+        const r = await saveNote(listingId, text);
+        if (!r.ok) notify({ tone: 'error', text: r.error });
+        else setCurrent(text.replace(/\s+/g, ' ').trim());
+        return r.ok;
+      }}
+    />
   );
 }
 

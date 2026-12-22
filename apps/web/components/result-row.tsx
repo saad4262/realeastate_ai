@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import type { PublicListingSummary } from '@repo/core/listings';
 /**
  * From the leaves, NOT from the ./listings barrel — the same reason
@@ -15,6 +16,7 @@ import { propertyTypeLabel } from '@repo/core/listings/schema';
 import { mediaUrl } from '@repo/core/media/url';
 import { stateTimeZone } from '@repo/core/inspections/plan';
 import { PhotoCarousel } from './photo-carousel';
+import { SlideMedia, slidesOf } from './photo-slides';
 import { Icon, type IconName } from './icons';
 import { ShortlistHeart } from './shortlist-heart';
 
@@ -193,8 +195,14 @@ function Banner({ listing }: { listing: PublicListingSummary }) {
 export function ResultRow({
   listing,
   searchedSuburb,
+  look = 'search',
+  children,
 }: {
   listing: PublicListingSummary;
+  /** 'hub' is Property Hub's card (2026-12-21, the Lovable design): three photos under the carousel, a star, no distance line. */
+  look?: 'search' | 'hub';
+  /** Drawn at the foot of the card, above its link overlay (the hub's note). */
+  children?: ReactNode;
   /**
    * The suburb the visitor asked for, when they asked for one. Same reason as
    * on ListingCard: a Pakenham result labelled "3.5 km away" under a 2 km
@@ -203,6 +211,8 @@ export function ResultRow({
   searchedSuburb?: string;
 }) {
   const { street, locality } = addressLines(listing);
+  // The three slides after the carousel's first, drawn rooms when there are no photos.
+  const thumbs = slidesOf(listing.photoKeys.map((key) => ({ key, caption: null }))).slice(1, 4);
   const inSearchedSuburb =
     Boolean(searchedSuburb) &&
     listing.suburb.toLowerCase() === (searchedSuburb as string).toLowerCase();
@@ -211,13 +221,20 @@ export function ResultRow({
     <article className="relative overflow-hidden rounded-md border border-line-subtle bg-card shadow-card transition hover:border-line-strong hover:shadow-raised motion-reduce:transition-none">
       <Banner listing={listing} />
       <PhotoCarousel listing={listing} className="aspect-[2/1] w-full" />
+      {look === 'hub' && thumbs.length ? (
+        <div className={`grid gap-0.5 pt-0.5 ${['', 'grid-cols-1', 'grid-cols-2', 'grid-cols-3'][thumbs.length]}`}>
+          {thumbs.map((slide, i) => (
+              <SlideMedia key={slide.key ?? `none-${i}`} listing={listing} slide={slide} className="aspect-[3/2] w-full" alt="" sizes="260px" />
+            ))}
+        </div>
+      ) : null}
 
       <div className="grid gap-2 p-md sm:px-lg">
         <div className="flex items-start justify-between gap-sm">
           <p className="m-0 text-headline-md font-bold text-ink">{priceLabel(listing)}</p>
           {/* Above the card's link overlay (z-10), as the arrows are. */}
           <div className="relative z-10 -my-1 shrink-0">
-            <ShortlistHeart listingId={listing.id} look="icon" address={street} />
+            <ShortlistHeart listingId={listing.id} look={look === 'hub' ? 'star' : 'icon'} address={street} />
           </div>
         </div>
         <div>
@@ -241,7 +258,10 @@ export function ResultRow({
         <Specs listing={listing} />
         <Times listing={listing} />
 
+        {children ? <div className="relative z-10">{children}</div> : null}
+
         {/* Which half of a suburb-plus-distance search this came from; only when the search had a centre. */}
+        {look === 'search' ? (
         <div className="mt-1 min-h-2 border-t border-line-subtle pt-2">
           {inSearchedSuburb ? (
             <span className="text-label-md uppercase text-brand">In {listing.suburb}</span>
@@ -249,6 +269,7 @@ export function ResultRow({
             <span className="text-label-md uppercase text-ink-faint">{listing.distanceKm.toFixed(1)} km away</span>
           ) : null}
         </div>
+        ) : null}
       </div>
     </article>
   );

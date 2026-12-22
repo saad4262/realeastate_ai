@@ -263,3 +263,43 @@ export function StatStrip({ stats }: { stats: { label: string; value: string | n
     </dl>
   );
 }
+
+/**
+ * "All, Today, Mon 22 …": the Inspections and Auctions tabs' day filter (2026-12-21, the Lovable design). The day is
+ * in the URL (`?day=YYYY-MM-DD`, Sydney's calendar), so a refresh and Back keep it.
+ */
+export function hubDays(asked: string | undefined, now: Date, base: string, days = 7) {
+  const today = dayKey(now);
+  const keys = Array.from({ length: days }, (_, i) => dayKey(new Date(now.getTime() + i * 86_400_000)));
+  const current = asked && keys.includes(asked) ? asked : 'all';
+  const tabs = [
+    { key: 'all', label: 'All', href: base },
+    ...keys.map((k) => ({
+      key: k,
+      label: k === today ? 'Today' : shortDay(new Date(`${k}T12:00:00Z`), 'UTC').split(' ').slice(0, 2).join(' '),
+      href: `${base}?day=${k}`,
+    })),
+  ];
+  return { current, tabs };
+}
+
+export function DayTabs({ tabs, current, label }: { tabs: { key: string; label: string; href: string }[]; current: string; label: string }) {
+  return (
+    <nav aria-label={label} className="mb-5 flex gap-x-6 overflow-x-auto rounded-xl border border-line-subtle bg-card px-4">
+      {tabs.map((t) => {
+        const on = t.key === current;
+        return (
+          <Link
+            key={t.key}
+            href={t.href}
+            scroll={false}
+            aria-current={on ? 'page' : undefined}
+            className={`-mb-px shrink-0 border-0 border-b-2 border-solid py-3 text-body-sm no-underline transition ${on ? 'border-brand font-semibold text-ink' : 'border-transparent text-ink-soft hover:text-ink'}`}
+          >
+            {t.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

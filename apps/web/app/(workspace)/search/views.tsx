@@ -96,15 +96,17 @@ export async function OpenTimes({
   );
 }
 
-/** One open home: the agency strip, a photo beside the price and address, then Add to calendar and save. */
-function OpenHomeCard({
+/** One open home: the agency strip, a photo beside the price and address, then Add to calendar and save. Property Hub's Inspections tab draws it with a star. */
+export function OpenHomeCard({
   listing,
   more,
   calendarHref,
+  save = 'icon',
 }: {
   listing: PublicListingSummary;
   more: number;
   calendarHref: string;
+  save?: 'icon' | 'star';
 }) {
   const { street, locality } = addressLines(listing);
   return (
@@ -132,7 +134,7 @@ function OpenHomeCard({
           Add to calendar
         </a>
         <div className="relative z-10">
-          <ShortlistHeart listingId={listing.id} look="icon" address={street} />
+          <ShortlistHeart listingId={listing.id} look={save} address={street} />
         </div>
       </div>
     </article>
