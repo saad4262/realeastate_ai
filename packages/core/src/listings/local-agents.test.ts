@@ -61,6 +61,18 @@ describe('findLocalAgents', () => {
   });
 });
 
+/** Every agent with a profile is a link to their page; `public` only gates the photo there, as on the agency team list. */
+describe('agent links on /agents', () => {
+  it('asks for the profile slug without requiring a public profile, and the photo with it', async () => {
+    const a = proxy();
+    await findLocalAgents(a.db, { name: 'x' });
+    const slug = a.seen[0]?.match(/select ap\.slug from agent_profile ap where [^)]*\)/)?.[0];
+    expect(slug).toBeDefined();
+    expect(slug).not.toContain('ap.public');
+    expect(a.seen[0]).toMatch(/select ap\.photo_key from agent_profile ap where [^)]*and ap\.public\)/);
+  });
+});
+
 /** The design's "Showing 31 – 60 of N": pages of 30, and no deeper than page 20 however the URL is edited. */
 describe('pages of /agents', () => {
   it('offsets by 30 a page, clamps a negative or huge page, and counts the whole match', async () => {

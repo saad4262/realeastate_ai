@@ -205,6 +205,7 @@ describe('the agents on a public listing', () => {
     phone: '0412 884 920',
     role: 'lead',
     isPublic: true,
+    profileSlug: 'daniel-vance',
     photoUrl: 'https://example.test/daniel.jpg',
     bio: 'Fifteen years in the south east.',
     licenceNumber: '081292L',
@@ -232,6 +233,8 @@ describe('the agents on a public listing', () => {
     // The ad still has to say who to call.
     expect(card?.name).toBe('Daniel Vance');
     expect(card?.phone).toBe('0412 884 920');
+    // Their page still opens; it shows only what this card shows (agentPage gates the rest the same way).
+    expect(card?.profileSlug).toBe('daniel-vance');
   });
 
   it('treats a missing profile row the same as a private one', async () => {

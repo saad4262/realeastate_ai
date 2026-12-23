@@ -291,7 +291,8 @@ export async function findLocalAgents(
       // The profile, still this statement: one row per agent at most (agent_profile.user_id is unique).
       photoKey: sql<string | null>`(select ap.photo_key from agent_profile ap where ap.user_id = ${listingAgent.userId} and ap.public)`,
       photoUrl: sql<string | null>`(select ap.photo_url from agent_profile ap where ap.user_id = ${listingAgent.userId} and ap.public)`,
-      profileSlug: sql<string | null>`(select ap.slug from agent_profile ap where ap.user_id = ${listingAgent.userId} and ap.public)`,
+      // Every profile has a page; `public` only gates the photo and bio there (agentPage), as on the agency's team list.
+      profileSlug: sql<string | null>`(select ap.slug from agent_profile ap where ap.user_id = ${listingAgent.userId})`,
       total: sql<string>`count(*) over ()`,
     })
     .from(listingAgent)

@@ -490,7 +490,7 @@ export async function listingAgentCards(
     return {
       // For their stars (ADR 0128) and their page (step 6); the page shows neither id.
       userId: r.userId,
-      profileSlug: shown ? (r.profileSlug ?? null) : null,
+      profileSlug: r.profileSlug ?? null,
       name: r.name,
       phone: r.phone,
       role: r.role as string,
