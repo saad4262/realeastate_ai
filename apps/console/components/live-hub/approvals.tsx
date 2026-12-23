@@ -32,6 +32,19 @@ export type ApprovalItem = {
   editable: boolean;
 };
 
+/** What core's editedEmailCard writes, so a saved draft shows at once, before the refreshed list arrives. */
+const EDITED_NOTE = 'Changed by you before approval.';
+function withDraft(item: ApprovalItem, draft: { subject: string; body: string } | undefined): ApprovalItem {
+  if (!draft) return item;
+  return {
+    ...item,
+    lines: item.lines.map((l) => (l.label === 'Subject' ? { ...l, value: draft.subject } : l)),
+    text: { label: item.text?.label ?? 'Email', value: draft.body },
+    figures: [],
+    notes: item.notes.includes(EDITED_NOTE) ? item.notes : [...item.notes, EDITED_NOTE],
+  };
+}
+
 const ORIGIN_WORDS = { assistant: 'From the assistant', workflow: 'From a workflow' } as const;
 
 export function agentMeta(agent: HubAgentKey | null) {
@@ -61,7 +74,9 @@ export function ApprovalRows({
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const shown = limit ? items.slice(0, limit) : items;
-  const open = items.find((i) => i.id === openId) ?? null;
+  const [drafts, setDrafts] = useState<Record<string, { subject: string; body: string }>>({});
+  const found = items.find((i) => i.id === openId);
+  const open = found ? withDraft(found, drafts[found.id]) : null;
   return (
     <>
       <div className={s.panel}>
@@ -88,7 +103,7 @@ export function ApprovalRows({
           );
         })}
       </div>
-      {open ? <ApprovalDialog item={open} now={now} timeZone={timeZone} scheduling={scheduling} onClose={() => setOpenId(null)} /> : null}
+      {open ? <ApprovalDialog item={open} now={now} timeZone={timeZone} scheduling={scheduling} onClose={() => setOpenId(null)} onSaved={(d) => setDrafts((all) => ({ ...all, [d.id]: { subject: d.subject, body: d.body } }))} /> : null}
     </>
   );
 }
@@ -99,7 +114,7 @@ function localInput(d: Date): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-function ApprovalDialog({ item, now, timeZone, scheduling, onClose }: { item: ApprovalItem; now: Date; timeZone: string; scheduling: boolean; onClose: () => void }) {
+function ApprovalDialog({ item, now, timeZone, scheduling, onClose, onSaved }: { item: ApprovalItem; now: Date; timeZone: string; scheduling: boolean; onClose: () => void; onSaved: (d: { id: string; subject: string; body: string }) => void }) {
   const router = useRouter();
   const toast = useHubToast();
   const [pending, start] = useTransition();
@@ -192,7 +207,13 @@ function ApprovalDialog({ item, now, timeZone, scheduling, onClose }: { item: Ap
                     className={`${s.btnFill} ${s.btnBlue}`}
                     style={{ padding: '4px 12px' }}
                     disabled={pending}
-                    onClick={() => run(() => editProposedEmailAction(item.id, subject, body), 'Draft saved')}
+                    onClick={() =>
+                      run(async () => {
+                        const r = await editProposedEmailAction(item.id, subject, body);
+                        if (r.ok) onSaved({ id: item.id, subject: subject.trim(), body: body.trim() });
+                        return r;
+                      }, 'Draft saved')
+                    }
                   >
                     Save Draft
                   </button>
