@@ -1,0 +1,377 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Upcoming — Grok Email Agent</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#202124',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#F1F0F4',
+        'on-primary-container': '#202124',
+        'secondary': '#5F5E5F',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#EBE7E7',
+        'on-secondary-container': '#202124',
+        'background': '#FFFFFF',
+        'on-background': '#202124',
+        'surface': '#FFFFFF',
+        'on-surface': '#202124',
+        'surface-panel': '#F7F7F7',
+        'on-surface-panel': '#202124',
+        'surface-container-low': '#F7F7F7',
+        'surface-container': '#F1F0F4',
+        'surface-container-high': '#EBE7E7',
+        'on-surface-variant': '#5F5E5E',
+        'muted-text': '#777777',
+        'border-subtle': '#E5E5E5',
+        'outline': '#777777',
+        'outline-variant': '#E5E5E5',
+        'status-confirmed-bg': '#EEF6F0',
+        'status-confirmed-text': '#1E5631',
+        'status-tentative-bg': '#FEF7E0',
+        'status-tentative-text': '#7A5400',
+        'status-urgent-bg': '#FCE8E6',
+        'status-urgent-text': '#A50E0E',
+        'status-paused-bg': '#F1F0F4',
+        'status-paused-text': '#5F5E5E',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'xs': '6px',
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'panel-gap': '20px',
+        'section-gap': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '400' }],
+        'headline-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-screen w-full flex flex-col bg-surface">
+
+    <!-- Top Navigation Bar -->
+    <header class="shrink-0 border-b border-border-subtle bg-surface px-gutter-lg md:px-page-margin py-gutter-md">
+      <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <a href="../grok-email-agent/GrokEmailAgent.html" class="inline-flex items-center gap-1 px-gutter-md py-1.5 rounded-full bg-surface-panel border border-border-subtle text-on-surface font-label text-label-md hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+            <span data-design-text-token="label-md">Grok Email Agent</span>
+          </a>
+          <div class="flex items-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">calendar_today</span>
+            <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Upcoming</h1>
+            <span id="upcoming-count" class="px-2 py-0.5 rounded-full bg-surface-panel border border-border-subtle font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">4</span>
+          </div>
+        </div>
+
+        <nav aria-label="Intelligence pages" class="flex flex-wrap items-center gap-gutter-xs">
+          <a href="../upcoming/UpcomingPage.html" class="px-gutter-md py-1.5 rounded-full bg-primary text-on-primary font-label text-label-md" data-design-text-token="label-md">Upcoming</a>
+          <a href="../scheduled/ScheduledPage.html" class="px-gutter-md py-1.5 rounded-full bg-surface text-on-surface-variant border border-border-subtle hover:bg-surface-panel font-label text-label-md" data-design-text-token="label-md">Scheduled</a>
+          <a href="../reminders/RemindersPage.html" class="px-gutter-md py-1.5 rounded-full bg-surface text-on-surface-variant border border-border-subtle hover:bg-surface-panel font-label text-label-md" data-design-text-token="label-md">Reminders</a>
+          <a href="../routines/RoutinesPage.html" class="px-gutter-md py-1.5 rounded-full bg-surface text-on-surface-variant border border-border-subtle hover:bg-surface-panel font-label text-label-md" data-design-text-token="label-md">Routines</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-gutter-lg md:px-page-margin py-section-gap">
+      <div class="max-w-5xl mx-auto flex flex-col gap-gutter-lg">
+
+        <!-- Controls Row: Search, Status Filter, Sort, List/Calendar Toggle -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md bg-surface-panel border border-border-subtle rounded-md p-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-sm flex-1 min-w-[240px]">
+            <div class="relative flex-1 min-w-[200px] max-w-sm">
+              <span class="material-symbols-outlined text-[16px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
+              <input id="search-input" type="text" placeholder="Search events, contacts, or locations" class="w-full pl-9 pr-3 py-1.5 rounded-sm bg-surface border border-border-subtle text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-outline focus:ring-0">
+            </div>
+            <div class="flex items-center gap-gutter-xs" role="group" aria-label="Filter by status">
+              <button type="button" data-filter="all" class="filter-btn px-gutter-md py-1.5 rounded-full bg-primary text-on-primary font-label text-label-md">All</button>
+              <button type="button" data-filter="Confirmed" class="filter-btn px-gutter-md py-1.5 rounded-full bg-surface border border-border-subtle text-on-surface-variant font-label text-label-md hover:bg-surface-container">Confirmed</button>
+              <button type="button" data-filter="Tentative" class="filter-btn px-gutter-md py-1.5 rounded-full bg-surface border border-border-subtle text-on-surface-variant font-label text-label-md hover:bg-surface-container">Tentative</button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm">
+            <select id="sort-select" aria-label="Sort events" class="rounded-sm bg-surface border border-border-subtle text-body-md text-on-surface py-1.5 pl-3 pr-8 focus:border-outline focus:ring-0">
+              <option value="asc">Soonest first</option>
+              <option value="desc">Latest first</option>
+            </select>
+            <div class="inline-flex rounded-sm border border-border-subtle bg-surface p-0.5" role="group" aria-label="View mode">
+              <button id="view-list-btn" type="button" class="px-2.5 py-1 rounded-xs bg-surface-panel text-on-surface font-label text-label-md">List</button>
+              <button id="view-cal-btn" type="button" class="px-2.5 py-1 rounded-xs text-on-surface-variant font-label text-label-md hover:text-on-surface">Calendar</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- List View -->
+        <div id="list-view" class="flex flex-col gap-gutter-sm">
+        </div>
+
+        <!-- Calendar View -->
+        <div id="calendar-view" hidden class="bg-surface border border-border-subtle rounded-md p-gutter-lg">
+          <div class="flex items-center justify-between mb-gutter-md">
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">December 2026</h2>
+            <span class="text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Demo data</span>
+          </div>
+          <div class="grid grid-cols-7 gap-gutter-xs text-center text-label-sm font-mono text-on-surface-variant pb-2 border-b border-border-subtle">
+            <span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span>
+          </div>
+          <div class="grid grid-cols-7 gap-gutter-xs pt-2">
+            <div class="min-h-[84px] p-2 rounded-sm bg-surface-panel border border-border-subtle">
+              <span class="font-mono text-mono-sm text-on-surface tabular-nums">14</span>
+              <button type="button" onclick="openEventDetail(0)" class="mt-1 w-full text-left px-1.5 py-1 rounded-xs bg-surface border border-border-subtle text-label-sm text-on-surface hover:border-outline truncate">10:00 Property invest...</button>
+            </div>
+            <div class="min-h-[84px] p-2 rounded-sm bg-surface-panel border border-border-subtle">
+              <span class="font-mono text-mono-sm text-on-surface tabular-nums">15</span>
+              <button type="button" onclick="openEventDetail(1)" class="mt-1 w-full text-left px-1.5 py-1 rounded-xs bg-surface border border-border-subtle text-label-sm text-on-surface hover:border-outline truncate">14:00 Agency partner...</button>
+            </div>
+            <div class="min-h-[84px] p-2 rounded-sm bg-surface border border-border-subtle"><span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">16</span></div>
+            <div class="min-h-[84px] p-2 rounded-sm bg-surface-panel border border-border-subtle">
+              <span class="font-mono text-mono-sm text-on-surface tabular-nums">17</span>
+              <button type="button" onclick="openEventDetail(2)" class="mt-1 w-full text-left px-1.5 py-1 rounded-xs bg-status-tentative-bg text-status-tentative-text text-label-sm truncate">11:30 Valuation call</button>
+            </div>
+            <div class="min-h-[84px] p-2 rounded-sm bg-surface-panel border border-border-subtle">
+              <span class="font-mono text-mono-sm text-on-surface tabular-nums">18</span>
+              <button type="button" onclick="openEventDetail(3)" class="mt-1 w-full text-left px-1.5 py-1 rounded-xs bg-surface border border-border-subtle text-label-sm text-on-surface hover:border-outline truncate">09:30 Legal review</button>
+            </div>
+            <div class="min-h-[84px] p-2 rounded-sm bg-surface border border-border-subtle"><span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">19</span></div>
+            <div class="min-h-[84px] p-2 rounded-sm bg-surface border border-border-subtle"><span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">20</span></div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Event Detail Modal -->
+  <dialog id="event-modal" class="rounded-md bg-surface border border-border-subtle p-0 w-full max-w-lg text-on-surface backdrop:bg-primary/20">
+    <header class="flex items-start justify-between gap-gutter-md px-gutter-lg py-gutter-md border-b border-border-subtle">
+      <div>
+        <span id="ev-status" class="inline-block px-2 py-0.5 rounded-full font-label text-label-sm mb-1">Confirmed</span>
+        <h2 id="ev-title" class="font-headline text-headline-md text-on-surface">Event Title</h2>
+      </div>
+      <button type="button" onclick="document.getElementById('event-modal').close()" aria-label="Close dialog" class="inline-flex items-center justify-center w-8 h-8 rounded-full text-on-surface-variant hover:bg-surface-panel">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+      </button>
+    </header>
+    <div id="ev-body" class="p-gutter-lg flex flex-col gap-gutter-sm text-body-md text-on-surface"></div>
+    <footer class="flex items-center justify-end gap-gutter-sm px-gutter-lg py-gutter-md border-t border-border-subtle bg-surface-panel">
+      <button type="button" onclick="document.getElementById('event-modal').close()" class="px-gutter-md py-gutter-sm rounded-sm bg-surface border border-border-subtle text-on-surface font-label text-label-lg">Open original email</button>
+      <button type="button" onclick="document.getElementById('event-modal').close()" class="px-gutter-md py-gutter-sm rounded-sm bg-primary text-on-primary font-label text-label-lg">Done</button>
+    </footer>
+  </dialog>
+
+  <script>
+    const eventsData = [
+      {
+        day: '14', month: 'DEC', sortKey: 14,
+        title: 'Property investment discussion',
+        contact: 'John Smith · Horizon Capital',
+        email: 'john.smith@horizoncapital.com.au',
+        dayName: 'Monday · 10:00 AM – 10:45 AM',
+        location: 'Google Meet (meet.google.com/abc-defg-hij)',
+        status: 'Confirmed',
+        sourceSubject: 'Re: Property proposal & Monday catch-up',
+        notes: 'Agenda: Review yield projections for the Brisbane commercial asset and confirm next steps.'
+      },
+      {
+        day: '15', month: 'DEC', sortKey: 15,
+        title: 'Agency partnership meeting',
+        contact: 'Sarah Williams · Williams Realty',
+        email: 'sarah@williamsrealty.com.au',
+        dayName: 'Tuesday · 2:00 PM – 3:00 PM',
+        location: 'Level 14, 100 Mount St, North Sydney',
+        status: 'Confirmed',
+        sourceSubject: 'Meeting confirmation — Tuesday 2 PM',
+        notes: 'In-person partnership briefing with Sarah and her acquisitions lead.'
+      },
+      {
+        day: '17', month: 'DEC', sortKey: 17,
+        title: 'Portfolio valuation call',
+        contact: 'David Thompson · Thompson Partners',
+        email: 'david@thompsonpartners.com.au',
+        dayName: 'Thursday · 11:30 AM – 12:00 PM',
+        location: 'Phone / Zoom (pending invite)',
+        status: 'Tentative',
+        sourceSubject: 'Proposed Thursday 11:30 AM valuation chat',
+        notes: 'Grok detected a tentative meeting proposal in David\'s email. Awaiting your confirmation.'
+      },
+      {
+        day: '18', month: 'DEC', sortKey: 18,
+        title: 'Contract clause review',
+        contact: 'James Wilson · Wilson Conveyancing',
+        email: 'james@wilsonconveyancing.com.au',
+        dayName: 'Friday · 9:30 AM – 10:00 AM',
+        location: 'Microsoft Teams',
+        status: 'Confirmed',
+        sourceSubject: 'Updated property contract walkthrough',
+        notes: 'Walkthrough of revised clauses 4.2 and 7.1 prior to execution.'
+      }
+    ];
+
+    let activeFilter = 'all';
+
+    function renderEvents() {
+      const q = document.getElementById('search-input').value.toLowerCase();
+      const sortOrder = document.getElementById('sort-select').value;
+      const list = document.getElementById('list-view');
+      list.innerHTML = '';
+
+      let filtered = eventsData.filter(ev => {
+        const matchesFilter = activeFilter === 'all' || ev.status === activeFilter;
+        const matchesQuery = !q || ev.title.toLowerCase().includes(q) || ev.contact.toLowerCase().includes(q) || ev.location.toLowerCase().includes(q);
+        return matchesFilter && matchesQuery;
+      });
+
+      filtered.sort((a, b) => sortOrder === 'asc' ? a.sortKey - b.sortKey : b.sortKey - a.sortKey);
+      document.getElementById('upcoming-count').textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        list.innerHTML = '<div class="p-gutter-lg text-center bg-surface-panel border border-border-subtle rounded-md text-body-md text-on-surface-variant">No upcoming events match your filter.</div>';
+        return;
+      }
+
+      filtered.forEach(ev => {
+        const idx = eventsData.indexOf(ev);
+        const badgeClass = ev.status === 'Confirmed'
+          ? 'bg-status-confirmed-bg text-status-confirmed-text'
+          : 'bg-status-tentative-bg text-status-tentative-text';
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.onclick = () => openEventDetail(idx);
+        card.className = 'text-left w-full bg-surface border border-border-subtle rounded-md p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md hover:border-outline transition-colors duration-state-change';
+        card.innerHTML = `
+          <div class="flex items-start gap-gutter-md">
+            <div class="shrink-0 w-12 py-1.5 rounded-sm bg-surface-panel border border-border-subtle flex flex-col items-center justify-center">
+              <span class="font-mono text-title-sm text-on-surface tabular-nums leading-none">${ev.day}</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant uppercase mt-0.5">${ev.month}</span>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <h2 class="font-title text-title-sm text-on-surface">${ev.title}</h2>
+              <p class="text-body-md text-on-surface-variant">${ev.contact}</p>
+              <p class="text-body-sm text-on-surface-variant tabular-nums">${ev.dayName} · ${ev.location}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-gutter-sm shrink-0">
+            <span class="px-2.5 py-1 rounded-full font-label text-label-sm ${badgeClass}">${ev.status}</span>
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function openEventDetail(idx) {
+      const ev = eventsData[idx];
+      const statusEl = document.getElementById('ev-status');
+      statusEl.textContent = ev.status;
+      statusEl.className = 'inline-block px-2 py-0.5 rounded-full font-label text-label-sm mb-1 ' +
+        (ev.status === 'Confirmed' ? 'bg-status-confirmed-bg text-status-confirmed-text' : 'bg-status-tentative-bg text-status-tentative-text');
+      document.getElementById('ev-title').textContent = ev.title;
+      document.getElementById('ev-body').innerHTML = `
+        <div><span class="text-on-surface-variant">Contact:</span> ${ev.contact} (${ev.email})</div>
+        <div><span class="text-on-surface-variant">Date &amp; Time:</span> <span class="tabular-nums">${ev.day} ${ev.month} · ${ev.dayName}</span></div>
+        <div><span class="text-on-surface-variant">Location:</span> ${ev.location}</div>
+        <div class="p-gutter-md rounded-sm bg-surface-panel border border-border-subtle text-body-sm text-on-surface-variant">${ev.notes}</div>
+        <div class="text-body-sm text-on-surface-variant pt-1 border-t border-border-subtle">Source email: <span class="text-on-surface">${ev.sourceSubject}</span></div>
+      `;
+      document.getElementById('event-modal').showModal();
+    }
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.getAttribute('data-filter');
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.className = 'filter-btn px-gutter-md py-1.5 rounded-full bg-surface border border-border-subtle text-on-surface-variant font-label text-label-md hover:bg-surface-container';
+        });
+        btn.className = 'filter-btn px-gutter-md py-1.5 rounded-full bg-primary text-on-primary font-label text-label-md';
+        renderEvents();
+      });
+    });
+
+    document.getElementById('search-input').addEventListener('input', renderEvents);
+    document.getElementById('sort-select').addEventListener('change', renderEvents);
+
+    document.getElementById('view-list-btn').addEventListener('click', () => {
+      document.getElementById('list-view').hidden = false;
+      document.getElementById('calendar-view').hidden = true;
+      document.getElementById('view-list-btn').className = 'px-2.5 py-1 rounded-xs bg-surface-panel text-on-surface font-label text-label-md';
+      document.getElementById('view-cal-btn').className = 'px-2.5 py-1 rounded-xs text-on-surface-variant font-label text-label-md hover:text-on-surface';
+    });
+
+    document.getElementById('view-cal-btn').addEventListener('click', () => {
+      document.getElementById('list-view').hidden = true;
+      document.getElementById('calendar-view').hidden = false;
+      document.getElementById('view-cal-btn').className = 'px-2.5 py-1 rounded-xs bg-surface-panel text-on-surface font-label text-label-md';
+      document.getElementById('view-list-btn').className = 'px-2.5 py-1 rounded-xs text-on-surface-variant font-label text-label-md hover:text-on-surface';
+    });
+
+    renderEvents();
+  </script>
+
+
+</body></html>

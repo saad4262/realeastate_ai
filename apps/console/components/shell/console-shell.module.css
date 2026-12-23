@@ -986,3 +986,28 @@
     transition: none;
   }
 }
+
+/* ADR 0132: the hearted AI agents under AI Agents — three, then "Show more". */
+.myAgents {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding-top: 0.5rem;
+}
+
+.navMore {
+  align-self: flex-start;
+  margin: 0.125rem 0 0 0.75rem;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.navMore:hover {
+  color: var(--text-secondary);
+  text-decoration: underline;
+}

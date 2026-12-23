@@ -7,7 +7,10 @@ import { AutomationStatusButton } from '@/components/automations/automation-stat
 import { SkillsStatusButton } from '@/components/automations/skills-status';
 import { HelpWidget } from '@/components/help/help-widget';
 import { NotificationBell } from '@/components/notifications/notification-bell';
+import { cookies } from 'next/headers';
 import { listAssistantConversations } from '@repo/core/assistant';
+import { AI_AGENT_FAVS_COOKIE, aiAgentsFor, parseAgentFavourites } from '@repo/core/ai-agents/catalog';
+import { holderOf } from '@repo/core/skill-switches';
 import { getConsoleDb } from '../../lib/db';
 import { loadActor } from '../../lib/load-actor';
 import { HomeLink } from './home-link';
@@ -15,7 +18,7 @@ import { MobileNavButton } from './mobile-nav';
 import { NavList } from './nav-list';
 import { RecentsList } from './recents-list';
 import { SendsPausedBanner } from './sends-paused-banner';
-import { SHELLS, type ShellSurface } from './surfaces';
+import { SHELLS, type MyAgentLink, type ShellSurface } from './surfaces';
 import styles from './console-shell.module.css';
 
 /**
@@ -105,7 +108,7 @@ export function ConsoleShell({ surface, children, userLabel, userId, chrome }: C
             chrome is a Server Component.
           */}
           <Suspense fallback={<NavList surface={surface} />}>
-            <NavWithCounts surface={surface} chrome={chrome} />
+            <NavWithCounts surface={surface} chrome={chrome} userId={userId} />
           </Suspense>
         </div>
 
@@ -281,16 +284,36 @@ async function ProfileRole({ chrome }: { chrome: Promise<ConsoleChrome> }) {
  * that decision itself (#2); it only draws the numbers it is handed, on the
  * items surfaces.ts says carry them.
  */
-async function NavWithCounts({ surface, chrome }: { surface: ShellSurface; chrome: Promise<ConsoleChrome> }) {
-  const { summary } = await chrome;
+async function NavWithCounts({ surface, chrome, userId }: { surface: ShellSurface; chrome: Promise<ConsoleChrome>; userId: string }) {
+  const [{ summary }, myAgents] = await Promise.all([chrome, loadMyAgents(surface, userId)]);
   return (
     <NavList
       surface={surface}
       newOffers={summary.newOffers}
       unreadMail={summary.unreadMail}
       unreadTeam={summary.unreadTeam}
+      myAgents={myAgents}
     />
   );
+}
+
+/**
+ * My Agents (ADR 0132): the hearts in this browser's cookie, cut down to the agents this person may see — an agent
+ * never sees an Agency-only skill, whatever the cookie says. The actor is the per-request one the chrome already
+ * loaded; decorative chrome never blanks the shell, so a failure is no list.
+ */
+async function loadMyAgents(surface: ShellSurface, userId: string): Promise<MyAgentLink[]> {
+  if (surface === 'admin') return [];
+  const keys = parseAgentFavourites((await cookies()).get(AI_AGENT_FAVS_COOKIE)?.value);
+  if (!keys.length) return [];
+  const actor = await loadActor(userId).catch(() => null);
+  if (!actor) return [];
+  const base = surface === 'agency' ? '/ai-agents' : '/my-ai-agents';
+  const visible = new Map(aiAgentsFor(holderOf(actor.membershipRole)).map((a) => [a.key, a]));
+  return keys.flatMap((k) => {
+    const a = visible.get(k);
+    return a ? [{ href: `${base}/${a.slug}`, name: a.name, icon: a.icon }] : [];
+  });
 }
 
 async function Ticker({ chrome }: { chrome: Promise<ConsoleChrome> }) {

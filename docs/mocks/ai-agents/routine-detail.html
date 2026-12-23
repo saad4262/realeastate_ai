@@ -1,0 +1,328 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Routine Detail — Grok Email Agent</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#202124',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#F1F0F4',
+        'on-primary-container': '#202124',
+        'secondary': '#5F5E5F',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#EBE7E7',
+        'on-secondary-container': '#202124',
+        'background': '#FFFFFF',
+        'on-background': '#202124',
+        'surface': '#FFFFFF',
+        'on-surface': '#202124',
+        'surface-panel': '#F7F7F7',
+        'on-surface-panel': '#202124',
+        'surface-container-low': '#F7F7F7',
+        'surface-container': '#F1F0F4',
+        'surface-container-high': '#EBE7E7',
+        'on-surface-variant': '#5F5E5E',
+        'muted-text': '#777777',
+        'border-subtle': '#E5E5E5',
+        'outline': '#777777',
+        'outline-variant': '#E5E5E5',
+        'status-confirmed-bg': '#EEF6F0',
+        'status-confirmed-text': '#1E5631',
+        'status-tentative-bg': '#FEF7E0',
+        'status-tentative-text': '#7A5400',
+        'status-urgent-bg': '#FCE8E6',
+        'status-urgent-text': '#A50E0E',
+        'status-paused-bg': '#F1F0F4',
+        'status-paused-text': '#5F5E5E',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'xs': '6px',
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'panel-gap': '20px',
+        'section-gap': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '400' }],
+        'headline-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-screen w-full flex flex-col bg-surface">
+
+    <!-- Top Navigation Bar -->
+    <header class="shrink-0 border-b border-border-subtle bg-surface px-gutter-lg md:px-page-margin py-gutter-md">
+      <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <a href="../routines/RoutinesPage.html" class="inline-flex items-center gap-1 px-gutter-md py-1.5 rounded-full bg-surface-panel border border-border-subtle text-on-surface font-label text-label-md hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+            <span data-design-text-token="label-md">All Routines</span>
+          </a>
+          <a href="../grok-email-agent/GrokEmailAgent.html" class="px-gutter-md py-1.5 rounded-full bg-surface border border-border-subtle text-on-surface-variant font-label text-label-md hover:bg-surface-panel">Grok Email Agent</a>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm">
+          <span id="detail-status-badge" class="px-2.5 py-1 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-mono text-mono-sm">ON</span>
+          <button id="detail-toggle-btn" type="button" role="switch" aria-checked="true" aria-label="Toggle routine" class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-primary bg-primary transition-colors duration-state-change">
+            <span id="detail-toggle-thumb" class="inline-block h-3.5 w-3.5 translate-x-4 rounded-full bg-on-primary transition-transform duration-state-change"></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-gutter-lg md:px-page-margin py-section-gap">
+      <div class="max-w-4xl mx-auto flex flex-col gap-section-gap">
+
+        <!-- Title & Action Controls -->
+        <section class="flex flex-wrap items-start justify-between gap-gutter-md">
+          <div class="flex flex-col gap-1">
+            <span class="text-label-sm font-mono uppercase text-on-surface-variant">Recurring Email Routine</span>
+            <h1 id="routine-title" class="font-headline text-display-md text-on-surface" data-design-text-token="display-md">Weekly AI property news</h1>
+            <p id="routine-next" class="text-body-md text-on-surface-variant tabular-nums">Next execution · Monday, 9:00 AM</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button id="edit-btn" type="button" class="px-gutter-md py-gutter-sm rounded-sm bg-surface border border-border-subtle text-on-surface font-label text-label-lg hover:bg-surface-panel">Edit routine</button>
+            <button id="pause-btn" type="button" class="px-gutter-md py-gutter-sm rounded-sm bg-surface border border-border-subtle text-on-surface font-label text-label-lg hover:bg-surface-panel">Pause routine</button>
+            <button id="delete-btn" type="button" class="px-gutter-md py-gutter-sm rounded-sm bg-surface border border-border-subtle text-error font-label text-label-lg hover:bg-surface-panel">Delete</button>
+          </div>
+        </section>
+
+        <!-- Configuration Summary Grid -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+          <div class="md:col-span-2 bg-surface-panel border border-border-subtle rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
+            <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Full instructions</h2>
+            <p id="routine-instructions" class="text-body-lg text-on-surface text-pretty">
+              Every Monday at 9:00 AM, research the latest AI developments in the Australian property industry, prepare a concise executive summary with 3–5 key takeaways, and send it to the five selected recipients.
+            </p>
+            <div class="pt-gutter-sm border-t border-border-subtle flex flex-wrap items-center gap-gutter-md text-body-sm text-on-surface-variant">
+              <span>Permission: <strong class="text-on-surface font-medium">Automatic within approved instructions</strong></span>
+              <span>Frequency: <strong class="text-on-surface font-medium">Weekly (Mondays, 9:00 AM)</strong></span>
+            </div>
+          </div>
+
+          <div class="bg-surface border border-border-subtle rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
+            <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Recipients (5)</h2>
+            <ul class="flex flex-col gap-1.5 text-body-md text-on-surface">
+              <li>John Smith</li>
+              <li>Sarah Williams</li>
+              <li>Michael Brown</li>
+              <li>David Thompson</li>
+              <li>James Wilson</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- Execution History Table -->
+        <section class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Execution history</h2>
+            <span class="text-body-sm text-on-surface-variant">Click any run to inspect the sent email</span>
+          </div>
+
+          <div class="bg-surface border border-border-subtle rounded-md overflow-hidden">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-surface-panel border-b border-border-subtle text-label-md font-label text-on-surface-variant">
+                  <th class="py-2.5 px-gutter-lg">Date</th>
+                  <th class="py-2.5 px-gutter-lg">Action</th>
+                  <th class="py-2.5 px-gutter-lg">Recipients</th>
+                  <th class="py-2.5 px-gutter-lg">Status</th>
+                  <th class="py-2.5 px-gutter-lg text-right">Email</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border-subtle text-body-md">
+                <tr class="hover:bg-surface-panel cursor-pointer" onclick="openSentEmail(0)">
+                  <td class="py-3 px-gutter-lg font-mono text-mono-sm tabular-nums text-on-surface">7 Dec</td>
+                  <td class="py-3 px-gutter-lg text-on-surface">Weekly AI news email</td>
+                  <td class="py-3 px-gutter-lg text-on-surface-variant">5 recipients</td>
+                  <td class="py-3 px-gutter-lg"><span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-label text-label-sm">Sent</span></td>
+                  <td class="py-3 px-gutter-lg text-right text-label-md font-label text-on-surface">View email →</td>
+                </tr>
+                <tr class="hover:bg-surface-panel cursor-pointer" onclick="openSentEmail(1)">
+                  <td class="py-3 px-gutter-lg font-mono text-mono-sm tabular-nums text-on-surface">30 Nov</td>
+                  <td class="py-3 px-gutter-lg text-on-surface">Weekly AI news email</td>
+                  <td class="py-3 px-gutter-lg text-on-surface-variant">5 recipients</td>
+                  <td class="py-3 px-gutter-lg"><span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-label text-label-sm">Sent</span></td>
+                  <td class="py-3 px-gutter-lg text-right text-label-md font-label text-on-surface">View email →</td>
+                </tr>
+                <tr class="hover:bg-surface-panel cursor-pointer" onclick="openSentEmail(2)">
+                  <td class="py-3 px-gutter-lg font-mono text-mono-sm tabular-nums text-on-surface">23 Nov</td>
+                  <td class="py-3 px-gutter-lg text-on-surface">Weekly AI news email</td>
+                  <td class="py-3 px-gutter-lg text-on-surface-variant">5 recipients</td>
+                  <td class="py-3 px-gutter-lg"><span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-label text-label-sm">Sent</span></td>
+                  <td class="py-3 px-gutter-lg text-right text-label-md font-label text-on-surface">View email →</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Sent Email Inspection Modal -->
+  <dialog id="sent-email-modal" class="rounded-md bg-surface border border-border-subtle p-0 w-full max-w-xl text-on-surface backdrop:bg-primary/20">
+    <header class="flex items-start justify-between gap-gutter-md px-gutter-lg py-gutter-md border-b border-border-subtle">
+      <div>
+        <span id="se-date" class="text-label-sm font-mono uppercase text-on-surface-variant">7 Dec · Sent</span>
+        <h2 id="se-subject" class="font-headline text-headline-md text-on-surface">Weekly AI Property News</h2>
+      </div>
+      <button type="button" onclick="document.getElementById('sent-email-modal').close()" aria-label="Close dialog" class="inline-flex items-center justify-center w-8 h-8 rounded-full text-on-surface-variant hover:bg-surface-panel">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+      </button>
+    </header>
+    <div id="se-body" class="p-gutter-lg text-body-md text-on-surface whitespace-pre-wrap max-h-[60vh] overflow-y-auto"></div>
+    <footer class="flex justify-end px-gutter-lg py-gutter-md border-t border-border-subtle bg-surface-panel">
+      <button type="button" onclick="document.getElementById('sent-email-modal').close()" class="px-gutter-lg py-gutter-sm rounded-sm bg-primary text-on-primary font-label text-label-lg">Close</button>
+    </footer>
+  </dialog>
+
+  <!-- Delete Confirmation Modal -->
+  <dialog id="delete-modal" role="alertdialog" class="rounded-md bg-surface border border-border-subtle p-0 w-full max-w-md text-on-surface backdrop:bg-primary/20">
+    <header class="px-gutter-lg pt-gutter-lg pb-gutter-sm">
+      <h2 class="font-headline text-headline-md text-on-surface">Delete routine?</h2>
+    </header>
+    <div class="px-gutter-lg pb-gutter-lg text-body-md text-on-surface-variant">
+      This will permanently remove the routine and stop all future scheduled executions.
+    </div>
+    <footer class="flex justify-end gap-gutter-sm px-gutter-lg py-gutter-md border-t border-border-subtle bg-surface-panel">
+      <button type="button" onclick="document.getElementById('delete-modal').close()" class="px-gutter-md py-gutter-sm rounded-sm bg-surface border border-border-subtle text-on-surface font-label text-label-lg">Keep routine</button>
+      <a href="../routines/RoutinesPage.html" class="px-gutter-md py-gutter-sm rounded-sm bg-error text-on-error font-label text-label-lg">Delete routine</a>
+    </footer>
+  </dialog>
+
+  <script>
+    let isRoutineActive = true;
+
+    function syncDetailStatus() {
+      const badge = document.getElementById('detail-status-badge');
+      const btn = document.getElementById('detail-toggle-btn');
+      const thumb = document.getElementById('detail-toggle-thumb');
+      const pauseBtn = document.getElementById('pause-btn');
+      const nextEl = document.getElementById('routine-next');
+
+      btn.setAttribute('aria-checked', String(isRoutineActive));
+      if (isRoutineActive) {
+        badge.textContent = 'ON';
+        badge.className = 'px-2.5 py-1 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-mono text-mono-sm';
+        btn.className = 'relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-primary bg-primary transition-colors duration-state-change';
+        thumb.className = 'inline-block h-3.5 w-3.5 translate-x-4 rounded-full bg-on-primary transition-transform duration-state-change';
+        pauseBtn.textContent = 'Pause routine';
+        nextEl.textContent = 'Next execution · Monday, 9:00 AM';
+      } else {
+        badge.textContent = 'OFF';
+        badge.className = 'px-2.5 py-1 rounded-full bg-status-paused-bg text-status-paused-text font-mono text-mono-sm';
+        btn.className = 'relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-border-subtle bg-surface-container-high transition-colors duration-state-change';
+        thumb.className = 'inline-block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-surface border border-border-subtle transition-transform duration-state-change';
+        pauseBtn.textContent = 'Activate routine';
+        nextEl.textContent = 'Paused · Configuration preserved';
+      }
+    }
+
+    document.getElementById('detail-toggle-btn').addEventListener('click', () => {
+      isRoutineActive = !isRoutineActive;
+      syncDetailStatus();
+    });
+
+    document.getElementById('pause-btn').addEventListener('click', () => {
+      isRoutineActive = !isRoutineActive;
+      syncDetailStatus();
+    });
+
+    document.getElementById('delete-btn').addEventListener('click', () => {
+      document.getElementById('delete-modal').showModal();
+    });
+
+    const sentEmails = [
+      {
+        date: '7 Dec · Sent to 5 recipients',
+        subject: 'Weekly AI Property News — 7 December',
+        body: 'To: John Smith, Sarah Williams, Michael Brown, David Thompson, James Wilson\n\nHi everyone,\n\nHere is this week\'s Australian AI & PropTech summary:\n\n1. Automated valuation models (AVMs) adopted by two major Sydney commercial agencies.\n2. New NSW planning portal AI pre-assessment trial reducing DA turnaround times.\n3. Melbourne strata management groups piloting AI-assisted maintenance triage.\n\nBest regards,\nAlex (via Grok Email Agent)'
+      },
+      {
+        date: '30 Nov · Sent to 5 recipients',
+        subject: 'Weekly AI Property News — 30 November',
+        body: 'To: John Smith, Sarah Williams, Michael Brown, David Thompson, James Wilson\n\nHi everyone,\n\nHere is this week\'s Australian AI & PropTech summary:\n\n1. Commercial lease abstraction tools gain traction among mid-tier legal teams.\n2. CoreLogic releases updated predictive suburb liquidity indicators.\n\nBest regards,\nAlex (via Grok Email Agent)'
+      },
+      {
+        date: '23 Nov · Sent to 5 recipients',
+        subject: 'Weekly AI Property News — 23 November',
+        body: 'To: John Smith, Sarah Williams, Michael Brown, David Thompson, James Wilson\n\nHi everyone,\n\nHere is this week\'s Australian AI & PropTech summary:\n\n1. PropTech Australia announces 2027 AI governance working group.\n2. Brisbane industrial yield forecasting models updated for Q1.\n\nBest regards,\nAlex (via Grok Email Agent)'
+      }
+    ];
+
+    function openSentEmail(idx) {
+      const em = sentEmails[idx];
+      document.getElementById('se-date').textContent = em.date;
+      document.getElementById('se-subject').textContent = em.subject;
+      document.getElementById('se-body').textContent = em.body;
+      document.getElementById('sent-email-modal').showModal();
+    }
+  </script>
+
+
+</body></html>

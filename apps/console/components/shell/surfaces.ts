@@ -30,7 +30,12 @@ export type NavItem = {
   signOut?: true;
   /** Drawn indented under the item before it (the admin's Agents under Agencies). */
   sub?: true;
+  /** The AI Agents directory (ADR 0132): the person's hearted agents are listed under it as "My Agents". */
+  myAgents?: true;
 };
+
+/** One hearted AI agent in the sidebar (ADR 0132). */
+export type MyAgentLink = { href: string; name: string; icon: string };
 
 /** Last in each console's Settings group — where an account is left, not the profile footer. */
 const SIGN_OUT: NavItem = { href: '/sign-out', label: 'Sign out', icon: 'logout', signOut: true };
@@ -78,6 +83,8 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
       {
         items: [
           { href: '/live-hub', label: 'Live Hub', icon: 'sensors' },
+          // ADR 0132: every skill as its own AI agent; the hearted ones follow as "My Agents".
+          { href: '/ai-agents', label: 'AI Agents', icon: 'smart_toy', myAgents: true },
           { href: '/overview', label: 'Overview', icon: 'home' },
         ],
       },
@@ -158,6 +165,8 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
     // The agency's groups, holding the agent's own pages. Offers is not here: it was a link to
     // nothing, and offers are worked in Leads (ADR 0057).
     groups: [
+      // ADR 0132: every skill as its own AI agent; the hearted ones follow as "My Agents".
+      { items: [{ href: '/my-ai-agents', label: 'AI Agents', icon: 'smart_toy', myAgents: true }] },
       {
         label: 'Daily work',
         items: [

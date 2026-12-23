@@ -1,0 +1,396 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scheduled — Grok Email Agent</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#202124',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#F1F0F4',
+        'on-primary-container': '#202124',
+        'secondary': '#5F5E5F',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#EBE7E7',
+        'on-secondary-container': '#202124',
+        'background': '#FFFFFF',
+        'on-background': '#202124',
+        'surface': '#FFFFFF',
+        'on-surface': '#202124',
+        'surface-panel': '#F7F7F7',
+        'on-surface-panel': '#202124',
+        'surface-container-low': '#F7F7F7',
+        'surface-container': '#F1F0F4',
+        'surface-container-high': '#EBE7E7',
+        'on-surface-variant': '#5F5E5E',
+        'muted-text': '#777777',
+        'border-subtle': '#E5E5E5',
+        'outline': '#777777',
+        'outline-variant': '#E5E5E5',
+        'status-confirmed-bg': '#EEF6F0',
+        'status-confirmed-text': '#1E5631',
+        'status-tentative-bg': '#FEF7E0',
+        'status-tentative-text': '#7A5400',
+        'status-urgent-bg': '#FCE8E6',
+        'status-urgent-text': '#A50E0E',
+        'status-paused-bg': '#F1F0F4',
+        'status-paused-text': '#5F5E5E',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'xs': '6px',
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'panel-gap': '20px',
+        'section-gap': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '400' }],
+        'headline-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-screen w-full flex flex-col bg-surface">
+
+    <!-- Top Navigation Bar -->
+    <header class="shrink-0 border-b border-border-subtle bg-surface px-gutter-lg md:px-page-margin py-gutter-md">
+      <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <a href="../grok-email-agent/GrokEmailAgent.html" class="inline-flex items-center gap-1 px-gutter-md py-1.5 rounded-full bg-surface-panel border border-border-subtle text-on-surface font-label text-label-md hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+            <span data-design-text-token="label-md">Grok Email Agent</span>
+          </a>
+          <div class="flex items-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">schedule_send</span>
+            <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Scheduled</h1>
+            <span id="scheduled-count" class="px-2 py-0.5 rounded-full bg-surface-panel border border-border-subtle font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">5</span>
+          </div>
+        </div>
+
+        <nav aria-label="Intelligence pages" class="flex flex-wrap items-center gap-gutter-xs">
+          <a href="../upcoming/UpcomingPage.html" class="px-gutter-md py-1.5 rounded-full bg-surface text-on-surface-variant border border-border-subtle hover:bg-surface-panel font-label text-label-md">Upcoming</a>
+          <a href="../scheduled/ScheduledPage.html" class="px-gutter-md py-1.5 rounded-full bg-primary text-on-primary font-label text-label-md">Scheduled</a>
+          <a href="../reminders/RemindersPage.html" class="px-gutter-md py-1.5 rounded-full bg-surface text-on-surface-variant border border-border-subtle hover:bg-surface-panel font-label text-label-md">Reminders</a>
+          <a href="../routines/RoutinesPage.html" class="px-gutter-md py-1.5 rounded-full bg-surface text-on-surface-variant border border-border-subtle hover:bg-surface-panel font-label text-label-md">Routines</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-gutter-lg md:px-page-margin py-section-gap">
+      <div class="max-w-5xl mx-auto flex flex-col gap-gutter-lg">
+
+        <!-- Search & Filters -->
+        <div class="flex flex-col gap-gutter-md bg-surface-panel border border-border-subtle rounded-md p-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="relative flex-1 min-w-[220px] max-w-md">
+              <span class="material-symbols-outlined text-[16px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
+              <input id="search-input" type="text" placeholder="Search scheduled outgoing emails or recipients" class="w-full pl-9 pr-3 py-1.5 rounded-sm bg-surface border border-border-subtle text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-outline focus:ring-0">
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <select id="sort-select" aria-label="Sort scheduled emails" class="rounded-sm bg-surface border border-border-subtle text-body-md text-on-surface py-1.5 pl-3 pr-8 focus:border-outline focus:ring-0">
+                <option value="asc">Sending soonest</option>
+                <option value="desc">Sending latest</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Required Filters: All scheduled, Follow-ups, Awaiting approval, Approved, Cancelled, Sent -->
+          <div class="flex flex-wrap items-center gap-gutter-xs" role="group" aria-label="Filter scheduled emails">
+            <button type="button" data-filter="all" class="filter-btn px-gutter-md py-1 rounded-full bg-primary text-on-primary font-label text-label-md">All scheduled</button>
+            <button type="button" data-filter="Follow-up" class="filter-btn px-gutter-md py-1 rounded-full bg-surface border border-border-subtle text-on-surface-variant font-label text-label-md hover:bg-surface-container">Follow-ups</button>
+            <button type="button" data-filter="Awaiting approval" class="filter-btn px-gutter-md py-1 rounded-full bg-surface border border-border-subtle text-on-surface-variant font-label text-label-md hover:bg-surface-container">Awaiting approval</button>
+            <button type="button" data-filter="Approved" class="filter-btn px-gutter-md py-1 rounded-full bg-surface border border-border-subtle text-on-surface-variant font-label text-label-md hover:bg-surface-container">Approved</button>
+            <button type="button" data-filter="Cancelled" class="filter-btn px-gutter-md py-1 rounded-full bg-surface border border-border-subtle text-on-surface-variant font-label text-label-md hover:bg-surface-container">Cancelled</button>
+            <button type="button" data-filter="Sent" class="filter-btn px-gutter-md py-1 rounded-full bg-surface border border-border-subtle text-on-surface-variant font-label text-label-md hover:bg-surface-container">Sent</button>
+          </div>
+        </div>
+
+        <!-- Scheduled List -->
+        <div id="scheduled-list" class="flex flex-col gap-gutter-sm"></div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Scheduled Email Detail Modal -->
+  <dialog id="scheduled-modal" class="rounded-md bg-surface border border-border-subtle p-0 w-full max-w-2xl text-on-surface backdrop:bg-primary/20">
+    <header class="flex items-start justify-between gap-gutter-md px-gutter-lg py-gutter-md border-b border-border-subtle">
+      <div>
+        <span id="sm-eyebrow" class="text-label-sm font-mono uppercase text-on-surface-variant">Scheduled Email</span>
+        <h2 id="sm-title" class="font-headline text-headline-md text-on-surface">Subject</h2>
+      </div>
+      <button type="button" onclick="document.getElementById('scheduled-modal').close()" aria-label="Close dialog" class="inline-flex items-center justify-center w-8 h-8 rounded-full text-on-surface-variant hover:bg-surface-panel">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+      </button>
+    </header>
+    <div id="sm-body" class="p-gutter-lg flex flex-col gap-gutter-md text-body-md text-on-surface max-h-[65vh] overflow-y-auto"></div>
+    <footer id="sm-footer" class="flex flex-wrap items-center justify-between gap-gutter-sm px-gutter-lg py-gutter-md border-t border-border-subtle bg-surface-panel">
+    </footer>
+  </dialog>
+
+  <script>
+    const scheduledEmails = [
+      {
+        id: 0,
+        title: 'Property proposal follow-up',
+        type: 'Follow-up',
+        description: 'Following up on the property investment proposal previously sent.',
+        recipient: 'Sarah Williams <sarah@williamsrealty.com.au>',
+        date: 'Monday, 14 Dec',
+        time: '9:00 AM',
+        sortKey: 1,
+        status: 'Approved',
+        reason: 'Sarah requested an updated breakdown on Friday; Grok prepared a polite Monday morning follow-up.',
+        originalThread: 'Sarah Williams (Fri, 11 Dec): "Thanks Alex — send over the revised figures when ready and let\'s catch up early next week."',
+        body: 'Hi Sarah,\n\nFollowing up on the property investment proposal previously sent. Please let me know if you\'ve had a chance to review the updated yield figures ahead of our Tuesday meeting.\n\nBest regards,\nAlex'
+      },
+      {
+        id: 1,
+        title: 'Outstanding invoice reminder',
+        type: 'Scheduled email',
+        description: 'Requesting an update on the outstanding invoice.',
+        recipient: 'Michael Brown <michael@brownlegal.com.au>',
+        date: 'Tuesday, 15 Dec',
+        time: '10:00 AM',
+        sortKey: 2,
+        status: 'Approved',
+        reason: 'Invoice #INV-2048 is 7 days past due based on your previous email thread.',
+        originalThread: 'Alex (28 Nov): "Attached Invoice #INV-2048 for November advisory retainer."',
+        body: 'Hi Michael,\n\nHope your week is going well. Just checking in on the status of Invoice #INV-2048 from 28 November. Let me know if you need another copy.\n\nBest regards,\nAlex'
+      },
+      {
+        id: 2,
+        title: 'Melbourne syndicate allocation response',
+        type: 'Follow-up',
+        description: 'Confirming interest in the 10% syndicate allocation pending final terms.',
+        recipient: 'David Thompson <david@thompsonpartners.com.au>',
+        date: 'Monday, 14 Dec',
+        time: '11:00 AM',
+        sortKey: 1.5,
+        status: 'Awaiting approval',
+        reason: 'Drafted based on your earlier instruction to express conditional interest pending valuation.',
+        originalThread: 'David Thompson (13 Dec): "Let me know by tomorrow afternoon if you\'d like to hold your allocation."',
+        body: 'Hi David,\n\nThanks for sending through the Melbourne syndicate details. We are interested in holding a 10% allocation subject to reviewing the independent valuation on Thursday.\n\nBest regards,\nAlex'
+      },
+      {
+        id: 3,
+        title: 'Q4 portfolio summary dispatch',
+        type: 'Scheduled email',
+        description: 'Quarterly summary sent to advisory board.',
+        recipient: 'Advisory Board <board@horizoncapital.com.au>',
+        date: 'Friday, 11 Dec',
+        time: '4:00 PM',
+        sortKey: 0,
+        status: 'Sent',
+        reason: 'Scheduled by you during Friday\'s conversation.',
+        originalThread: 'Alex: "Send the Q4 summary to the board at 4 PM."',
+        body: 'Hi everyone,\n\nPlease find the Q4 portfolio summary attached.\n\nBest regards,\nAlex'
+      },
+      {
+        id: 4,
+        title: 'Brisbane site inspection reschedule',
+        type: 'Scheduled email',
+        description: 'Proposed alternative inspection window for next week.',
+        recipient: 'Liam Patel <liam@pateldevelopments.com.au>',
+        date: 'Wednesday, 16 Dec',
+        time: '8:30 AM',
+        sortKey: 3,
+        status: 'Cancelled',
+        reason: 'Cancelled after Liam confirmed the original slot by phone.',
+        originalThread: 'Liam Patel: "Thursday morning works if we need to move."',
+        body: 'Hi Liam,\n\nCould we move our site inspection to next Wednesday?\n\nBest regards,\nAlex'
+      }
+    ];
+
+    let activeFilter = 'all';
+
+    function statusBadge(status) {
+      if (status === 'Approved' || status === 'Sent') return 'bg-status-confirmed-bg text-status-confirmed-text';
+      if (status === 'Awaiting approval') return 'bg-status-tentative-bg text-status-tentative-text';
+      return 'bg-status-paused-bg text-status-paused-text';
+    }
+
+    function renderScheduled() {
+      const q = document.getElementById('search-input').value.toLowerCase();
+      const sortOrder = document.getElementById('sort-select').value;
+      const list = document.getElementById('scheduled-list');
+      list.innerHTML = '';
+
+      let filtered = scheduledEmails.filter(item => {
+        const matchesFilter = activeFilter === 'all' || item.status === activeFilter || item.type === activeFilter;
+        const matchesQuery = !q || item.title.toLowerCase().includes(q) || item.recipient.toLowerCase().includes(q) || item.description.toLowerCase().includes(q);
+        return matchesFilter && matchesQuery;
+      });
+
+      filtered.sort((a, b) => sortOrder === 'asc' ? a.sortKey - b.sortKey : b.sortKey - a.sortKey);
+      document.getElementById('scheduled-count').textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        list.innerHTML = '<div class="p-gutter-lg text-center bg-surface-panel border border-border-subtle rounded-md text-body-md text-on-surface-variant">No scheduled emails match this filter.</div>';
+        return;
+      }
+
+      filtered.forEach(item => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.onclick = () => openScheduledModal(item.id);
+        card.className = 'text-left w-full bg-surface border border-border-subtle rounded-md p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md hover:border-outline transition-colors duration-state-change';
+        card.innerHTML = `
+          <div class="flex flex-col gap-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-gutter-xs">
+              <h2 class="font-title text-title-sm text-on-surface">${item.title}</h2>
+              <span class="px-2 py-0.5 rounded-full bg-surface-panel border border-border-subtle text-on-surface-variant font-label text-label-sm">${item.type}</span>
+            </div>
+            <p class="text-body-md text-on-surface-variant">${item.description}</p>
+            <p class="text-body-sm text-on-surface-variant tabular-nums">To: <span class="text-on-surface">${item.recipient}</span> · ${item.date} · ${item.time}</p>
+          </div>
+          <div class="flex items-center gap-gutter-sm shrink-0">
+            <span class="px-2.5 py-1 rounded-full font-label text-label-sm ${statusBadge(item.status)}">${item.status}</span>
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function openScheduledModal(id) {
+      const item = scheduledEmails.find(x => x.id === id);
+      document.getElementById('sm-eyebrow').textContent = `${item.type} · ${item.status}`;
+      document.getElementById('sm-title').textContent = item.title;
+      document.getElementById('sm-body').innerHTML = `
+        <div class="flex flex-col gap-gutter-xs text-body-sm">
+          <div><span class="text-on-surface-variant">Recipient:</span> <span class="text-on-surface">${item.recipient}</span></div>
+          <div><span class="text-on-surface-variant">Scheduled for:</span> <span class="text-on-surface tabular-nums">${item.date} · ${item.time}</span></div>
+        </div>
+        <div class="p-gutter-md rounded-sm bg-surface-panel border border-border-subtle text-body-sm text-on-surface-variant">
+          <strong class="text-on-surface font-medium">Why Grok scheduled this:</strong> ${item.reason}
+        </div>
+        <div class="flex flex-col gap-1">
+          <span class="text-label-sm font-label uppercase text-on-surface-variant">Email content</span>
+          <textarea id="edit-email-body" rows="5" class="w-full rounded-sm border border-border-subtle bg-surface p-gutter-md text-body-md text-on-surface focus:border-outline focus:ring-0">${item.body}</textarea>
+        </div>
+        <div class="p-gutter-md rounded-sm bg-surface-panel border border-border-subtle text-body-sm text-on-surface-variant">
+          <strong class="text-on-surface font-medium">Original conversation:</strong><br/>${item.originalThread}
+        </div>
+      `;
+
+      const footer = document.getElementById('sm-footer');
+      footer.innerHTML = `
+        <div class="flex flex-wrap items-center gap-gutter-xs">
+          <button type="button" onclick="updateItemStatus(${item.id}, 'Cancelled')" class="px-gutter-md py-gutter-sm rounded-sm bg-surface border border-border-subtle text-error font-label text-label-md hover:bg-surface-container">Cancel scheduled email</button>
+          <button type="button" onclick="rescheduleItem(${item.id})" class="px-gutter-md py-gutter-sm rounded-sm bg-surface border border-border-subtle text-on-surface font-label text-label-md hover:bg-surface-container">Change date</button>
+        </div>
+        <div class="flex items-center gap-gutter-xs">
+          <button type="button" onclick="saveEmailEdit(${item.id})" class="px-gutter-md py-gutter-sm rounded-sm bg-surface border border-border-subtle text-on-surface font-label text-label-lg hover:bg-surface-container">Save edit</button>
+          <button type="button" onclick="updateItemStatus(${item.id}, 'Sent')" class="px-gutter-md py-gutter-sm rounded-sm bg-primary text-on-primary font-label text-label-lg hover:bg-secondary">Send now</button>
+        </div>
+      `;
+      document.getElementById('scheduled-modal').showModal();
+    }
+
+    function saveEmailEdit(id) {
+      const item = scheduledEmails.find(x => x.id === id);
+      item.body = document.getElementById('edit-email-body').value;
+      document.getElementById('scheduled-modal').close();
+      renderScheduled();
+    }
+
+    function rescheduleItem(id) {
+      const item = scheduledEmails.find(x => x.id === id);
+      item.date = 'Wednesday, 16 Dec';
+      item.time = '9:30 AM';
+      document.getElementById('scheduled-modal').close();
+      renderScheduled();
+    }
+
+    function updateItemStatus(id, newStatus) {
+      const item = scheduledEmails.find(x => x.id === id);
+      item.status = newStatus;
+      if (newStatus === 'Sent') {
+        item.date = 'Sent today';
+        item.time = 'Just now';
+      }
+      document.getElementById('scheduled-modal').close();
+      renderScheduled();
+    }
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.getAttribute('data-filter');
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.className = 'filter-btn px-gutter-md py-1 rounded-full bg-surface border border-border-subtle text-on-surface-variant font-label text-label-md hover:bg-surface-container';
+        });
+        btn.className = 'filter-btn px-gutter-md py-1 rounded-full bg-primary text-on-primary font-label text-label-md';
+        renderScheduled();
+      });
+    });
+
+    document.getElementById('search-input').addEventListener('input', renderScheduled);
+    document.getElementById('sort-select').addEventListener('change', renderScheduled);
+
+    renderScheduled();
+  </script>
+
+
+</body></html>

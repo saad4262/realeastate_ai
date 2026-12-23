@@ -1059,3 +1059,21 @@ passes ~10 entries, move the older ones to a new archive file.
 - Risks / watch: dev DB = production DB — the hub's Approve/Pause act on real rows; test agency only.
 - Then (the user): approvals show decided cards too, 3 + "Show more"; recommendations never empty (tips to four) — ADR 0130 §9, §10.
   Gotcha: a raw `db.execute(sql`...`)` cannot take a Date parameter (postgres-js: "string argument must be of type string") — pass `toISOString()`.
+
+## 2026-12-23 — Claude Code (Windows) — AI AGENTS (ADR 0132)
+- Goal: the user's ask — connect the Stitch "AI Agents" file; every skill becomes a named AI agent in the left sidebar on both consoles;
+  hearts fill "My Agents" (three + Show more); the directory (Property — Agents), an agent's page (chat + Intelligence: Upcoming =
+  events ahead, Scheduled = tasks set for later, Reminders = AI recommendations for its skills, Routines = loops with on/off) and each
+  section's View All page as in Stitch.
+- Done: mocks saved; ADR 0132 (0131 was taken on main by the Automation Agent); core `ai-agents/` (catalog over the Skills cards, intelligence readers, page loaders); console
+  components + routes for `(agency)/ai-agents` and `(agent)/my-ai-agents`; sidebar My Agents; favourites action (cookie); e2e spec.
+- Decisions: favourites in a cookie (like Live Hub's Shortlist, no migration); Scheduled = own cards + routine next runs; Create Routine
+  types into the agent's chat (approval stays the card's).
+- Checks: typecheck (core, console, e2e), eslint, 13 unit tests + break-test, console build, e2e green on DEV (own console :3013 with
+  `.env.dev`, no mail or AI keys; teardown left 0 e2e agencies/users).
+- Gotchas: Next — a static `routines/` folder beats `[section]`, so `routines/page.tsx` is needed; notFound() under a loading boundary
+  answers 200 (assert the not-found heading); `next build`/`dev` with NEXT_DIST_DIR rewrite tsconfig.json and next-env.d.ts — restore them;
+  a click before hydration is lost on a cold dev server (the spec retries the heart).
+- Left unfinished (exact next step): commit and push `feat/ai-agents` (the user's go); a live chat send (the user's go).
+- Risks / watch: dev DB = production DB; test agency only.
+

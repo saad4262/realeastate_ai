@@ -134,6 +134,8 @@
     "./documents/tick": "./src/documents/tick-entry.ts",
     "./live-hub": "./src/live-hub/index.ts",
     "./live-hub/agents": "./src/live-hub/agents.ts",
+    "./ai-agents": "./src/ai-agents/index.ts",
+    "./ai-agents/catalog": "./src/ai-agents/catalog.ts",
     "./opportunities": "./src/opportunities/index.ts",
     "./phone": "./src/phone/index.ts",
     "./cron": "./src/cron/index.ts",

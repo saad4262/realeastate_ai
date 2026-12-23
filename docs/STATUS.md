@@ -3,6 +3,21 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
+## AI AGENTS on both consoles (ADR 0132, 2026-12-23): branch `feat/ai-agents`, NOT committed, no migration
+- From the Stitch project "Remix of AI Agents" (3394776648606265637, this account). Saved mocks: `docs/mocks/ai-agents/` (agents-directory,
+  agent-open, upcoming, scheduled, reminders, routines, routine-detail).
+- One AI agent per Skills card (22 agency, 18 on an agent's console; names like Email AI, SMS AI, Listing Writer AI). Sidebar: "AI Agents"
+  (agency under Live Hub; agent at the top) and "My Agents" = hearted agents, three shown, "Show more (N)". Hearts: cookie `ai_agent_favs`.
+- Routes `/ai-agents` and `/my-ai-agents`: directory (tabs by skill group, heart, the skill's switch), `/<slug>` (chat on the left,
+  Intelligence on the right: Upcoming, Scheduled, Reminders, Routines, two each + popups), `/<slug>/<section>` View All pages (search,
+  filters, sort, list/calendar for Upcoming), `/<slug>/routines/<key>` (instructions, schedule, on/off, run history).
+- Create Routine turns the form into words in the agent's chat box (typed, never sent); the chat proposes a card as today.
+- Checks: core + console + e2e typecheck, eslint on new files, 13 unit tests (break-test red when the agency-only filter is removed),
+  console `next build` (10 new routes), e2e `ai-agents.spec.ts` green on DEV (console :3013 with `.env.dev`, throwaway agency, teardown
+  clean). Fixed from screenshots: filled buttons without a colour, heart turning dark on hover, a waiting card showing its made time.
+- Not done: no live chat send (a model call — the user's go); commit/push (the user's go). Known, not from this work:
+  `isolation/entrypoints.test.ts` fails on Windows (backslash paths and CRLF).
+
 ## LIVE HUB in the agency console (ADR 0130, docs/LIVE-HUB-PLAN.md, 2026-12-23): merged to `main`, no migration
 - From the Stitch project "LIVE HUB" (owned by another account; remixed into this account as 4914566480815743957; a duplicate remix
   12611731412579994847 can be deleted — the user's call). Saved mocks: `docs/mocks/live-hub/`.

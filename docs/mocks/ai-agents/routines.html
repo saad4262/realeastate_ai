@@ -1,0 +1,418 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Routines — Grok Email Agent</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#202124',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#F1F0F4',
+        'on-primary-container': '#202124',
+        'secondary': '#5F5E5F',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#EBE7E7',
+        'on-secondary-container': '#202124',
+        'background': '#FFFFFF',
+        'on-background': '#202124',
+        'surface': '#FFFFFF',
+        'on-surface': '#202124',
+        'surface-panel': '#F7F7F7',
+        'on-surface-panel': '#202124',
+        'surface-container-low': '#F7F7F7',
+        'surface-container': '#F1F0F4',
+        'surface-container-high': '#EBE7E7',
+        'on-surface-variant': '#5F5E5E',
+        'muted-text': '#777777',
+        'border-subtle': '#E5E5E5',
+        'outline': '#777777',
+        'outline-variant': '#E5E5E5',
+        'status-confirmed-bg': '#EEF6F0',
+        'status-confirmed-text': '#1E5631',
+        'status-tentative-bg': '#FEF7E0',
+        'status-tentative-text': '#7A5400',
+        'status-urgent-bg': '#FCE8E6',
+        'status-urgent-text': '#A50E0E',
+        'status-paused-bg': '#F1F0F4',
+        'status-paused-text': '#5F5E5E',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'xs': '6px',
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'panel-gap': '20px',
+        'section-gap': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '400' }],
+        'headline-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-screen w-full flex flex-col bg-surface">
+
+    <!-- Top Navigation Bar -->
+    <header class="shrink-0 border-b border-border-subtle bg-surface px-gutter-lg md:px-page-margin py-gutter-md">
+      <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <a href="../grok-email-agent/GrokEmailAgent.html" class="inline-flex items-center gap-1 px-gutter-md py-1.5 rounded-full bg-surface-panel border border-border-subtle text-on-surface font-label text-label-md hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+            <span data-design-text-token="label-md">Grok Email Agent</span>
+          </a>
+          <div class="flex items-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">autorenew</span>
+            <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Routines</h1>
+            <span id="routines-count" class="px-2 py-0.5 rounded-full bg-surface-panel border border-border-subtle font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">4</span>
+          </div>
+        </div>
+
+        <nav aria-label="Intelligence pages" class="flex flex-wrap items-center gap-gutter-xs">
+          <a href="../upcoming/UpcomingPage.html" class="px-gutter-md py-1.5 rounded-full bg-surface text-on-surface-variant border border-border-subtle hover:bg-surface-panel font-label text-label-md">Upcoming</a>
+          <a href="../scheduled/ScheduledPage.html" class="px-gutter-md py-1.5 rounded-full bg-surface text-on-surface-variant border border-border-subtle hover:bg-surface-panel font-label text-label-md">Scheduled</a>
+          <a href="../reminders/RemindersPage.html" class="px-gutter-md py-1.5 rounded-full bg-surface text-on-surface-variant border border-border-subtle hover:bg-surface-panel font-label text-label-md">Reminders</a>
+          <a href="../routines/RoutinesPage.html" class="px-gutter-md py-1.5 rounded-full bg-primary text-on-primary font-label text-label-md">Routines</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-gutter-lg md:px-page-margin py-section-gap">
+      <div class="max-w-5xl mx-auto flex flex-col gap-gutter-lg">
+
+        <!-- Header Action Bar with prominent + Create Routine -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md bg-surface-panel border border-border-subtle rounded-md p-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-sm flex-1 min-w-[240px]">
+            <div class="relative flex-1 min-w-[200px] max-w-sm">
+              <span class="material-symbols-outlined text-[16px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
+              <input id="search-input" type="text" placeholder="Search email routines" class="w-full pl-9 pr-3 py-1.5 rounded-sm bg-surface border border-border-subtle text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-outline focus:ring-0">
+            </div>
+            <div class="flex items-center gap-gutter-xs" role="group" aria-label="Filter routines">
+              <button type="button" data-filter="all" class="filter-btn px-gutter-md py-1.5 rounded-full bg-primary text-on-primary font-label text-label-md">All</button>
+              <button type="button" data-filter="on" class="filter-btn px-gutter-md py-1.5 rounded-full bg-surface border border-border-subtle text-on-surface-variant font-label text-label-md hover:bg-surface-container">Active (ON)</button>
+              <button type="button" data-filter="off" class="filter-btn px-gutter-md py-1.5 rounded-full bg-surface border border-border-subtle text-on-surface-variant font-label text-label-md hover:bg-surface-container">Paused (OFF)</button>
+            </div>
+          </div>
+
+          <button id="open-create-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-2 rounded-sm bg-primary text-on-primary font-label text-label-lg hover:bg-secondary transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg">Create Routine</span>
+          </button>
+        </div>
+
+        <!-- Routines Grid -->
+        <div id="routines-grid" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md items-stretch"></div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Create Routine Modal -->
+  <dialog id="create-routine-modal" class="rounded-md bg-surface border border-border-subtle p-0 w-full max-w-2xl text-on-surface backdrop:bg-primary/20">
+    <header class="flex items-start justify-between gap-gutter-md px-gutter-lg py-gutter-md border-b border-border-subtle">
+      <div>
+        <span class="text-label-sm font-mono uppercase text-on-surface-variant">New Automation</span>
+        <h2 class="font-headline text-headline-md text-on-surface">Create Routine</h2>
+      </div>
+      <button type="button" onclick="document.getElementById('create-routine-modal').close()" aria-label="Close dialog" class="inline-flex items-center justify-center w-8 h-8 rounded-full text-on-surface-variant hover:bg-surface-panel">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+      </button>
+    </header>
+
+    <form id="create-routine-form" class="p-gutter-lg flex flex-col gap-gutter-md max-h-[68vh] overflow-y-auto">
+      <!-- Natural Language Prompt Helper -->
+      <div class="p-gutter-md rounded-sm bg-surface-panel border border-border-subtle flex flex-col gap-gutter-xs">
+        <label for="nl-instruction" class="text-label-md font-label text-on-surface">Describe what Grok should do</label>
+        <textarea id="nl-instruction" rows="2" class="w-full rounded-sm border border-border-subtle bg-surface p-gutter-sm text-body-md text-on-surface focus:border-outline focus:ring-0" placeholder="e.g. Every Monday at 9 AM, research the latest AI property news in Australia, prepare a summary and send it to John, Sarah, Michael, David and James."></textarea>
+        <div class="flex justify-end">
+          <button type="button" id="parse-nl-btn" class="px-gutter-md py-1 rounded-full bg-surface border border-border-subtle text-on-surface font-label text-label-sm hover:bg-surface-container">Auto-fill from instruction</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+        <div class="sm:col-span-2 flex flex-col gap-1">
+          <label for="r-name" class="text-label-md font-label text-on-surface">Routine name</label>
+          <input id="r-name" required type="text" placeholder="Weekly AI property news" class="rounded-sm border border-border-subtle bg-surface px-3 py-2 text-body-md text-on-surface focus:border-outline focus:ring-0">
+        </div>
+
+        <div class="sm:col-span-2 flex flex-col gap-1">
+          <label for="r-desc" class="text-label-md font-label text-on-surface">Research &amp; email instructions</label>
+          <textarea id="r-desc" required rows="3" placeholder="Research the latest AI and property technology news in Australia and prepare a concise summary..." class="rounded-sm border border-border-subtle bg-surface p-gutter-sm text-body-md text-on-surface focus:border-outline focus:ring-0"></textarea>
+        </div>
+
+        <div class="sm:col-span-2 flex flex-col gap-1">
+          <label for="r-recipients" class="text-label-md font-label text-on-surface">Recipients</label>
+          <input id="r-recipients" required type="text" placeholder="John, Sarah, Michael, David, James" class="rounded-sm border border-border-subtle bg-surface px-3 py-2 text-body-md text-on-surface focus:border-outline focus:ring-0">
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="r-freq" class="text-label-md font-label text-on-surface">Frequency</label>
+          <select id="r-freq" class="rounded-sm border border-border-subtle bg-surface px-3 py-2 text-body-md text-on-surface focus:border-outline focus:ring-0">
+            <option value="Daily">Daily</option>
+            <option value="Weekly" selected>Weekly</option>
+            <option value="Monthly">Monthly</option>
+            <option value="Custom">Custom</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="r-time" class="text-label-md font-label text-on-surface">Day &amp; time</label>
+          <input id="r-time" type="text" value="Monday, 9:00 AM" class="rounded-sm border border-border-subtle bg-surface px-3 py-2 text-body-md text-on-surface focus:border-outline focus:ring-0">
+        </div>
+
+        <div class="sm:col-span-2 flex flex-col gap-1">
+          <label for="r-permission" class="text-label-md font-label text-on-surface">Sending permission</label>
+          <select id="r-permission" class="rounded-sm border border-border-subtle bg-surface px-3 py-2 text-body-md text-on-surface focus:border-outline focus:ring-0">
+            <option value="Require approval before every send">Require approval before every send</option>
+            <option value="Draft only">Draft only</option>
+            <option value="Automatic sending within instructions">Automatic sending within approved instructions</option>
+          </select>
+        </div>
+      </div>
+
+      <label class="flex items-center justify-between p-gutter-md rounded-sm border border-border-subtle bg-surface-panel cursor-pointer">
+        <span class="text-body-md text-on-surface font-medium">Activate routine immediately</span>
+        <input id="r-active" type="checkbox" checked class="rounded border-border-subtle text-primary focus:ring-primary">
+      </label>
+
+      <footer class="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-border-subtle">
+        <button type="button" onclick="document.getElementById('create-routine-modal').close()" class="px-gutter-md py-gutter-sm rounded-sm bg-surface border border-border-subtle text-on-surface font-label text-label-lg">Cancel</button>
+        <button type="submit" class="px-gutter-lg py-gutter-sm rounded-sm bg-primary text-on-primary font-label text-label-lg hover:bg-secondary">Save Routine</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <script>
+    const defaultRoutines = [
+      {
+        id: 'weekly-ai-property',
+        title: 'Weekly AI property news',
+        active: true,
+        description: 'Research the latest AI and property technology news and email a weekly summary to five selected recipients.',
+        meta: '5 recipients · Every Monday',
+        nextRun: 'Next run · Monday, 9:00 AM',
+        lastRun: 'Last run · 7 Dec (Sent)'
+      },
+      {
+        id: 'monthly-market-update',
+        title: 'Monthly property market update',
+        active: true,
+        description: 'Prepare a monthly property market report and distribute it to selected investors.',
+        meta: '12 recipients · First of each month',
+        nextRun: 'Next run · 1 January',
+        lastRun: 'Last run · 1 Dec (Sent)'
+      },
+      {
+        id: 'weekly-client-followup',
+        title: 'Weekly client follow-up',
+        active: false,
+        description: 'Send a weekly check-in email to clients with outstanding enquiries.',
+        meta: '8 recipients · Every Friday',
+        nextRun: 'Next run · Friday, 9:00 AM',
+        lastRun: 'Last run · 29 Nov (Sent)'
+      },
+      {
+        id: 'property-newsletter',
+        title: 'Property investment newsletter',
+        active: true,
+        description: 'Research investment opportunities and prepare a curated newsletter for selected contacts.',
+        meta: '20 recipients · Every Wednesday',
+        nextRun: 'Next run · Wednesday, 9:00 AM',
+        lastRun: 'Last run · 11 Dec (Sent)'
+      }
+    ];
+
+    function loadRoutines() {
+      try {
+        const saved = localStorage.getItem('grok_email_routines_v1');
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return defaultRoutines;
+    }
+
+    function saveRoutines(list) {
+      try {
+        localStorage.setItem('grok_email_routines_v1', JSON.stringify(list));
+      } catch (e) {}
+    }
+
+    let routines = loadRoutines();
+    let activeFilter = 'all';
+
+    function renderRoutines() {
+      const q = document.getElementById('search-input').value.toLowerCase();
+      const grid = document.getElementById('routines-grid');
+      grid.innerHTML = '';
+
+      const filtered = routines.filter(r => {
+        const matchesFilter = activeFilter === 'all' || (activeFilter === 'on' && r.active) || (activeFilter === 'off' && !r.active);
+        const matchesQuery = !q || r.title.toLowerCase().includes(q) || r.description.toLowerCase().includes(q);
+        return matchesFilter && matchesQuery;
+      });
+
+      document.getElementById('routines-count').textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '<div class="md:col-span-2 p-gutter-lg text-center bg-surface-panel border border-border-subtle rounded-md text-body-md text-on-surface-variant">No routines match this filter.</div>';
+        return;
+      }
+
+      filtered.forEach(r => {
+        const idx = routines.indexOf(r);
+        const statusText = r.active ? 'ON' : 'OFF';
+        const statusClass = r.active ? 'bg-status-confirmed-bg text-status-confirmed-text' : 'bg-status-paused-bg text-status-paused-text';
+        const toggleBg = r.active ? 'bg-primary border-primary' : 'bg-surface-container-high border-border-subtle';
+        const thumbPos = r.active ? 'translate-x-4 bg-on-primary' : 'translate-x-0.5 bg-surface border border-border-subtle';
+        const runLine = r.active ? r.nextRun : 'Paused';
+
+        const card = document.createElement('article');
+        card.className = 'h-full bg-surface border border-border-subtle rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md hover:border-outline transition-colors duration-state-change';
+        card.innerHTML = `
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="flex items-start justify-between gap-gutter-sm">
+              <a href="../routine-detail/RoutineDetailPage.html?id=${encodeURIComponent(r.id)}" class="font-title text-title-sm text-on-surface hover:underline">${r.title}</a>
+              <div class="flex items-center gap-gutter-xs shrink-0">
+                <span class="px-2 py-0.5 rounded-full font-mono text-mono-sm ${statusClass}">${statusText}</span>
+                <button type="button" role="switch" aria-checked="${r.active}" aria-label="Toggle ${r.title}" onclick="toggleRoutine(${idx})" class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-state-change ${toggleBg}">
+                  <span class="inline-block h-3.5 w-3.5 rounded-full transition-transform duration-state-change ${thumbPos}"></span>
+                </button>
+              </div>
+            </div>
+            <p class="text-body-md text-on-surface-variant text-pretty">${r.description}</p>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-border-subtle">
+            <div class="flex flex-col">
+              <span class="text-body-sm text-on-surface-variant">${r.meta}</span>
+              <span class="text-label-sm ${r.active ? 'text-on-surface font-medium' : 'text-on-surface-variant'}">${runLine}</span>
+            </div>
+            <a href="../routine-detail/RoutineDetailPage.html?id=${encodeURIComponent(r.id)}" class="inline-flex items-center gap-0.5 text-label-md font-label text-on-surface hover:underline">
+              <span>Details &amp; history</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function toggleRoutine(idx) {
+      routines[idx].active = !routines[idx].active;
+      saveRoutines(routines);
+      renderRoutines();
+    }
+
+    document.getElementById('open-create-btn').addEventListener('click', () => {
+      document.getElementById('create-routine-modal').showModal();
+    });
+
+    document.getElementById('parse-nl-btn').addEventListener('click', () => {
+      document.getElementById('r-name').value = 'Australian AI property digest';
+      document.getElementById('r-desc').value = 'Research the latest AI property news in Australia, prepare a structured summary and email it to the selected group.';
+      document.getElementById('r-recipients').value = 'John, Sarah, Michael, David, James';
+      document.getElementById('r-freq').value = 'Weekly';
+      document.getElementById('r-time').value = 'Monday, 9:00 AM';
+    });
+
+    document.getElementById('create-routine-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('r-name').value.trim();
+      const desc = document.getElementById('r-desc').value.trim();
+      const rec = document.getElementById('r-recipients').value.trim();
+      const freq = document.getElementById('r-freq').value;
+      const time = document.getElementById('r-time').value.trim();
+      const active = document.getElementById('r-active').checked;
+      const count = rec.split(',').filter(Boolean).length || 1;
+
+      routines.unshift({
+        id: 'custom-' + Date.now(),
+        title: name,
+        active,
+        description: desc,
+        meta: `${count} recipients · ${freq}`,
+        nextRun: `Next run · ${time}`,
+        lastRun: 'Not yet executed'
+      });
+      saveRoutines(routines);
+      document.getElementById('create-routine-modal').close();
+      e.target.reset();
+      renderRoutines();
+    });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.getAttribute('data-filter');
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.className = 'filter-btn px-gutter-md py-1.5 rounded-full bg-surface border border-border-subtle text-on-surface-variant font-label text-label-md hover:bg-surface-container';
+        });
+        btn.className = 'filter-btn px-gutter-md py-1.5 rounded-full bg-primary text-on-primary font-label text-label-md';
+        renderRoutines();
+      });
+    });
+
+    document.getElementById('search-input').addEventListener('input', renderRoutines);
+
+    renderRoutines();
+  </script>
+
+
+</body></html>

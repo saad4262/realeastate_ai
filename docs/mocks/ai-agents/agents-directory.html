@@ -1,0 +1,878 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Property — Agents</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#202124',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#F1F0F4',
+        'on-primary-container': '#202124',
+        'secondary': '#5F5E5F',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#EBE7E7',
+        'on-secondary-container': '#202124',
+        'background': '#FFFFFF',
+        'on-background': '#202124',
+        'surface': '#FFFFFF',
+        'on-surface': '#202124',
+        'surface-panel': '#F7F7F7',
+        'on-surface-panel': '#202124',
+        'surface-container-low': '#F7F7F7',
+        'surface-container': '#F1F0F4',
+        'surface-container-high': '#EBE7E7',
+        'on-surface-variant': '#5F5E5E',
+        'muted-text': '#777777',
+        'border-subtle': '#E5E5E5',
+        'outline': '#777777',
+        'outline-variant': '#E5E5E5',
+        'status-confirmed-bg': '#EEF6F0',
+        'status-confirmed-text': '#1E5631',
+        'status-tentative-bg': '#FEF7E0',
+        'status-tentative-text': '#7A5400',
+        'status-urgent-bg': '#FCE8E6',
+        'status-urgent-text': '#A50E0E',
+        'status-paused-bg': '#F1F0F4',
+        'status-paused-text': '#5F5E5E',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'xs': '6px',
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'panel-gap': '20px',
+        'section-gap': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '400' }],
+        'headline-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Newsreader:opsz,wght@6..72,600&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; font-variation-settings: 'wght' 350; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-screen w-full flex bg-surface">
+
+    <!-- LEFT SIDEBAR (Matches Property — Front Page shell) -->
+    <aside id="manus-sidebar" class="w-[232px] shrink-0 bg-surface-panel border-r border-border-subtle flex flex-col justify-between min-h-screen select-none">
+
+      <div class="flex flex-col px-gutter-sm pt-gutter-md pb-gutter-md gap-gutter-md">
+
+        <!-- Brand Header Row -->
+        <div class="flex items-center justify-between px-gutter-sm py-1">
+          <a href="#" class="flex items-center gap-gutter-sm text-on-surface">
+            <svg class="w-5 h-5 text-on-surface" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v0"></path>
+              <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"></path>
+              <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"></path>
+              <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+            </svg>
+            <span class="text-headline-md font-semibold tracking-tight" style="font-family: 'Newsreader', serif;" data-design-text-token="headline-md">Property AI</span>
+          </a>
+          <div class="flex items-center gap-gutter-xs text-on-surface-variant">
+            
+            <button id="collapse-sidebar-btn" type="button" aria-label="Toggle sidebar" class="w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Primary Actions -->
+        <nav aria-label="Primary navigation" class="flex flex-col gap-0.5">
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">sensors</span>
+            <span data-design-text-token="body-md">LIVE HUB</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">edit_square</span>
+            <span data-design-text-token="body-md">New Task</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">hub</span>
+            <span data-design-text-token="body-md">Schedule Tasks</span>
+          </a>
+          <a href="#" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface" aria-hidden="true">smart_toy</span>
+            <span data-design-text-token="body-md">AI Agents</span>
+          </a>
+        </nav>
+
+        <!-- My Agents -->
+        <div class="flex flex-col gap-0.5">
+          <span class="px-gutter-sm pb-0.5 text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">My Agents</span>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">apps</span>
+            <span data-design-text-token="body-md">Comparison AI</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">newsstand</span>
+            <span data-design-text-token="body-md">Property Monitor</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">desktop_windows</span>
+            <span data-design-text-token="body-md">Make an Offer AI</span>
+          </a>
+        </div>
+
+        <!-- Searches -->
+        <div class="flex flex-col gap-0.5">
+          <span class="px-gutter-sm pb-0.5 text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Searches</span>
+          <a href="#" class="px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change truncate" data-design-text-token="body-md">
+            Comprehensive Alphabet stock analysis
+          </a>
+          <a href="#" class="px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change truncate" data-design-text-token="body-md">
+            Find real estate agents in Pakenham
+          </a>
+        </div>
+
+      </div>
+
+      <!-- Bottom User Profile Footer -->
+      <div class="px-gutter-md py-gutter-md flex items-center justify-between">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <span class="w-6 h-6 rounded-full flex items-center justify-center text-label-sm font-label text-on-primary shrink-0" style="background-color: #D81B60;" aria-hidden="true">W</span>
+          <span class="text-body-md font-medium text-on-surface truncate" data-design-text-token="body-md">Wahid Najibi</span>
+        </div>
+        <div class="flex items-center gap-gutter-xs text-on-surface-variant shrink-0">
+          <button type="button" aria-label="Devices" class="w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">devices</span>
+          </button>
+          <button type="button" aria-label="Notifications" class="relative w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">notifications</span>
+            <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-error" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- MAIN WORKSPACE: AGENTS / PLUGINS CATALOG -->
+    <main class="flex-1 min-w-0 flex flex-col min-h-screen bg-surface">
+
+      <div class="w-full max-w-[960px] mx-auto px-page-margin pt-gutter-lg pb-section-gap flex flex-col gap-gutter-lg">
+
+        <!-- Top Tabs Row with Sidebar Expand Button (when collapsed) -->
+        <header class="flex items-center gap-gutter-md">
+          <button id="expand-sidebar-btn" type="button" hidden aria-label="Open sidebar" class="w-8 h-8 rounded-sm hover:bg-surface-panel inline-flex items-center justify-center text-on-surface-variant shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
+          </button>
+          <div class="border-b-2 border-primary pb-2">
+            <h1 class="font-title text-headline-md font-semibold text-on-surface" data-design-text-token="headline-md">Agents</h1>
+          </div>
+        </header>
+
+        <!-- Category Filter Pills -->
+        <nav aria-label="Plugin categories" class="flex items-center gap-gutter-xs flex-wrap" id="category-filters">
+          <button type="button" data-category="All" class="category-pill px-gutter-md py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-panel font-label text-label-lg transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">My Agents</span>
+          </button>
+          <button type="button" data-category="Content" class="category-pill px-gutter-md py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-panel font-label text-label-lg transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">All</span>
+          </button>
+          <button type="button" data-category="Coding" class="category-pill px-gutter-md py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-panel font-label text-label-lg transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Coding</span>
+          </button>
+          <button type="button" data-category="Data" class="category-pill px-gutter-md py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-panel font-label text-label-lg transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Suburbs</span>
+          </button>
+          <button type="button" data-category="Design" class="category-pill px-gutter-md py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-panel font-label text-label-lg transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Design</span>
+          </button>
+          <button type="button" data-category="Media" class="category-pill px-gutter-md py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-panel font-label text-label-lg transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Media</span>
+          </button>
+          <button type="button" data-category="Automation" class="category-pill px-gutter-md py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-panel font-label text-label-lg transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Automation</span>
+          </button>
+          <button type="button" data-category="Business" class="category-pill px-gutter-md py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-panel font-label text-label-lg transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Business</span>
+          </button>
+          <button type="button" data-category="Apps" class="category-pill px-gutter-md py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-panel font-label text-label-lg transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Apps</span>
+          </button>
+          <button type="button" data-category="Favorites" class="category-pill px-gutter-md py-1.5 rounded-sm bg-surface-container text-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Teams</span>
+          </button>
+        </nav>
+
+        <!-- Plugins Card Grid (3 columns, 2 rows) -->
+        <section aria-label="Agent plugins" id="plugins-grid" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+
+          <!-- Card 1: Chief Executive Officer (CEO) -->
+          <article data-tags="Data,Content" data-favorite="true" class="plugin-card bg-surface border border-border-subtle rounded-md overflow-hidden flex flex-col h-full hover:border-outline transition-colors duration-state-change">
+            <div class="relative bg-surface-container-low py-gutter-lg px-section-gap flex items-center justify-center">
+              <button type="button" aria-label="Favorite Chief Executive Officer (CEO)" aria-pressed="true" class="favorite-btn absolute top-3 left-3 w-7 h-7 rounded-full bg-surface border border-border-subtle inline-flex items-center justify-center text-error transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1, 'wght' 400;" aria-hidden="true">favorite</span>
+              </button>
+              <button type="button" role="switch" aria-checked="true" aria-label="Toggle Chief Executive Officer (CEO)" class="agent-toggle absolute top-3 right-3 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-status-confirmed-text border border-status-confirmed-text transition-colors duration-state-change ease-state-change">
+                <span class="toggle-thumb inline-block h-3.5 w-3.5 translate-x-4 rounded-full bg-surface transition-transform duration-state-change ease-state-change"></span>
+              </button>
+              <div class="w-[140px] h-[140px] rounded-xs bg-surface border border-border-subtle flex items-center justify-center relative" role="img" aria-label="Chief Executive Officer (CEO) icon with person and discovery">
+                <div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-on-surface">
+                  <span class="material-symbols-outlined text-[36px]" style="font-variation-settings: 'FILL' 0, 'wght' 350;" aria-hidden="true">person</span>
+                </div>
+                <div class="absolute bottom-5 right-5 w-9 h-9 rounded-full bg-primary text-on-primary border-2 border-surface flex items-center justify-center shadow-xs">
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 0, 'wght' 400;" aria-hidden="true">explore</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-gutter-lg flex flex-col flex-1 justify-between gap-gutter-md bg-surface">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Chief Executive Officer (CEO)</h2>
+                <p class="font-body text-body-sm text-on-surface-variant line-clamp-2 text-pretty" data-design-text-token="body-sm">
+                  Enhance deep research and reports with first-hand YouTube video evidence, expert interview...
+                </p>
+                <div class="flex items-center gap-gutter-xs flex-wrap pt-1.5">
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant">
+                    <svg class="w-3 h-3 text-on-surface-variant shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v0"></path>
+                      <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"></path>
+                      <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"></path>
+                      <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+                    </svg>
+                    <span data-design-text-token="label-sm">Manus</span>
+                  </span>
+                  <span class="px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Data</span>
+                  <span class="px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Content</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 2: Chief Operating Officer (COO) -->
+          <article data-tags="Business,Data" data-favorite="false" class="plugin-card bg-surface border border-border-subtle rounded-md overflow-hidden flex flex-col h-full hover:border-outline transition-colors duration-state-change">
+            <div class="relative bg-surface-container-low py-gutter-lg px-section-gap flex items-center justify-center">
+              <button type="button" aria-label="Favorite Chief Operating Officer (COO)" aria-pressed="false" class="favorite-btn absolute top-3 left-3 w-7 h-7 rounded-full bg-surface border border-border-subtle inline-flex items-center justify-center text-on-surface-variant hover:text-error transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 0, 'wght' 350;" aria-hidden="true">favorite</span>
+              </button>
+              <button type="button" role="switch" aria-checked="false" aria-label="Toggle Chief Operating Officer (COO)" class="agent-toggle absolute top-3 right-3 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-surface-container-high border border-border-subtle transition-colors duration-state-change ease-state-change">
+                <span class="toggle-thumb inline-block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-surface border border-border-subtle transition-transform duration-state-change ease-state-change"></span>
+              </button>
+              <div class="w-[140px] h-[140px] rounded-xs bg-surface border border-border-subtle flex items-center justify-center relative" role="img" aria-label="Chief Operating Officer (COO) icon with discovery and AI symbol">
+                <div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-on-surface">
+                  <span class="material-symbols-outlined text-[36px]" style="font-variation-settings: 'FILL' 0, 'wght' 350;" aria-hidden="true">explore</span>
+                </div>
+                <div class="absolute bottom-5 right-5 w-9 h-9 rounded-full bg-primary text-on-primary border-2 border-surface flex items-center justify-center shadow-xs">
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 0, 'wght' 400;" aria-hidden="true">auto_awesome</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-gutter-lg flex flex-col flex-1 justify-between gap-gutter-md bg-surface">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Chief Operating Officer (COO)</h2>
+                <p class="font-body text-body-sm text-on-surface-variant line-clamp-2 text-pretty" data-design-text-token="body-sm">
+                  Comprehensive website traffic analysis workflow supporting Similarweb, Ahrefs, Semrush,...
+                </p>
+                <div class="flex items-center gap-gutter-xs flex-wrap pt-1.5">
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant">
+                    <svg class="w-3 h-3 text-on-surface-variant shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v0"></path>
+                      <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"></path>
+                      <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"></path>
+                      <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+                    </svg>
+                    <span data-design-text-token="label-sm">Manus</span>
+                  </span>
+                  <span class="px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Business</span>
+                  <span class="px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Data</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 3: Chief Marketing Officer (CMO) -->
+          <article data-tags="Content" data-favorite="false" class="plugin-card bg-surface border border-border-subtle rounded-md overflow-hidden flex flex-col h-full hover:border-outline transition-colors duration-state-change">
+            <div class="relative bg-surface-container-low py-gutter-lg px-section-gap flex items-center justify-center">
+              <button type="button" aria-label="Favorite Chief Marketing Officer (CMO)" aria-pressed="false" class="favorite-btn absolute top-3 left-3 w-7 h-7 rounded-full bg-surface border border-border-subtle inline-flex items-center justify-center text-on-surface-variant hover:text-error transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 0, 'wght' 350;" aria-hidden="true">favorite</span>
+              </button>
+              <button type="button" role="switch" aria-checked="false" aria-label="Toggle Chief Marketing Officer (CMO)" class="agent-toggle absolute top-3 right-3 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-surface-container-high border border-border-subtle transition-colors duration-state-change ease-state-change">
+                <span class="toggle-thumb inline-block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-surface border border-border-subtle transition-transform duration-state-change ease-state-change"></span>
+              </button>
+              <div class="w-[140px] h-[140px] rounded-xs bg-surface border border-border-subtle flex items-center justify-center relative" role="img" aria-label="Chief Marketing Officer (CMO) icon with alert bell and smart sparkle">
+                <div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-on-surface">
+                  <span class="material-symbols-outlined text-[36px]" style="font-variation-settings: 'FILL' 0, 'wght' 350;" aria-hidden="true">notifications_active</span>
+                </div>
+                <div class="absolute bottom-5 right-5 w-9 h-9 rounded-full bg-primary text-on-primary border-2 border-surface flex items-center justify-center shadow-xs">
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 0, 'wght' 400;" aria-hidden="true">auto_awesome</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-gutter-lg flex flex-col flex-1 justify-between gap-gutter-md bg-surface">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Chief Marketing Officer (CMO)</h2>
+                <p class="font-body text-body-sm text-on-surface-variant line-clamp-2 text-pretty" data-design-text-token="body-sm">
+                  Research and write high-quality, balanced 'X vs Y' comparison blog posts, product alternatives...
+                </p>
+                <div class="flex items-center gap-gutter-xs flex-wrap pt-1.5">
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant">
+                    <svg class="w-3 h-3 text-on-surface-variant shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v0"></path>
+                      <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"></path>
+                      <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"></path>
+                      <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+                    </svg>
+                    <span data-design-text-token="label-sm">Manus</span>
+                  </span>
+                  <span class="px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Content</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 4: Chief Research Officer (CRO) -->
+          <article data-tags="Data,Content" data-favorite="false" class="plugin-card bg-surface border border-border-subtle rounded-md overflow-hidden flex flex-col h-full hover:border-outline transition-colors duration-state-change">
+            <div class="relative bg-surface-container-low py-gutter-lg px-section-gap flex items-center justify-center">
+              <button type="button" aria-label="Favorite Chief Research Officer (CRO)" aria-pressed="false" class="favorite-btn absolute top-3 left-3 w-7 h-7 rounded-full bg-surface border border-border-subtle inline-flex items-center justify-center text-on-surface-variant hover:text-error transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 0, 'wght' 350;" aria-hidden="true">favorite</span>
+              </button>
+              <button type="button" role="switch" aria-checked="false" aria-label="Toggle Chief Research Officer (CRO)" class="agent-toggle absolute top-3 right-3 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-surface-container-high border border-border-subtle transition-colors duration-state-change ease-state-change">
+                <span class="toggle-thumb inline-block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-surface border border-border-subtle transition-transform duration-state-change ease-state-change"></span>
+              </button>
+              <div class="w-[140px] h-[140px] rounded-xs bg-surface border border-border-subtle flex items-center justify-center relative" role="img" aria-label="Chief Research Officer (CRO) icon with property home and analytics chart">
+                <div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-on-surface">
+                  <span class="material-symbols-outlined text-[36px]" style="font-variation-settings: 'FILL' 0, 'wght' 350;" aria-hidden="true">home</span>
+                </div>
+                <div class="absolute bottom-5 right-5 w-9 h-9 rounded-full bg-primary text-on-primary border-2 border-surface flex items-center justify-center shadow-xs">
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 0, 'wght' 400;" aria-hidden="true">analytics</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-gutter-lg flex flex-col flex-1 justify-between gap-gutter-md bg-surface">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Chief Research Officer (CRO)</h2>
+                <p class="font-body text-body-sm text-on-surface-variant line-clamp-2 text-pretty" data-design-text-token="body-sm">
+                  Enhance deep research and reports with first-hand YouTube video evidence, expert interview...
+                </p>
+                <div class="flex items-center gap-gutter-xs flex-wrap pt-1.5">
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant">
+                    <svg class="w-3 h-3 text-on-surface-variant shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v0"></path>
+                      <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"></path>
+                      <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"></path>
+                      <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+                    </svg>
+                    <span data-design-text-token="label-sm">Manus</span>
+                  </span>
+                  <span class="px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Data</span>
+                  <span class="px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Content</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 5: Chief Sales Officer (CSO) -->
+          <article data-tags="Business,Data" data-favorite="false" class="plugin-card bg-surface border border-border-subtle rounded-md overflow-hidden flex flex-col h-full hover:border-outline transition-colors duration-state-change">
+            <div class="relative bg-surface-container-low py-gutter-lg px-section-gap flex items-center justify-center">
+              <button type="button" aria-label="Favorite Chief Sales Officer (CSO)" aria-pressed="false" class="favorite-btn absolute top-3 left-3 w-7 h-7 rounded-full bg-surface border border-border-subtle inline-flex items-center justify-center text-on-surface-variant hover:text-error transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 0, 'wght' 350;" aria-hidden="true">favorite</span>
+              </button>
+              <button type="button" role="switch" aria-checked="false" aria-label="Toggle Chief Sales Officer (CSO)" class="agent-toggle absolute top-3 right-3 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-surface-container-high border border-border-subtle transition-colors duration-state-change ease-state-change">
+                <span class="toggle-thumb inline-block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-surface border border-border-subtle transition-transform duration-state-change ease-state-change"></span>
+              </button>
+              <div class="w-[140px] h-[140px] rounded-xs bg-surface border border-border-subtle flex items-center justify-center relative" role="img" aria-label="Chief Sales Officer (CSO) icon with neighborhood buildings and AI symbol">
+                <div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-on-surface">
+                  <span class="material-symbols-outlined text-[36px]" style="font-variation-settings: 'FILL' 0, 'wght' 350;" aria-hidden="true">location_city</span>
+                </div>
+                <div class="absolute bottom-5 right-5 w-9 h-9 rounded-full bg-primary text-on-primary border-2 border-surface flex items-center justify-center shadow-xs">
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 0, 'wght' 400;" aria-hidden="true">auto_awesome</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-gutter-lg flex flex-col flex-1 justify-between gap-gutter-md bg-surface">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Chief Sales Officer (CSO)</h2>
+                <p class="font-body text-body-sm text-on-surface-variant line-clamp-2 text-pretty" data-design-text-token="body-sm">
+                  Comprehensive website traffic analysis workflow supporting Similarweb, Ahrefs, Semrush,...
+                </p>
+                <div class="flex items-center gap-gutter-xs flex-wrap pt-1.5">
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant">
+                    <svg class="w-3 h-3 text-on-surface-variant shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v0"></path>
+                      <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"></path>
+                      <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"></path>
+                      <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+                    </svg>
+                    <span data-design-text-token="label-sm">Manus</span>
+                  </span>
+                  <span class="px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Business</span>
+                  <span class="px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Data</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 6: Chief Social Media Officer -->
+          <article data-tags="Content" data-favorite="false" class="plugin-card bg-surface border border-border-subtle rounded-md overflow-hidden flex flex-col h-full hover:border-outline transition-colors duration-state-change">
+            <div class="relative bg-surface-container-low py-gutter-lg px-section-gap flex items-center justify-center">
+              <button type="button" aria-label="Favorite Chief Social Media Officer" aria-pressed="false" class="favorite-btn absolute top-3 left-3 w-7 h-7 rounded-full bg-surface border border-border-subtle inline-flex items-center justify-center text-on-surface-variant hover:text-error transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 0, 'wght' 350;" aria-hidden="true">favorite</span>
+              </button>
+              <button type="button" role="switch" aria-checked="false" aria-label="Toggle Chief Social Media Officer" class="agent-toggle absolute top-3 right-3 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-surface-container-high border border-border-subtle transition-colors duration-state-change ease-state-change">
+                <span class="toggle-thumb inline-block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-surface border border-border-subtle transition-transform duration-state-change ease-state-change"></span>
+              </button>
+              <div class="w-[140px] h-[140px] rounded-xs bg-surface border border-border-subtle flex items-center justify-center relative" role="img" aria-label="Chief Social Media Officer icon with compare arrows and AI symbol">
+                <div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-on-surface">
+                  <span class="material-symbols-outlined text-[36px]" style="font-variation-settings: 'FILL' 0, 'wght' 350;" aria-hidden="true">compare_arrows</span>
+                </div>
+                <div class="absolute bottom-5 right-5 w-9 h-9 rounded-full bg-primary text-on-primary border-2 border-surface flex items-center justify-center shadow-xs">
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 0, 'wght' 400;" aria-hidden="true">auto_awesome</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-gutter-lg flex flex-col flex-1 justify-between gap-gutter-md bg-surface">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Chief Social Media Officer</h2>
+                <p class="font-body text-body-sm text-on-surface-variant line-clamp-2 text-pretty" data-design-text-token="body-sm">
+                  Research and write high-quality, balanced 'X vs Y' comparison blog posts, product alternatives...
+                </p>
+                <div class="flex items-center gap-gutter-xs flex-wrap pt-1.5">
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant">
+                    <svg class="w-3 h-3 text-on-surface-variant shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v0"></path>
+                      <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"></path>
+                      <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"></path>
+                      <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+                    </svg>
+                    <span data-design-text-token="label-sm">Manus</span>
+                  </span>
+                  <span class="px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Content</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 7: Chief Financial Officer (CFO) -->
+          <article data-tags="Business,Data" data-favorite="false" class="plugin-card bg-surface border border-border-subtle rounded-md overflow-hidden flex flex-col h-full hover:border-outline transition-colors duration-state-change">
+            <div class="relative bg-surface-container-low py-gutter-lg px-section-gap flex items-center justify-center">
+              <button type="button" aria-label="Favorite Chief Financial Officer (CFO)" aria-pressed="false" class="favorite-btn absolute top-3 left-3 w-7 h-7 rounded-full bg-surface border border-border-subtle inline-flex items-center justify-center text-on-surface-variant hover:text-error transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 0, 'wght' 350;" aria-hidden="true">favorite</span>
+              </button>
+              <button type="button" role="switch" aria-checked="false" aria-label="Toggle Chief Financial Officer (CFO)" class="agent-toggle absolute top-3 right-3 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-surface-container-high border border-border-subtle transition-colors duration-state-change ease-state-change">
+                <span class="toggle-thumb inline-block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-surface border border-border-subtle transition-transform duration-state-change ease-state-change"></span>
+              </button>
+              <div class="w-[140px] h-[140px] rounded-xs bg-surface border border-border-subtle flex items-center justify-center relative" role="img" aria-label="Chief Financial Officer (CFO) icon with gavel and AI symbol">
+                <div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-on-surface">
+                  <span class="material-symbols-outlined text-[36px]" style="font-variation-settings: 'FILL' 0, 'wght' 350;" aria-hidden="true">gavel</span>
+                </div>
+                <div class="absolute bottom-5 right-5 w-9 h-9 rounded-full bg-primary text-on-primary border-2 border-surface flex items-center justify-center shadow-xs">
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 0, 'wght' 400;" aria-hidden="true">auto_awesome</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-gutter-lg flex flex-col flex-1 justify-between gap-gutter-md bg-surface">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Chief Financial Officer (CFO)</h2>
+                <p class="font-body text-body-sm text-on-surface-variant line-clamp-2 text-pretty" data-design-text-token="body-sm">
+                  Calculate competitive offer ranges, contract conditions, and negotiation strategies...
+                </p>
+                <div class="flex items-center gap-gutter-xs flex-wrap pt-1.5">
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant">
+                    <svg class="w-3 h-3 text-on-surface-variant shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v0"></path>
+                      <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"></path>
+                      <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"></path>
+                      <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+                    </svg>
+                    <span data-design-text-token="label-sm">Manus</span>
+                  </span>
+                  <span class="px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Business</span>
+                  <span class="px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Data</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 8: Chief Human Resources Officer (CHRO) -->
+          <article data-tags="Automation,Data" data-favorite="false" class="plugin-card bg-surface border border-border-subtle rounded-md overflow-hidden flex flex-col h-full hover:border-outline transition-colors duration-state-change">
+            <div class="relative bg-surface-container-low py-gutter-lg px-section-gap flex items-center justify-center">
+              <button type="button" aria-label="Favorite Chief Human Resources Officer (CHRO)" aria-pressed="false" class="favorite-btn absolute top-3 left-3 w-7 h-7 rounded-full bg-surface border border-border-subtle inline-flex items-center justify-center text-on-surface-variant hover:text-error transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 0, 'wght' 350;" aria-hidden="true">favorite</span>
+              </button>
+              <button type="button" role="switch" aria-checked="false" aria-label="Toggle Chief Human Resources Officer (CHRO)" class="agent-toggle absolute top-3 right-3 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-surface-container-high border border-border-subtle transition-colors duration-state-change ease-state-change">
+                <span class="toggle-thumb inline-block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-surface border border-border-subtle transition-transform duration-state-change ease-state-change"></span>
+              </button>
+              <div class="w-[140px] h-[140px] rounded-xs bg-surface border border-border-subtle flex items-center justify-center relative" role="img" aria-label="Chief Human Resources Officer (CHRO) icon with calendar and home">
+                <div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-on-surface">
+                  <span class="material-symbols-outlined text-[36px]" style="font-variation-settings: 'FILL' 0, 'wght' 350;" aria-hidden="true">event_available</span>
+                </div>
+                <div class="absolute bottom-5 right-5 w-9 h-9 rounded-full bg-primary text-on-primary border-2 border-surface flex items-center justify-center shadow-xs">
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 0, 'wght' 400;" aria-hidden="true">home_work</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-gutter-lg flex flex-col flex-1 justify-between gap-gutter-md bg-surface">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Chief Human Resources Officer (CHRO)</h2>
+                <p class="font-body text-body-sm text-on-surface-variant line-clamp-2 text-pretty" data-design-text-token="body-sm">
+                  Coordinate open home schedules, route planning, and post-inspection checklists...
+                </p>
+                <div class="flex items-center gap-gutter-xs flex-wrap pt-1.5">
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant">
+                    <svg class="w-3 h-3 text-on-surface-variant shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v0"></path>
+                      <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"></path>
+                      <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"></path>
+                      <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+                    </svg>
+                    <span data-design-text-token="label-sm">Manus</span>
+                  </span>
+                  <span class="px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Automation</span>
+                  <span class="px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Data</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 9: Chief Customer Experience Officer (CCXO) -->
+          <article data-tags="Business,Data" data-favorite="false" class="plugin-card bg-surface border border-border-subtle rounded-md overflow-hidden flex flex-col h-full hover:border-outline transition-colors duration-state-change">
+            <div class="relative bg-surface-container-low py-gutter-lg px-section-gap flex items-center justify-center">
+              <button type="button" aria-label="Favorite Chief Customer Experience Officer (CCXO)" aria-pressed="false" class="favorite-btn absolute top-3 left-3 w-7 h-7 rounded-full bg-surface border border-border-subtle inline-flex items-center justify-center text-on-surface-variant hover:text-error transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 0, 'wght' 350;" aria-hidden="true">favorite</span>
+              </button>
+              <button type="button" role="switch" aria-checked="false" aria-label="Toggle Chief Customer Experience Officer (CCXO)" class="agent-toggle absolute top-3 right-3 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-surface-container-high border border-border-subtle transition-colors duration-state-change ease-state-change">
+                <span class="toggle-thumb inline-block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-surface border border-border-subtle transition-transform duration-state-change ease-state-change"></span>
+              </button>
+              <div class="w-[140px] h-[140px] rounded-xs bg-surface border border-border-subtle flex items-center justify-center relative" role="img" aria-label="Chief Customer Experience Officer (CCXO) icon with campaign and trending up">
+                <div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-on-surface">
+                  <span class="material-symbols-outlined text-[36px]" style="font-variation-settings: 'FILL' 0, 'wght' 350;" aria-hidden="true">campaign</span>
+                </div>
+                <div class="absolute bottom-5 right-5 w-9 h-9 rounded-full bg-primary text-on-primary border-2 border-surface flex items-center justify-center shadow-xs">
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 0, 'wght' 400;" aria-hidden="true">trending_up</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-gutter-lg flex flex-col flex-1 justify-between gap-gutter-md bg-surface">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Chief Customer Experience Officer (CCXO)</h2>
+                <p class="font-body text-body-sm text-on-surface-variant line-clamp-2 text-pretty" data-design-text-token="body-sm">
+                  Track bidding patterns, reserve price signals, and live auction clearance trends...
+                </p>
+                <div class="flex items-center gap-gutter-xs flex-wrap pt-1.5">
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant">
+                    <svg class="w-3 h-3 text-on-surface-variant shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v0"></path>
+                      <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"></path>
+                      <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"></path>
+                      <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+                    </svg>
+                    <span data-design-text-token="label-sm">Manus</span>
+                  </span>
+                  <span class="px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Business</span>
+                  <span class="px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Data</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 10: Chief Platform Officer -->
+          <article data-tags="Business,Data" data-favorite="false" class="plugin-card bg-surface border border-border-subtle rounded-md overflow-hidden flex flex-col h-full hover:border-outline transition-colors duration-state-change">
+            <div class="relative bg-surface-container-low py-gutter-lg px-section-gap flex items-center justify-center">
+              <button type="button" aria-label="Favorite Chief Platform Officer" aria-pressed="false" class="favorite-btn absolute top-3 left-3 w-7 h-7 rounded-full bg-surface border border-border-subtle inline-flex items-center justify-center text-on-surface-variant hover:text-error transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 0, 'wght' 350;" aria-hidden="true">favorite</span>
+              </button>
+              <button type="button" role="switch" aria-checked="false" aria-label="Toggle Chief Platform Officer" class="agent-toggle absolute top-3 right-3 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-surface-container-high border border-border-subtle transition-colors duration-state-change ease-state-change">
+                <span class="toggle-thumb inline-block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-surface border border-border-subtle transition-transform duration-state-change ease-state-change"></span>
+              </button>
+              <div class="w-[140px] h-[140px] rounded-xs bg-surface border border-border-subtle flex items-center justify-center relative" role="img" aria-label="Chief Platform Officer icon with calculator and AI symbol">
+                <div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-on-surface">
+                  <span class="material-symbols-outlined text-[36px]" style="font-variation-settings: 'FILL' 0, 'wght' 350;" aria-hidden="true">calculate</span>
+                </div>
+                <div class="absolute bottom-5 right-5 w-9 h-9 rounded-full bg-primary text-on-primary border-2 border-surface flex items-center justify-center shadow-xs">
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 0, 'wght' 400;" aria-hidden="true">auto_awesome</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-gutter-lg flex flex-col flex-1 justify-between gap-gutter-md bg-surface">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Chief Platform Officer</h2>
+                <p class="font-body text-body-sm text-on-surface-variant line-clamp-2 text-pretty" data-design-text-token="body-sm">
+                  Model borrowing capacity, repayment scenarios, rental yield, and cashflow forecasts...
+                </p>
+                <div class="flex items-center gap-gutter-xs flex-wrap pt-1.5">
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant">
+                    <svg class="w-3 h-3 text-on-surface-variant shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v0"></path>
+                      <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"></path>
+                      <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"></path>
+                      <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+                    </svg>
+                    <span data-design-text-token="label-sm">Manus</span>
+                  </span>
+                  <span class="px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Business</span>
+                  <span class="px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Data</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 11: Chief Advertising Officer -->
+          <article data-tags="Business,Content" data-favorite="false" class="plugin-card bg-surface border border-border-subtle rounded-md overflow-hidden flex flex-col h-full hover:border-outline transition-colors duration-state-change">
+            <div class="relative bg-surface-container-low py-gutter-lg px-section-gap flex items-center justify-center">
+              <button type="button" aria-label="Favorite Chief Advertising Officer" aria-pressed="false" class="favorite-btn absolute top-3 left-3 w-7 h-7 rounded-full bg-surface border border-border-subtle inline-flex items-center justify-center text-on-surface-variant hover:text-error transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 0, 'wght' 350;" aria-hidden="true">favorite</span>
+              </button>
+              <button type="button" role="switch" aria-checked="false" aria-label="Toggle Chief Advertising Officer" class="agent-toggle absolute top-3 right-3 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-surface-container-high border border-border-subtle transition-colors duration-state-change ease-state-change">
+                <span class="toggle-thumb inline-block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-surface border border-border-subtle transition-transform duration-state-change ease-state-change"></span>
+              </button>
+              <div class="w-[140px] h-[140px] rounded-xs bg-surface border border-border-subtle flex items-center justify-center relative" role="img" aria-label="Chief Advertising Officer icon with document and verified shield">
+                <div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-on-surface">
+                  <span class="material-symbols-outlined text-[36px]" style="font-variation-settings: 'FILL' 0, 'wght' 350;" aria-hidden="true">description</span>
+                </div>
+                <div class="absolute bottom-5 right-5 w-9 h-9 rounded-full bg-primary text-on-primary border-2 border-surface flex items-center justify-center shadow-xs">
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 0, 'wght' 400;" aria-hidden="true">verified_user</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-gutter-lg flex flex-col flex-1 justify-between gap-gutter-md bg-surface">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Chief Advertising Officer</h2>
+                <p class="font-body text-body-sm text-on-surface-variant line-clamp-2 text-pretty" data-design-text-token="body-sm">
+                  Scan vendor statements, easements, body corporate fees, and special conditions...
+                </p>
+                <div class="flex items-center gap-gutter-xs flex-wrap pt-1.5">
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant">
+                    <svg class="w-3 h-3 text-on-surface-variant shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v0"></path>
+                      <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"></path>
+                      <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"></path>
+                      <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+                    </svg>
+                    <span data-design-text-token="label-sm">Manus</span>
+                  </span>
+                  <span class="px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Business</span>
+                  <span class="px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Content</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 12: Chief Ethics & Privacy Officer -->
+          <article data-tags="Data,Content" data-favorite="false" class="plugin-card bg-surface border border-border-subtle rounded-md overflow-hidden flex flex-col h-full hover:border-outline transition-colors duration-state-change">
+            <div class="relative bg-surface-container-low py-gutter-lg px-section-gap flex items-center justify-center">
+              <button type="button" aria-label="Favorite Chief Ethics &amp; Privacy Officer" aria-pressed="false" class="favorite-btn absolute top-3 left-3 w-7 h-7 rounded-full bg-surface border border-border-subtle inline-flex items-center justify-center text-on-surface-variant hover:text-error transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 0, 'wght' 350;" aria-hidden="true">favorite</span>
+              </button>
+              <button type="button" role="switch" aria-checked="false" aria-label="Toggle Chief Ethics &amp; Privacy Officer" class="agent-toggle absolute top-3 right-3 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-surface-container-high border border-border-subtle transition-colors duration-state-change ease-state-change">
+                <span class="toggle-thumb inline-block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-surface border border-border-subtle transition-transform duration-state-change ease-state-change"></span>
+              </button>
+              <div class="w-[140px] h-[140px] rounded-xs bg-surface border border-border-subtle flex items-center justify-center relative" role="img" aria-label="Chief Ethics &amp; Privacy Officer icon with school and map">
+                <div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-on-surface">
+                  <span class="material-symbols-outlined text-[36px]" style="font-variation-settings: 'FILL' 0, 'wght' 350;" aria-hidden="true">school</span>
+                </div>
+                <div class="absolute bottom-5 right-5 w-9 h-9 rounded-full bg-primary text-on-primary border-2 border-surface flex items-center justify-center shadow-xs">
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 0, 'wght' 400;" aria-hidden="true">map</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-gutter-lg flex flex-col flex-1 justify-between gap-gutter-md bg-surface">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Chief Ethics &amp; Privacy Officer</h2>
+                <p class="font-body text-body-sm text-on-surface-variant line-clamp-2 text-pretty" data-design-text-token="body-sm">
+                  Map primary and secondary school catchments, rankings, and walking distances...
+                </p>
+                <div class="flex items-center gap-gutter-xs flex-wrap pt-1.5">
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant">
+                    <svg class="w-3 h-3 text-on-surface-variant shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v0"></path>
+                      <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"></path>
+                      <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"></path>
+                      <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+                    </svg>
+                    <span data-design-text-token="label-sm">Manus</span>
+                  </span>
+                  <span class="px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Data</span>
+                  <span class="px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Content</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 13: Chief Workplace Officer -->
+          <article data-tags="Design,Business" data-favorite="false" class="plugin-card bg-surface border border-border-subtle rounded-md overflow-hidden flex flex-col h-full hover:border-outline transition-colors duration-state-change">
+            <div class="relative bg-surface-container-low py-gutter-lg px-section-gap flex items-center justify-center">
+              <button type="button" aria-label="Favorite Chief Workplace Officer" aria-pressed="false" class="favorite-btn absolute top-3 left-3 w-7 h-7 rounded-full bg-surface border border-border-subtle inline-flex items-center justify-center text-on-surface-variant hover:text-error transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 0, 'wght' 350;" aria-hidden="true">favorite</span>
+              </button>
+              <button type="button" role="switch" aria-checked="false" aria-label="Toggle Chief Workplace Officer" class="agent-toggle absolute top-3 right-3 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-surface-container-high border border-border-subtle transition-colors duration-state-change ease-state-change">
+                <span class="toggle-thumb inline-block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-surface border border-border-subtle transition-transform duration-state-change ease-state-change"></span>
+              </button>
+              <div class="w-[140px] h-[140px] rounded-xs bg-surface border border-border-subtle flex items-center justify-center relative" role="img" aria-label="Chief Workplace Officer icon with construction tools and AI symbol">
+                <div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-on-surface">
+                  <span class="material-symbols-outlined text-[36px]" style="font-variation-settings: 'FILL' 0, 'wght' 350;" aria-hidden="true">construction</span>
+                </div>
+                <div class="absolute bottom-5 right-5 w-9 h-9 rounded-full bg-primary text-on-primary border-2 border-surface flex items-center justify-center shadow-xs">
+                  <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 0, 'wght' 400;" aria-hidden="true">auto_awesome</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-gutter-lg flex flex-col flex-1 justify-between gap-gutter-md bg-surface">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Chief Workplace Officer</h2>
+                <p class="font-body text-body-sm text-on-surface-variant line-clamp-2 text-pretty" data-design-text-token="body-sm">
+                  Estimate kitchen, bathroom, and extension budgets with local trade benchmarks...
+                </p>
+                <div class="flex items-center gap-gutter-xs flex-wrap pt-1.5">
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant">
+                    <svg class="w-3 h-3 text-on-surface-variant shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v0"></path>
+                      <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"></path>
+                      <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"></path>
+                      <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+                    </svg>
+                    <span data-design-text-token="label-sm">Manus</span>
+                  </span>
+                  <span class="px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Design</span>
+                  <span class="px-1.5 py-0.5 rounded-xs bg-surface-container text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Business</span>
+                </div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+      </div>
+
+    </main>
+
+  </div>
+
+  <script>
+    const sidebar = document.getElementById('manus-sidebar');
+    const collapseBtn = document.getElementById('collapse-sidebar-btn');
+    const expandBtn = document.getElementById('expand-sidebar-btn');
+
+    collapseBtn.addEventListener('click', () => {
+      sidebar.hidden = true;
+      expandBtn.hidden = false;
+    });
+
+    expandBtn.addEventListener('click', () => {
+      sidebar.hidden = false;
+      expandBtn.hidden = true;
+    });
+
+    const pills = document.querySelectorAll('.category-pill');
+    const cards = document.querySelectorAll('.plugin-card');
+    let activeCategory = 'Favorites';
+
+    function applyFilter() {
+      cards.forEach((card) => {
+        if (activeCategory === 'Favorites') {
+          card.hidden = card.getAttribute('data-favorite') !== 'true';
+        } else {
+          const tags = (card.getAttribute('data-tags') || '').split(',');
+          card.hidden = activeCategory !== 'All' && !tags.includes(activeCategory);
+        }
+      });
+    }
+
+    pills.forEach((pill) => {
+      pill.addEventListener('click', () => {
+        activeCategory = pill.getAttribute('data-category');
+        pills.forEach((p) => {
+          p.className = 'category-pill px-gutter-md py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-panel font-label text-label-lg transition-colors duration-state-change';
+        });
+        pill.className = 'category-pill px-gutter-md py-1.5 rounded-sm bg-surface-container text-on-surface font-label text-label-lg transition-colors duration-state-change';
+        applyFilter();
+      });
+    });
+
+    document.querySelectorAll('.agent-toggle').forEach((toggle) => {
+      toggle.addEventListener('click', () => {
+        const isOn = toggle.getAttribute('aria-checked') === 'true';
+        const nextOn = !isOn;
+        toggle.setAttribute('aria-checked', String(nextOn));
+        const thumb = toggle.querySelector('.toggle-thumb');
+        if (nextOn) {
+          toggle.className = 'agent-toggle absolute top-3 right-3 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-status-confirmed-text border border-status-confirmed-text transition-colors duration-state-change ease-state-change';
+          thumb.className = 'toggle-thumb inline-block h-3.5 w-3.5 translate-x-4 rounded-full bg-surface transition-transform duration-state-change ease-state-change';
+        } else {
+          toggle.className = 'agent-toggle absolute top-3 right-3 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-surface-container-high border border-border-subtle transition-colors duration-state-change ease-state-change';
+          thumb.className = 'toggle-thumb inline-block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-surface border border-border-subtle transition-transform duration-state-change ease-state-change';
+        }
+      });
+    });
+
+    document.querySelectorAll('.favorite-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const card = btn.closest('.plugin-card');
+        const isFav = btn.getAttribute('aria-pressed') === 'true';
+        const nextFav = !isFav;
+        btn.setAttribute('aria-pressed', String(nextFav));
+        card.setAttribute('data-favorite', String(nextFav));
+        const icon = btn.querySelector('.material-symbols-outlined');
+        if (nextFav) {
+          btn.className = 'favorite-btn absolute top-3 left-3 w-7 h-7 rounded-full bg-surface border border-border-subtle inline-flex items-center justify-center text-error transition-colors duration-state-change';
+          icon.style.fontVariationSettings = "'FILL' 1, 'wght' 400";
+        } else {
+          btn.className = 'favorite-btn absolute top-3 left-3 w-7 h-7 rounded-full bg-surface border border-border-subtle inline-flex items-center justify-center text-on-surface-variant hover:text-error transition-colors duration-state-change';
+          icon.style.fontVariationSettings = "'FILL' 0, 'wght' 350";
+        }
+        if (activeCategory === 'Favorites') {
+          applyFilter();
+        }
+      });
+    });
+  </script>
+
+
+<div data-snapdom-internal id="snapdom-sandbox" data-snapdom-sandbox="true" aria-hidden="true" style="position: absolute; left: -9999px; top: -9999px; width: 0px; height: 0px; overflow: hidden;"></div></body></html>

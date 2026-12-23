@@ -3,15 +3,16 @@
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { MY_AGENTS_SHOWN } from '@repo/core/ai-agents/catalog';
 import { SignOutButton } from '@/components/sign-out-button';
-import { SHELLS, type NavCount, type NavItem, type ShellSurface } from './surfaces';
+import { SHELLS, type MyAgentLink, type NavCount, type NavItem, type ShellSurface } from './surfaces';
 import styles from './console-shell.module.css';
 
 /**
  * The one item to mark active: the longest href the path sits under, so
  * `/settings/integrations` lights Connectors and not Settings as well.
  */
-function activeHref(pathname: string, items: NavItem[]): string | null {
+function activeHref(pathname: string, items: readonly { href: string }[]): string | null {
   let best: string | null = null;
   for (const { href } of items) {
     if (href === '#') continue;
@@ -46,6 +47,7 @@ export function NavList({
   newOffers = 0,
   unreadMail = 0,
   unreadTeam = 0,
+  myAgents = [],
 }: {
   surface: ShellSurface;
   /**
@@ -61,10 +63,14 @@ export function NavList({
   unreadMail?: number;
   /** Team conversations you are on with something new (ADR 0035). */
   unreadTeam?: number;
+  /** The hearted AI agents this person may see, in the order hearted (ADR 0132). */
+  myAgents?: MyAgentLink[];
 }) {
   const { groups, navLabel, openByDefault } = SHELLS[surface];
   const pathname = usePathname();
-  const active = activeHref(pathname, groups.flatMap((g) => g.items));
+  const [allAgents, setAllAgents] = useState(false);
+  // An agent's own page lights its My Agents row, not the directory above it: the longest href wins.
+  const active = activeHref(pathname, [...groups.flatMap((g) => g.items), ...myAgents]);
   const activeGroup = groups.find((g) => g.items.some((i) => i.href === active))?.label;
   const [open, setOpen] = useState<ReadonlySet<string>>(
     () => new Set([openByDefault, activeGroup].filter((l): l is string => Boolean(l))),
@@ -128,7 +134,26 @@ export function NavList({
       {groups.map(({ label, items }, i) => {
         if (items.length === 0) return null;
         // Unlabelled: always shown, no heading (the agency's top pair, the admin's whole nav).
-        if (!label) return <div key={i} className={styles.navGroupItems}>{items.map(link)}</div>;
+        if (!label) {
+          return (
+            <div key={i} className={styles.navGroupItems}>
+              {items.map(link)}
+              {items.some((item) => item.myAgents) && myAgents.length ? (
+                <div className={styles.myAgents} aria-labelledby="console-my-agents">
+                  <div id="console-my-agents" className={styles.sectionLabel}>
+                    My Agents
+                  </div>
+                  {(allAgents ? myAgents : myAgents.slice(0, MY_AGENTS_SHOWN)).map((a) => link({ href: a.href, label: a.name, icon: a.icon }))}
+                  {myAgents.length > MY_AGENTS_SHOWN ? (
+                    <button type="button" className={styles.navMore} aria-expanded={allAgents} onClick={() => setAllAgents((was) => !was)}>
+                      {allAgents ? 'Show less' : `Show more (${myAgents.length - MY_AGENTS_SHOWN})`}
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          );
+        }
         const isOpen = open.has(label);
         const id = `console-nav-${i}`;
         return (
