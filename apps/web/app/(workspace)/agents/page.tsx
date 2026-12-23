@@ -188,7 +188,7 @@ export default async function AgentsPage({
                   <div className="flex flex-col gap-5 p-4 sm:p-5 md:flex-row">
                     <div className="shrink-0 md:w-[290px]">
                       <h2 className="m-0 text-[15px] font-bold leading-snug text-ink">
-                        <Link href={`/agency/${a.slug}`} className="text-ink hover:underline">{a.name}</Link>
+                        <Link href={`/agency/${a.slug}`} data-card-link className="text-ink after:absolute after:inset-0 after:z-[1] hover:underline">{a.name}</Link>
                       </h2>
                       <p className="m-0 mt-0.5 text-[11px] text-ink-soft">{a.address ?? <NotSet what="Office address" />}</p>
                       <RatingLines rating={stars.agencies.get(a.agencyId)} />
@@ -229,7 +229,7 @@ export default async function AgentsPage({
                       <Portrait name={a.name} photoKey={a.photoKey} photoUrl={a.photoUrl} />
                       <div className="min-w-0">
                         <h2 className="m-0 text-[15px] font-bold leading-snug text-ink">
-                          {a.profileSlug ? <Link href={`/agent/${a.profileSlug}`} className="text-ink hover:underline">{a.name}</Link> : a.name}
+                          {a.profileSlug ? <Link href={`/agent/${a.profileSlug}`} data-card-link className="text-ink after:absolute after:inset-0 after:z-[1] hover:underline">{a.name}</Link> : a.name}
                         </h2>
                         <p className="m-0 mt-0.5"><NotSet what="Job title" /></p>
                         <p className="m-0 mt-0.5 text-[11px] text-ink-soft">at {a.agencyName}</p>
@@ -306,9 +306,10 @@ export default async function AgentsPage({
   );
 }
 
+/** A result card; its name's link covers the whole card (`after:inset-0`), the lead buttons sit above it. */
 function Card({ strip, color, logo, children }: { strip: string; color: string | null; logo?: string | null; children: ReactNode }) {
   return (
-    <article className="overflow-hidden rounded-xl border border-line bg-card shadow-card">
+    <article className="relative overflow-hidden rounded-xl border border-line bg-card shadow-card transition-colors has-[a[data-card-link]:hover]:border-line-strong">
       <div style={stripOrYellow(color)} className="flex h-7 items-center px-4">
         {logo ? (
           /* eslint-disable-next-line @next/next/no-img-element -- an agency's own logo link, any host */

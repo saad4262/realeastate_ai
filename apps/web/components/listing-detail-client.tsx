@@ -3,12 +3,12 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { Icon } from './icons';
+import { Icon, Glyph } from './icons';
 
 /** The listing page's small interactive pieces (DETAIL-PAGES-PLAN step 2). Everything else on the page is server-drawn. */
 
 /** The phone's share sheet where there is one; otherwise the link is copied. */
-export function ShareButton({ title }: { title: string }) {
+export function ShareButton({ title, iconOnly = false, className = 'size-4' }: { title: string; /** The Stitch detail pages' bare icon. */ iconOnly?: boolean; className?: string }) {
   const [copied, setCopied] = useState(false);
   async function share() {
     const url = window.location.href;
@@ -21,6 +21,13 @@ export function ShareButton({ title }: { title: string }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     });
+  }
+  if (iconOnly) {
+    return (
+      <button type="button" onClick={share} aria-label={copied ? 'Link copied' : 'Share'} title={copied ? 'Link copied' : 'Share'} className="inline-flex cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-ink-soft hover:text-ink">
+        <Glyph name={copied ? 'check' : 'ios_share'} className={className} />
+      </button>
+    );
   }
   return (
     <button
@@ -99,10 +106,10 @@ export function BackToResults({ fallback, round = false }: { fallback: string; r
       }}
       aria-label={round ? 'Go back' : undefined}
       className={round
-        ? 'grid size-8 place-items-center rounded-full border border-line bg-card text-ink-soft shadow-card hover:text-ink'
+        ? 'inline-flex size-8 items-center justify-center rounded-full border border-line bg-card text-ink/80 shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition-colors hover:border-line-strong hover:bg-canvas hover:text-ink'
         : 'inline-flex items-center gap-1 font-medium text-info hover:underline'}
     >
-      <Icon name="arrowLeft" className={round ? 'size-[18px]' : 'size-3.5'} />
+      {round ? <Glyph name="arrow_back" className="size-[18px]" /> : <Icon name="arrowLeft" className="size-3.5" />}
       {round ? null : 'Back to results'}
     </Link>
   );
