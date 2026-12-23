@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition, type FormEvent } from 'react';
 import type { AgentLeadTarget } from '@repo/core/leads';
 import { sendAgentLeadAction } from '../lib/enquiry-action';
-import { Icon } from './icons';
+import { Glyph } from './icons';
 
 const STATES = ['NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'ACT', 'NT'] as const;
 
@@ -18,6 +18,7 @@ export function AgentLeadButton({
   suburb,
   state,
   look = kind === 'appraisal' ? 'solid' : 'outline',
+  className = 'min-w-[140px] px-4 py-2 text-body-sm font-semibold',
 }: {
   target: AgentLeadTarget;
   /** Who it goes to, as the card names them. */
@@ -27,6 +28,8 @@ export function AgentLeadButton({
   suburb?: string;
   state?: string;
   look?: 'solid' | 'outline';
+  /** Size and type, in place of the default (the Stitch detail pages' 12px buttons). */
+  className?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [sent, setSent] = useState(false);
@@ -61,9 +64,9 @@ export function AgentLeadButton({
       <button
         type="button"
         onClick={() => dialog.current?.showModal()}
-        className={`relative z-10 inline-flex min-w-[140px] cursor-pointer items-center justify-center gap-1.5 rounded-lg px-4 py-2 font-[inherit] text-body-sm font-semibold transition-colors ${button}`}
+        className={`relative z-10 inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg font-[inherit] transition-colors ${className} ${button}`}
       >
-        <Icon name={sent ? 'verified' : 'mail'} className="size-[15px]" />
+        <Glyph name={sent ? 'check' : 'mail'} className="size-[15px]" />
         {sent ? (kind === 'appraisal' ? 'Appraisal requested' : 'Enquiry sent') : label}
       </button>
       <dialog

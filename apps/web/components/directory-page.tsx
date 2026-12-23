@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import type { DirectoryListing } from '@repo/core/listings';
-import { addressLines, dollars, longDate, priceLabel } from '@repo/core/listings/format';
+import { addressLines, dollars, priceLabel } from '@repo/core/listings/format';
 import { stateTimeZone } from '@repo/core/inspections/plan';
 import { mediaUrl } from '@repo/core/media/url';
 import type { Rating } from '@repo/core/site-reviews';
@@ -9,17 +9,20 @@ import type { AgentLeadTarget } from '@repo/core/leads';
 import { ListingMedia } from './listing-card';
 import { stripStyle } from './result-row';
 import { AgentLeadButton } from './agent-lead-button';
-import { Icon, type IconName } from './icons';
+import { Glyph, Icon, type GlyphName } from './icons';
 import { PinsMap } from './pins-map';
-import { Stars } from './stars';
 
 /**
- * The agency page and the agent page (DETAIL-PAGES-PLAN step 6), drawn to Stitch screens 9 and 10: white cards on the
- * canvas, the agency's strip on top, a sticky contact card on the right. Every figure is a count or a median from SQL.
+ * The agency page and the agent page, drawn class for class to Stitch "Browse Pakenham" (3, v5) and (1, v5): white
+ * cards on the canvas, the agency's strip on top, a sticky contact card on the right. Stitch's #374151 and #4B5563
+ * greys are ink/80 and ink/70 here, so dark mode still works. Every figure is a count or a median from SQL.
  */
 
 const COMPACT = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD', notation: 'compact', maximumFractionDigits: 0 });
 export const compact = (n: number | null, suffix = '') => (n === null ? '—' : `${COMPACT.format(n).toLowerCase()}${suffix}`);
+
+/** Stitch's card: white, 12px corners, a hairline and the smallest shadow. */
+export const CARD = 'rounded-xl border border-line bg-card shadow-[0_1px_2px_rgba(0,0,0,0.05)]';
 
 /**
  * Something the design shows that agents and agencies cannot fill in yet (no field for it): said plainly rather than
@@ -32,22 +35,45 @@ export function NotSet({ what, className = '' }: { what?: string; className?: st
 /** The design's cover photo under the strip. There is no cover photo field yet. */
 export function Cover() {
   return (
-    <div className="grid h-[210px] place-items-center bg-sunken">
+    <div className="grid h-[180px] w-full place-items-center bg-sunken sm:h-[210px]">
       <NotSet what="Cover photo" />
     </div>
   );
 }
 
-/** Instagram, Facebook and the like: the design's icons under the contact buttons. No field for them yet. */
-export function Socials({ className = '' }: { className?: string }) {
-  return <p className={`m-0 text-center ${className}`}><NotSet what="Social links" /></p>;
+/** Instagram and Facebook under the contact buttons: no field for them yet, so the marks greyed with a note. */
+export function Socials({ marks, children }: { marks: ('instagram' | 'facebook')[]; children?: ReactNode }) {
+  return (
+    <div className="flex items-center gap-4 text-ink/80">
+      {marks.map((m) => (
+        <span key={m} title={`${m === 'instagram' ? 'Instagram' : 'Facebook'}: not defined yet`} className="inline-flex items-center opacity-40">
+          <Icon name={m} className="size-4" />
+        </span>
+      ))}
+      {children}
+    </div>
+  );
 }
 
-export function Box({ id, title, note, children }: { id?: string; title?: ReactNode; note?: ReactNode; children: ReactNode }) {
+/** A section heading with the design's ⓘ, which says where the figures come from. */
+export function Heading({ children, info }: { children: ReactNode; info?: string }) {
   return (
-    <section id={id} className="scroll-mt-[calc(var(--frame-bar)+1.5rem)] rounded-xl border border-line bg-card p-5 shadow-card">
-      {title ? <h2 className="m-0 text-[17px] font-bold text-ink">{title}</h2> : null}
-      {note ? <p className="m-0 mt-1 text-body-sm text-ink-soft">{note}</p> : null}
+    <div className="flex items-center gap-1.5">
+      <h2 className="m-0 text-[16px] font-bold text-ink">{children}</h2>
+      {info ? (
+        <span title={info} aria-label={info} className="inline-flex text-ink-soft">
+          <Glyph name="info" className="size-4" />
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+export function Box({ id, title, info, note, children }: { id?: string; title?: ReactNode; info?: string; note?: ReactNode; children: ReactNode }) {
+  return (
+    <section id={id} className={`scroll-mt-[calc(var(--frame-bar)+1.5rem)] p-5 ${CARD}`}>
+      {title ? <Heading info={info}>{title}</Heading> : null}
+      {note ? <p className="m-0 mt-1 text-[12px] leading-relaxed text-ink-soft">{note}</p> : null}
       {children}
     </section>
   );
@@ -57,162 +83,249 @@ export function Box({ id, title, note, children }: { id?: string; title?: ReactN
 export const STRIP_YELLOW = '#fee500';
 export const stripOrYellow = (color: string | null) => stripStyle(color) ?? stripStyle(STRIP_YELLOW);
 
-export function Strip({ name, color, logoUrl, tall = false }: { name: string; color: string | null; logoUrl: string | null; tall?: boolean }) {
+const STRIP = {
+  lg: { bar: 'h-9', type: 'text-[15px]', logo: 'max-h-6' },
+  md: { bar: 'h-8', type: 'text-[14px]', logo: 'max-h-5' },
+  sm: { bar: 'h-7', type: 'text-[13px]', logo: 'max-h-4' },
+};
+
+export function Strip({ name, color, logoUrl, size = 'md' }: { name: string; color: string | null; logoUrl: string | null; size?: keyof typeof STRIP }) {
+  const s = STRIP[size];
   return (
-    <div style={stripOrYellow(color)} className={`flex ${tall ? 'h-9' : 'h-8'} items-center justify-center px-4`}>
+    <div style={stripOrYellow(color)} className={`flex ${s.bar} items-center justify-center px-4`}>
       {logoUrl ? (
         /* eslint-disable-next-line @next/next/no-img-element -- an agency's own logo link, any host */
-        <img src={logoUrl} alt={name} className="max-h-6" />
+        <img src={logoUrl} alt={name} className={s.logo} />
       ) : (
-        <span className="truncate text-[15px] font-extrabold italic tracking-tight">{name}</span>
+        <span className={`truncate ${s.type} font-extrabold italic tracking-tight`}>{name}</span>
       )}
     </div>
   );
 }
 
-export function Portrait({ name, photoKey, photoUrl, size = 'md' }: { name: string; photoKey: string | null; photoUrl: string | null; size?: 'sm' | 'md' | 'lg' }) {
-  const px = { sm: 'size-8 text-[11px]', md: 'size-11 text-body-sm', lg: 'size-20 text-headline-md' }[size];
+export function Portrait({ name, photoKey, photoUrl, className = 'size-11' }: { name: string; photoKey: string | null; photoUrl: string | null; className?: string }) {
   const src = mediaUrl(photoKey) ?? photoUrl;
   return src ? (
     /* eslint-disable-next-line @next/next/no-img-element -- an upload or a pasted link, gated on a public profile in SQL */
-    <img src={src} alt="" className={`${px} shrink-0 rounded-full object-cover ring-2 ring-card`} />
+    <img src={src} alt="" className={`${className} shrink-0 rounded-full object-cover`} />
   ) : (
-    <span aria-hidden title={name} className={`${px} grid shrink-0 place-items-center rounded-full bg-line text-ink-soft ring-2 ring-card`}>
+    <span aria-hidden title={name} className={`${className} grid shrink-0 place-items-center rounded-full bg-line text-ink-soft`}>
       <Icon name="user" className="size-1/2" />
     </span>
   );
 }
 
-/** A figure tile: icon, value, label (the agency page's snapshot). */
-export function Tile({ icon, value, label }: { icon: IconName; value: string; label: string }) {
+/** "★ 5.0 (1219 reviews)" at the design's 11px or 12px; nothing until there is a review. */
+export function StarsLine({ rating, className = 'text-[12px]', href }: { rating: Rating | undefined; className?: string; href?: string }) {
+  if (!rating || !rating.count) return null;
+  const count = `(${rating.count} ${rating.count === 1 ? 'review' : 'reviews'})`;
   return (
-    <div className="rounded-xl border border-line-subtle bg-sunken/60 p-4">
-      <Icon name={icon} className="size-5 text-ink-soft" />
-      <p className="m-0 mt-2 text-[20px] font-bold tabular-nums text-ink">{value}</p>
-      <p className="m-0 mt-0.5 text-[11px] text-ink-soft">{label}</p>
+    <span className={`inline-flex items-center gap-1 text-ink/70 ${className}`} data-testid="stars">
+      <span aria-hidden className="font-bold text-[#F59E0B]">★</span>
+      <span className="font-semibold text-ink">{rating.stars.toFixed(1)}</span>
+      {href ? <a href={href} className="text-ink/70 underline hover:text-ink">{count}</a> : <span>{count}</span>}
+      <span className="sr-only">{`${rating.stars.toFixed(1)} out of 5`}</span>
+    </span>
+  );
+}
+
+/** A figure tile: icon, value, label (the agency page's snapshot). */
+export function Tile({ icon, value, label }: { icon: GlyphName; value: string; label: string }) {
+  return (
+    <div className="rounded-lg border border-line/60 bg-canvas p-3.5">
+      <Glyph name={icon} className="size-5 text-ink/70" />
+      <p className="m-0 mt-1.5 text-[18px] font-bold tabular-nums text-ink">{value}</p>
+      <p className="m-0 mt-0.5 text-[11px] leading-tight text-ink-soft">{label}</p>
     </div>
   );
 }
 
-/**
- * Appraisal, Enquire, Call: the header's buttons and the right card's, both real (an agency or agent lead; a tel: link).
- * The header puts the appraisal on its own row and the other two side by side under it; the card stacks all three.
- */
-export function ContactButtons({ target, to, phone, callLabel, suburb, state, stacked = false }: { target: AgentLeadTarget; to: string; phone: string | null; callLabel: string; suburb?: string; state?: string; stacked?: boolean }) {
+const SOLID = 'w-full whitespace-nowrap px-4 text-[12px] font-semibold';
+const OUTLINE = 'w-full whitespace-nowrap text-[12px] font-medium [&>svg]:text-ink/70';
+
+function CallLink({ phone, label, className }: { phone: string; label: string; className: string }) {
   return (
-    // Without a phone, Enquire takes Call's place too.
-    <div className={`grid gap-2 [&>a]:w-full [&>a]:min-w-0 [&>button]:w-full [&>button]:min-w-0 ${stacked ? '' : `grid-cols-2 md:w-[215px] [&>button:first-child]:col-span-2 ${phone ? '' : '[&>button]:col-span-2'}`}`}>
-      <AgentLeadButton target={target} to={to} kind="appraisal" suburb={suburb} state={state} />
-      <AgentLeadButton target={target} to={to} kind="enquiry" suburb={suburb} state={state} />
-      {phone ? (
-        <a
-          href={`tel:${phone.replace(/\s+/g, '')}`}
-          className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-card px-4 py-2 text-body-sm font-semibold text-ink hover:bg-sunken"
-        >
-          <Icon name="phone" className="size-[15px]" />
-          {callLabel}
-        </a>
+    <a href={`tel:${phone.replace(/\s+/g, '')}`} className={`inline-flex items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-card text-ink hover:bg-sunken ${className}`}>
+      <Glyph name="call" className="size-[15px] text-ink/70" />
+      {label}
+    </a>
+  );
+}
+
+/**
+ * Appraisal, Enquire, Call: real (an agency or agent lead; a tel: link). The header puts the appraisal on its own row
+ * and the other two side by side under it; the card stacks all three. Without a phone, Enquire takes the whole row.
+ */
+export function ContactButtons({ target, to, phone, callLabel, stacked = false, width = 'md:w-[215px]' }: { target: AgentLeadTarget; to: string; phone: string | null; callLabel: string; stacked?: boolean; width?: string }) {
+  if (stacked) {
+    return (
+      <div className="mt-4 flex flex-col gap-2">
+        <AgentLeadButton target={target} to={to} kind="appraisal" className={`${SOLID} py-2.5`} />
+        <AgentLeadButton target={target} to={to} kind="enquiry" className={`${OUTLINE} px-4 py-2`} />
+        {phone ? <CallLink phone={phone} label={callLabel} className={`${OUTLINE} px-4 py-2`} /> : null}
+      </div>
+    );
+  }
+  return (
+    <div className={`flex shrink-0 flex-col gap-2 ${width}`}>
+      <AgentLeadButton target={target} to={to} kind="appraisal" className={`${SOLID} py-2`} />
+      <div className={`grid gap-2 ${phone ? 'grid-cols-2' : ''}`}>
+        <AgentLeadButton target={target} to={to} kind="enquiry" className={`${OUTLINE} px-2.5 py-1.5`} />
+        {phone ? <CallLink phone={phone} label={callLabel} className={`${OUTLINE} px-2.5 py-1.5`} /> : null}
+      </div>
+    </div>
+  );
+}
+
+/** The right-hand card: the strip, then the head, the three buttons and the social row. */
+export function ContactCard({ id = 'contact', stripName, color, logoUrl, head, buttons, socials }: { id?: string; stripName: string; color: string | null; logoUrl: string | null; head: ReactNode; buttons: ReactNode; socials: ReactNode }) {
+  return (
+    <div id={id} className={`scroll-mt-[calc(var(--frame-bar)+1.5rem)] overflow-hidden ${CARD}`}>
+      <Strip name={stripName} color={color} logoUrl={logoUrl} size="md" />
+      <div className="p-4">
+        {head}
+        {buttons}
+        <div className="mt-3.5 flex justify-center pt-1">{socials}</div>
+      </div>
+    </div>
+  );
+}
+
+const SHORT_DATE = (d: Date, timeZone: string) => new Intl.DateTimeFormat('en-AU', { day: '2-digit', month: 'short', year: 'numeric', timeZone }).format(d);
+
+/** Beds, baths, cars and the type, as the design's rows and spotlight cards set them. */
+export function Rooms({ listing, gap = 'gap-3' }: { listing: DirectoryListing; gap?: string }) {
+  const room = (icon: GlyphName, n: number | null) =>
+    n === null ? null : <span className="inline-flex items-center gap-1"><Glyph name={icon} className="size-3.5 text-ink-soft" />{n}</span>;
+  return (
+    <div className={`mt-2 flex flex-wrap items-center ${gap} text-[11px] text-ink/70`}>
+      {room('bed', listing.bedrooms)}
+      {room('bathtub', listing.bathrooms)}
+      {room('directions_car', listing.carSpaces)}
+      {listing.propertyType ? (
+        <>
+          <span className="text-line-strong">|</span>
+          <span>{listing.propertyType.replace(/^./, (c) => c.toUpperCase())}</span>
+        </>
       ) : null}
     </div>
   );
 }
 
-/** The right-hand card: the strip, the name and stars, then the three buttons. */
-export function ContactCard({ id = 'contact', name, stripName = name, color, logoUrl, rating, children, portrait, share }: { id?: string; name: string; /** The agency, on an agent's card. */ stripName?: string; color: string | null; logoUrl: string | null; rating: Rating | undefined; children: ReactNode; portrait?: ReactNode; share?: ReactNode }) {
-  return (
-    <div id={id} className="scroll-mt-[calc(var(--frame-bar)+1.5rem)] overflow-hidden rounded-xl border border-line bg-card shadow-card">
-      <Strip name={stripName} color={color} logoUrl={logoUrl} />
-      <div className="p-4">
-        <div className="flex items-center gap-3">
-          {portrait}
-          <div className="min-w-0 flex-1">
-            <p className="m-0 text-body-md font-semibold text-ink">{name}</p>
-            <Stars rating={rating} />
-          </div>
-          {share}
-        </div>
-        <div className="mt-4">{children}</div>
-        <Socials className="mt-4" />
-      </div>
-    </div>
-  );
-}
-
-/** One listing in a page's list: photo, price, address, rooms, and when it sold or is open. */
+/** One listing in a page's list: photo, price, address, rooms, and when it sold. */
 export function ListingRow({ listing, sold }: { listing: DirectoryListing; sold: boolean }) {
   const { street, locality } = addressLines(listing);
   const price = sold && listing.soldPrice !== null ? dollars(listing.soldPrice) : priceLabel(listing);
-  const when = sold && listing.soldDate ? `${listing.channel === 'rent' ? 'Leased' : 'Sold'} ${longDate(listing.soldDate, stateTimeZone(listing.state))}` : null;
+  const leased = listing.channel === 'rent';
+  const when = sold && listing.soldDate ? `${leased ? 'Leased' : 'Sold'} ${SHORT_DATE(listing.soldDate, stateTimeZone(listing.state))}` : null;
   return (
-    <li className="relative grid overflow-hidden rounded-xl border border-line bg-card sm:grid-cols-[200px_1fr]">
-      <ListingMedia listing={listing} sizes="200px" className="h-36 w-full sm:h-full sm:min-h-32">
-        {sold ? <span className="absolute bottom-2 left-2 rounded-full bg-card px-2 py-0.5 text-[10px] font-semibold text-ink"><span className="mr-1 text-notice">●</span>{listing.channel === 'rent' ? 'Leased' : 'Sold'}</span> : null}
+    <li className="relative flex flex-col overflow-hidden rounded-lg border border-line bg-card transition-colors hover:border-line-strong sm:flex-row">
+      <ListingMedia listing={listing} sizes="215px" className="h-[135px] w-full shrink-0 bg-line sm:w-[215px]">
+        {sold ? (
+          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-full bg-card/95 px-2 py-0.5 text-[10px] font-semibold text-ink shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
+            <span className="size-2 rounded-full bg-[#F59E0B]" />
+            {leased ? 'Leased' : 'Sold'}
+          </span>
+        ) : null}
       </ListingMedia>
-      <div className="grid content-start gap-1 p-4">
+      <div className="flex min-w-0 flex-col justify-center p-3.5">
         <p className="m-0 text-[15px] font-bold text-ink">{price}</p>
-        <Link href={`/listing/${listing.id}`} prefetch={false} className="text-body-sm text-ink-soft after:absolute after:inset-0 hover:text-ink">
+        <Link href={`/listing/${listing.id}`} prefetch={false} className="mt-0.5 text-[12px] text-ink/80 after:absolute after:inset-0 hover:text-ink">
           {street}, {locality}
         </Link>
-        <p className="m-0 flex flex-wrap items-center gap-2 text-[11px] text-ink-soft">
-          {listing.bedrooms !== null ? <span className="inline-flex items-center gap-1"><Icon name="bed" className="size-3.5" />{listing.bedrooms}</span> : null}
-          {listing.bathrooms !== null ? <span className="inline-flex items-center gap-1"><Icon name="bath" className="size-3.5" />{listing.bathrooms}</span> : null}
-          {listing.carSpaces !== null ? <span className="inline-flex items-center gap-1"><Icon name="car" className="size-3.5" />{listing.carSpaces}</span> : null}
-          {listing.propertyType ? <span className="border-l border-line pl-2">{listing.propertyType.replace(/^./, (c) => c.toUpperCase())}</span> : null}
-        </p>
-        {when ? <p className="m-0 text-[11px] text-ink-faint">{when}</p> : null}
+        <Rooms listing={listing} />
+        {when ? <p className="m-0 mt-2 text-[11px] text-ink-soft">{when}</p> : null}
       </div>
     </li>
   );
 }
 
-/** The kind switch over a page's map and list (?show=), and the period it covers. */
+const PILL = 'rounded-full border px-4 py-1.5 text-[12px]';
+
+/** The agency page's kind pills over its map and list (?show=), and the period they cover. */
 export function KindTabs({ options, current, hrefFor }: { options: { key: string; label: string }[]; current: string; hrefFor: (key: string) => string }) {
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-      <nav aria-label="Which properties" className="flex flex-wrap gap-2">
+    <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
+      <nav aria-label="Which properties" className="flex flex-wrap items-center gap-2">
         {options.map((o) => (
           <Link
             key={o.key}
             href={hrefFor(o.key)}
             scroll={false}
             aria-current={o.key === current ? 'true' : undefined}
-            className={`rounded-full border px-4 py-1.5 text-body-sm ${o.key === current ? 'border-ink font-semibold text-ink' : 'border-line text-ink-soft hover:text-ink'}`}
+            className={`${PILL} ${o.key === current ? 'border-ink bg-sunken font-semibold text-ink' : 'border-line-strong bg-card font-medium text-ink/80 hover:bg-canvas'}`}
           >
             {o.label}
           </Link>
         ))}
       </nav>
-      <span className="rounded-full border border-line px-4 py-1.5 text-body-sm text-ink-soft">12 months</span>
+      <span className={`${PILL} inline-flex items-center gap-1.5 border-line-strong bg-card px-3.5 font-medium text-ink`}>
+        {/* Every figure on these pages is the last 12 months; there is no other period to pick yet. */}
+        12 months
+        <Glyph name="keyboard_arrow_down" className="size-[15px] text-ink-soft" />
+      </span>
     </div>
+  );
+}
+
+/** The agent page's "Sold ▾": the same ?show= switch as a menu, no script (a native disclosure). */
+export function KindMenu({ options, current, hrefFor }: { options: { key: string; label: string }[]; current: string; hrefFor: (key: string) => string }) {
+  const now = options.find((o) => o.key === current) ?? options[0]!;
+  return (
+    <details className="group relative mt-3 w-fit">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-lg border border-line-strong bg-card px-3.5 py-1.5 text-[12px] font-medium text-ink hover:bg-canvas [&::-webkit-details-marker]:hidden">
+        {now.label}
+        <Glyph name="keyboard_arrow_down" className="size-4 text-ink-soft transition-transform group-open:rotate-180" />
+      </summary>
+      <nav aria-label="Which properties" className={`absolute left-0 top-full z-20 mt-1 grid min-w-full overflow-hidden py-1 ${CARD}`}>
+        {options.map((o) => (
+          <Link
+            key={o.key}
+            href={hrefFor(o.key)}
+            scroll={false}
+            aria-current={o.key === current ? 'true' : undefined}
+            className={`whitespace-nowrap px-3.5 py-1.5 text-[12px] hover:bg-canvas ${o.key === current ? 'font-semibold text-ink' : 'text-ink/80'}`}
+          >
+            {o.label}
+          </Link>
+        ))}
+      </nav>
+    </details>
   );
 }
 
 const FIRST_ROWS = 3;
 
-/** The map of a list (pins link to the listings) and the list under it: three rows, then "Show more listings". */
-export function ListingsMapAndList({ listings, sold, empty }: { listings: DirectoryListing[]; sold: boolean; empty: string }) {
-  if (!listings.length) return <p className="mt-4 text-body-sm text-ink-soft">{empty}</p>;
+/**
+ * The map of a list (pins link to the listings) and the list under it: three rows, then "Show more listings".
+ * `noun` is "sold", "for sale" etc., for "Showing 3 of 12 sold properties".
+ */
+export function ListingsMapAndList({ listings, sold, empty, noun, mapHeight }: { listings: DirectoryListing[]; sold: boolean; empty: string; noun: string; mapHeight: number }) {
+  if (!listings.length) return <p className="m-0 mt-3 text-[12px] text-ink-soft">{empty}</p>;
   const pins = listings
     .filter((l) => l.latitude !== null && l.longitude !== null)
     .map((l) => ({ id: l.id, lat: l.latitude as number, lng: l.longitude as number, label: addressLines(l).street, href: `/listing/${l.id}` }));
+  const shown = Math.min(FIRST_ROWS, listings.length);
   return (
     <>
       {pins.length ? (
-        <div className="mt-4 overflow-hidden rounded-xl border border-line">
-          <PinsMap pins={pins} height={260} />
+        <div className="mt-3 overflow-hidden rounded-lg border border-line">
+          <PinsMap pins={pins} height={mapHeight} />
         </div>
       ) : null}
-      <p className="m-0 mt-3 text-[11px] text-ink-soft">Showing {listings.length} {listings.length === 1 ? 'property' : 'properties'}</p>
-      <ul className="m-0 mt-2 grid list-none gap-3 p-0">
+      <p className="m-0 mt-3 text-[11px] font-medium text-ink/70">
+        Showing {shown} of {listings.length} {noun} {listings.length === 1 ? 'property' : 'properties'}
+      </p>
+      <ul className="m-0 mt-2.5 flex list-none flex-col gap-3 p-0">
         {listings.slice(0, FIRST_ROWS).map((l) => <ListingRow key={l.id} listing={l} sold={sold} />)}
       </ul>
       {listings.length > FIRST_ROWS ? (
         // The design's "Show more listings": the rest are already on the page, so a native disclosure, no script.
-        <details className="group mt-3">
-          <summary className="mx-auto w-fit cursor-pointer list-none rounded-full border border-line-strong bg-card px-5 py-2 text-body-sm font-semibold text-ink hover:bg-sunken group-open:hidden [&::-webkit-details-marker]:hidden">
+        <details className="group mt-4">
+          <summary className="mx-auto w-fit cursor-pointer list-none rounded-lg border border-line-strong bg-card px-5 py-2 text-[12px] font-semibold text-ink transition-colors hover:bg-canvas group-open:hidden [&::-webkit-details-marker]:hidden">
             Show more listings
           </summary>
-          <ul className="m-0 grid list-none gap-3 p-0">
+          <ul className="m-0 flex list-none flex-col gap-3 p-0">
             {listings.slice(FIRST_ROWS).map((l) => <ListingRow key={l.id} listing={l} sold={sold} />)}
           </ul>
         </details>
