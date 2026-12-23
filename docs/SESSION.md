@@ -3,6 +3,11 @@
 Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`. Keep this file short: when it
 passes ~10 entries, move the older ones to a new archive file.
 
+
+## 2026-12-23 (later) — Claude Code (Mac) — 12 automations on at a time
+
+- The user: 12 active automations at once; asked which count, chose one shared 12 like the buyer side. `automation-agent/allowance.ts`, wired at the
+  five switch-on points; reminders exempt. ADR 0131 amended. Merged to `main` on the user's go.
 ## 2026-12-23 — Claude Code (Mac) — ADR 0131 the Automation Agent
 
 - The user asked to connect Stitch's automation design. Asked where and how much: agent console, existing data only. Then the user: it is the buyer side's

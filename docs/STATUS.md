@@ -19,6 +19,13 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
   Upcoming/Scheduled/Reminders/Routines pages. Known, not from this work:
   `isolation/entrypoints.test.ts` fails on Windows (backslash paths and CRLF).
 
+## 12 on at a time (ADR 0131 amended, 2026-12-23, Claude Code Mac): on `main`, no migration
+- The user: like the buyer side, one limit of 12 active per person across tasks, repeating sends, workflows and AI skills (reminders, a workflow's
+  own run tasks and anything off do not count). Checked under a per-person lock at every switch-on: task approve, createAutomation /
+  setAutomationStatus, saveWorkflow / setWorkflowStatus, setSkillEnabled; the owner's allowance. Replaces 5 active tasks per person.
+- Checks: core 2961 (2 failing are main's own), ai 646, typecheck, console + web build exit 0, 7 guards broken and red.
+- Not checked: whether anyone on production already has more than 12 on (nothing is switched off; they cannot add until under 12).
+
 ## Automation Agent (ADR 0131, 2026-12-23, Claude Code Mac): built on branch `feat/email-agent-pages` in worktree `../realestate_ai-emailagent`, NOT committed, no migration
 - The user: the console's version of the buyer's Scheduled tasks, named Automation Agent, on agent and agency; every skill's context but schedules only;
   a task of up to 12 steps in their order; right-hand panel; "View all" opens the Stitch "Grok Email Agent" screens (REAL AI USER PROJECT).

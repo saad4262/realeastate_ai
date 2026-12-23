@@ -1,5 +1,6 @@
 import { and, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import { agentSkill, skill, skillRun, type Db, type DbOrTx } from '@repo/db';
+import { withAutomationRoom } from '../automation-agent/allowance';
 import { can, type Actor, type Resource } from '../permissions';
 import { requireIntegrations } from '../integrations/accounts';
 import { PROVIDERS, type IntegrationProvider } from '../integrations/providers';
@@ -292,16 +293,24 @@ export async function setSkillEnabled(db: Db, actor: Actor, id: string, enabled:
     await assertSkillRequirements(db, actor, s.requires);
     if (parseSkillMarkdown(s.bodyMd).errors.length) throw new SkillError('invalid', 'Fix the skill text before switching it on');
   }
-  await db
-    .update(agentSkill)
-    .set({
-      enabled,
-      nextRunAt: enabled ? nextFor(s, now) : null,
-      ...(enabled ? { consecutiveFailures: 0 } : {}),
-      updatedAt: sql`now()`,
-    })
-    .where(eq(agentSkill.id, s.id));
+  const write = (tx: DbOrTx) =>
+    tx
+      .update(agentSkill)
+      .set({
+        enabled,
+        nextRunAt: enabled ? nextFor(s, now) : null,
+        ...(enabled ? { consecutiveFailures: 0 } : {}),
+        updatedAt: sql`now()`,
+      })
+      .where(eq(agentSkill.id, s.id));
+  // Switching one on takes a place in its owner's 12 (ADR 0131).
+  if (enabled && !s.enabled) await withAutomationRoom(db, s.userId, skillLimit, write);
+  else await write(db);
 }
+
+const skillLimit = (m: string): never => {
+  throw new SkillError('conflict', m);
+};
 
 export async function updateMySkill(
   db: Db,

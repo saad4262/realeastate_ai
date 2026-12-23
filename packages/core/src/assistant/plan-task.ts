@@ -1,6 +1,7 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import type { z } from 'zod';
 import { assistantTask, proposedAction } from '@repo/db';
+import { activeAutomationCount, roomMessage } from '../automation-agent/allowance';
 import { localDateTimeToInstant } from '../time/local-input';
 import { issueHandle } from './handles';
 import { propose, type FrozenArgs } from './actions';
@@ -26,7 +27,8 @@ type Step = TaskStep;
  * Before any task is planned: inside a conversation, within this answer's cards and the
  * person's active tasks — or the card this same tool call already made (a retried request).
  */
-export async function taskGate(ctx: ToolContext, label: string): Promise<{ stop: ToolOutcome } | { key: string }> {
+/** `takesPlace`: false for a task that is only reminders, which takes no place in the person's 12 (ADR 0131). */
+export async function taskGate(ctx: ToolContext, label: string, takesPlace = true): Promise<{ stop: ToolOutcome } | { key: string }> {
   const { db, actor, proposal } = ctx;
   if (!proposal || !actor.agencyId) return { stop: refused('A plan can only be made inside a conversation.', label) };
   if (proposal.made.count >= ASSISTANT_LIMITS.proposalsPerTurn) {
@@ -38,13 +40,9 @@ export async function taskGate(ctx: ToolContext, label: string): Promise<{ stop:
     const taskId = (again.args as { taskId?: string }).taskId;
     return { stop: { label, frame: { kind: 'proposal', id: again.id, tool: 'plan_task' }, result: { proposed: true, status: 'waiting for the person', ...(taskId ? { task: issueHandle(ctx.handles, 'K', taskId) } : {}) } } };
   }
-  const [{ n } = { n: 0 }] = await db
-    .select({ n: sql<number>`count(*)::int` })
-    .from(assistantTask)
-    .where(and(eq(assistantTask.userId, actor.userId), inArray(assistantTask.status, ['proposed', 'active'])));
-  if (n >= TASK_LIMITS.activePerPerson) {
-    return { stop: refused(`You already have ${TASK_LIMITS.activePerPerson} tasks planned or running. Let one finish or cancel one first.`, label) };
-  }
+  // Told now, before a card; Approve asks again under a lock (ADR 0131).
+  const full = takesPlace ? roomMessage(await activeAutomationCount(db, actor.userId)) : null;
+  if (full) return { stop: refused(full, label) };
   return { key };
 }
 
@@ -95,7 +93,7 @@ export async function storeTask(
 }
 
 export async function proposePlanTask(ctx: ToolContext, input: z.infer<typeof planTaskInput>, label: string): Promise<ToolOutcome> {
-  const gate = await taskGate(ctx, label);
+  const gate = await taskGate(ctx, label, input.steps.some((s) => s.tool !== 'remind'));
   if ('stop' in gate) return gate.stop;
 
   const latest = taskEnd(ctx.now);

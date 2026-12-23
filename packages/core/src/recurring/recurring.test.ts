@@ -53,6 +53,8 @@ function script(answers: Record<string, unknown[][]>) {
       },
     }),
     transaction: async (fn: (t: unknown) => unknown) => fn(db),
+    // The 12-active allowance (ADR 0131): its lock, then its count, from `answers.execute` when a test gives one.
+    execute: async () => answers.execute?.shift() ?? [],
   } as unknown as Db;
   return { db, updates, inserts };
 }
@@ -89,6 +91,16 @@ describe('making and changing one', () => {
     expect(inserts[0]!.values).toMatchObject({ skillKey: 'bulk_email', userId: 'u1', conversationId: 'c1' });
     expect(made.nextRunAt.getTime()).toBeGreaterThan(NOW.getTime());
   });
+  it('none is made when 12 are already on for the person (ADR 0131)', async () => {
+    const { db, inserts } = script({ execute: [[], [{ n: 12 }]] });
+    await expect(createAutomation(db, agent, draft, NOW)).rejects.toMatchObject({ code: 'conflict', message: expect.stringContaining('12 automations') });
+    expect(inserts).toHaveLength(0);
+  });
+  it('the twelfth is made when 11 are on', async () => {
+    const { db, inserts } = script({ execute: [[], [{ n: 11 }]] });
+    await createAutomation(db, agent, draft, NOW);
+    expect(inserts).toHaveLength(1);
+  });
   it('a read-only member cannot', async () => {
     await expect(createAutomation(script({}).db, { ...agent, membershipRole: 'read_only' }, draft, NOW)).rejects.toMatchObject({ code: 'forbidden' });
   });
@@ -103,6 +115,21 @@ describe('making and changing one', () => {
     await setAutomationStatus(on.db, agent, ID, 'active', NOW);
     expect(on.updates[0]!.set).toMatchObject({ status: 'active', consecutiveFailures: 0 });
     expect(on.updates[0]!.set.nextRunAt).toBeInstanceOf(Date);
+  });
+  it('turning one on is refused at 12 on, counted for its owner; turning one off, or one already on, asks nothing (ADR 0131)', async () => {
+    const on = script({ automation: [[row({ status: 'paused', userId: 'u1' })]], execute: [[], [{ n: 12 }]] });
+    await expect(setAutomationStatus(on.db, owner, ID, 'active', NOW)).rejects.toMatchObject({ code: 'conflict' });
+    expect(on.updates).toHaveLength(0);
+    const calls: unknown[] = [];
+    const off = script({ automation: [[row()]] });
+    (off.db as unknown as { execute: (q: unknown) => Promise<unknown[]> }).execute = async (q) => (calls.push(q), [{ n: 99 }]);
+    await setAutomationStatus(off.db, agent, ID, 'paused', NOW);
+    const again = script({ automation: [[row({ status: 'active' })]] });
+    (again.db as unknown as { execute: (q: unknown) => Promise<unknown[]> }).execute = async (q) => (calls.push(q), [{ n: 99 }]);
+    await setAutomationStatus(again.db, agent, ID, 'active', NOW);
+    expect(calls).toHaveLength(0);
+    expect(off.updates).toHaveLength(1);
+    expect(again.updates).toHaveLength(1);
   });
   it('another agent’s is not found; an owner may change it; a read-only owner of it may not', async () => {
     await expect(setAutomationStatus(script({ automation: [[row({ userId: 'someone' })]] }).db, agent, ID, 'paused', NOW)).rejects.toMatchObject({ code: 'not_found' });

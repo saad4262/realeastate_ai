@@ -611,7 +611,7 @@ export const PLANNABLE_TOOLS = [
 ] as const;
 export type PlannableTool = (typeof PLANNABLE_TOOLS)[number];
 // steps: 12, the same as a workflow, so a task holds up to 12 steps in the person's order (ADR 0131).
-export const TASK_LIMITS = { steps: 12, days: 30, activePerPerson: 5 } as const;
+export const TASK_LIMITS = { steps: 12, days: 30 } as const;
 export const planTaskInput = z
   .object({
     title: z.string().trim().min(1).max(80),

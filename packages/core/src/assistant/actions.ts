@@ -1,4 +1,5 @@
 import { and, asc, eq, gt, inArray, lt, lte, sql } from 'drizzle-orm';
+import { withAutomationRoom } from '../automation-agent/allowance';
 import { proposeBriefCard, runSaveBuyerBrief, type SaveBriefArgs } from '../leads/brief-card';
 import { SUSPENDED_AGENCY_IDS } from '../platform/access';
 import { assistantConversation, assistantTask, emailBatch, proposedAction, user, type Db, type DbOrTx, type SocialPostMedia } from '@repo/db';
@@ -548,7 +549,9 @@ async function execute(
       return { result: { notificationId: n.id }, ...(args.email ? { reminderEmail: { text: args.text } } : {}) };
     }
     case 'plan_task': {
-      const { steps } = await activateTask(tx, args.taskId, actor.userId, now);
+      // A task takes a place in the person's 12 (ADR 0131); a workflow's own tasks are activated elsewhere and take none.
+      const [only] = (await tx.execute(sql`select not exists (select 1 from proposed_action s where s.task_id = ${args.taskId}::uuid and s.task_seq is not null and s.tool <> 'remind') as reminders`)) as unknown as { reminders: boolean }[];
+      const { steps } = only?.reminders ? await activateTask(tx, args.taskId, actor.userId, now) : await withAutomationRoom(tx, actor.userId, taskLimit, (t) => activateTask(t, args.taskId, actor.userId, now));
       return { result: { taskId: args.taskId, steps }, taskId: args.taskId };
     }
     case 'cancel_task': {
@@ -1384,3 +1387,7 @@ export async function getProposedAction(db: Db, actor: Actor, id: string, now = 
     mayCancel: (status === 'proposed' || status === 'scheduled') && can(actor, 'proposed_action:cancel', actionResource(row)),
   };
 }
+
+const taskLimit = (m: string): never => {
+  throw new AssistantError('conflict', m);
+};
