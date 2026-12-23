@@ -8,18 +8,15 @@ import {
   SITE_HISTORY_PAGE_SIZE,
   type ContactCall,
   type ContactCalls,
-  type ContactCounts,
   type ContactLeadSummary,
-  type ContactSignals,
   type ContactTexts,
   type ContactView,
-  type MatchingListing,
   type SiteHistory,
 } from '@repo/core/contacts';
 import { SmsComposer } from '@/components/phone/sms-composer';
 import phoneStyles from '@/components/phone/phone.module.css';
-import { EngagementChip, tabHref } from './contact-profile';
-import { LogCallForm, SummaryButton } from './history-islands';
+import { tabHref } from './contact-profile';
+import { LogCallForm } from './history-islands';
 import styles from './contacts.module.css';
 
 /**
@@ -34,83 +31,6 @@ function Stat({ value, label }: { value: React.ReactNode; label: string }) {
       <span className={styles.statNum}>{value}</span>
       <span className={styles.statLabel}>{label}</span>
     </div>
-  );
-}
-
-// ── Overview ───────────────────────────────────────────────────────────────
-
-export function SmartOverview({
-  contact: c,
-  basePath,
-  counts,
-  openLeads,
-  views,
-  signals,
-  matching,
-  matchingTotal,
-  webUrl,
-}: {
-  contact: ContactView;
-  basePath: string;
-  counts: ContactCounts;
-  openLeads: number;
-  views: number;
-  signals: ContactSignals;
-  matching: MatchingListing[];
-  matchingTotal: number;
-  webUrl: string;
-}) {
-  return (
-    <>
-      <div className={styles.statsWide}>
-        <Stat value={counts.enquiries} label={`Leads (${openLeads} open)`} />
-        <Stat value={counts.conversations} label="Emails" />
-        <Stat value={counts.sms} label="SMS" />
-        <Stat value={counts.calls} label="Calls" />
-        <Stat value={views} label="Listing views, 30 days" />
-        <Stat value={matchingTotal} label="Matching listings" />
-      </div>
-      <div className={styles.grid2}>
-        <section className={styles.card} aria-label="What to do next">
-          <div className={styles.section} style={{ borderTop: 0 }}>
-            <h2 className={styles.sectionTitle}>What to do next</h2>
-            <p className={styles.sub}>
-              <EngagementChip engagement={signals.engagement} /> {signals.why}
-            </p>
-            {signals.nudges.length ? (
-              <div>
-                {signals.nudges.map((n) => (
-                  <div key={n.key} className={styles.nudge}>
-                    <span>{n.text}</span>
-                    <Link href={tabHref(basePath, c.id, n.tab)} className={styles.back}>Open →</Link>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className={styles.muted}>Nothing is waiting on you here.</p>
-            )}
-          </div>
-          {matching.length ? (
-            <div className={styles.section}>
-              <h2 className={styles.sectionTitle}>Listings that fit their brief</h2>
-              {matching.map((m) => (
-                <div key={m.id} className={styles.nudge}>
-                  <a href={`${webUrl}/listing/${m.id}`} target="_blank" rel="noreferrer">{m.address}</a>
-                  <span className={styles.muted}>{m.price ?? 'Price not stated'}</span>
-                </div>
-              ))}
-              {matchingTotal > matching.length ? <p className={styles.muted}>and {matchingTotal - matching.length} more.</p> : null}
-            </div>
-          ) : null}
-        </section>
-        <section className={styles.card} aria-label="Summary">
-          <div className={styles.section} style={{ borderTop: 0 }}>
-            <h2 className={styles.sectionTitle}>Summary</h2>
-            {c.mayNote ? <SummaryButton contactId={c.id} /> : <p className={styles.muted}>You can view this contact but not ask for a summary.</p>}
-          </div>
-        </section>
-      </div>
-    </>
   );
 }
 

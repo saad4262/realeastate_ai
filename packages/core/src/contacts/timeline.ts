@@ -86,6 +86,8 @@ function parseCursor(raw: string | undefined): { at: string; id: string } | null
 
 export const TIMELINE_PAGE_SIZE = 30;
 
+export const TIMELINE_TYPES: readonly TimelineItem['type'][] = ['lead', 'email', 'note', 'activity', 'sms', 'call', 'site'];
+
 type Row = {
   /** `at` as Postgres prints it — microseconds kept, so the cursor is exact. */
   at_key: string;
@@ -122,7 +124,7 @@ export async function listContactTimeline(
   db: Db,
   actor: Actor,
   contact: ReadableContact,
-  opts: { before?: string; limit?: number } = {},
+  opts: { before?: string; limit?: number; types?: readonly TimelineItem['type'][] } = {},
 ): Promise<TimelinePage> {
   const limit = Math.min(Math.max(opts.limit ?? TIMELINE_PAGE_SIZE, 1), 100);
 
@@ -227,7 +229,12 @@ export async function listContactTimeline(
     left join property p on p.id = li.property_id`;
 
   const cursor = parseCursor(opts.before);
-  const before = cursor ? sql`where (t.at, t.id) < (${cursor.at}::timestamptz, ${cursor.id}::uuid)` : sql``;
+  const where = [
+    ...(cursor ? [sql`(t.at, t.id) < (${cursor.at}::timestamptz, ${cursor.id}::uuid)`] : []),
+    // The workspace's category chips: only known kinds reach the SQL.
+    ...(opts.types ? [sql`t.type in (${sql.join(opts.types.filter((x) => TIMELINE_TYPES.includes(x)).map((x) => sql`${x}`).concat(sql`''`), sql`, `)})`] : []),
+  ];
+  const before = where.length ? sql`where ${sql.join(where, sql` and `)}` : sql``;
   const rows = await db.execute<Row>(sql`
     select t.*, t.at::text as at_key from (
       (${leads}) union all (${emails}) union all (${notes}) union all (${activities})

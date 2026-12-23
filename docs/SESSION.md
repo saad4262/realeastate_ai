@@ -4,6 +4,17 @@ Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`.
 passes ~10 entries, move the older ones to a new archive file.
 
 
+## 2026-12-23 — Claude Code (Mac) — ADR 0133 CRM & Contacts from Stitch
+
+- The user (Roman Urdu): connect "Remix of CRM and Contacts" to ours, like the customers screen; the popup becomes a new page (click a
+  customer → their detail); UI the same as the design.
+- Built in `../realestate_ai-crm` (`feat/crm-contacts`): the list and the eight-tab workspace on the existing routes, old tab links kept,
+  real data only (sections for facts we do not keep left out, listed in the ADR). No migration, no new endpoint.
+- Found and fixed while checking: Live Hub's element reset stripped the embedded panels' buttons (moved the tokens to a CRM root without
+  resets); a long-date LocalTime hydration mismatch (formatted on the server); the tab bar clipped its eighth tab; a scope test that
+  stayed green when the inbox scope was removed (tightened); e2e selectors for the moved Export CSV and consent.
+- NOT run: smoke, a live model, DA19, TEST-PLAN DO by hand. Not committed or merged: the user's go.
+
 ## 2026-12-23 (later) — Claude Code (Mac) — 12 automations on at a time
 
 - The user: 12 active automations at once; asked which count, chose one shared 12 like the buyer side. `automation-agent/allowance.ts`, wired at the

@@ -3,6 +3,17 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
+## CRM & Contacts (ADR 0133, 2026-12-23, Claude Code Mac): built on branch `feat/crm-contacts` in worktree `../realestate_ai-crm`, NOT committed, no migration
+- From the Stitch project "Remix of CRM and Contacts" (2652654271736934170, this account). Mocks: `docs/mocks/crm-contacts/`.
+- `/customers` and `/my-contacts` are the design's list: cards (`contactDirectoryStats`, one statement), role segments, filters that apply
+  themselves, More Filters (Export CSV / notes, Save this filter), Saved Views (saved filters), table or grid. New row columns are subqueries
+  under the leads' and inbox's scope. The design's popup is the page `/customers/<id>?tab=…`: eight tabs, the AI rail; old `?tab=` keys land
+  inside the tab that holds them. Facts the platform does not keep (VIP tier, DOB, employment, finance, household, referrals, values) left out.
+- Checks: core contacts + query-count + help tests, core/console/e2e typecheck, eslint, console `next build` exit 0, 6 new guards broken and red
+  (one was green at first; its test was tightened), browser on DEV (port 3016) as owner and agent: list, grid, filters, all eight tabs, old
+  tab links, Quick Add, Ask (typed, not sent), close; e2e `ad-audiences.spec` and `data-export` DA1/DA3 green on DEV.
+- Not done: no live summary (a model call), DA19 (sends an email), smoke, TEST-PLAN DO1–DO8 by hand. Sidebar labels still say Customers/Contacts.
+
 ## AI AGENTS on both consoles (ADR 0132, 2026-12-23): merged to `main` (the user's go), no migration
 - From the Stitch project "Remix of AI Agents" (3394776648606265637, this account). Saved mocks: `docs/mocks/ai-agents/` (agents-directory,
   agent-open, upcoming, scheduled, reminders, routines, routine-detail).

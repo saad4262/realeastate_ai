@@ -8,8 +8,9 @@ import { signIn } from './helpers';
 test('the owner records ad-audience consent on a contact and opens Ad audiences; an agent cannot download', async ({ page }) => {
   const w = world();
   await signIn(page, urls.agency, w.a.owner.email);
-  await page.goto(`${urls.agency}/customers/${w.a.contactId}`);
-  const row = page.locator('dd').filter({ hasText: 'never sent to an ad platform' });
+  // The CRM workspace keeps consent on Personal Details.
+  await page.goto(`${urls.agency}/customers/${w.a.contactId}?tab=details`);
+  const row = page.getByRole('group', { name: 'Ad audiences' });
   await row.getByRole('button', { name: 'Record consent' }).click();
   await row.getByRole('textbox', { name: 'How they agreed' }).fill('Ticked the box on the appraisal form');
   await row.getByRole('button', { name: 'Record' }).click();

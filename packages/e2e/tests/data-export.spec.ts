@@ -144,7 +144,7 @@ test('DA19, DA20: no download without the emailed code; a wrong code counts; the
   const owner = await as(browser, urls.agency, w.a.owner.email);
   await owner.goto(`${urls.agency}/customers`);
   // DA19: the quick CSV link, without a code, lands on the page that asks for one, holding the download asked for.
-  await owner.getByRole('link', { name: 'Export CSV' }).click();
+  await owner.getByText('More Filters', { exact: true }).click().then(() => owner.getByRole('link', { name: 'Export CSV' }).click());
   await expect(owner).toHaveURL(/\/settings\/data\?next=%2Fapi%2Fexports%2Fcontacts/);
   await expect(owner.getByText(/Confirm it is you with the emailed code below, then your customers CSV/)).toBeVisible();
   await expect(owner.getByRole('button', { name: 'Prepare backup' })).toBeDisabled();
@@ -184,7 +184,7 @@ test('DA1, DA2, DA6: customers as CSV — the directory, its filters, a BOM, a f
   await codeEntered(w.a.owner.id);
   const owner = await as(browser, urls.agency, w.a.owner.email);
   await owner.goto(`${urls.agency}/customers`);
-  const all = await download(owner, () => owner.getByRole('link', { name: 'Export CSV' }).click());
+  const all = await download(owner, () => owner.getByText('More Filters', { exact: true }).click().then(() => owner.getByRole('link', { name: 'Export CSV' }).click()));
   expect(all.d.suggestedFilename()).toMatch(/^customers-\d{4}-\d{2}-\d{2}\.csv$/);
   const r = rows(all.bytes);
   const live = (await sql`select id from contact where agency_id = ${w.a.agencyId} and archived_at is null and merged_into_id is null`).map((x) => x.id as string).sort();
@@ -192,7 +192,7 @@ test('DA1, DA2, DA6: customers as CSV — the directory, its filters, a BOM, a f
   expect(r.find((x) => x.id === seed.accent)!.name).toBe(`Zoë Müller ${w.tag}`);
   expect(r.find((x) => x.id === seed.formula)!.name).toBe("'=1+1");
   await owner.goto(`${urls.agency}/customers?role=buyer&archived=all`);
-  const filtered = rows((await download(owner, () => owner.getByRole('link', { name: 'Export CSV' }).click())).bytes);
+  const filtered = rows((await download(owner, () => owner.getByText('More Filters', { exact: true }).click().then(() => owner.getByRole('link', { name: 'Export CSV' }).click()))).bytes);
   // Every buyer, archived too: ours, and the people the seeded enquiry and offer made (a lead makes its contact a buyer).
   const buyers = (await sql`select c.id from contact c where c.agency_id = ${w.a.agencyId} and c.merged_into_id is null
     and exists (select 1 from contact_role r where r.contact_id = c.id and r.role = 'buyer')`).map((x) => x.id as string).sort();
@@ -206,12 +206,12 @@ test('DA3, DA12: an agent’s contacts and notes are theirs; another member’s 
   await codeEntered(w.a.agent.id);
   const agent = await as(browser, urls.agent, w.a.agent.email);
   await agent.goto(`${urls.agent}/my-contacts`);
-  const r = rows((await download(agent, () => agent.getByRole('link', { name: 'Export CSV' }).click())).bytes);
+  const r = rows((await download(agent, () => agent.getByText('More Filters', { exact: true }).click().then(() => agent.getByRole('link', { name: 'Export CSV' }).click()))).bytes);
   // Their own, and the buyer who enquired through their listing; never the owner's own, never the offer's.
   expect(ids(r)).toEqual([w.a.contactId, seed.formula, seed.accent, seed.enquiryContact].sort());
   expect(ids(r)).not.toContain(seed.ownersOwn);
   expect(ids(r)).not.toContain(seed.offerContact);
-  const notes = rows((await download(agent, () => agent.getByRole('link', { name: 'Export notes' }).click())).bytes);
+  const notes = rows((await download(agent, () => agent.getByText('More Filters', { exact: true }).click().then(() => agent.getByRole('link', { name: 'Export notes' }).click()))).bytes);
   expect(ids(notes)).toEqual([seed.publicNote, seed.agentPrivate].sort());
 });
 
