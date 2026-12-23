@@ -1123,5 +1123,7 @@ passes ~10 entries, move the older ones to a new archive file.
   was ERR_NETWORK_IO_SUSPENDED — the machine slept). Core vitest: 10 red, all Windows paths/CRLF, same on clean main.
 - Gotchas: `next dev/build` with NEXT_DIST_DIR rewrites tsconfig.json and next-env.d.ts (restored); a dev server restart mid-test shows
   the error boundary ("This page didn’t load") — read the trace's console for ERR_CONNECTION_RESET before chasing code.
-- Left unfinished (exact next step): commit, push, merge — the user's go.
+- Then (the user's go): committed, main merged in twice (CRM & Contacts took ADR 0133, so this is 0134; help lines kept for both),
+  typecheck + lint + leads/mail/contacts tests green after the merge, pushed, main fast-forwarded to c0448e9d.
+- Left unfinished (exact next step): decide the overlap — the lead workspace and the CRM contact page are both eight-tab pages on one person.
 - Risks / watch: dev DB = production DB; the spec writes only in the throwaway test agency.
