@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { DbOrTx } from '@repo/db';
 import { SUSPENDED_AGENCY_IDS } from '../platform/access';
+import { agentJobTitle } from './search-sidebar';
 
 /**
  * The agency page and the agent page (DETAIL-PAGES-PLAN step 6). Every figure is SQL over the last 12 months of this
@@ -67,7 +68,7 @@ export async function agencyPage(db: DbOrTx, slug: string): Promise<AgencyPage |
     select la.user_id, max(la.snapshot_name) as name,
       max(case when ap.public then ap.photo_key end) as photo_key,
       max(case when ap.public then ap.photo_url end) as photo_url,
-      max(ap.slug) as slug
+      coalesce(max(ap.slug), la.user_id::text) as slug
     from listing_agent la
     join listing l on l.id = la.listing_id and l.agency_id = ${a.id as string} and ${SHOWN}
     join membership m on m.user_id = la.user_id and m.agency_id = l.agency_id and m.status = 'active' and m.removed_at is null
@@ -103,6 +104,8 @@ export type AgentPage = {
   bio: string | null;
   specialties: string[];
   yearsExperience: number | null;
+  /** The console's Role as a job title (agentJobTitle); null when unset. */
+  jobTitle: string | null;
   /** The number printed on their latest public listing. */
   phone: string | null;
   agency: { id: string; name: string; slug: string; color: string | null; logoUrl: string | null };
@@ -119,23 +122,31 @@ const BUCKET = sql`case lower(coalesce(l.property_type, p.property_type))
   when 'apartment' then 'Apartments' when 'unit' then 'Apartments' when 'studio' then 'Apartments'
   when 'house' then 'Houses' when 'townhouse' then 'Townhouses' when 'villa' then 'Townhouses' end`;
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * `slug` is a profile's slug, or the user id of an agent with no profile (the links fall back to it), so every agent
+ * on /agents has a page. The same gates either way: an active member of a live agency, named on a public listing.
+ */
 export async function agentPage(db: DbOrTx, slug: string): Promise<AgentPage | null> {
+  const who = UUID.test(slug) ? sql`u.id = ${slug}::uuid and ap.id is null` : sql`ap.slug = ${slug}`;
   const [a] = (await db.execute(sql`
-    select ap.user_id, ap.slug, ap.public,
-      coalesce(nullif(ap.display_name, ''), (select max(la.snapshot_name) from listing_agent la where la.user_id = ap.user_id)) as name,
-      ap.photo_key, ap.photo_url, ap.bio, ap.specialties, ap.years_experience,
+    select u.id as user_id, coalesce(ap.slug, u.id::text) as slug, ap.public,
+      coalesce(nullif(ap.display_name, ''), (select max(la.snapshot_name) from listing_agent la where la.user_id = u.id)) as name,
+      ap.photo_key, ap.photo_url, ap.bio, ap.specialties, ap.years_experience, ap.operational_role,
       g.id as agency_id, g.name as agency_name, g.slug as agency_slug, g.brand_color, g.logo_url,
       (select la.snapshot_phone from listing_agent la join listing l on l.id = la.listing_id
-        where la.user_id = ap.user_id and l.agency_id = g.id and ${SHOWN}
+        where la.user_id = u.id and l.agency_id = g.id and ${SHOWN}
         order by coalesce(l.sold_date, l.published_at) desc nulls last limit 1) as phone,
       s.*
-    from agent_profile ap
+    from "user" u
+    left join agent_profile ap on ap.user_id = u.id
     join lateral (
       -- Their current agency: an active membership in an agency that is not suspended and has them on a public listing.
       select g.* from membership m join agency g on g.id = m.agency_id
-      where m.user_id = ap.user_id and m.status = 'active' and m.removed_at is null and g.id not in ${SUSPENDED_AGENCY_IDS}
+      where m.user_id = u.id and m.status = 'active' and m.removed_at is null and g.id not in ${SUSPENDED_AGENCY_IDS}
         and exists (select 1 from listing_agent la join listing l on l.id = la.listing_id
-                    where la.user_id = ap.user_id and l.agency_id = g.id and ${SHOWN})
+                    where la.user_id = u.id and l.agency_id = g.id and ${SHOWN})
       order by m.created_at limit 1
     ) g on true
     cross join lateral (
@@ -146,9 +157,9 @@ export async function agentPage(db: DbOrTx, slug: string): Promise<AgentPage | n
         count(*) filter (where ${SOLD12} and not ${RENTAL} and la.role <> 'lead')::int as sold_secondary,
         count(*) filter (where l.status in ('live', 'under_offer') and not ${RENTAL})::int as for_sale
       from listing_agent la join listing l on l.id = la.listing_id
-      where la.user_id = ap.user_id
+      where la.user_id = u.id
     ) s
-    where ap.slug = ${slug}
+    where ${who}
     limit 1`)) as unknown as Record<string, unknown>[];
   if (!a) return null;
 
@@ -169,6 +180,7 @@ export async function agentPage(db: DbOrTx, slug: string): Promise<AgentPage | n
     bio: shown ? ((a.bio as string | null) ?? null) : null,
     specialties: shown ? ((a.specialties as string[] | null) ?? []) : [],
     yearsExperience: shown ? num(a.years_experience) : null,
+    jobTitle: agentJobTitle(a.operational_role as string | null),
     phone: (a.phone as string | null) ?? null,
     agency: { id: a.agency_id as string, name: a.agency_name as string, slug: a.agency_slug as string, color: (a.brand_color as string | null) ?? null, logoUrl: (a.logo_url as string | null) ?? null },
     medianPrice: num(a.sale_price),

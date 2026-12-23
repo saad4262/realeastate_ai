@@ -49,11 +49,13 @@ describe('findLocalAgents', () => {
   });
 
   it('turns the counts the driver hands back as text into numbers', async () => {
-    const { db } = proxy([['u-1', 'Sarah Ahmed', 'Alpha Realty', '7', '23', '28', '715000', '31', '#ffe512', ['k1', ''], 'ag-1', null, 'https://x/p.jpg', 'sarah-ahmed', '41']]);
+    const { db } = proxy([['u-1', 'Sarah Ahmed', 'Alpha Realty', '7', '23', '28', '715000', '31', '#ffe512', ['l-1|k1', 'l-2|'], 'ag-1', null, 'https://x/p.jpg', 'sarah-ahmed', 'senior', '41']]);
     expect(await findLocalAgents(db, { name: 'sarah' })).toEqual([
       {
         userId: 'u-1', name: 'Sarah Ahmed', agencyName: 'Alpha Realty', forSale: 7, soldLastYear: 23, medianDaysOnMarket: 28,
-        medianSoldPrice: 715000, soldEverywhere: 31, agencyColor: '#ffe512', recentSoldPhotos: ['k1', null],
+        medianSoldPrice: 715000, soldEverywhere: 31, agencyColor: '#ffe512', recentSold: [{ id: 'l-1', photoKey: 'k1' }, { id: 'l-2', photoKey: null }],
+        // The console's Role, as a job title.
+        jobTitle: 'Senior Sales Partner',
         // Step 5: a pasted portrait when there is no upload, the profile's slug, and the agency.
         agencyId: 'ag-1', photoKey: null, photoUrl: 'https://x/p.jpg', profileSlug: 'sarah-ahmed', total: 41,
       },
@@ -61,12 +63,12 @@ describe('findLocalAgents', () => {
   });
 });
 
-/** Every agent with a profile is a link to their page; `public` only gates the photo there, as on the agency team list. */
+/** Every agent is a link to their page; `public` only gates the photo there, as on the agency team list. */
 describe('agent links on /agents', () => {
-  it('asks for the profile slug without requiring a public profile, and the photo with it', async () => {
+  it('asks for the profile slug without requiring a public profile, falls back to the user id, and gates the photo', async () => {
     const a = proxy();
     await findLocalAgents(a.db, { name: 'x' });
-    const slug = a.seen[0]?.match(/select ap\.slug from agent_profile ap where [^)]*\)/)?.[0];
+    const slug = a.seen[0]?.match(/coalesce\(\(select ap\.slug from agent_profile ap where [^)]*\), "listing_agent"\."user_id"::text\)/)?.[0];
     expect(slug).toBeDefined();
     expect(slug).not.toContain('ap.public');
     expect(a.seen[0]).toMatch(/select ap\.photo_key from agent_profile ap where [^)]*and ap\.public\)/);
@@ -130,7 +132,7 @@ describe('findLocalAgencies', () => {
     expect(await findLocalAgencies(db, { name: 'alpha' })).toEqual([
       {
         agencyId: 'a-1', name: 'Alpha Realty', color: null, logoUrl: null, forSale: 4, soldLastYear: 12, soldMedianDays: 30,
-        forRent: 2, leasedLastYear: 0, leasedMedianDays: null, recentSoldPhotos: [], slug: 'alpha-realty', address: null, total: 12,
+        forRent: 2, leasedLastYear: 0, leasedMedianDays: null, recentSold: [], slug: 'alpha-realty', address: null, total: 12,
       },
     ]);
   });

@@ -117,6 +117,8 @@ export {
   nearbySuburbs,
   type PublicNearbySuburb,
   type PublicLocalAgent,
+  type SoldThumb,
+  agentJobTitle,
 } from './search-sidebar';
 export {
   approveListings,
