@@ -4,6 +4,12 @@ Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`.
 passes ~10 entries, move the older ones to a new archive file.
 
 
+## 2026-12-24 (later) — Claude Code (Mac) — CRM workspace spacing, same as the design
+- The user: the contact page was "pushed into the middle"; match padding and margins. Measured design vs ours element by
+  element (scratch script); the framed card is gone, the design's 3-column grid, header on one row, reset no longer wipes
+  margins, embedded panels restyled under `crm-embed` only. List rows: one role pill, missing-details icon. Merged main
+  (ADR 0134 leads board) cleanly; console build green; pushed on the user's go. Not run: smoke, mobile widths.
+
 ## 2026-12-24 — Claude Code (Mac) — ADR 0133 merged to main
 - The user passed DO1–DO8 and gave the go. `feat/crm-contacts` (b345cbe) fast-forwarded onto `main`; console + web builds exit 0
   first. Vercel live projects Ready; CI only `pnpm audit` red (already red on main). Open: the design's data fields with no column
