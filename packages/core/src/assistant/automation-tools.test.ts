@@ -7,6 +7,15 @@ import { runAssistantTool, type ToolContext } from './tools';
 
 const classifyRecipients = vi.hoisted(() => vi.fn());
 const mergeValuesFor = vi.hoisted(() => vi.fn(async () => () => ({})));
+const classifySmsRecipients = vi.hoisted(() => vi.fn(async () => ({ filter: null })));
+vi.mock('../template-email/sms-batches', async (real) => ({ ...(await real<object>()), classifySmsRecipients }));
+// Bulk SMS is a pair switch (the agency's and the person's): read here, so one test can say both are on.
+const isSkillOnForChat = vi.hoisted(() => vi.fn());
+vi.mock('../skill-switches/switches', async (real) => {
+  const r = await real<{ isSkillOnForChat: (...a: unknown[]) => Promise<boolean> }>();
+  isSkillOnForChat.mockImplementation(r.isSkillOnForChat);
+  return { ...r, isSkillOnForChat };
+});
 const propose = vi.hoisted(() => vi.fn(async (_c: unknown, label: string, card: unknown) => ({ label, result: { proposed: true, card } })));
 vi.mock('../template-email/batches', async (real) => ({ ...(await real<object>()), classifyRecipients, mergeValuesFor }));
 vi.mock('./actions', async (real) => ({ ...(await real<object>()), propose }));
@@ -98,5 +107,34 @@ describe('create_automation', () => {
   it('is off while Bulk email is off', async () => {
     const { ctx, input } = context({ skillsOff: async () => new Set(['bulk_email']) as never });
     expect(JSON.stringify((await runAssistantTool(ctx, 'create_automation', input)).result)).toContain('switched off');
+  });});
+
+describe('a repeating send from the Automation Agent (ADR 0131)', () => {
+  it('an email one answers to Bulk email’s switch, though the chat has none of its own', async () => {
+    const { ctx, input } = context({ chatScope: 'automation', skillsOff: async () => new Set(['bulk_email']) as never });
+    expect(JSON.stringify((await runAssistantTool(ctx, 'create_automation', { ...input, channel: 'email' })).result)).toContain('switched off');
+    expect(propose).not.toHaveBeenCalled();
+  });
+  it('a text one answers to Bulk SMS’s switch, not Bulk email’s', async () => {
+    const { ctx, input } = context({ chatScope: 'automation', skillsOff: async () => new Set(['bulk_sms']) as never });
+    expect(JSON.stringify((await runAssistantTool(ctx, 'create_automation', { ...input, channel: 'sms' })).result)).toContain('switched off');
+    expect(propose).not.toHaveBeenCalled();
+  });
+  it('the Email chat keeps its own channel whatever the input says', async () => {
+    const { ctx, input } = context({ skillsOff: async () => new Set(['bulk_email']) as never });
+    expect(JSON.stringify((await runAssistantTool(ctx, 'create_automation', { ...input, channel: 'sms' })).result)).toContain('switched off');
+  });
+  it('with its switch on, an email one is proposed as a bulk email', async () => {
+    const { ctx, input } = context({ chatScope: 'automation' });
+    await runAssistantTool(ctx, 'create_automation', { ...input, channel: 'email' });
+    expect(classifyRecipients).toHaveBeenCalled();
+    expect(JSON.stringify(propose.mock.calls[0])).toContain('"kind":"bulk_email"');
+  });
+  it('with its switch on, a text one reads the SMS recipients, never the email ones', async () => {
+    const { ctx, input } = context({ chatScope: 'automation' });
+    isSkillOnForChat.mockResolvedValue(true);
+    await runAssistantTool(ctx, 'create_automation', { ...input, channel: 'sms' });
+    expect(classifySmsRecipients).toHaveBeenCalled();
+    expect(classifyRecipients).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { automationBoard } from '@repo/core/automation-agent';
 import { automationStatus, runningAutomationCount, skillsPanel } from '@repo/core/automation-status';
 import { AUTOMATION_KEY, CHAT_ACTION_KEY, automationDetail, automationsOfChat, chatActionDetail } from '@repo/core/recurring';
 import { getConsoleDb } from '../../../lib/db';
@@ -7,7 +8,8 @@ import { actionUserId } from '../../../lib/auth-account';
 import { apiError } from '@repo/core/http/api-error';
 
 /**
- * The top bar's two panels (ADR 0088). `?count=1` is the Automations badge, `?view=skills` the Skills panel; with neither, Automations. Core narrows every
+ * The top bar's two panels (ADR 0088). `?count=1` is the Automations badge, `?view=skills` the Skills panel, `?view=board` the Automation Agent's
+ * panel (ADR 0131); with none, Automations. Core narrows every
  * read to what this person may see and takes no id from the browser. A GET because it is polled: see
  * api/live/route.ts for what a polled action did to navigation.
  */
@@ -37,6 +39,10 @@ export async function GET(request: NextRequest) {
     }
     const chat = request.nextUrl.searchParams.get('chat');
     if (chat !== null) return NextResponse.json(await automationsOfChat(db, actor, chat), { headers: HEADERS });
+    if (request.nextUrl.searchParams.get('view') === 'board') {
+      const board = await automationBoard(db, actor);
+      return board ? NextResponse.json(board, { headers: HEADERS }) : apiError(403, 'Forbidden');
+    }
     if (request.nextUrl.searchParams.get('view') === 'skills') {
       const panel = await skillsPanel(db, actor);
       return panel ? NextResponse.json(panel, { headers: HEADERS }) : apiError(403, 'Forbidden');

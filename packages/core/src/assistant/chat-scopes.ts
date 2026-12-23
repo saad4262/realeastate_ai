@@ -17,6 +17,7 @@ export const CHAT_SCOPES = [
   'team_management',
   'ai_skills',
   'social',
+  'automation',
 ] as const;
 export type ChatScope = (typeof CHAT_SCOPES)[number];
 export const chatScopeSchema = z.enum(CHAT_SCOPES);
@@ -32,10 +33,11 @@ export const CHAT_SCOPE_LABELS: Readonly<Record<ChatScope, string>> = Object.fre
   team_management: 'Team management',
   ai_skills: 'AI skills',
   social: 'Social Media Control',
+  automation: 'Automation Agent',
 });
 
 /** The chats a person can open today. A scope leaves this list only by being built; the server refuses any other. */
-export const OPEN_CHAT_SCOPES = ['email', 'sms', 'listing_copy', 'dashboards', 'team_meetings', 'team_management', 'ai_skills', 'social'] as const satisfies readonly ChatScope[];
+export const OPEN_CHAT_SCOPES = ['email', 'sms', 'listing_copy', 'dashboards', 'team_meetings', 'team_management', 'ai_skills', 'social', 'automation'] as const satisfies readonly ChatScope[];
 export type OpenChatScope = (typeof OPEN_CHAT_SCOPES)[number];
 
 /** Chats that no longer exist on their own (ADR 0089). A chat saved under one carries on as what replaced it. */
@@ -141,6 +143,16 @@ export const CHAT_SCOPE_FACE: Readonly<Record<OpenChatScope, { icon: string; int
       { icon: 'link', title: 'My accounts', detail: 'Where you can post.', prompt: 'Which accounts can I post to?' },
     ],
   },
+  automation: {
+    icon: 'autorenew',
+    intro: 'I set up anything that runs by itself, with every skill: a task of up to 12 steps in your order, a routine on a clock, a reminder, or a workflow when something happens. You approve each one, and switch routines on and off.',
+    hint: 'This chat only schedules: tasks, routines, reminders and workflows. You approve each one first.',
+    options: [
+      { icon: 'checklist', title: 'Plan a task', detail: 'Several steps, in the order you choose.', prompt: 'I want to set up a task with several steps in order. Ask me what each step is and when.' },
+      { icon: 'autorenew', title: 'Start a routine', detail: 'An email, text or AI skill that repeats.', prompt: 'I want something to repeat on a schedule. Ask me what it is and when it runs.' },
+      { icon: 'notifications', title: 'Remind me', detail: 'A reminder at a time you pick.', prompt: 'Set me a reminder. Ask me what and when.' },
+    ],
+  },
 });
 
 /** How Overview's AI Assistant presents itself. */
@@ -160,6 +172,7 @@ export const CHAT_ASSISTANT_NAMES: Readonly<Record<ChatScope, string>> = Object.
   team_management: 'Team Assistant',
   ai_skills: 'AI Skills Assistant',
   social: 'Social Media Control',
+  automation: 'Automation Agent',
 });
 
 /** A chat's assistant, from what is stored. A chat from before skills had chats is the AI Assistant. */
@@ -227,6 +240,9 @@ const SEND_READS = ['find_contacts', 'find_leads', 'find_saved_lists', 'list_tem
 
 const BUILD_TOOLS = ['create_workflow', 'change_workflow'] as const satisfies readonly AssistantToolName[];
 
+/** ADR 0131: what puts work on a clock or an event, whichever skill it is. The Automation Agent holds these and no other action. */
+export const SCHEDULING_TOOLS = ['plan_task', 'cancel_task', 'create_reminder', 'create_automation', ...BUILD_TOOLS, 'set_up_skill', 'change_skill', 'schedule_social_post'] as const satisfies readonly AssistantToolName[];
+
 export const CHAT_SCOPE_RULES: Readonly<Record<ChatScope, ScopeRule>> = Object.freeze({
   // The AI Assistant on Overview (the user, 2026-11-10): looks things up and does everyday work. A skill's job is its own assistant's,
   // except workflows (ADR 0105, the user 2026-11-27): Overview builds and manages them, email and text steps in one; each step's switch is asked.
@@ -277,6 +293,13 @@ export const CHAT_SCOPE_RULES: Readonly<Record<ChatScope, ScopeRule>> = Object.f
   social: {
     tools: [...EVERY_CHAT, 'find_listings', 'social_post_options', 'schedule_social_post'],
     skill: 'social_media',
+  },
+  // ADR 0131: every skill's scheduling and nothing else. No switch of its own: each action asks its skill's switch (tools.ts, actions.ts).
+  automation: {
+    tools: [...EVERY_CHAT, ...SEND_READS, 'find_appointments', 'find_skills', 'social_post_options', ...SCHEDULING_TOOLS],
+    planSteps: EVERYDAY_STEPS,
+    toolSkills: { schedule_social_post: 'social_media' },
+    refusedWorkflowSteps: [],
   },
 });
 

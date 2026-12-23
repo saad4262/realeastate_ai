@@ -30,6 +30,8 @@ const FOLLOW_UPS = 'Say what you want in plain words and it finds the records; a
 const BULK_EMAIL = 'Send an approved email template to a saved list of contacts: prepare a batch, check every name, then Approve & Send. Consent and unsubscribes are respected. Needs Email switched on in Skills. Your templates are listed on the same page, with a button to write a new one.';
 const BULK_SMS = 'Text an SMS template to a saved list: check every name, then Approve & Send, from each contact’s agent’s number, in sending hours. Needs SMS on in Skills and a connected Twilio. Your templates are listed on the same page, with a button to write a new one.';
 const SKILLS = 'Skills are the facilities the platform provides. Three tabs. Platform skills: each has its own on/off switch, off until someone switches it on; a skill that is on and has its own chat shows an Open chat link on its card. AI skills: ready-made jobs such as Morning Brief. Automations: everything you have set up with your skills, from their chats: what it does, which skill it came from, when it runs, whether it is on, an on/off button, its chat and its history. The top of the page has a button for the AI skills chat. Everyday work (notes, leads, appointments, contacts) is the AI Assistant’s, on the home page.';
+const AUTOMATION_AGENT = 'The Automation Agent: a chat that sets up anything that runs by itself, with every skill: a task of up to 12 steps in your order, a reminder, an email or text that repeats, a workflow when something happens, a scheduled AI skill or a social post. You approve each card. Its panel on the right shows what is coming up, what is scheduled and how far it has got, reminders and routines with their switches; View all opens Automations.';
+const AUTOMATIONS = 'Automations, in four tabs: Upcoming (your meetings), Scheduled (tasks, each with how many steps are done), Reminders, and Routines (what repeats, each with an on/off switch). Open one for its steps or its run history and its own controls. New ones are made by the Automation Agent.';
 const NOT_BUILT = 'A preview screen with placeholder content. It is not working yet.';
 
 /** What each sidebar page is for. A page with no line here fails a test, so the guide cannot quietly fall behind the sidebar. */
@@ -71,6 +73,10 @@ export const HELP_PAGES: Readonly<Record<string, string>> = Object.freeze({
   '/my-control-centre': 'Everything your automations did by themselves: workflows, repeating sends, skills, missed calls and opportunities, with what failed.',
   '/skills': SKILLS,
   '/my-skills': SKILLS,
+  '/overview?chat=automation': AUTOMATION_AGENT,
+  '/assistant?chat=automation': AUTOMATION_AGENT,
+  '/automations': AUTOMATIONS,
+  '/my-automations': AUTOMATIONS,
   '/knowledge': 'The agency’s procedures and documents, which the assistant can answer from.',
   '/my-knowledge': 'The agency’s procedures and documents, which the assistant can answer from.',
   '/projects': 'Dashboards. Ask the assistant for one in words, then keep it open here.',
@@ -94,7 +100,7 @@ const HELP_EXTRAS: Readonly<Record<HelpSurface, readonly HelpExtra[]>> = Object.
   agent: [{ href: '/my-phone', label: 'My phone', where: 'Settings → Connectors', what: 'Verify your mobile, forward the calls you miss to your number, and text people from it. Use a number the agency gives you, or connect your own Twilio.' }],
 });
 
-type Paths = { people: string; listing: string; email: string; sms: string; inbox: string; projects: string; property: string; skills: string; socialPosts: string };
+type Paths = { people: string; listing: string; email: string; sms: string; inbox: string; projects: string; property: string; skills: string; socialPosts: string; automations: string };
 
 function sharedDetails(p: Paths): HelpDetail[] {
   return [
@@ -117,6 +123,7 @@ function sharedDetails(p: Paths): HelpDetail[] {
     { pattern: `${p.inbox}/new`, name: 'New email', what: 'Write an email to a contact.' },
     { pattern: `${p.inbox}/texts`, name: 'Texts', what: 'Text conversations.' },
     { pattern: `${p.projects}/[id]`, name: 'A dashboard', what: 'One dashboard, opened from Projects.' },
+    { pattern: `${p.automations}/[view]`, name: 'Automations', what: AUTOMATIONS },
     { pattern: `${p.skills}/[id]`, name: 'An AI skill', what: 'One scheduled skill: its schedule, its instructions, on or off, Run now, and its past runs.' },
     { pattern: `${p.skills}/[id]/runs/[runId]`, name: 'A run of an AI skill', what: 'What one run of the skill found.' },
   ];
@@ -126,7 +133,7 @@ const ONBOARDING = 'A step in bringing a new agent into the agency.';
 
 const HELP_DETAILS: Readonly<Record<HelpSurface, readonly HelpDetail[]>> = Object.freeze({
   agency: [
-    ...sharedDetails({ people: '/customers', listing: '/live-listings', email: '/bulk-email', sms: '/bulk-sms', inbox: '/inbox', projects: '/projects', property: '/properties', skills: '/skills', socialPosts: '/social-posts' }),
+    ...sharedDetails({ people: '/customers', listing: '/live-listings', email: '/bulk-email', sms: '/bulk-sms', inbox: '/inbox', projects: '/projects', property: '/properties', skills: '/skills', socialPosts: '/social-posts', automations: '/automations' }),
     { pattern: '/missed-calls/settings', name: 'Missed call settings', what: 'The greeting, the text and the daily limits.' },
     { pattern: '/settings/profile', name: 'Agency profile', what: 'The agency’s office address, shown on the agency card of every live listing. Owners and admins change it.' },
     { pattern: '/settings/reviews', name: 'Google reviews', what: 'The agency’s public Google rating and reviews, shown on live listings’ pages.' },
@@ -146,7 +153,7 @@ const HELP_DETAILS: Readonly<Record<HelpSurface, readonly HelpDetail[]>> = Objec
   ],
   agent: [
     { pattern: '/assistant', name: 'Home', what: 'The home page: chat with the assistant.' },
-    ...sharedDetails({ people: '/my-contacts', listing: '/listings', email: '/my-bulk-email', sms: '/my-bulk-sms', inbox: '/my-inbox', projects: '/my-projects', property: '/my-properties', skills: '/my-skills', socialPosts: '/my-social-posts' }),
+    ...sharedDetails({ people: '/my-contacts', listing: '/listings', email: '/my-bulk-email', sms: '/my-bulk-sms', inbox: '/my-inbox', projects: '/my-projects', property: '/my-properties', skills: '/my-skills', socialPosts: '/my-social-posts', automations: '/my-automations' }),
   ],
 });
 

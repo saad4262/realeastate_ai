@@ -10,7 +10,7 @@ import { nextInWindow, readWindow, type SendWindow } from '../workflows/send-win
 import { AssistantError } from './conversations';
 
 /**
- * An assistant task's state (ADR 0040). A task is a plan of up to 10 steps the
+ * An assistant task's state (ADR 0040). A task is a plan of up to 12 steps the
  * person approved once; every step is a `proposed_action` row (`task_id`,
  * `task_seq`) that waits `blocked` until the step before it is done, then is
  * `scheduled` at its own time and run by the minute tick exactly as a delayed

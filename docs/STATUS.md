@@ -1,7 +1,19 @@
-# Status — 2026-12-23 (Claude Code, Windows)
+# Status — 2026-12-23 (Claude Code, Windows; Automation Agent from Claude Code, Mac)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
+
+## Automation Agent (ADR 0131, 2026-12-23, Claude Code Mac): built on branch `feat/email-agent-pages` in worktree `../realestate_ai-emailagent`, NOT committed, no migration
+- The user: the console's version of the buyer's Scheduled tasks, named Automation Agent, on agent and agency; every skill's context but schedules only;
+  a task of up to 12 steps in their order; right-hand panel; "View all" opens the Stitch "Grok Email Agent" screens (REAL AI USER PROJECT).
+- New chat scope `automation` (`?chat=automation`, sidebar Automation → Automation Agent / Automations). Holds exactly `SCHEDULING_TOOLS`; each action asks its
+  own skill's switch. `TASK_LIMITS.steps` 10 → 12. `create_automation.channel` (only where the chat has none). Prompt `chat-scope@v4`.
+- Core `automationBoard` (`@repo/core/automation-agent`): meetings, tasks with % done, reminders (`remind` steps), routines. API `/api/automations?view=board`.
+- Pages `/automations/{upcoming,scheduled,reminders,routines}` and `/my-automations/…`; `?open=<key>` is the existing automation detail.
+- Not built (the user): the design's AI-research routine and inbox reading. Its "Automatic sending" option is not offered (non-negotiable 7).
+- Checks: core 2928+ tests (failing ones are main's own: live-hub help lines, card-updates date format, due-diligence), ai 646, typecheck, lint,
+  console `next build` exit 0, 7 guards broken on purpose and red. Browser on DEV (port 3016): agency owner + agent chat panel, four pages, a routine's
+  detail. NOT done: a live model turn in the new chat (costs), smoke, TEST-PLAN lines.
 
 ## LIVE HUB in the agency console (ADR 0130, docs/LIVE-HUB-PLAN.md, 2026-12-23): merged to `main`, no migration
 - From the Stitch project "LIVE HUB" (owned by another account; remixed into this account as 4914566480815743957; a duplicate remix

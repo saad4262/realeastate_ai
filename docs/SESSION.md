@@ -3,6 +3,15 @@
 Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`. Keep this file short: when it
 passes ~10 entries, move the older ones to a new archive file.
 
+## 2026-12-23 — Claude Code (Mac) — ADR 0131 the Automation Agent
+
+- The user asked to connect Stitch's automation design. Asked where and how much: agent console, existing data only. Then the user: it is the buyer side's
+  Scheduled tasks for agents and agencies, named Automation Agent, every skill's context, scheduling only, up to 12 tasks in their order, a right panel
+  with progress and on/off routines, View all to the Stitch screens.
+- Built in a worktree off `main` (branch `feat/email-agent-pages`, not committed, not pushed): scope `automation`, `automationBoard`, the panel, four pages,
+  help lines, ADR 0131. ADR 0088's one-chat-per-action rule kept for the skills' chats; the Automation Agent is the pinned exception.
+- Verified: unit tests, typecheck, lint, console build, guards broken on purpose, screenshots on DEV. Not run: a live model turn, smoke.
+
 ## 2026-12-19 — Claude Code (Mac) — DETAIL-PAGES-PLAN steps 1 to 7 (ADR 0127, 0128), merged to `main`, migration 0124 on production
 - The user: follow docs/DETAIL-PAGES-PLAN.md end to end from Stitch "REAL AI USER PROJECT", stop only before production. The project is
   shared, not owned (id 16158106449588743216); its screens have no stored screenshots, so each was downloaded once and rendered locally.

@@ -5,15 +5,17 @@ import type { Db } from '@repo/db';
 import type { Actor } from '../permissions';
 import { PLATFORM_SKILLS } from '../skill-switches/catalog';
 import { approveProposedAction } from './actions';
-import { CHAT_SCOPE_FACE, CHAT_SCOPE_RULES, CHAT_SCOPES, OPEN_CHAT_SCOPES, SCOPE_ONLY_TOOLS, SHARED_ACTION_TOOLS, UNSCOPED_ACTION_TOOLS, chatScopeAllowsCard, chatScopeOfSkill, chatScopeRefusal, isOpenChatScope, parseChatScope, templateChannel, workflowFitsChat, workflowStepSkills, type ChatScope } from './chat-scopes';
+import { CHAT_SCOPE_FACE, CHAT_SCOPE_RULES, CHAT_SCOPES, OPEN_CHAT_SCOPES, SCHEDULING_TOOLS, SCOPE_ONLY_TOOLS, SHARED_ACTION_TOOLS, UNSCOPED_ACTION_TOOLS, chatScopeAllowsCard, chatScopeOfSkill, chatScopeRefusal, chatScopeSkillFor, isOpenChatScope, parseChatScope, templateChannel, workflowFitsChat, workflowStepSkills, type ChatScope } from './chat-scopes';
 import { claimTurn } from './conversations';
-import { ASSISTANT_READ_TOOLS, ASSISTANT_TOOL_NAMES, ASSISTANT_WRITE_TOOLS, PLANNABLE_TOOLS, PROPOSED_ACTION_TOOLS, assistantTurnRequestSchema } from './schema';
+import { ASSISTANT_READ_TOOLS, ASSISTANT_TOOL_NAMES, ASSISTANT_WRITE_TOOLS, PLANNABLE_TOOLS, PROPOSED_ACTION_TOOLS, TASK_LIMITS, assistantTurnRequestSchema } from './schema';
 import { runAssistantTool } from './tools';
 
 /** ADR 0088: what keeps one chat out of another's work, all of it without a database or a model. */
 
 const WRITES = ASSISTANT_WRITE_TOOLS as readonly string[];
 const holders = (tool: string) => CHAT_SCOPES.filter((s) => (CHAT_SCOPE_RULES[s].tools as readonly string[]).includes(tool));
+/** The Automation Agent holds every skill's scheduling on purpose (ADR 0131): the one-job rules are about the skills' own chats. */
+const skillHolders = (tool: string) => holders(tool).filter((s) => s !== 'automation');
 const actor: Actor = { userId: 'u1', agencyId: 'a1', membershipRole: 'owner' };
 
 describe('the registry', () => {
@@ -32,7 +34,7 @@ describe('the registry', () => {
   it('every action tool belongs to exactly one chat, unless it is named as shared or as in none', () => {
     for (const tool of ASSISTANT_WRITE_TOOLS) {
       // Overview's AI Assistant shares team work with the Team and Meetings assistants: count the skills' own chats.
-      const n = holders(tool).filter((h) => h !== 'general').length;
+      const n = skillHolders(tool).filter((h) => h !== 'general').length;
       if ((SHARED_ACTION_TOOLS as readonly string[]).includes(tool)) expect(n, tool).toBeGreaterThan(1);
       else if ((UNSCOPED_ACTION_TOOLS as readonly string[]).includes(tool)) expect(n, tool).toBe(0);
       else if (n) expect(n, `${tool} is in: ${holders(tool).join(', ')}`).toBe(1);
@@ -41,8 +43,8 @@ describe('the registry', () => {
   });
 
   it('Overview and the two automations chats build workflows; each automations chat refuses the other channel, Overview neither (ADR 0105)', () => {
-    expect(holders('create_workflow').sort()).toEqual(['email', 'general', 'sms']);
-    expect(holders('change_workflow').sort()).toEqual(['email', 'general', 'sms']);
+    expect(skillHolders('create_workflow').sort()).toEqual(['email', 'general', 'sms']);
+    expect(skillHolders('change_workflow').sort()).toEqual(['email', 'general', 'sms']);
     expect(chatScopeRefusal('general', 'create_workflow', { actions: [{ type: 'send_template_email' }, { type: 'wait' }, { type: 'send_template_sms' }] })).toBeNull();
     expect(workflowFitsChat('general', ['send_template_email', 'send_template_sms'])).toBe(true);
     expect(CHAT_SCOPE_RULES.email.refusedWorkflowSteps).toContain('send_template_sms');
@@ -50,8 +52,8 @@ describe('the registry', () => {
   });
 
   it('a multi-step plan is only everyday work, and cannot carry another chat’s action', () => {
-    expect(holders('plan_task')).toEqual(['general']);
-    for (const scope of ['general'] as const) {
+    expect(skillHolders('plan_task')).toEqual(['general']);
+    for (const scope of ['general', 'automation'] as const) {
       const steps = CHAT_SCOPE_RULES[scope].planSteps as readonly string[];
       for (const st of steps) expect(PLANNABLE_TOOLS as readonly string[]).toContain(st);
       for (const t of ['send_email', 'schedule_team_meeting', 'create_listing_draft', 'update_listing', 'withdraw_listing', 'submit_listing']) expect(steps).not.toContain(t);
@@ -59,7 +61,29 @@ describe('the registry', () => {
   });
 
   it('every chat that lists templates has its channel set, or is Overview, which only reads', () => {
-    for (const s of holders('list_templates')) if (s !== 'general') expect(CHAT_SCOPE_RULES[s].channel, s).toBeDefined();
+    // The Automation Agent takes the channel from create_automation's input instead (ADR 0131).
+    for (const s of skillHolders('list_templates')) if (s !== 'general') expect(CHAT_SCOPE_RULES[s].channel, s).toBeDefined();
+  });
+});
+
+describe('the Automation Agent (ADR 0131)', () => {
+  it('holds every scheduling action and no other action', () => {
+    const actions = (CHAT_SCOPE_RULES.automation.tools as readonly string[]).filter((t) => WRITES.includes(t));
+    expect(actions.sort()).toEqual([...SCHEDULING_TOOLS].sort());
+    for (const t of ['send_template_email', 'send_template_sms', 'send_email', 'create_template', 'create_listing_draft', 'switch_skill', 'schedule_appointment', 'invite_agent']) expect(actions).not.toContain(t);
+  });
+  it('a scheduling action of another skill still answers to that skill’s switch', () => {
+    expect(chatScopeSkillFor('automation', 'schedule_social_post')).toBe('social_media');
+    expect(chatScopeSkillFor('automation', 'plan_task')).toBeUndefined();
+  });
+  it('builds workflows of both channels, and a plan of everyday steps only', () => {
+    expect(chatScopeRefusal('automation', 'create_workflow', { actions: [{ type: 'send_template_email' }, { type: 'send_template_sms' }] })).toBeNull();
+    expect(chatScopeRefusal('automation', 'plan_task', { steps: [{ tool: 'send_email' }] })).not.toBeNull();
+    expect(chatScopeRefusal('automation', 'plan_task', { steps: [{ tool: 'add_note' }, { tool: 'remind' }] })).toBeNull();
+    expect(chatScopeRefusal('automation', 'send_template_email', {})).not.toBeNull();
+  });
+  it('a task holds up to 12 steps, the same as a workflow', () => {
+    expect(TASK_LIMITS.steps).toBe(12);
   });
 });
 
@@ -104,7 +128,7 @@ describe('open_chat', () => {
 
 describe('a repeating automation from a chat (ADR 0089)', () => {
   it('only Email and SMS can make one, and its card is approvable there', () => {
-    expect(holders('create_automation').sort()).toEqual(['email', 'sms']);
+    expect(skillHolders('create_automation').sort()).toEqual(['email', 'sms']);
     expect(chatScopeAllowsCard('email', 'create_workflow')).toBe(true);
     expect(chatScopeRefusal(null, 'create_automation', {})).not.toBeNull();
   });
@@ -122,7 +146,7 @@ describe('what can be opened', () => {
   it('every open chat has its face, and a skill unless it is the one with no switch', () => {
     for (const s of OPEN_CHAT_SCOPES) {
       expect(CHAT_SCOPE_FACE[s].options.map((o) => o.prompt.trim()).filter(Boolean), s).toHaveLength(3);
-      if (s !== 'ai_skills') expect(CHAT_SCOPE_RULES[s].skill, s).toBeDefined();
+      if (s !== 'ai_skills' && s !== 'automation') expect(CHAT_SCOPE_RULES[s].skill, s).toBeDefined();
     }
   });
   it('a Skills card finds its chat', () => {

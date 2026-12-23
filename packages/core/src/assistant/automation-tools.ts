@@ -10,6 +10,7 @@ import { TemplateEmailError } from '../template-email/templates';
 import { propose, type FrozenArgs } from './actions';
 import { resolveHandle } from './handles';
 import type { createAutomationInput, ProposalCard } from './schema';
+import { templateChannel } from './chat-scopes';
 import { scheduleWords } from './skill-tools';
 import type { ToolContext, ToolOutcome } from './tools';
 import { NOTHING_YET, refused, UNKNOWN_REF } from './write-tools';
@@ -29,7 +30,8 @@ export async function proposeCreateAutomation(ctx: ToolContext, input: z.infer<t
   const filterId = resolveHandle(ctx.handles, input.list, 'filter');
   if (!templateId || !filterId) return refused(UNKNOWN_REF, label);
 
-  const isSms = ctx.chatScope === 'sms';
+  // The Email and SMS chats keep their own channel; the Automation Agent (ADR 0131) takes it from the input.
+  const isSms = templateChannel(ctx.chatScope ?? null, input.channel) === 'sms';
   let c;
   try {
     c = isSms

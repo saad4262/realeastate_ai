@@ -1,0 +1,570 @@
+/* The Automation Agent (ADR 0131), drawn from Stitch's "Grok Email Agent" set in the console's own tokens. */
+
+.glyph {
+  font-family: 'Material Symbols Outlined', sans-serif;
+  font-size: 18px;
+  line-height: 1;
+}
+
+/* ── The pages ─────────────────────────────────────────────────────────── */
+
+.page {
+  width: min(100%, 64rem);
+  margin: 0 auto;
+  display: grid;
+  gap: 1rem;
+  padding: 0.5rem 0 3rem;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--border-default);
+  border-radius: 999px;
+  background: var(--surface-canvas);
+  color: var(--text-primary);
+  font: 500 0.75rem/1 var(--font-body);
+  text-decoration: none;
+}
+
+.back:hover {
+  border-color: var(--border-strong);
+}
+
+.title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  font: 400 1.25rem/1.4 var(--font-display);
+  color: var(--text-primary);
+}
+
+.count {
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--border-default);
+  border-radius: 999px;
+  background: var(--surface-canvas);
+  color: var(--text-secondary);
+  font: 500 11px/1.3 var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.tab,
+.chip {
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--border-default);
+  border-radius: 999px;
+  background: var(--surface-elevated);
+  color: var(--text-secondary);
+  font: 500 0.75rem/1 var(--font-body);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tab:hover,
+.chip:hover {
+  background: var(--surface-canvas);
+  color: var(--text-primary);
+}
+
+.tab[aria-current='page'],
+.chip[aria-current='true'] {
+  border-color: var(--text-primary);
+  background: var(--text-primary);
+  color: var(--surface-elevated);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  background: var(--surface-canvas);
+}
+
+.search {
+  position: relative;
+  flex: 1;
+  min-width: 13rem;
+  max-width: 24rem;
+}
+
+.search .glyph {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 16px;
+  color: var(--text-muted);
+}
+
+.searchInput {
+  width: 100%;
+  padding: 0.4rem 0.75rem 0.4rem 2.25rem;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  font: 400 0.8125rem/1.45 var(--font-body);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.newBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  background: var(--text-primary);
+  color: var(--surface-elevated);
+  font: 500 0.8125rem/1 var(--font-body);
+  text-decoration: none;
+}
+
+.list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  background: var(--surface-elevated);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 120ms ease-out;
+}
+
+a.card:hover,
+.routine:hover {
+  border-color: var(--border-strong);
+}
+
+.cardMain {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.cardText {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.cardTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  font: 600 0.875rem/1.4 var(--font-body);
+  color: var(--text-primary);
+}
+
+.line {
+  margin: 0;
+  font: 400 0.8125rem/1.45 var(--font-body);
+  color: var(--text-secondary);
+}
+
+.small {
+  margin: 0;
+  font: 400 0.75rem/1.4 var(--font-body);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.cardEnd {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.date {
+  flex-shrink: 0;
+  width: 3rem;
+  padding: 0.375rem 0;
+  display: grid;
+  justify-items: center;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background: var(--surface-canvas);
+  font-variant-numeric: tabular-nums;
+}
+
+.dateDay {
+  font: 600 0.875rem/1 var(--font-body);
+  color: var(--text-primary);
+}
+
+.dateMonth {
+  margin-top: 0.125rem;
+  font: 500 11px/1 var(--font-body);
+  color: var(--text-secondary);
+  text-transform: uppercase;
+}
+
+.badge {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: var(--surface-canvas);
+  color: var(--text-secondary);
+  font: 500 11px/1.5 var(--font-body);
+  white-space: nowrap;
+}
+
+.badge[data-tone='good'] {
+  background: var(--emerald-subtle);
+  color: var(--emerald);
+}
+
+.badge[data-tone='warn'] {
+  background: var(--amber-subtle);
+  color: var(--amber);
+}
+
+.badge[data-tone='bad'] {
+  background: var(--rose-subtle);
+  color: var(--rose);
+}
+
+.progress {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 8rem;
+}
+
+.track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-canvas);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--sapphire);
+}
+
+.routine {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  background: var(--surface-elevated);
+  transition: border-color 120ms ease-out;
+}
+
+.routineHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.routineFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border-default);
+}
+
+.link {
+  color: var(--text-primary);
+  font: 500 0.75rem/1.4 var(--font-body);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.switch {
+  position: relative;
+  width: 2.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  border: 1px solid var(--border-default);
+  border-radius: 999px;
+  background: var(--surface-canvas);
+  cursor: pointer;
+  transition: background 120ms ease-out;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: var(--surface-elevated);
+  box-shadow: 0 0 0 1px var(--border-default);
+  transform: translateY(-50%);
+  transition: transform 120ms ease-out;
+}
+
+.switch[aria-checked='true'] {
+  border-color: var(--text-primary);
+  background: var(--text-primary);
+}
+
+.switch[aria-checked='true']::after {
+  transform: translate(1rem, -50%);
+  box-shadow: none;
+}
+
+.switch:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.empty {
+  padding: 1.5rem;
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  background: var(--surface-canvas);
+  text-align: center;
+  font: 400 0.8125rem/1.5 var(--font-body);
+  color: var(--text-secondary);
+}
+
+.detail {
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  background: var(--surface-elevated);
+  overflow: hidden;
+}
+
+/* ── The panel beside the chat ─────────────────────────────────────────── */
+
+.side {
+  position: fixed;
+  z-index: 20;
+  top: 56px;
+  right: 0;
+  bottom: 0;
+  width: min(24rem, 100vw);
+  display: none;
+  flex-direction: column;
+  background: var(--surface-elevated);
+  border-left: 1px solid var(--border-default);
+}
+
+.side[data-open] {
+  display: flex;
+}
+
+.toggle {
+  position: fixed;
+  z-index: 19;
+  top: 68px;
+  right: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--border-default);
+  border-radius: 999px;
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  font: 600 0.75rem/1 var(--font-body);
+  cursor: pointer;
+}
+
+.sideHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.eyebrow {
+  margin: 0;
+  font: 500 11px/1.3 var(--font-body);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.sideTitle {
+  margin: 0;
+  font: 400 1rem/1.4 var(--font-display);
+  color: var(--text-primary);
+}
+
+.close {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.sideBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+  padding: 1rem 1rem 5rem;
+}
+
+.section {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.sectionTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  font: 600 0.875rem/1.4 var(--font-body);
+  color: var(--text-primary);
+}
+
+.sectionTitle .glyph {
+  font-size: 16px;
+  color: var(--text-secondary);
+}
+
+.mini {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  background: var(--surface-elevated);
+  color: inherit;
+  text-decoration: none;
+}
+
+a.mini:hover {
+  border-color: var(--border-strong);
+}
+
+.miniRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.none {
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border: 1px dashed var(--border-default);
+  border-radius: 10px;
+  font: 400 0.75rem/1.4 var(--font-body);
+  color: var(--text-muted);
+}
+
+/* On a wide screen it is always there; on a narrow one the button opens it over the chat. */
+@media (min-width: 1200px) {
+  .side {
+    display: flex;
+  }
+  .toggle,
+  .close {
+    display: none;
+  }
+}
+
+/* A title that links is plain until hovered, as in the design; a routine's long description is cut at three lines. */
+a.cardTitle {
+  text-decoration: none;
+}
+
+a.cardTitle:hover {
+  text-decoration: underline;
+}
+
+.routine .line {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
