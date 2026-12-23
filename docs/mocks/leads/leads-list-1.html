@@ -1,0 +1,1186 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Property AI — Leads &amp; Opportunities</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#202124',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#F1F0F4',
+        'on-primary-container': '#202124',
+        'secondary': '#5F5E5F',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#EBE7E7',
+        'on-secondary-container': '#202124',
+        'background': '#FFFFFF',
+        'on-background': '#202124',
+        'surface': '#FFFFFF',
+        'on-surface': '#202124',
+        'surface-panel': '#F7F7F7',
+        'on-surface-panel': '#202124',
+        'surface-container-low': '#F7F7F7',
+        'surface-container': '#F1F0F4',
+        'surface-container-high': '#EBE7E7',
+        'on-surface-variant': '#5F5E5E',
+        'muted-text': '#777777',
+        'border-subtle': '#E5E5E5',
+        'outline': '#777777',
+        'outline-variant': '#E5E5E5',
+        'action-blue': '#1D4ED8',
+        'action-blue-bg': '#EFF6FF',
+        'action-blue-border': '#BFDBFE',
+        'status-confirmed-bg': '#EEF6F0',
+        'status-confirmed-text': '#1E5631',
+        'status-tentative-bg': '#FFF7ED',
+        'status-tentative-text': '#B45309',
+        'status-urgent-bg': '#FCE8E6',
+        'status-urgent-text': '#A50E0E',
+        'status-paused-bg': '#F1F0F4',
+        'status-paused-text': '#5F5E5E',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'xs': '6px',
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'panel-gap': '20px',
+        'section-gap': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '400' }],
+        'headline-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Newsreader:opsz,wght@6..72,600&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; font-variation-settings: 'wght' 350; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-screen w-full flex bg-surface">
+
+    <!-- LEFT SIDEBAR (Shared Property AI App Shell) -->
+    <aside id="manus-sidebar" class="w-[232px] shrink-0 bg-surface-panel border-r border-border-subtle flex flex-col justify-between min-h-screen select-none">
+
+      <div class="flex flex-col px-gutter-sm pt-gutter-md pb-gutter-md gap-gutter-md">
+
+        <!-- Brand Header Row -->
+        <div class="flex items-center justify-between px-gutter-sm py-1">
+          <a href="../property-ai-home-variant-3/PropertyAiHomeVariant3-copy-b2f052.html" class="flex items-center gap-gutter-sm text-on-surface">
+            <svg class="w-5 h-5 text-on-surface" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v0"></path>
+              <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"></path>
+              <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"></path>
+              <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+            </svg>
+            <span class="text-headline-md font-semibold tracking-tight" style="font-family: 'Newsreader', serif;" data-design-text-token="headline-md">Property AI</span>
+          </a>
+          <div class="flex items-center gap-gutter-xs text-on-surface-variant">
+            <button id="collapse-sidebar-btn" type="button" aria-label="Toggle sidebar" class="w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Primary Actions -->
+        <nav aria-label="Primary navigation" class="flex flex-col gap-0.5">
+          <a href="../property-ai-home-variant-3/PropertyAiHomeVariant3-copy-b2f052.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">sensors</span>
+            <span data-design-text-token="body-md">LIVE HUB</span>
+          </a>
+          <a href="../messages-hub/MessagesHub-copy-1578eb.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">forum</span>
+            <span data-design-text-token="body-md">Communication Centre</span>
+          </a>
+          <a href="LeadsOpportunities.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface" aria-hidden="true">person_search</span>
+            <span data-design-text-token="body-md">Leads &amp; Opportunities</span>
+          </a>
+          <a href="../property-front-page-variant-2.7-1/PropertyFrontPageVariant271.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">edit_square</span>
+            <span data-design-text-token="body-md">New Task</span>
+          </a>
+          <a href="../scheduled-timeline/ScheduledTimeline-copy-f4b288.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">hub</span>
+            <span data-design-text-token="body-md">Schedule Tasks</span>
+          </a>
+          <a href="../your-ai-workforce/YourAiWorkforce-copy-d1f883.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">smart_toy</span>
+            <span data-design-text-token="body-md">AI Agents</span>
+          </a>
+        </nav>
+
+        <!-- My Agents -->
+        <div class="flex flex-col gap-0.5">
+          <span class="px-gutter-sm pb-0.5 text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">My Agents</span>
+          <a href="../property-comparison-ai/PropertyComparisonAi.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">apps</span>
+            <span data-design-text-token="body-md">Comparison AI</span>
+          </a>
+          <a href="../property-property-monitor-variant-1/PropertyPropertyMonitorVariant1.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">newsstand</span>
+            <span data-design-text-token="body-md">Property Monitor</span>
+          </a>
+          <a href="../property-make-an-offer-ai-variant-1/PropertyMakeAnOfferAiVariant1.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">desktop_windows</span>
+            <span data-design-text-token="body-md">Make an Offer AI</span>
+          </a>
+        </div>
+
+        <!-- Searches -->
+        <div class="flex flex-col gap-0.5">
+          <span class="px-gutter-sm pb-0.5 text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Searches</span>
+          <a href="#" class="px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change truncate" data-design-text-token="body-md">
+            Comprehensive Alphabet stock analysis
+          </a>
+          <a href="#" class="px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change truncate" data-design-text-token="body-md">
+            Find real estate agents in Pakenham
+          </a>
+        </div>
+
+      </div>
+
+      <!-- Bottom User Footer -->
+      <div class="px-gutter-md py-gutter-md border-t border-border-subtle flex items-center justify-between">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <div class="w-7 h-7 rounded-full bg-error text-on-error text-label-md font-semibold flex items-center justify-center shrink-0" data-design-text-token="label-md">W</div>
+          <span class="text-body-md font-medium text-on-surface truncate" data-design-text-token="body-md">Wahid Najibi</span>
+        </div>
+        <div class="flex items-center gap-gutter-xs text-on-surface-variant shrink-0">
+          <button type="button" aria-label="Connected devices" class="w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">devices</span>
+          </button>
+          <button type="button" aria-label="Notifications" class="relative w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">notifications</span>
+            <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-error"></span>
+          </button>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="flex-1 min-w-0 flex flex-col min-h-screen bg-surface">
+
+      <!-- Top Workspace Tabs Bar -->
+      <header class="w-full border-b border-border-subtle px-page-margin h-12 flex items-center justify-between bg-surface shrink-0">
+        <div class="flex items-center gap-gutter-md h-full min-w-0">
+          <button id="expand-sidebar-btn" type="button" aria-label="Expand sidebar" hidden class="w-8 h-8 rounded-sm border border-border-subtle hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
+          </button>
+          <nav aria-label="Workspace views" class="flex items-center gap-panel-gap h-full overflow-x-auto">
+            <a href="LeadsOpportunities.html" aria-current="page" class="h-full inline-flex items-center gap-gutter-xs text-label-lg font-label text-action-blue border-b-2 border-action-blue whitespace-nowrap shrink-0 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">person_search</span>
+              <span data-design-text-token="label-lg">Leads &amp; Opportunities</span>
+            </a>
+            
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <span class="px-2.5 py-1 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-label inline-flex items-center gap-1.5" data-design-text-token="label-sm">
+            <span class="w-1.5 h-1.5 rounded-full bg-status-confirmed-text"></span>
+            <span>Live pipeline</span>
+          </span>
+        </div>
+      </header>
+
+      <!-- Page Content Container -->
+      <div class="flex-1 flex flex-col px-page-margin pt-panel-gap pb-panel-gap gap-panel-gap max-w-[1280px] w-full mx-auto">
+
+        <!-- Page Header & KPI Strip -->
+        <div class="flex flex-col gap-gutter-lg">
+          <div class="flex items-end justify-between gap-gutter-lg">
+            <div class="flex flex-col gap-0.5">
+              <h1 class="font-display text-display-md text-on-surface text-balance" data-design-text-token="display-md">Leads</h1>
+              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Manage and convert your agency's opportunities.</p>
+            </div>
+            <div class="flex items-center gap-gutter-sm shrink-0">
+              <button id="sync-leads-btn" type="button" class="px-3 py-1.5 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">sync</span>
+                <span data-design-text-token="label-md">Sync portals</span>
+              </button>
+              <button id="add-lead-btn" type="button" class="px-3.5 py-1.5 rounded-xs bg-primary hover:bg-primary/90 text-on-primary font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+                <span data-design-text-token="label-md">Add lead</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 4-Column KPI Row -->
+          <section aria-label="Lead pipeline metrics" class="grid grid-cols-4 gap-gutter-md">
+            <div class="border border-border-subtle rounded-md bg-surface px-gutter-lg py-gutter-md flex items-center justify-between">
+              <div class="flex flex-col gap-0.5">
+                <span class="font-display text-display-md text-on-surface tabular-nums" data-design-text-token="display-md">248</span>
+                <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Total leads</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">+18 week</span>
+            </div>
+            <div class="border border-border-subtle rounded-md bg-surface px-gutter-lg py-gutter-md flex items-center justify-between">
+              <div class="flex flex-col gap-0.5">
+                <span class="font-display text-display-md text-on-surface tabular-nums" data-design-text-token="display-md">36</span>
+                <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">New leads</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">6 awaiting</span>
+            </div>
+            <div class="border border-border-subtle rounded-md bg-surface px-gutter-lg py-gutter-md flex items-center justify-between">
+              <div class="flex flex-col gap-0.5">
+                <span class="font-display text-display-md text-on-surface tabular-nums" data-design-text-token="display-md">82</span>
+                <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Qualified</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">33% rate</span>
+            </div>
+            <div class="border border-border-subtle rounded-md bg-surface px-gutter-lg py-gutter-md flex items-center justify-between">
+              <div class="flex flex-col gap-0.5">
+                <span class="font-display text-display-md text-on-surface tabular-nums" data-design-text-token="display-md">24</span>
+                <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Hot leads</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-status-urgent-bg text-status-urgent-text font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">90+ intent</span>
+            </div>
+          </section>
+        </div>
+
+        <!-- LEAD MANAGEMENT & FILTER WORKSPACE -->
+        <section aria-label="Lead management" class="flex flex-col gap-gutter-md">
+
+          <!-- Section Header + Record Counter -->
+          <div class="flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Lead management</h2>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <button id="clear-filters-btn" type="button" hidden class="px-2.5 py-1 rounded-full border border-border-subtle bg-surface hover:bg-surface-container text-on-surface-variant font-label text-label-sm inline-flex items-center gap-1 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+                <span>Reset filters</span>
+              </button>
+              <span id="records-count-badge" class="px-3 py-1 rounded-full bg-action-blue-bg text-action-blue border border-action-blue-border font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">248 records</span>
+            </div>
+          </div>
+
+          <!-- Filter Bar Container -->
+          <div class="border border-border-subtle rounded-lg bg-surface p-gutter-lg flex flex-col gap-gutter-md">
+
+            <!-- Stage Filter Pills -->
+            <div role="tablist" aria-label="Lead stage filters" class="flex items-center flex-wrap gap-gutter-sm">
+              <button type="button" data-stage="all" class="stage-pill px-3 py-1 rounded-full border border-action-blue-border bg-action-blue-bg text-action-blue font-label text-label-md font-semibold inline-flex items-center gap-1.5 transition-colors duration-state-change">
+                <span>All leads</span>
+              </button>
+              <button type="button" data-stage="New" class="stage-pill px-3 py-1 rounded-full border border-border-subtle bg-surface-panel text-on-surface hover:bg-surface-container font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change">
+                <span>New</span>
+              </button>
+              <button type="button" data-stage="Contacted" class="stage-pill px-3 py-1 rounded-full border border-border-subtle bg-surface-panel text-on-surface hover:bg-surface-container font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change">
+                <span>Contacted</span>
+              </button>
+              <button type="button" data-stage="Qualified" class="stage-pill px-3 py-1 rounded-full border border-border-subtle bg-surface-panel text-on-surface hover:bg-surface-container font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change">
+                <span>Qualified</span>
+              </button>
+              <button type="button" data-stage="Active" class="stage-pill px-3 py-1 rounded-full border border-border-subtle bg-surface-panel text-on-surface hover:bg-surface-container font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change">
+                <span>Active</span>
+              </button>
+              <button type="button" data-stage="Converted" class="stage-pill px-3 py-1 rounded-full border border-border-subtle bg-surface-panel text-on-surface hover:bg-surface-container font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change">
+                <span>Converted</span>
+              </button>
+              <button type="button" data-stage="Lost" class="stage-pill px-3 py-1 rounded-full border border-border-subtle bg-surface-panel text-on-surface hover:bg-surface-container font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change">
+                <span>Lost</span>
+              </button>
+            </div>
+
+            <!-- Full-Width Search Input -->
+            <div class="relative">
+              <span class="material-symbols-outlined text-[18px] text-muted-text absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+              <input id="lead-search-input" type="search" placeholder="Search name, phone, email, property or lead ID..." aria-label="Search leads" class="w-full pl-9 pr-4 py-2 rounded-sm border border-border-subtle bg-surface text-body-md text-on-surface placeholder:text-muted-text focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary">
+            </div>
+
+            <!-- Filter Dropdown Chips Row -->
+            <div class="flex items-center flex-wrap gap-gutter-sm relative">
+              <!-- Lead type -->
+              <div class="relative">
+                <button type="button" data-filter-toggle="type" class="filter-chip px-3 py-1.5 rounded-full border border-border-subtle bg-surface-panel hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1 transition-colors duration-state-change">
+                  <span class="filter-chip-label">Lead type</span>
+                  <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">south</span>
+                </button>
+                <div data-filter-menu="type" hidden class="filter-menu absolute left-0 top-full mt-1.5 w-44 rounded-md border border-border-subtle bg-surface py-1 z-30">
+                  <button type="button" data-filter-key="type" data-filter-val="all" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface font-medium">All types</button>
+                  <button type="button" data-filter-key="type" data-filter-val="Buyer" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Buyer</button>
+                  <button type="button" data-filter-key="type" data-filter-val="Seller" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Seller</button>
+                  <button type="button" data-filter-key="type" data-filter-val="Investor" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Investor</button>
+                  <button type="button" data-filter-key="type" data-filter-val="Landlord" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Landlord</button>
+                  <button type="button" data-filter-key="type" data-filter-val="Renter" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Renter</button>
+                </div>
+              </div>
+
+              <!-- Temperature -->
+              <div class="relative">
+                <button type="button" data-filter-toggle="temp" class="filter-chip px-3 py-1.5 rounded-full border border-border-subtle bg-surface-panel hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1 transition-colors duration-state-change">
+                  <span class="filter-chip-label">Temperature</span>
+                  <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">south</span>
+                </button>
+                <div data-filter-menu="temp" hidden class="filter-menu absolute left-0 top-full mt-1.5 w-40 rounded-md border border-border-subtle bg-surface py-1 z-30">
+                  <button type="button" data-filter-key="temp" data-filter-val="all" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface font-medium">All temperatures</button>
+                  <button type="button" data-filter-key="temp" data-filter-val="Hot" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Hot</button>
+                  <button type="button" data-filter-key="temp" data-filter-val="Warm" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Warm</button>
+                  <button type="button" data-filter-key="temp" data-filter-val="Cold" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Cold</button>
+                </div>
+              </div>
+
+              <!-- Source -->
+              <div class="relative">
+                <button type="button" data-filter-toggle="source" class="filter-chip px-3 py-1.5 rounded-full border border-border-subtle bg-surface-panel hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1 transition-colors duration-state-change">
+                  <span class="filter-chip-label">Source</span>
+                  <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">south</span>
+                </button>
+                <div data-filter-menu="source" hidden class="filter-menu absolute left-0 top-full mt-1.5 w-44 rounded-md border border-border-subtle bg-surface py-1 z-30">
+                  <button type="button" data-filter-key="source" data-filter-val="all" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface font-medium">All sources</button>
+                  <button type="button" data-filter-key="source" data-filter-val="WhatsApp" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">WhatsApp</button>
+                  <button type="button" data-filter-key="source" data-filter-val="Domain" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Domain</button>
+                  <button type="button" data-filter-key="source" data-filter-val="Instagram" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Instagram</button>
+                  <button type="button" data-filter-key="source" data-filter-val="Email" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Email</button>
+                  <button type="button" data-filter-key="source" data-filter-val="Twitter" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Twitter</button>
+                  <button type="button" data-filter-key="source" data-filter-val="Referral" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Referral</button>
+                </div>
+              </div>
+
+              <!-- Assigned agent -->
+              <div class="relative">
+                <button type="button" data-filter-toggle="agent" class="filter-chip px-3 py-1.5 rounded-full border border-border-subtle bg-surface-panel hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1 transition-colors duration-state-change">
+                  <span class="filter-chip-label">Assigned agent</span>
+                  <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">south</span>
+                </button>
+                <div data-filter-menu="agent" hidden class="filter-menu absolute left-0 top-full mt-1.5 w-48 rounded-md border border-border-subtle bg-surface py-1 z-30">
+                  <button type="button" data-filter-key="agent" data-filter-val="all" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface font-medium">All agents</button>
+                  <button type="button" data-filter-key="agent" data-filter-val="Wahid Najibi" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Wahid Najibi</button>
+                  <button type="button" data-filter-key="agent" data-filter-val="Comparison AI" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Comparison AI</button>
+                  <button type="button" data-filter-key="agent" data-filter-val="Property Monitor" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Property Monitor</button>
+                  <button type="button" data-filter-key="agent" data-filter-val="Make an Offer AI" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Make an Offer AI</button>
+                </div>
+              </div>
+
+              <!-- Created date -->
+              <div class="relative">
+                <button type="button" data-filter-toggle="date" class="filter-chip px-3 py-1.5 rounded-full border border-border-subtle bg-surface-panel hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1 transition-colors duration-state-change">
+                  <span class="filter-chip-label">Created date</span>
+                  <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">south</span>
+                </button>
+                <div data-filter-menu="date" hidden class="filter-menu absolute left-0 top-full mt-1.5 w-44 rounded-md border border-border-subtle bg-surface py-1 z-30">
+                  <button type="button" data-filter-key="date" data-filter-val="all" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface font-medium">Any time</button>
+                  <button type="button" data-filter-key="date" data-filter-val="today" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Today</button>
+                  <button type="button" data-filter-key="date" data-filter-val="7d" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Last 7 days</button>
+                  <button type="button" data-filter-key="date" data-filter-val="30d" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Last 30 days</button>
+                </div>
+              </div>
+
+              <!-- More filters -->
+              <button id="more-filters-btn" type="button" class="px-3 py-1.5 rounded-full border border-border-subtle bg-surface-panel hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">tune</span>
+                <span>More filters</span>
+              </button>
+            </div>
+
+            <!-- Collapsible Extra Filter Strip -->
+            <div id="more-filters-panel" hidden class="pt-gutter-sm border-t border-border-subtle flex items-center justify-between gap-gutter-md flex-wrap">
+              <div class="flex items-center gap-gutter-sm flex-wrap">
+                <span class="text-label-sm font-label text-on-surface-variant">Action likelihood:</span>
+                <button type="button" data-likelihood="all" class="likelihood-pill px-2.5 py-1 rounded-full border border-action-blue-border bg-action-blue-bg text-action-blue text-label-sm font-medium">Any</button>
+                <button type="button" data-likelihood="80" class="likelihood-pill px-2.5 py-1 rounded-full border border-border-subtle bg-surface text-on-surface hover:bg-surface-container text-label-sm">80%+ High Intent</button>
+                <button type="button" data-likelihood="50" class="likelihood-pill px-2.5 py-1 rounded-full border border-border-subtle bg-surface text-on-surface hover:bg-surface-container text-label-sm">50%+ Moderate</button>
+              </div>
+              <span class="font-mono text-mono-sm text-muted-text">Pre-qualified &amp; finance verified leads prioritized</span>
+            </div>
+          </div>
+
+          <!-- LEADS PIPELINE TABLE -->
+          <div class="border border-border-subtle rounded-lg bg-surface overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-surface-panel border-b border-border-subtle">
+                    <th class="py-2.5 pl-4 pr-2 w-10">
+                      <input id="select-all-leads" type="checkbox" aria-label="Select all visible leads" class="w-4 h-4 rounded-xs border-border-subtle text-action-blue focus:ring-0">
+                    </th>
+                    <th class="py-2.5 px-1.5 text-label-sm font-label text-on-surface-variant uppercase tracking-wider">Lead</th>
+                    <th class="py-2.5 px-1.5 text-label-sm font-label text-on-surface-variant uppercase tracking-wider">Role</th>
+                    <th class="py-2.5 px-1.5 text-label-sm font-label text-on-surface-variant uppercase tracking-wider">Temp</th>
+                    <th class="py-2.5 px-1.5 text-label-sm font-label text-on-surface-variant uppercase tracking-wider">Property Interest</th>
+                    <th class="py-2.5 px-1.5 text-label-sm font-label text-on-surface-variant uppercase tracking-wider">Source</th>
+                    <th class="py-2.5 px-1.5 text-label-sm font-label text-on-surface-variant uppercase tracking-wider">Assigned Agent</th>
+                    <th class="py-2.5 px-1.5 text-label-sm font-label text-on-surface-variant uppercase tracking-wider">Stage</th>
+                    <th class="py-2.5 px-1.5 text-label-sm font-label text-on-surface-variant uppercase tracking-wider">Likelihood</th>
+                    <th class="py-2.5 px-1.5 text-label-sm font-label text-on-surface-variant uppercase tracking-wider whitespace-nowrap">Date created</th>
+                    <th class="py-2.5 pl-2 pr-3 text-right text-label-sm font-label text-on-surface-variant uppercase tracking-wider">Analyses</th>
+                  </tr>
+                </thead>
+                <tbody id="leads-table-body" class="divide-y divide-border-subtle">
+
+                  <!-- Row 1: Sarah Williams -->
+                  <tr class="lead-row hover:bg-surface-panel/70 transition-colors duration-state-change" data-id="LD-2408" data-name="Sarah Williams" data-email="sarah@email.com" data-phone="+61 412 884 219" data-property="201/76 Barkly St, St Kilda" data-type="Buyer" data-temp="Hot" data-source="WhatsApp" data-agent="Wahid Najibi" data-stage="Qualified" data-date="today" data-likelihood="92">
+                    <td class="py-3 pl-3 pr-1.5">
+                      <input type="checkbox" aria-label="Select Sarah Williams" class="row-checkbox w-4 h-4 rounded-xs border-border-subtle text-action-blue focus:ring-0">
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-full bg-surface-container text-on-surface text-label-md font-semibold flex items-center justify-center shrink-0">SW</div>
+                        <div class="flex flex-col min-w-0">
+                          <div class="flex items-center gap-1.5">
+                            <span class="text-body-md font-semibold text-on-surface truncate">Sarah Williams</span>
+                            <span class="font-mono text-mono-sm text-on-surface-variant">#LD-2408</span>
+                          </div>
+                          <span class="text-body-sm text-on-surface-variant truncate max-w-[145px]">+61 412 884 219 · sarah@email.com</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface text-label-sm font-label">Buyer</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-status-urgent-bg text-status-urgent-text text-label-sm font-label inline-flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-status-urgent-text"></span>
+                        <span>Hot</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex flex-col">
+                        <span class="text-body-md text-on-surface font-medium">201/76 Barkly St, St Kilda</span>
+                        <span class="font-mono text-mono-sm text-on-surface-variant">$880k – $950k · Pre-approved</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="inline-flex items-center gap-1.5 text-body-sm text-on-surface">
+                        <span class="material-symbols-outlined text-[15px] text-status-confirmed-text" aria-hidden="true">chat</span>
+                        <span>WhatsApp</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface">John Smith</span></td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-label">Qualified</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-1.5">
+                        <div class="w-10 h-1.5 rounded-full bg-surface-container overflow-hidden">
+                          <div class="h-full bg-status-confirmed-text rounded-full" style="width: 92%"></div>
+                        </div>
+                        <span class="font-mono text-mono-sm text-on-surface tabular-nums">92%</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface-variant whitespace-nowrap">20 Dec 2026</span>
+                    </td>
+                    <td class="py-3 pl-2 pr-3 text-right">
+                      <div class="inline-flex items-center gap-1">
+                        <button type="button" class="inspect-lead-btn px-2.5 py-1 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-label-sm font-label text-on-surface transition-colors duration-state-change">View</button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <!-- Row 2: Marcus Chen -->
+                  <tr class="lead-row hover:bg-surface-panel/70 transition-colors duration-state-change" data-id="LD-2407" data-name="Marcus Chen" data-email="m.chen@pacificcap.au" data-phone="+61 408 391 044" data-property="24 Park Ave, Pakenham" data-type="Investor" data-temp="Hot" data-source="Domain" data-agent="Comparison AI" data-stage="Active" data-date="today" data-likelihood="88">
+                    <td class="py-3 pl-4 pr-2">
+                      <input type="checkbox" aria-label="Select Marcus Chen" class="row-checkbox w-4 h-4 rounded-xs border-border-subtle text-action-blue focus:ring-0">
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-surface-container text-on-surface text-label-md font-semibold flex items-center justify-center shrink-0">MC</div>
+                        <div class="flex flex-col min-w-0">
+                          <div class="flex items-center gap-1.5">
+                            <span class="text-body-md font-semibold text-on-surface truncate">Marcus Chen</span>
+                            <span class="font-mono text-mono-sm text-on-surface-variant">#LD-2407</span>
+                          </div>
+                          <span class="text-body-sm text-on-surface-variant truncate max-w-[145px]">+61 408 391 044 · m.chen@pacificcap.au</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface text-label-sm font-label">Investor</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-status-urgent-bg text-status-urgent-text text-label-sm font-label inline-flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-status-urgent-text"></span>
+                        <span>Hot</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex flex-col">
+                        <span class="text-body-md text-on-surface font-medium">24 Park Ave, Pakenham</span>
+                        <span class="font-mono text-mono-sm text-on-surface-variant">$740k · Yield 5.4%</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="inline-flex items-center gap-1.5 text-body-sm text-on-surface">
+                        <span class="material-symbols-outlined text-[15px] text-action-blue" aria-hidden="true">domain</span>
+                        <span>Domain</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface">Comparison AI</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue text-label-sm font-label">Active</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-1.5">
+                        <div class="w-10 h-1.5 rounded-full bg-surface-container overflow-hidden">
+                          <div class="h-full bg-status-confirmed-text rounded-full" style="width: 88%"></div>
+                        </div>
+                        <span class="font-mono text-mono-sm text-on-surface tabular-nums">88%</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface-variant whitespace-nowrap">20 Dec 2026</span>
+                    </td>
+                    <td class="py-3 pl-2 pr-3 text-right">
+                      <div class="inline-flex items-center gap-1">
+                        <button type="button" class="inspect-lead-btn px-2.5 py-1 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-label-sm font-label text-on-surface transition-colors duration-state-change">View</button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <!-- Row 3: Elena Rostova -->
+                  <tr class="lead-row hover:bg-surface-panel/70 transition-colors duration-state-change" data-id="LD-2406" data-name="Elena Rostova" data-email="elena.rostova@gmail.com" data-phone="+61 421 774 902" data-property="18 Chapel St, Windsor" data-type="Seller" data-temp="Warm" data-source="Email" data-agent="Property Monitor" data-stage="New" data-date="today" data-likelihood="74">
+                    <td class="py-3 pl-4 pr-2">
+                      <input type="checkbox" aria-label="Select Elena Rostova" class="row-checkbox w-4 h-4 rounded-xs border-border-subtle text-action-blue focus:ring-0">
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-surface-container text-on-surface text-label-md font-semibold flex items-center justify-center shrink-0">ER</div>
+                        <div class="flex flex-col min-w-0">
+                          <div class="flex items-center gap-1.5">
+                            <span class="text-body-md font-semibold text-on-surface truncate">Elena Rostova</span>
+                            <span class="font-mono text-mono-sm text-on-surface-variant">#LD-2406</span>
+                          </div>
+                          <span class="text-body-sm text-on-surface-variant truncate max-w-[145px]">+61 421 774 902 · elena.rostova@gmail.com</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface text-label-sm font-label">Seller</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-status-tentative-bg text-status-tentative-text text-label-sm font-label inline-flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-status-tentative-text"></span>
+                        <span>Warm</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex flex-col">
+                        <span class="text-body-md text-on-surface font-medium">18 Chapel St, Windsor</span>
+                        <span class="font-mono text-mono-sm text-on-surface-variant">Appraisal req · Est $1.42M</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="inline-flex items-center gap-1.5 text-body-sm text-on-surface">
+                        <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">mail</span>
+                        <span>Email</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface">Property Monitor</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue text-label-sm font-label">New</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-1.5">
+                        <div class="w-10 h-1.5 rounded-full bg-surface-container overflow-hidden">
+                          <div class="h-full bg-action-blue rounded-full" style="width: 74%"></div>
+                        </div>
+                        <span class="font-mono text-mono-sm text-on-surface tabular-nums">74%</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface-variant whitespace-nowrap">19 Dec 2026</span>
+                    </td>
+                    <td class="py-3 pl-2 pr-3 text-right">
+                      <div class="inline-flex items-center gap-1">
+                        <button type="button" class="inspect-lead-btn px-2.5 py-1 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-label-sm font-label text-on-surface transition-colors duration-state-change">View</button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <!-- Row 4: David Thorne -->
+                  <tr class="lead-row hover:bg-surface-panel/70 transition-colors duration-state-change" data-id="LD-2405" data-name="David Thorne" data-email="d.thorne@thornebuild.com.au" data-phone="+61 419 502 118" data-property="92 Brighton Rd, Elwood" data-type="Landlord" data-temp="Warm" data-source="Referral" data-agent="Wahid Najibi" data-stage="Contacted" data-date="7d" data-likelihood="66">
+                    <td class="py-3 pl-4 pr-2">
+                      <input type="checkbox" aria-label="Select David Thorne" class="row-checkbox w-4 h-4 rounded-xs border-border-subtle text-action-blue focus:ring-0">
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-surface-container text-on-surface text-label-md font-semibold flex items-center justify-center shrink-0">DT</div>
+                        <div class="flex flex-col min-w-0">
+                          <div class="flex items-center gap-1.5">
+                            <span class="text-body-md font-semibold text-on-surface truncate">David Thorne</span>
+                            <span class="font-mono text-mono-sm text-on-surface-variant">#LD-2405</span>
+                          </div>
+                          <span class="text-body-sm text-on-surface-variant truncate max-w-[145px]">+61 419 502 118 · d.thorne@thornebuild.com.au</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface text-label-sm font-label">Landlord</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-status-tentative-bg text-status-tentative-text text-label-sm font-label inline-flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-status-tentative-text"></span>
+                        <span>Warm</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex flex-col">
+                        <span class="text-body-md text-on-surface font-medium">92 Brighton Rd, Elwood</span>
+                        <span class="font-mono text-mono-sm text-on-surface-variant">Mgmt portfolio · 3 units</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="inline-flex items-center gap-1.5 text-body-sm text-on-surface">
+                        <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">handshake</span>
+                        <span>Referral</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface">Mark Son</span></td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-status-tentative-bg text-status-tentative-text text-label-sm font-label">Contacted</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-1.5">
+                        <div class="w-10 h-1.5 rounded-full bg-surface-container overflow-hidden">
+                          <div class="h-full bg-status-tentative-text rounded-full" style="width: 66%"></div>
+                        </div>
+                        <span class="font-mono text-mono-sm text-on-surface tabular-nums">66%</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface-variant whitespace-nowrap">16 Dec 2026</span>
+                    </td>
+                    <td class="py-3 pl-2 pr-3 text-right">
+                      <div class="inline-flex items-center gap-1">
+                        <button type="button" class="inspect-lead-btn px-2.5 py-1 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-label-sm font-label text-on-surface transition-colors duration-state-change">View</button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <!-- Row 5: Priya Patel -->
+                  <tr class="lead-row hover:bg-surface-panel/70 transition-colors duration-state-change" data-id="LD-2404" data-name="Priya Patel" data-email="priya.patel@outlook.com" data-phone="+61 433 118 650" data-property="4/112 Carlisle St, Balaclava" data-type="Buyer" data-temp="Hot" data-source="Instagram" data-agent="Make an Offer AI" data-stage="Converted" data-date="7d" data-likelihood="98">
+                    <td class="py-3 pl-4 pr-2">
+                      <input type="checkbox" aria-label="Select Priya Patel" class="row-checkbox w-4 h-4 rounded-xs border-border-subtle text-action-blue focus:ring-0">
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-surface-container text-on-surface text-label-md font-semibold flex items-center justify-center shrink-0">PP</div>
+                        <div class="flex flex-col min-w-0">
+                          <div class="flex items-center gap-1.5">
+                            <span class="text-body-md font-semibold text-on-surface truncate">Priya Patel</span>
+                            <span class="font-mono text-mono-sm text-on-surface-variant">#LD-2404</span>
+                          </div>
+                          <span class="text-body-sm text-on-surface-variant truncate max-w-[145px]">+61 433 118 650 · priya.patel@outlook.com</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface text-label-sm font-label">Buyer</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-status-urgent-bg text-status-urgent-text text-label-sm font-label inline-flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-status-urgent-text"></span>
+                        <span>Hot</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex flex-col">
+                        <span class="text-body-md text-on-surface font-medium">4/112 Carlisle St, Balaclava</span>
+                        <span class="font-mono text-mono-sm text-on-surface-variant">Contract signed · $795k</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="inline-flex items-center gap-1.5 text-body-sm text-on-surface">
+                        <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">photo_camera</span>
+                        <span>Instagram</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface">Make an Offer AI</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-label">Converted</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-1.5">
+                        <div class="w-10 h-1.5 rounded-full bg-surface-container overflow-hidden">
+                          <div class="h-full bg-status-confirmed-text rounded-full" style="width: 98%"></div>
+                        </div>
+                        <span class="font-mono text-mono-sm text-on-surface tabular-nums">98%</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface-variant whitespace-nowrap">15 Dec 2026</span>
+                    </td>
+                    <td class="py-3 pl-2 pr-3 text-right">
+                      <div class="inline-flex items-center gap-1">
+                        <button type="button" class="inspect-lead-btn px-2.5 py-1 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-label-sm font-label text-on-surface transition-colors duration-state-change">View</button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <!-- Row 6: Liam O'Connor -->
+                  <tr class="lead-row hover:bg-surface-panel/70 transition-colors duration-state-change" data-id="LD-2403" data-name="Liam O'Connor" data-email="liam.oc@melbmail.au" data-phone="+61 452 908 311" data-property="12 Fitzroy St, St Kilda" data-type="Renter" data-temp="Cold" data-source="Twitter" data-agent="Wahid Najibi" data-stage="Lost" data-date="30d" data-likelihood="22">
+                    <td class="py-3 pl-4 pr-2">
+                      <input type="checkbox" aria-label="Select Liam O'Connor" class="row-checkbox w-4 h-4 rounded-xs border-border-subtle text-action-blue focus:ring-0">
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-surface-container text-on-surface text-label-md font-semibold flex items-center justify-center shrink-0">LO</div>
+                        <div class="flex flex-col min-w-0">
+                          <div class="flex items-center gap-1.5">
+                            <span class="text-body-md font-semibold text-on-surface truncate">Liam O'Connor</span>
+                            <span class="font-mono text-mono-sm text-on-surface-variant">#LD-2403</span>
+                          </div>
+                          <span class="text-body-sm text-on-surface-variant truncate max-w-[145px]">+61 452 908 311 · liam.oc@melbmail.au</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface text-label-sm font-label">Renter</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-status-paused-bg text-status-paused-text text-label-sm font-label inline-flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-muted-text"></span>
+                        <span>Cold</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex flex-col">
+                        <span class="text-body-md text-on-surface font-medium">12 Fitzroy St, St Kilda</span>
+                        <span class="font-mono text-mono-sm text-on-surface-variant">$680/wk · Moved suburbs</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="inline-flex items-center gap-1.5 text-body-sm text-on-surface">
+                        <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">alternate_email</span>
+                        <span>Twitter</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface">Mark Son</span></td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-status-paused-bg text-status-paused-text text-label-sm font-label">Lost</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-1.5">
+                        <div class="w-10 h-1.5 rounded-full bg-surface-container overflow-hidden">
+                          <div class="h-full bg-muted-text rounded-full" style="width: 22%"></div>
+                        </div>
+                        <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">22%</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface-variant whitespace-nowrap">28 Nov 2026</span>
+                    </td>
+                    <td class="py-3 pl-2 pr-3 text-right">
+                      <div class="inline-flex items-center gap-1">
+                        <button type="button" class="inspect-lead-btn px-2.5 py-1 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-label-sm font-label text-on-surface transition-colors duration-state-change">View</button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <!-- Row 7: Hannah Brooks -->
+                  <tr class="lead-row hover:bg-surface-panel/70 transition-colors duration-state-change" data-id="LD-2402" data-name="Hannah Brooks" data-email="hannah.brooks@icloud.com" data-phone="+61 401 667 420" data-property="55 Main St, Pakenham" data-type="Buyer" data-temp="Warm" data-source="Domain" data-agent="Comparison AI" data-stage="Qualified" data-date="7d" data-likelihood="81">
+                    <td class="py-3 pl-4 pr-2">
+                      <input type="checkbox" aria-label="Select Hannah Brooks" class="row-checkbox w-4 h-4 rounded-xs border-border-subtle text-action-blue focus:ring-0">
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-surface-container text-on-surface text-label-md font-semibold flex items-center justify-center shrink-0">HB</div>
+                        <div class="flex flex-col min-w-0">
+                          <div class="flex items-center gap-1.5">
+                            <span class="text-body-md font-semibold text-on-surface truncate">Hannah Brooks</span>
+                            <span class="font-mono text-mono-sm text-on-surface-variant">#LD-2402</span>
+                          </div>
+                          <span class="text-body-sm text-on-surface-variant truncate max-w-[145px]">+61 401 667 420 · hannah.brooks@icloud.com</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface text-label-sm font-label">Buyer</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-status-tentative-bg text-status-tentative-text text-label-sm font-label inline-flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-status-tentative-text"></span>
+                        <span>Warm</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex flex-col">
+                        <span class="text-body-md text-on-surface font-medium">55 Main St, Pakenham</span>
+                        <span class="font-mono text-mono-sm text-on-surface-variant">$640k – $710k · First home</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="inline-flex items-center gap-1.5 text-body-sm text-on-surface">
+                        <span class="material-symbols-outlined text-[15px] text-action-blue" aria-hidden="true">domain</span>
+                        <span>Domain</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface">Comparison AI</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-label">Qualified</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-1.5">
+                        <div class="w-10 h-1.5 rounded-full bg-surface-container overflow-hidden">
+                          <div class="h-full bg-status-confirmed-text rounded-full" style="width: 81%"></div>
+                        </div>
+                        <span class="font-mono text-mono-sm text-on-surface tabular-nums">81%</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface-variant whitespace-nowrap">14 Dec 2026</span>
+                    </td>
+                    <td class="py-3 pl-2 pr-3 text-right">
+                      <div class="inline-flex items-center gap-1">
+                        <button type="button" class="inspect-lead-btn px-2.5 py-1 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-label-sm font-label text-on-surface transition-colors duration-state-change">View</button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <!-- Empty State Row -->
+                  <tr id="empty-leads-row" hidden>
+                    <td colspan="11" class="py-10 text-center">
+                      <div class="flex flex-col items-center gap-2">
+                        <span class="material-symbols-outlined text-[28px] text-muted-text" aria-hidden="true">person_search</span>
+                        <span class="text-body-md font-medium text-on-surface">No leads match the current filters</span>
+                        <span class="text-body-sm text-on-surface-variant">Try clearing your search or switching stage pills above.</span>
+                      </div>
+                    </td>
+                  </tr>
+
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Table Footer -->
+            <div class="px-gutter-lg py-gutter-md bg-surface-panel border-t border-border-subtle flex items-center justify-between gap-gutter-md">
+              <span id="table-footer-summary" class="text-body-sm text-on-surface-variant">Showing 7 of 248 records</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" class="px-2.5 py-1 rounded-xs border border-border-subtle bg-surface text-label-sm text-on-surface-variant hover:bg-surface-container transition-colors duration-state-change">Previous</button>
+                <span class="px-2.5 py-1 rounded-xs bg-primary text-on-primary font-mono text-mono-sm tabular-nums">1</span>
+                <button type="button" class="px-2.5 py-1 rounded-xs border border-border-subtle bg-surface text-label-sm text-on-surface hover:bg-surface-container font-mono text-mono-sm tabular-nums transition-colors duration-state-change">2</button>
+                <button type="button" class="px-2.5 py-1 rounded-xs border border-border-subtle bg-surface text-label-sm text-on-surface hover:bg-surface-container font-mono text-mono-sm tabular-nums transition-colors duration-state-change">3</button>
+                <button type="button" class="px-2.5 py-1 rounded-xs border border-border-subtle bg-surface text-label-sm text-on-surface hover:bg-surface-container transition-colors duration-state-change">Next</button>
+              </div>
+            </div>
+          </div>
+
+        </section>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- LEAD QUICK-VIEW & CLASSIFICATION MODAL (Hidden by default) -->
+  <div id="lead-detail-modal" hidden class="fixed inset-0 z-50 bg-primary/35 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="lead-modal-title">
+    <div class="w-full max-w-[480px] rounded-lg border border-border-subtle bg-surface overflow-hidden">
+      <div class="px-gutter-lg py-gutter-md border-b border-border-subtle flex items-center justify-between bg-surface-panel">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[18px] text-action-blue" aria-hidden="true">person_search</span>
+          <h3 id="lead-modal-title" class="font-title text-title-sm text-on-surface">Lead Profile</h3>
+        </div>
+        <button id="close-lead-modal" type="button" aria-label="Close modal" class="w-7 h-7 rounded-xs hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <div>
+            <div id="modal-lead-name" class="font-headline text-headline-md text-on-surface">Sarah Williams</div>
+            <div id="modal-lead-contact" class="text-body-sm text-on-surface-variant">+61 412 884 219 · sarah@email.com</div>
+          </div>
+          <span id="modal-lead-id" class="px-2 py-0.5 rounded-full bg-surface-container font-mono text-mono-sm text-on-surface-variant">#LD-2408</span>
+        </div>
+        <div class="grid grid-cols-2 gap-gutter-sm p-gutter-md rounded-md bg-surface-panel border border-border-subtle">
+          <div class="flex flex-col gap-0.5">
+            <span class="text-label-sm text-on-surface-variant">Property interest</span>
+            <span id="modal-lead-property" class="text-body-sm font-medium text-on-surface">201/76 Barkly St, St Kilda</span>
+          </div>
+          <div class="flex flex-col gap-0.5">
+            <span class="text-label-sm text-on-surface-variant">Assigned agent</span>
+            <span id="modal-lead-agent" class="text-body-sm font-medium text-on-surface">Wahid Najibi</span>
+          </div>
+          <div class="flex flex-col gap-0.5">
+            <span class="text-label-sm text-on-surface-variant">Client role</span>
+            <span id="modal-lead-type" class="text-body-sm font-medium text-on-surface">Buyer</span>
+          </div>
+          <div class="flex flex-col gap-0.5">
+            <span class="text-label-sm text-on-surface-variant">Action likelihood</span>
+            <span id="modal-lead-likelihood" class="text-body-sm font-semibold text-status-confirmed-text">92%</span>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-gutter-sm pt-1">
+          <button id="modal-close-secondary" type="button" class="px-3 py-1.5 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-label-md text-on-surface">Close</button>
+          <a href="../messages-hub/MessagesHub-copy-1578eb.html" class="px-3.5 py-1.5 rounded-xs bg-primary hover:bg-primary/90 text-on-primary text-label-md inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">forum</span>
+            <span>Open in Messages</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const sidebar = document.getElementById('manus-sidebar');
+      const collapseBtn = document.getElementById('collapse-sidebar-btn');
+      const expandBtn = document.getElementById('expand-sidebar-btn');
+
+      if (collapseBtn && expandBtn && sidebar) {
+        collapseBtn.addEventListener('click', () => {
+          sidebar.hidden = true;
+          expandBtn.hidden = false;
+        });
+        expandBtn.addEventListener('click', () => {
+          sidebar.hidden = false;
+          expandBtn.hidden = true;
+        });
+      }
+
+      const state = {
+        stage: 'all',
+        search: '',
+        type: 'all',
+        temp: 'all',
+        source: 'all',
+        agent: 'all',
+        date: 'all',
+        minLikelihood: 0
+      };
+
+      const rows = Array.from(document.querySelectorAll('.lead-row'));
+      const emptyRow = document.getElementById('empty-leads-row');
+      const countBadge = document.getElementById('records-count-badge');
+      const footerSummary = document.getElementById('table-footer-summary');
+      const clearFiltersBtn = document.getElementById('clear-filters-btn');
+      const searchInput = document.getElementById('lead-search-input');
+
+      function applyFilters() {
+        let visibleCount = 0;
+        const q = state.search.trim().toLowerCase();
+
+        rows.forEach((row) => {
+          const d = row.dataset;
+          const matchesStage = state.stage === 'all' || d.stage === state.stage;
+          const matchesType = state.type === 'all' || d.type === state.type;
+          const matchesTemp = state.temp === 'all' || d.temp === state.temp;
+          const matchesSource = state.source === 'all' || d.source === state.source;
+          const matchesAgent = state.agent === 'all' || d.agent === state.agent;
+          const matchesDate = state.date === 'all' || d.date === state.date || (state.date === '7d' && d.date === 'today') || (state.date === '30d' && (d.date === 'today' || d.date === '7d'));
+          const matchesLikelihood = Number(d.likelihood) >= state.minLikelihood;
+          const matchesSearch = !q || [d.name, d.email, d.phone, d.property, d.id].some((v) => (v || '').toLowerCase().includes(q));
+
+          const show = matchesStage && matchesType && matchesTemp && matchesSource && matchesAgent && matchesDate && matchesLikelihood && matchesSearch;
+          row.hidden = !show;
+          if (show) visibleCount += 1;
+        });
+
+        emptyRow.hidden = visibleCount > 0;
+        const hasActiveFilter = state.stage !== 'all' || q !== '' || state.type !== 'all' || state.temp !== 'all' || state.source !== 'all' || state.agent !== 'all' || state.date !== 'all' || state.minLikelihood > 0;
+        clearFiltersBtn.hidden = !hasActiveFilter;
+
+        if (!hasActiveFilter) {
+          countBadge.textContent = '248 records';
+          footerSummary.textContent = `Showing ${visibleCount} of 248 records`;
+        } else {
+          countBadge.textContent = `${visibleCount} ${visibleCount === 1 ? 'record' : 'records'}`;
+          footerSummary.textContent = `Showing ${visibleCount} matching ${visibleCount === 1 ? 'lead' : 'leads'}`;
+        }
+      }
+
+      // Stage pills
+      document.querySelectorAll('.stage-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.stage = btn.dataset.stage;
+          document.querySelectorAll('.stage-pill').forEach((b) => {
+            const active = b === btn;
+            b.className = active
+              ? 'stage-pill px-3 py-1 rounded-full border border-action-blue-border bg-action-blue-bg text-action-blue font-label text-label-md font-semibold inline-flex items-center gap-1.5 transition-colors duration-state-change'
+              : 'stage-pill px-3 py-1 rounded-full border border-border-subtle bg-surface-panel text-on-surface hover:bg-surface-container font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change';
+          });
+          applyFilters();
+        });
+      });
+
+      // Search
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+          state.search = e.target.value;
+          applyFilters();
+        });
+      }
+
+      // Dropdown filter menus
+      const defaultLabels = {
+        type: 'Lead type',
+        temp: 'Temperature',
+        source: 'Source',
+        agent: 'Assigned agent',
+        date: 'Created date'
+      };
+
+      function closeAllMenus() {
+        document.querySelectorAll('.filter-menu').forEach((m) => { m.hidden = true; });
+      }
+
+      document.querySelectorAll('[data-filter-toggle]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const key = btn.dataset.filterToggle;
+          const menu = document.querySelector(`[data-filter-menu="${key}"]`);
+          const wasHidden = menu.hidden;
+          closeAllMenus();
+          menu.hidden = !wasHidden;
+        });
+      });
+
+      document.querySelectorAll('[data-filter-key]').forEach((opt) => {
+        opt.addEventListener('click', () => {
+          const key = opt.dataset.filterKey;
+          const val = opt.dataset.filterVal;
+          state[key] = val;
+          const toggle = document.querySelector(`[data-filter-toggle="${key}"]`);
+          const labelEl = toggle.querySelector('.filter-chip-label');
+          labelEl.textContent = val === 'all' ? defaultLabels[key] : `${defaultLabels[key]}: ${opt.textContent}`;
+          toggle.classList.toggle('bg-action-blue-bg', val !== 'all');
+          toggle.classList.toggle('text-action-blue', val !== 'all');
+          toggle.classList.toggle('border-action-blue-border', val !== 'all');
+          closeAllMenus();
+          applyFilters();
+        });
+      });
+
+      document.addEventListener('click', closeAllMenus);
+
+      // More filters toggle
+      const moreFiltersBtn = document.getElementById('more-filters-btn');
+      const moreFiltersPanel = document.getElementById('more-filters-panel');
+      moreFiltersBtn.addEventListener('click', () => {
+        moreFiltersPanel.hidden = !moreFiltersPanel.hidden;
+      });
+
+      document.querySelectorAll('.likelihood-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          const val = pill.dataset.likelihood;
+          state.minLikelihood = val === 'all' ? 0 : Number(val);
+          document.querySelectorAll('.likelihood-pill').forEach((p) => {
+            const active = p === pill;
+            p.className = active
+              ? 'likelihood-pill px-2.5 py-1 rounded-full border border-action-blue-border bg-action-blue-bg text-action-blue text-label-sm font-medium'
+              : 'likelihood-pill px-2.5 py-1 rounded-full border border-border-subtle bg-surface text-on-surface hover:bg-surface-container text-label-sm';
+          });
+          applyFilters();
+        });
+      });
+
+      // Reset filters
+      clearFiltersBtn.addEventListener('click', () => {
+        state.stage = 'all';
+        state.search = '';
+        state.type = 'all';
+        state.temp = 'all';
+        state.source = 'all';
+        state.agent = 'all';
+        state.date = 'all';
+        state.minLikelihood = 0;
+        if (searchInput) searchInput.value = '';
+        document.querySelector('.stage-pill[data-stage="all"]').click();
+        Object.keys(defaultLabels).forEach((key) => {
+          const toggle = document.querySelector(`[data-filter-toggle="${key}"]`);
+          toggle.querySelector('.filter-chip-label').textContent = defaultLabels[key];
+          toggle.classList.remove('bg-action-blue-bg', 'text-action-blue', 'border-action-blue-border');
+        });
+        document.querySelector('.likelihood-pill[data-likelihood="all"]').click();
+        applyFilters();
+      });
+
+      // Select all checkboxes
+      const selectAll = document.getElementById('select-all-leads');
+      if (selectAll) {
+        selectAll.addEventListener('change', () => {
+          document.querySelectorAll('.row-checkbox').forEach((cb) => {
+            const row = cb.closest('.lead-row');
+            if (!row.hidden) cb.checked = selectAll.checked;
+          });
+        });
+      }
+
+      // Modal inspect
+      const modal = document.getElementById('lead-detail-modal');
+      const closeModalBtns = [document.getElementById('close-lead-modal'), document.getElementById('modal-close-secondary')];
+      document.querySelectorAll('.inspect-lead-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const d = btn.closest('.lead-row').dataset;
+          document.getElementById('modal-lead-name').textContent = d.name;
+          document.getElementById('modal-lead-contact').textContent = `${d.phone} · ${d.email}`;
+          document.getElementById('modal-lead-id').textContent = `#${d.id}`;
+          document.getElementById('modal-lead-property').textContent = d.property;
+          document.getElementById('modal-lead-agent').textContent = d.agent;
+          document.getElementById('modal-lead-type').textContent = d.type;
+          document.getElementById('modal-lead-likelihood').textContent = `${d.likelihood}% (${d.temp})`;
+          modal.hidden = false;
+        });
+      });
+      closeModalBtns.forEach((b) => b && b.addEventListener('click', () => { modal.hidden = true; }));
+      modal.addEventListener('click', (e) => { if (e.target === modal) modal.hidden = true; });
+    })();
+  </script>
+
+<div data-snapdom-internal id="snapdom-sandbox" data-snapdom-sandbox="true" aria-hidden="true" style="position: absolute; left: -9999px; top: -9999px; width: 0px; height: 0px; overflow: hidden;"></div></body></html>

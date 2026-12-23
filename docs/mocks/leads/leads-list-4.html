@@ -1,0 +1,2306 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Property AI — Leads &amp; Opportunities</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#202124',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#F1F0F4',
+        'on-primary-container': '#202124',
+        'secondary': '#5F5E5F',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#EBE7E7',
+        'on-secondary-container': '#202124',
+        'background': '#FFFFFF',
+        'on-background': '#202124',
+        'surface': '#FFFFFF',
+        'on-surface': '#202124',
+        'surface-panel': '#F7F7F7',
+        'on-surface-panel': '#202124',
+        'surface-container-low': '#F7F7F7',
+        'surface-container': '#F1F0F4',
+        'surface-container-high': '#EBE7E7',
+        'on-surface-variant': '#5F5E5E',
+        'muted-text': '#777777',
+        'border-subtle': '#E5E5E5',
+        'outline': '#777777',
+        'outline-variant': '#E5E5E5',
+        'action-blue': '#1D4ED8',
+        'action-blue-bg': '#EFF6FF',
+        'action-blue-border': '#BFDBFE',
+        'status-confirmed-bg': '#EEF6F0',
+        'status-confirmed-text': '#1E5631',
+        'status-tentative-bg': '#FFF7ED',
+        'status-tentative-text': '#B45309',
+        'status-urgent-bg': '#FCE8E6',
+        'status-urgent-text': '#A50E0E',
+        'status-paused-bg': '#F1F0F4',
+        'status-paused-text': '#5F5E5E',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'xs': '6px',
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'panel-gap': '20px',
+        'section-gap': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '400' }],
+        'headline-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Newsreader:opsz,wght@6..72,600&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; font-variation-settings: 'wght' 350; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-screen w-full flex bg-surface">
+
+    <!-- LEFT SIDEBAR (Shared Property AI App Shell) -->
+    <aside id="manus-sidebar" class="w-[232px] shrink-0 bg-surface-panel border-r border-border-subtle flex flex-col justify-between min-h-screen select-none">
+
+      <div class="flex flex-col px-gutter-sm pt-gutter-md pb-gutter-md gap-gutter-md">
+
+        <!-- Brand Header Row -->
+        <div class="flex items-center justify-between px-gutter-sm py-1">
+          <a href="../property-ai-home-variant-3/PropertyAiHomeVariant3-copy-b2f052.html" class="flex items-center gap-gutter-sm text-on-surface">
+            <svg class="w-5 h-5 text-on-surface" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v0"></path>
+              <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"></path>
+              <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"></path>
+              <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+            </svg>
+            <span class="text-headline-md font-semibold tracking-tight" style="font-family: 'Newsreader', serif;" data-design-text-token="headline-md">Property AI</span>
+          </a>
+          <div class="flex items-center gap-gutter-xs text-on-surface-variant">
+            <button id="collapse-sidebar-btn" type="button" aria-label="Toggle sidebar" class="w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Primary Actions -->
+        <nav aria-label="Primary navigation" class="flex flex-col gap-0.5">
+          <a href="../property-ai-home-variant-3/PropertyAiHomeVariant3-copy-b2f052.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">sensors</span>
+            <span data-design-text-token="body-md">LIVE HUB</span>
+          </a>
+          <a href="../messages-hub/MessagesHub-copy-1578eb.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">forum</span>
+            <span data-design-text-token="body-md">Communication Centre</span>
+          </a>
+          <a href="LeadsOpportunities.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface" aria-hidden="true">person_search</span>
+            <span data-design-text-token="body-md">Leads &amp; Opportunities</span>
+          </a>
+          <a href="../property-front-page-variant-2.7-1/PropertyFrontPageVariant271.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">edit_square</span>
+            <span data-design-text-token="body-md">New Task</span>
+          </a>
+          <a href="../scheduled-timeline/ScheduledTimeline-copy-f4b288.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">hub</span>
+            <span data-design-text-token="body-md">Schedule Tasks</span>
+          </a>
+          <a href="../your-ai-workforce/YourAiWorkforce-copy-d1f883.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">smart_toy</span>
+            <span data-design-text-token="body-md">AI Agents</span>
+          </a>
+        </nav>
+
+        <!-- My Agents -->
+        <div class="flex flex-col gap-0.5">
+          <span class="px-gutter-sm pb-0.5 text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">My Agents</span>
+          <a href="../property-comparison-ai/PropertyComparisonAi.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">apps</span>
+            <span data-design-text-token="body-md">Comparison AI</span>
+          </a>
+          <a href="../property-property-monitor-variant-1/PropertyPropertyMonitorVariant1.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">newsstand</span>
+            <span data-design-text-token="body-md">Property Monitor</span>
+          </a>
+          <a href="../property-make-an-offer-ai-variant-1/PropertyMakeAnOfferAiVariant1.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">desktop_windows</span>
+            <span data-design-text-token="body-md">Make an Offer AI</span>
+          </a>
+        </div>
+
+        <!-- Searches -->
+        <div class="flex flex-col gap-0.5">
+          <span class="px-gutter-sm pb-0.5 text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Searches</span>
+          <a href="#" class="px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change truncate" data-design-text-token="body-md">
+            Comprehensive Alphabet stock analysis
+          </a>
+          <a href="#" class="px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change truncate" data-design-text-token="body-md">
+            Find real estate agents in Pakenham
+          </a>
+        </div>
+
+      </div>
+
+      <!-- Bottom User Footer -->
+      <div class="px-gutter-md py-gutter-md border-t border-border-subtle flex items-center justify-between">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <div class="w-7 h-7 rounded-full bg-error text-on-error text-label-md font-semibold flex items-center justify-center shrink-0" data-design-text-token="label-md">W</div>
+          <span class="text-body-md font-medium text-on-surface truncate" data-design-text-token="body-md">Wahid Najibi</span>
+        </div>
+        <div class="flex items-center gap-gutter-xs text-on-surface-variant shrink-0">
+          <button type="button" aria-label="Connected devices" class="w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">devices</span>
+          </button>
+          <button type="button" aria-label="Notifications" class="relative w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">notifications</span>
+            <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-error"></span>
+          </button>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="flex-1 min-w-0 flex flex-col min-h-screen bg-surface">
+
+      <!-- Top Workspace Tabs Bar -->
+      <header class="w-full border-b border-border-subtle px-page-margin h-12 flex items-center justify-between bg-surface shrink-0">
+        <div class="flex items-center gap-gutter-md h-full min-w-0">
+          <button id="expand-sidebar-btn" type="button" aria-label="Expand sidebar" hidden class="w-8 h-8 rounded-sm border border-border-subtle hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
+          </button>
+          <nav aria-label="Workspace views" class="flex items-center gap-panel-gap h-full overflow-x-auto">
+            <a href="LeadsOpportunities.html" aria-current="page" class="h-full inline-flex items-center gap-gutter-xs text-label-lg font-label text-action-blue border-b-2 border-action-blue whitespace-nowrap shrink-0 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">person_search</span>
+              <span data-design-text-token="label-lg">Leads &amp; Opportunities</span>
+            </a>
+            <a href="../messages-hub/MessagesHub-copy-1578eb.html" class="h-full inline-flex items-center gap-gutter-xs text-label-lg font-label text-on-surface-variant hover:text-on-surface border-b-2 border-transparent whitespace-nowrap shrink-0 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">forum</span>
+              <span data-design-text-token="label-lg">Messages</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <span class="px-2.5 py-1 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-label inline-flex items-center gap-1.5" data-design-text-token="label-sm">
+            <span class="w-1.5 h-1.5 rounded-full bg-status-confirmed-text"></span>
+            <span>Live pipeline</span>
+          </span>
+        </div>
+      </header>
+
+      <!-- Page Content Container -->
+      <div class="flex-1 flex flex-col px-page-margin pt-panel-gap pb-panel-gap gap-panel-gap max-w-[1280px] w-full mx-auto">
+
+        <!-- Page Header & KPI Strip -->
+        <div class="flex flex-col gap-gutter-lg">
+          <div class="flex items-end justify-between gap-gutter-lg">
+            <div class="flex flex-col gap-0.5">
+              <h1 class="font-display text-display-md text-on-surface text-balance" data-design-text-token="display-md">Leads</h1>
+              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Manage and convert your agency's opportunities.</p>
+            </div>
+            <div class="flex items-center gap-gutter-sm shrink-0">
+              <button id="sync-leads-btn" type="button" class="px-3 py-1.5 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">sync</span>
+                <span data-design-text-token="label-md">Sync portals</span>
+              </button>
+              <button id="add-lead-btn" type="button" class="px-3.5 py-1.5 rounded-xs bg-primary hover:bg-primary/90 text-on-primary font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+                <span data-design-text-token="label-md">Add lead</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 4-Column KPI Row -->
+          <section aria-label="Lead pipeline metrics" class="grid grid-cols-4 gap-gutter-md">
+            <div class="border border-border-subtle rounded-md bg-surface px-gutter-lg py-gutter-md flex items-center justify-between">
+              <div class="flex flex-col gap-0.5">
+                <span class="font-display text-display-md text-on-surface tabular-nums" data-design-text-token="display-md">248</span>
+                <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Total leads</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">+18 week</span>
+            </div>
+            <div class="border border-border-subtle rounded-md bg-surface px-gutter-lg py-gutter-md flex items-center justify-between">
+              <div class="flex flex-col gap-0.5">
+                <span class="font-display text-display-md text-on-surface tabular-nums" data-design-text-token="display-md">36</span>
+                <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">New leads</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">6 awaiting</span>
+            </div>
+            <div class="border border-border-subtle rounded-md bg-surface px-gutter-lg py-gutter-md flex items-center justify-between">
+              <div class="flex flex-col gap-0.5">
+                <span class="font-display text-display-md text-on-surface tabular-nums" data-design-text-token="display-md">82</span>
+                <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Qualified</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">33% rate</span>
+            </div>
+            <div class="border border-border-subtle rounded-md bg-surface px-gutter-lg py-gutter-md flex items-center justify-between">
+              <div class="flex flex-col gap-0.5">
+                <span class="font-display text-display-md text-on-surface tabular-nums" data-design-text-token="display-md">24</span>
+                <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Hot leads</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-status-urgent-bg text-status-urgent-text font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">90+ intent</span>
+            </div>
+          </section>
+        </div>
+
+        <!-- LEAD MANAGEMENT & FILTER WORKSPACE -->
+        <section aria-label="Lead management" class="flex flex-col gap-gutter-md">
+
+          <!-- Section Header + Record Counter -->
+          <div class="flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Lead management</h2>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <button id="clear-filters-btn" type="button" hidden class="px-2.5 py-1 rounded-full border border-border-subtle bg-surface hover:bg-surface-container text-on-surface-variant font-label text-label-sm inline-flex items-center gap-1 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+                <span>Reset filters</span>
+              </button>
+              <span id="records-count-badge" class="px-3 py-1 rounded-full bg-action-blue-bg text-action-blue border border-action-blue-border font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">248 records</span>
+            </div>
+          </div>
+
+          <!-- Filter Bar Container -->
+          <div class="border border-border-subtle rounded-lg bg-surface p-gutter-lg flex flex-col gap-gutter-md">
+
+            <!-- Stage Filter Pills -->
+            <div role="tablist" aria-label="Lead stage filters" class="flex items-center flex-wrap gap-gutter-sm">
+              <button type="button" data-stage="all" class="stage-pill px-3 py-1 rounded-full border border-action-blue-border bg-action-blue-bg text-action-blue font-label text-label-md font-semibold inline-flex items-center gap-1.5 transition-colors duration-state-change">
+                <span>All leads</span>
+              </button>
+              <button type="button" data-stage="New" class="stage-pill px-3 py-1 rounded-full border border-border-subtle bg-surface-panel text-on-surface hover:bg-surface-container font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change">
+                <span>New</span>
+              </button>
+              <button type="button" data-stage="Contacted" class="stage-pill px-3 py-1 rounded-full border border-border-subtle bg-surface-panel text-on-surface hover:bg-surface-container font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change">
+                <span>Contacted</span>
+              </button>
+              <button type="button" data-stage="Qualified" class="stage-pill px-3 py-1 rounded-full border border-border-subtle bg-surface-panel text-on-surface hover:bg-surface-container font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change">
+                <span>Qualified</span>
+              </button>
+              <button type="button" data-stage="Active" class="stage-pill px-3 py-1 rounded-full border border-border-subtle bg-surface-panel text-on-surface hover:bg-surface-container font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change">
+                <span>Active</span>
+              </button>
+              <button type="button" data-stage="Converted" class="stage-pill px-3 py-1 rounded-full border border-border-subtle bg-surface-panel text-on-surface hover:bg-surface-container font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change">
+                <span>Converted</span>
+              </button>
+              <button type="button" data-stage="Lost" class="stage-pill px-3 py-1 rounded-full border border-border-subtle bg-surface-panel text-on-surface hover:bg-surface-container font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change">
+                <span>Lost</span>
+              </button>
+            </div>
+
+            <!-- Full-Width Search Input -->
+            <div class="relative">
+              <span class="material-symbols-outlined text-[18px] text-muted-text absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+              <input id="lead-search-input" type="search" placeholder="Search name, phone, email, property or lead ID..." aria-label="Search leads" class="w-full pl-9 pr-4 py-2 rounded-sm border border-border-subtle bg-surface text-body-md text-on-surface placeholder:text-muted-text focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary">
+            </div>
+
+            <!-- Filter Dropdown Chips Row -->
+            <div class="flex items-center flex-wrap gap-gutter-sm relative">
+              <!-- Lead type -->
+              <div class="relative">
+                <button type="button" data-filter-toggle="type" class="filter-chip px-3 py-1.5 rounded-full border border-border-subtle bg-surface-panel hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1 transition-colors duration-state-change">
+                  <span class="filter-chip-label">Lead type</span>
+                  <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">south</span>
+                </button>
+                <div data-filter-menu="type" hidden class="filter-menu absolute left-0 top-full mt-1.5 w-44 rounded-md border border-border-subtle bg-surface py-1 z-30">
+                  <button type="button" data-filter-key="type" data-filter-val="all" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface font-medium">All types</button>
+                  <button type="button" data-filter-key="type" data-filter-val="Buyer" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Buyer</button>
+                  <button type="button" data-filter-key="type" data-filter-val="Seller" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Seller</button>
+                  <button type="button" data-filter-key="type" data-filter-val="Investor" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Investor</button>
+                  <button type="button" data-filter-key="type" data-filter-val="Landlord" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Landlord</button>
+                  <button type="button" data-filter-key="type" data-filter-val="Renter" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Renter</button>
+                </div>
+              </div>
+
+              <!-- Temperature -->
+              <div class="relative">
+                <button type="button" data-filter-toggle="temp" class="filter-chip px-3 py-1.5 rounded-full border border-border-subtle bg-surface-panel hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1 transition-colors duration-state-change">
+                  <span class="filter-chip-label">Temperature</span>
+                  <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">south</span>
+                </button>
+                <div data-filter-menu="temp" hidden class="filter-menu absolute left-0 top-full mt-1.5 w-40 rounded-md border border-border-subtle bg-surface py-1 z-30">
+                  <button type="button" data-filter-key="temp" data-filter-val="all" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface font-medium">All temperatures</button>
+                  <button type="button" data-filter-key="temp" data-filter-val="Hot" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Hot</button>
+                  <button type="button" data-filter-key="temp" data-filter-val="Warm" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Warm</button>
+                  <button type="button" data-filter-key="temp" data-filter-val="Cold" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Cold</button>
+                </div>
+              </div>
+
+              <!-- Source -->
+              <div class="relative">
+                <button type="button" data-filter-toggle="source" class="filter-chip px-3 py-1.5 rounded-full border border-border-subtle bg-surface-panel hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1 transition-colors duration-state-change">
+                  <span class="filter-chip-label">Source</span>
+                  <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">south</span>
+                </button>
+                <div data-filter-menu="source" hidden class="filter-menu absolute left-0 top-full mt-1.5 w-44 rounded-md border border-border-subtle bg-surface py-1 z-30">
+                  <button type="button" data-filter-key="source" data-filter-val="all" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface font-medium">All sources</button>
+                  <button type="button" data-filter-key="source" data-filter-val="WhatsApp" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">WhatsApp</button>
+                  <button type="button" data-filter-key="source" data-filter-val="Domain" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Domain</button>
+                  <button type="button" data-filter-key="source" data-filter-val="Instagram" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Instagram</button>
+                  <button type="button" data-filter-key="source" data-filter-val="Email" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Email</button>
+                  <button type="button" data-filter-key="source" data-filter-val="Twitter" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Twitter</button>
+                  <button type="button" data-filter-key="source" data-filter-val="Referral" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Referral</button>
+                </div>
+              </div>
+
+              <!-- Assigned agent -->
+              <div class="relative">
+                <button type="button" data-filter-toggle="agent" class="filter-chip px-3 py-1.5 rounded-full border border-border-subtle bg-surface-panel hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1 transition-colors duration-state-change">
+                  <span class="filter-chip-label">Assigned agent</span>
+                  <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">south</span>
+                </button>
+                <div data-filter-menu="agent" hidden class="filter-menu absolute left-0 top-full mt-1.5 w-48 rounded-md border border-border-subtle bg-surface py-1 z-30">
+                  <button type="button" data-filter-key="agent" data-filter-val="all" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface font-medium">All agents</button>
+                  <button type="button" data-filter-key="agent" data-filter-val="Wahid Najibi" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Wahid Najibi</button>
+                  <button type="button" data-filter-key="agent" data-filter-val="Comparison AI" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Comparison AI</button>
+                  <button type="button" data-filter-key="agent" data-filter-val="Property Monitor" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Property Monitor</button>
+                  <button type="button" data-filter-key="agent" data-filter-val="Make an Offer AI" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Make an Offer AI</button>
+                </div>
+              </div>
+
+              <!-- Created date -->
+              <div class="relative">
+                <button type="button" data-filter-toggle="date" class="filter-chip px-3 py-1.5 rounded-full border border-border-subtle bg-surface-panel hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1 transition-colors duration-state-change">
+                  <span class="filter-chip-label">Created date</span>
+                  <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">south</span>
+                </button>
+                <div data-filter-menu="date" hidden class="filter-menu absolute left-0 top-full mt-1.5 w-44 rounded-md border border-border-subtle bg-surface py-1 z-30">
+                  <button type="button" data-filter-key="date" data-filter-val="all" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface font-medium">Any time</button>
+                  <button type="button" data-filter-key="date" data-filter-val="today" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Today</button>
+                  <button type="button" data-filter-key="date" data-filter-val="7d" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Last 7 days</button>
+                  <button type="button" data-filter-key="date" data-filter-val="30d" class="w-full text-left px-3 py-1.5 text-body-sm hover:bg-surface-container text-on-surface">Last 30 days</button>
+                </div>
+              </div>
+
+              <!-- More filters -->
+              <button id="more-filters-btn" type="button" class="px-3 py-1.5 rounded-full border border-border-subtle bg-surface-panel hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">tune</span>
+                <span>More filters</span>
+              </button>
+            </div>
+
+            <!-- Collapsible Extra Filter Strip -->
+            <div id="more-filters-panel" hidden class="pt-gutter-sm border-t border-border-subtle flex items-center justify-between gap-gutter-md flex-wrap">
+              <div class="flex items-center gap-gutter-sm flex-wrap">
+                <span class="text-label-sm font-label text-on-surface-variant">Action likelihood:</span>
+                <button type="button" data-likelihood="all" class="likelihood-pill px-2.5 py-1 rounded-full border border-action-blue-border bg-action-blue-bg text-action-blue text-label-sm font-medium">Any</button>
+                <button type="button" data-likelihood="80" class="likelihood-pill px-2.5 py-1 rounded-full border border-border-subtle bg-surface text-on-surface hover:bg-surface-container text-label-sm">80%+ High Intent</button>
+                <button type="button" data-likelihood="50" class="likelihood-pill px-2.5 py-1 rounded-full border border-border-subtle bg-surface text-on-surface hover:bg-surface-container text-label-sm">50%+ Moderate</button>
+              </div>
+              <span class="font-mono text-mono-sm text-muted-text">Pre-qualified &amp; finance verified leads prioritized</span>
+            </div>
+          </div>
+
+          <!-- LEADS PIPELINE TABLE -->
+          <div class="border border-border-subtle rounded-lg bg-surface overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-surface-panel border-b border-border-subtle">
+                    <th class="py-2.5 pl-4 pr-2 w-10">
+                      <input id="select-all-leads" type="checkbox" aria-label="Select all visible leads" class="w-4 h-4 rounded-xs border-border-subtle text-action-blue focus:ring-0">
+                    </th>
+                    <th class="py-2.5 px-1.5 text-label-sm font-label text-on-surface-variant uppercase tracking-wider">Lead</th>
+                    <th class="py-2.5 px-1.5 text-label-sm font-label text-on-surface-variant uppercase tracking-wider">Role</th>
+                    <th class="py-2.5 px-1.5 text-label-sm font-label text-on-surface-variant uppercase tracking-wider">Temp</th>
+                    <th class="py-2.5 px-1.5 text-label-sm font-label text-on-surface-variant uppercase tracking-wider">Property Interest</th>
+                    <th class="py-2.5 px-1.5 text-label-sm font-label text-on-surface-variant uppercase tracking-wider">Source</th>
+                    <th class="py-2.5 px-1.5 text-label-sm font-label text-on-surface-variant uppercase tracking-wider">Assigned Agent</th>
+                    <th class="py-2.5 px-1.5 text-label-sm font-label text-on-surface-variant uppercase tracking-wider">Stage</th>
+                    <th class="py-2.5 px-1.5 text-label-sm font-label text-on-surface-variant uppercase tracking-wider">Likelihood</th>
+                    <th class="py-2.5 px-1.5 text-label-sm font-label text-on-surface-variant uppercase tracking-wider whitespace-nowrap">Date created</th>
+                    <th class="py-2.5 pl-2 pr-3 text-right text-label-sm font-label text-on-surface-variant uppercase tracking-wider">Analyses</th>
+                  </tr>
+                </thead>
+                <tbody id="leads-table-body" class="divide-y divide-border-subtle">
+
+                  <!-- Row 1: Sarah Williams -->
+                  <tr class="lead-row hover:bg-surface-panel/70 transition-colors duration-state-change" data-id="LD-2408" data-name="Sarah Williams" data-email="sarah@email.com" data-phone="+61 412 884 219" data-property="201/76 Barkly St, St Kilda" data-type="Buyer" data-temp="Hot" data-source="WhatsApp" data-agent="Wahid Najibi" data-stage="Qualified" data-date="today" data-likelihood="92">
+                    <td class="py-3 pl-3 pr-1.5">
+                      <input type="checkbox" aria-label="Select Sarah Williams" class="row-checkbox w-4 h-4 rounded-xs border-border-subtle text-action-blue focus:ring-0">
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-full bg-surface-container text-on-surface text-label-md font-semibold flex items-center justify-center shrink-0">SW</div>
+                        <div class="flex flex-col min-w-0">
+                          <div class="flex items-center gap-1.5">
+                            <span class="text-body-md font-semibold text-on-surface truncate">Sarah Williams</span>
+                            <span class="font-mono text-mono-sm text-on-surface-variant">#LD-2408</span>
+                          </div>
+                          <span class="text-body-sm text-on-surface-variant truncate max-w-[145px]">+61 412 884 219 · sarah@email.com</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface text-label-sm font-label">Buyer</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-status-urgent-bg text-status-urgent-text text-label-sm font-label inline-flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-status-urgent-text"></span>
+                        <span>Hot</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex flex-col">
+                        <span class="text-body-md text-on-surface font-medium">201/76 Barkly St, St Kilda</span>
+                        <span class="font-mono text-mono-sm text-on-surface-variant">$880k – $950k · Pre-approved</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="inline-flex items-center gap-1.5 text-body-sm text-on-surface">
+                        <span class="material-symbols-outlined text-[15px] text-status-confirmed-text" aria-hidden="true">chat</span>
+                        <span>WhatsApp</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface">John Smith</span></td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-label">Qualified</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-1.5">
+                        <div class="w-10 h-1.5 rounded-full bg-surface-container overflow-hidden">
+                          <div class="h-full bg-status-confirmed-text rounded-full" style="width: 92%"></div>
+                        </div>
+                        <span class="font-mono text-mono-sm text-on-surface tabular-nums">92%</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface-variant whitespace-nowrap">20 Dec 2026</span>
+                    </td>
+                    <td class="py-3 pl-2 pr-3 text-right">
+                      <div class="inline-flex items-center gap-1">
+                        <button type="button" class="inspect-lead-btn px-2.5 py-1 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-label-sm font-label text-on-surface transition-colors duration-state-change">View</button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <!-- Row 2: Marcus Chen -->
+                  <tr class="lead-row hover:bg-surface-panel/70 transition-colors duration-state-change" data-id="LD-2407" data-name="Marcus Chen" data-email="m.chen@pacificcap.au" data-phone="+61 408 391 044" data-property="24 Park Ave, Pakenham" data-type="Investor" data-temp="Hot" data-source="Domain" data-agent="Comparison AI" data-stage="Active" data-date="today" data-likelihood="88">
+                    <td class="py-3 pl-4 pr-2">
+                      <input type="checkbox" aria-label="Select Marcus Chen" class="row-checkbox w-4 h-4 rounded-xs border-border-subtle text-action-blue focus:ring-0">
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-surface-container text-on-surface text-label-md font-semibold flex items-center justify-center shrink-0">MC</div>
+                        <div class="flex flex-col min-w-0">
+                          <div class="flex items-center gap-1.5">
+                            <span class="text-body-md font-semibold text-on-surface truncate">Marcus Chen</span>
+                            <span class="font-mono text-mono-sm text-on-surface-variant">#LD-2407</span>
+                          </div>
+                          <span class="text-body-sm text-on-surface-variant truncate max-w-[145px]">+61 408 391 044 · m.chen@pacificcap.au</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface text-label-sm font-label">Investor</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-status-urgent-bg text-status-urgent-text text-label-sm font-label inline-flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-status-urgent-text"></span>
+                        <span>Hot</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex flex-col">
+                        <span class="text-body-md text-on-surface font-medium">24 Park Ave, Pakenham</span>
+                        <span class="font-mono text-mono-sm text-on-surface-variant">$740k · Yield 5.4%</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="inline-flex items-center gap-1.5 text-body-sm text-on-surface">
+                        <span class="material-symbols-outlined text-[15px] text-action-blue" aria-hidden="true">domain</span>
+                        <span>Domain</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface">Comparison AI</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue text-label-sm font-label">Active</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-1.5">
+                        <div class="w-10 h-1.5 rounded-full bg-surface-container overflow-hidden">
+                          <div class="h-full bg-status-confirmed-text rounded-full" style="width: 88%"></div>
+                        </div>
+                        <span class="font-mono text-mono-sm text-on-surface tabular-nums">88%</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface-variant whitespace-nowrap">20 Dec 2026</span>
+                    </td>
+                    <td class="py-3 pl-2 pr-3 text-right">
+                      <div class="inline-flex items-center gap-1">
+                        <button type="button" class="inspect-lead-btn px-2.5 py-1 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-label-sm font-label text-on-surface transition-colors duration-state-change">View</button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <!-- Row 3: Elena Rostova -->
+                  <tr class="lead-row hover:bg-surface-panel/70 transition-colors duration-state-change" data-id="LD-2406" data-name="Elena Rostova" data-email="elena.rostova@gmail.com" data-phone="+61 421 774 902" data-property="18 Chapel St, Windsor" data-type="Seller" data-temp="Warm" data-source="Email" data-agent="Property Monitor" data-stage="New" data-date="today" data-likelihood="74">
+                    <td class="py-3 pl-4 pr-2">
+                      <input type="checkbox" aria-label="Select Elena Rostova" class="row-checkbox w-4 h-4 rounded-xs border-border-subtle text-action-blue focus:ring-0">
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-surface-container text-on-surface text-label-md font-semibold flex items-center justify-center shrink-0">ER</div>
+                        <div class="flex flex-col min-w-0">
+                          <div class="flex items-center gap-1.5">
+                            <span class="text-body-md font-semibold text-on-surface truncate">Elena Rostova</span>
+                            <span class="font-mono text-mono-sm text-on-surface-variant">#LD-2406</span>
+                          </div>
+                          <span class="text-body-sm text-on-surface-variant truncate max-w-[145px]">+61 421 774 902 · elena.rostova@gmail.com</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface text-label-sm font-label">Seller</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-status-tentative-bg text-status-tentative-text text-label-sm font-label inline-flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-status-tentative-text"></span>
+                        <span>Warm</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex flex-col">
+                        <span class="text-body-md text-on-surface font-medium">18 Chapel St, Windsor</span>
+                        <span class="font-mono text-mono-sm text-on-surface-variant">Appraisal req · Est $1.42M</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="inline-flex items-center gap-1.5 text-body-sm text-on-surface">
+                        <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">mail</span>
+                        <span>Email</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface">Property Monitor</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue text-label-sm font-label">New</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-1.5">
+                        <div class="w-10 h-1.5 rounded-full bg-surface-container overflow-hidden">
+                          <div class="h-full bg-action-blue rounded-full" style="width: 74%"></div>
+                        </div>
+                        <span class="font-mono text-mono-sm text-on-surface tabular-nums">74%</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface-variant whitespace-nowrap">19 Dec 2026</span>
+                    </td>
+                    <td class="py-3 pl-2 pr-3 text-right">
+                      <div class="inline-flex items-center gap-1">
+                        <button type="button" class="inspect-lead-btn px-2.5 py-1 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-label-sm font-label text-on-surface transition-colors duration-state-change">View</button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <!-- Row 4: David Thorne -->
+                  <tr class="lead-row hover:bg-surface-panel/70 transition-colors duration-state-change" data-id="LD-2405" data-name="David Thorne" data-email="d.thorne@thornebuild.com.au" data-phone="+61 419 502 118" data-property="92 Brighton Rd, Elwood" data-type="Landlord" data-temp="Warm" data-source="Referral" data-agent="Wahid Najibi" data-stage="Contacted" data-date="7d" data-likelihood="66">
+                    <td class="py-3 pl-4 pr-2">
+                      <input type="checkbox" aria-label="Select David Thorne" class="row-checkbox w-4 h-4 rounded-xs border-border-subtle text-action-blue focus:ring-0">
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-surface-container text-on-surface text-label-md font-semibold flex items-center justify-center shrink-0">DT</div>
+                        <div class="flex flex-col min-w-0">
+                          <div class="flex items-center gap-1.5">
+                            <span class="text-body-md font-semibold text-on-surface truncate">David Thorne</span>
+                            <span class="font-mono text-mono-sm text-on-surface-variant">#LD-2405</span>
+                          </div>
+                          <span class="text-body-sm text-on-surface-variant truncate max-w-[145px]">+61 419 502 118 · d.thorne@thornebuild.com.au</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface text-label-sm font-label">Landlord</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-status-tentative-bg text-status-tentative-text text-label-sm font-label inline-flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-status-tentative-text"></span>
+                        <span>Warm</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex flex-col">
+                        <span class="text-body-md text-on-surface font-medium">92 Brighton Rd, Elwood</span>
+                        <span class="font-mono text-mono-sm text-on-surface-variant">Mgmt portfolio · 3 units</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="inline-flex items-center gap-1.5 text-body-sm text-on-surface">
+                        <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">handshake</span>
+                        <span>Referral</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface">Mark Son</span></td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-status-tentative-bg text-status-tentative-text text-label-sm font-label">Contacted</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-1.5">
+                        <div class="w-10 h-1.5 rounded-full bg-surface-container overflow-hidden">
+                          <div class="h-full bg-status-tentative-text rounded-full" style="width: 66%"></div>
+                        </div>
+                        <span class="font-mono text-mono-sm text-on-surface tabular-nums">66%</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface-variant whitespace-nowrap">16 Dec 2026</span>
+                    </td>
+                    <td class="py-3 pl-2 pr-3 text-right">
+                      <div class="inline-flex items-center gap-1">
+                        <button type="button" class="inspect-lead-btn px-2.5 py-1 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-label-sm font-label text-on-surface transition-colors duration-state-change">View</button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <!-- Row 5: Priya Patel -->
+                  <tr class="lead-row hover:bg-surface-panel/70 transition-colors duration-state-change" data-id="LD-2404" data-name="Priya Patel" data-email="priya.patel@outlook.com" data-phone="+61 433 118 650" data-property="4/112 Carlisle St, Balaclava" data-type="Buyer" data-temp="Hot" data-source="Instagram" data-agent="Make an Offer AI" data-stage="Converted" data-date="7d" data-likelihood="98">
+                    <td class="py-3 pl-4 pr-2">
+                      <input type="checkbox" aria-label="Select Priya Patel" class="row-checkbox w-4 h-4 rounded-xs border-border-subtle text-action-blue focus:ring-0">
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-surface-container text-on-surface text-label-md font-semibold flex items-center justify-center shrink-0">PP</div>
+                        <div class="flex flex-col min-w-0">
+                          <div class="flex items-center gap-1.5">
+                            <span class="text-body-md font-semibold text-on-surface truncate">Priya Patel</span>
+                            <span class="font-mono text-mono-sm text-on-surface-variant">#LD-2404</span>
+                          </div>
+                          <span class="text-body-sm text-on-surface-variant truncate max-w-[145px]">+61 433 118 650 · priya.patel@outlook.com</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface text-label-sm font-label">Buyer</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-status-urgent-bg text-status-urgent-text text-label-sm font-label inline-flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-status-urgent-text"></span>
+                        <span>Hot</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex flex-col">
+                        <span class="text-body-md text-on-surface font-medium">4/112 Carlisle St, Balaclava</span>
+                        <span class="font-mono text-mono-sm text-on-surface-variant">Contract signed · $795k</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="inline-flex items-center gap-1.5 text-body-sm text-on-surface">
+                        <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">photo_camera</span>
+                        <span>Instagram</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface">Make an Offer AI</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-label">Converted</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-1.5">
+                        <div class="w-10 h-1.5 rounded-full bg-surface-container overflow-hidden">
+                          <div class="h-full bg-status-confirmed-text rounded-full" style="width: 98%"></div>
+                        </div>
+                        <span class="font-mono text-mono-sm text-on-surface tabular-nums">98%</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface-variant whitespace-nowrap">15 Dec 2026</span>
+                    </td>
+                    <td class="py-3 pl-2 pr-3 text-right">
+                      <div class="inline-flex items-center gap-1">
+                        <button type="button" class="inspect-lead-btn px-2.5 py-1 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-label-sm font-label text-on-surface transition-colors duration-state-change">View</button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <!-- Row 6: Liam O'Connor -->
+                  <tr class="lead-row hover:bg-surface-panel/70 transition-colors duration-state-change" data-id="LD-2403" data-name="Liam O'Connor" data-email="liam.oc@melbmail.au" data-phone="+61 452 908 311" data-property="12 Fitzroy St, St Kilda" data-type="Renter" data-temp="Cold" data-source="Twitter" data-agent="Wahid Najibi" data-stage="Lost" data-date="30d" data-likelihood="22">
+                    <td class="py-3 pl-4 pr-2">
+                      <input type="checkbox" aria-label="Select Liam O'Connor" class="row-checkbox w-4 h-4 rounded-xs border-border-subtle text-action-blue focus:ring-0">
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-surface-container text-on-surface text-label-md font-semibold flex items-center justify-center shrink-0">LO</div>
+                        <div class="flex flex-col min-w-0">
+                          <div class="flex items-center gap-1.5">
+                            <span class="text-body-md font-semibold text-on-surface truncate">Liam O'Connor</span>
+                            <span class="font-mono text-mono-sm text-on-surface-variant">#LD-2403</span>
+                          </div>
+                          <span class="text-body-sm text-on-surface-variant truncate max-w-[145px]">+61 452 908 311 · liam.oc@melbmail.au</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface text-label-sm font-label">Renter</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-status-paused-bg text-status-paused-text text-label-sm font-label inline-flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-muted-text"></span>
+                        <span>Cold</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex flex-col">
+                        <span class="text-body-md text-on-surface font-medium">12 Fitzroy St, St Kilda</span>
+                        <span class="font-mono text-mono-sm text-on-surface-variant">$680/wk · Moved suburbs</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="inline-flex items-center gap-1.5 text-body-sm text-on-surface">
+                        <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">alternate_email</span>
+                        <span>Twitter</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface">Mark Son</span></td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-status-paused-bg text-status-paused-text text-label-sm font-label">Lost</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-1.5">
+                        <div class="w-10 h-1.5 rounded-full bg-surface-container overflow-hidden">
+                          <div class="h-full bg-muted-text rounded-full" style="width: 22%"></div>
+                        </div>
+                        <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">22%</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface-variant whitespace-nowrap">28 Nov 2026</span>
+                    </td>
+                    <td class="py-3 pl-2 pr-3 text-right">
+                      <div class="inline-flex items-center gap-1">
+                        <button type="button" class="inspect-lead-btn px-2.5 py-1 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-label-sm font-label text-on-surface transition-colors duration-state-change">View</button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <!-- Row 7: Hannah Brooks -->
+                  <tr class="lead-row hover:bg-surface-panel/70 transition-colors duration-state-change" data-id="LD-2402" data-name="Hannah Brooks" data-email="hannah.brooks@icloud.com" data-phone="+61 401 667 420" data-property="55 Main St, Pakenham" data-type="Buyer" data-temp="Warm" data-source="Domain" data-agent="Comparison AI" data-stage="Qualified" data-date="7d" data-likelihood="81">
+                    <td class="py-3 pl-4 pr-2">
+                      <input type="checkbox" aria-label="Select Hannah Brooks" class="row-checkbox w-4 h-4 rounded-xs border-border-subtle text-action-blue focus:ring-0">
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-surface-container text-on-surface text-label-md font-semibold flex items-center justify-center shrink-0">HB</div>
+                        <div class="flex flex-col min-w-0">
+                          <div class="flex items-center gap-1.5">
+                            <span class="text-body-md font-semibold text-on-surface truncate">Hannah Brooks</span>
+                            <span class="font-mono text-mono-sm text-on-surface-variant">#LD-2402</span>
+                          </div>
+                          <span class="text-body-sm text-on-surface-variant truncate max-w-[145px]">+61 401 667 420 · hannah.brooks@icloud.com</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface text-label-sm font-label">Buyer</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-status-tentative-bg text-status-tentative-text text-label-sm font-label inline-flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-status-tentative-text"></span>
+                        <span>Warm</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex flex-col">
+                        <span class="text-body-md text-on-surface font-medium">55 Main St, Pakenham</span>
+                        <span class="font-mono text-mono-sm text-on-surface-variant">$640k – $710k · First home</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="inline-flex items-center gap-1.5 text-body-sm text-on-surface">
+                        <span class="material-symbols-outlined text-[15px] text-action-blue" aria-hidden="true">domain</span>
+                        <span>Domain</span>
+                      </span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface">Comparison AI</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-label">Qualified</span>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <div class="flex items-center gap-1.5">
+                        <div class="w-10 h-1.5 rounded-full bg-surface-container overflow-hidden">
+                          <div class="h-full bg-status-confirmed-text rounded-full" style="width: 81%"></div>
+                        </div>
+                        <span class="font-mono text-mono-sm text-on-surface tabular-nums">81%</span>
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5">
+                      <span class="text-body-sm text-on-surface-variant whitespace-nowrap">14 Dec 2026</span>
+                    </td>
+                    <td class="py-3 pl-2 pr-3 text-right">
+                      <div class="inline-flex items-center gap-1">
+                        <button type="button" class="inspect-lead-btn px-2.5 py-1 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-label-sm font-label text-on-surface transition-colors duration-state-change">View</button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <!-- Empty State Row -->
+                  <tr id="empty-leads-row" hidden>
+                    <td colspan="11" class="py-10 text-center">
+                      <div class="flex flex-col items-center gap-2">
+                        <span class="material-symbols-outlined text-[28px] text-muted-text" aria-hidden="true">person_search</span>
+                        <span class="text-body-md font-medium text-on-surface">No leads match the current filters</span>
+                        <span class="text-body-sm text-on-surface-variant">Try clearing your search or switching stage pills above.</span>
+                      </div>
+                    </td>
+                  </tr>
+
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Table Footer -->
+            <div class="px-gutter-lg py-gutter-md bg-surface-panel border-t border-border-subtle flex items-center justify-between gap-gutter-md">
+              <span id="table-footer-summary" class="text-body-sm text-on-surface-variant">Showing 7 of 248 records</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" class="px-2.5 py-1 rounded-xs border border-border-subtle bg-surface text-label-sm text-on-surface-variant hover:bg-surface-container transition-colors duration-state-change">Previous</button>
+                <span class="px-2.5 py-1 rounded-xs bg-primary text-on-primary font-mono text-mono-sm tabular-nums">1</span>
+                <button type="button" class="px-2.5 py-1 rounded-xs border border-border-subtle bg-surface text-label-sm text-on-surface hover:bg-surface-container font-mono text-mono-sm tabular-nums transition-colors duration-state-change">2</button>
+                <button type="button" class="px-2.5 py-1 rounded-xs border border-border-subtle bg-surface text-label-sm text-on-surface hover:bg-surface-container font-mono text-mono-sm tabular-nums transition-colors duration-state-change">3</button>
+                <button type="button" class="px-2.5 py-1 rounded-xs border border-border-subtle bg-surface text-label-sm text-on-surface hover:bg-surface-container transition-colors duration-state-change">Next</button>
+              </div>
+            </div>
+          </div>
+
+        </section>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- LEAD DETAIL WORKSPACE MODAL (Large full-screen workspace) -->
+  <div id="lead-detail-modal" class="fixed inset-0 z-50 bg-primary/40 flex items-start justify-center p-3 md:p-5 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="lead-modal-title">
+    <div class="w-full max-w-[1340px] rounded-lg border border-border-subtle bg-surface flex flex-col overflow-hidden my-auto">
+
+      <!-- A. PERSISTENT HEADER -->
+      <header class="sticky top-0 z-20 bg-surface border-b border-border-subtle px-5 py-3.5 flex flex-col gap-3">
+        <!-- Top Row: Identity, Status Pills, Quick Actions -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div id="modal-lead-avatar" class="w-10 h-10 rounded-full bg-primary text-on-primary text-title-sm font-semibold flex items-center justify-center shrink-0">JA</div>
+            <div class="flex flex-col min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 id="lead-modal-title" class="font-display text-headline-lg text-on-surface truncate">James Anderson</h2>
+                <span id="modal-lead-subtitle" class="font-mono text-mono-sm text-on-surface-variant">Lead ID: LD-00241 · Buyer lead</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                <button type="button" data-inline-cycle="temp" title="Click to change temperature" class="px-2 py-0.5 rounded-full bg-status-urgent-bg text-status-urgent-text text-label-sm font-label inline-flex items-center gap-1 hover:opacity-90">
+                  <span class="w-1.5 h-1.5 rounded-full bg-status-urgent-text"></span>
+                  <span id="modal-header-temp">Hot lead</span>
+                </button>
+                <button type="button" data-inline-cycle="stage" title="Click to change status" class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-label hover:opacity-90">
+                  <span id="modal-header-stage">Qualified</span>
+                </button>
+                <span class="px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue border border-action-blue-border text-label-sm font-label inline-flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[13px]" aria-hidden="true">auto_awesome</span>
+                  <span>Lead workspace · AI assisted</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="modal-edit-toggle-btn" type="button" class="px-3 py-1.5 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-label-md font-label text-on-surface inline-flex items-center gap-1.5 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[15px] text-on-surface-variant" aria-hidden="true">edit</span>
+              <span>Edit</span>
+            </button>
+            <button id="modal-contact-lead-btn" type="button" class="px-3.5 py-1.5 rounded-xs bg-primary hover:bg-primary/90 text-on-primary text-label-md font-label inline-flex items-center gap-1.5 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">forum</span>
+              <span>Contact lead</span>
+            </button>
+            <button id="toggle-ai-panel-btn" type="button" aria-expanded="true" class="px-3 py-1.5 rounded-xs border border-action-blue-border bg-action-blue-bg text-action-blue text-label-md font-label inline-flex items-center gap-1.5 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">smart_toy</span>
+              <span class="hidden sm:inline">AI Assistant</span>
+            </button>
+            <button id="close-lead-modal" type="button" aria-label="Close modal" class="w-8 h-8 rounded-xs border border-border-subtle hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bottom Row: Inline-Editable Key Metrics Strip -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 pt-2.5 border-t border-border-subtle">
+          <div class="px-2.5 py-1.5 rounded-sm bg-surface-panel border border-border-subtle flex flex-col">
+            <span class="text-label-sm text-on-surface-variant">Phone</span>
+            <button type="button" data-editable-field="phone" class="text-left text-body-sm font-medium text-on-surface hover:text-action-blue truncate" title="Click to edit phone">+61 400 123 456</button>
+          </div>
+          <div class="px-2.5 py-1.5 rounded-sm bg-surface-panel border border-border-subtle flex flex-col">
+            <span class="text-label-sm text-on-surface-variant">Email</span>
+            <button type="button" data-editable-field="email" class="text-left text-body-sm font-medium text-on-surface hover:text-action-blue truncate" title="Click to edit email">james@email.com</button>
+          </div>
+          <div class="px-2.5 py-1.5 rounded-sm bg-surface-panel border border-border-subtle flex flex-col">
+            <span class="text-label-sm text-on-surface-variant">Assigned</span>
+            <select id="modal-agent-select" aria-label="Assigned agent" class="bg-transparent border-0 p-0 text-body-sm font-medium text-on-surface focus:ring-0 cursor-pointer">
+              <option value="Sarah" selected>Sarah</option>
+              <option value="Wahid Najibi">Wahid Najibi</option>
+              <option value="John Smith">John Smith</option>
+              <option value="Mark Son">Mark Son</option>
+              <option value="Comparison AI">Comparison AI</option>
+            </select>
+          </div>
+          <div class="px-2.5 py-1.5 rounded-sm bg-surface-panel border border-border-subtle flex flex-col">
+            <span class="text-label-sm text-on-surface-variant">AI lead score</span>
+            <div class="flex items-center gap-1.5">
+              <span id="modal-header-score" class="font-mono text-body-sm font-semibold text-status-confirmed-text tabular-nums">87/100</span>
+              <div class="flex-1 h-1.5 rounded-full bg-surface-container overflow-hidden">
+                <div id="modal-header-score-bar" class="h-full bg-status-confirmed-text rounded-full" style="width: 87%"></div>
+              </div>
+            </div>
+          </div>
+          <div class="px-2.5 py-1.5 rounded-sm bg-surface-panel border border-border-subtle flex flex-col">
+            <span class="text-label-sm text-on-surface-variant">Budget</span>
+            <button type="button" data-editable-field="budget" class="text-left font-mono text-body-sm font-medium text-on-surface hover:text-action-blue truncate" title="Click to edit budget">$900k</button>
+          </div>
+          <div class="px-2.5 py-1.5 rounded-sm bg-surface-panel border border-border-subtle flex flex-col">
+            <span class="text-label-sm text-on-surface-variant">Timeframe</span>
+            <button type="button" data-editable-field="timeframe" class="text-left text-body-sm font-medium text-on-surface hover:text-action-blue truncate" title="Click to edit timeframe">1–3 months</button>
+          </div>
+          <div class="px-2.5 py-1.5 rounded-sm bg-surface-panel border border-border-subtle flex flex-col">
+            <span class="text-label-sm text-on-surface-variant">Last activity</span>
+            <span class="text-body-sm font-medium text-on-surface">2 hours ago</span>
+          </div>
+        </div>
+
+        <!-- Horizontal 8-Tab Bar (Desktop) + Compact Dropdown (Mobile) -->
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <select id="mobile-tab-select" aria-label="Select workspace section" class="md:hidden w-full rounded-sm border border-border-subtle bg-surface-panel px-3 py-2 text-body-md font-medium text-on-surface">
+            <option value="overview">1. Overview</option>
+            <option value="personal">2. Personal Information</option>
+            <option value="requirements">3. Requirements &amp; Qualification</option>
+            <option value="communication">4. Communication</option>
+            <option value="properties">5. Properties &amp; Matching</option>
+            <option value="journey">6. Automated Lead Journey</option>
+            <option value="tasks">7. Tasks &amp; Activities</option>
+            <option value="notes">8. Notes &amp; Documents</option>
+          </select>
+
+          <nav aria-label="Lead workspace tabs" class="hidden md:flex items-center gap-1 overflow-x-auto w-full pb-0.5">
+            <button type="button" data-tab-btn="overview" class="workspace-tab-btn px-2.5 py-1.5 rounded-xs bg-action-blue-bg text-action-blue border border-action-blue-border font-label text-label-md font-semibold whitespace-nowrap inline-flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">dashboard</span>
+              <span>Overview</span>
+            </button>
+            <button type="button" data-tab-btn="personal" class="workspace-tab-btn px-2.5 py-1.5 rounded-xs border border-transparent hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-label text-label-md whitespace-nowrap inline-flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">person</span>
+              <span>Personal Information</span>
+            </button>
+            <button type="button" data-tab-btn="requirements" class="workspace-tab-btn px-2.5 py-1.5 rounded-xs border border-transparent hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-label text-label-md whitespace-nowrap inline-flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">checklist</span>
+              <span>Requirements &amp; Qualification</span>
+            </button>
+            <button type="button" data-tab-btn="communication" class="workspace-tab-btn px-2.5 py-1.5 rounded-xs border border-transparent hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-label text-label-md whitespace-nowrap inline-flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">forum</span>
+              <span>Communication</span>
+            </button>
+            <button type="button" data-tab-btn="properties" class="workspace-tab-btn px-2.5 py-1.5 rounded-xs border border-transparent hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-label text-label-md whitespace-nowrap inline-flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">home_work</span>
+              <span>Properties &amp; Matching</span>
+            </button>
+            <button type="button" data-tab-btn="journey" class="workspace-tab-btn px-2.5 py-1.5 rounded-xs border border-transparent hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-label text-label-md whitespace-nowrap inline-flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">route</span>
+              <span>Automated Lead Journey</span>
+            </button>
+            <button type="button" data-tab-btn="tasks" class="workspace-tab-btn px-2.5 py-1.5 rounded-xs border border-transparent hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-label text-label-md whitespace-nowrap inline-flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">task_alt</span>
+              <span>Tasks &amp; Activities</span>
+            </button>
+            <button type="button" data-tab-btn="notes" class="workspace-tab-btn px-2.5 py-1.5 rounded-xs border border-transparent hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-label text-label-md whitespace-nowrap inline-flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">folder_open</span>
+              <span>Notes &amp; Documents</span>
+            </button>
+          </nav>
+        </div>
+      </header>
+
+      <!-- MAIN WORKSPACE BODY (Scrollable Content + Collapsible Right AI Panel) -->
+      <div class="flex-1 flex flex-col lg:flex-row min-w-0">
+
+        <!-- LEFT/CENTER TAB CONTENT AREA -->
+        <div class="flex-1 min-w-0 p-5 flex flex-col gap-5 bg-surface">
+
+          <!-- TAB 1: OVERVIEW (Default) -->
+          <section data-tab-panel="overview" class="workspace-tab-panel flex flex-col gap-4">
+            <!-- Important Things to Know (AI Summary) -->
+            <div class="rounded-md border border-action-blue-border bg-action-blue-bg p-4 flex flex-col gap-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-[17px] text-action-blue" aria-hidden="true">lightbulb</span>
+                  <h3 class="font-title text-title-sm text-on-surface">Important things to know</h3>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-surface border border-action-blue-border text-action-blue text-label-sm font-label">AI generated</span>
+              </div>
+              <p class="text-body-md text-on-surface">James is looking to purchase a family home in the next three months. His budget is approximately $900k. He has already enquired about two properties and is interested in arranging inspections.</p>
+            </div>
+
+            <!-- Lead Snapshot + AI Score -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="md:col-span-2 rounded-md border border-border-subtle bg-surface p-4 flex flex-col gap-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-title text-title-sm text-on-surface">Overview</h3>
+                  <span class="text-label-sm text-on-surface-variant">Click any highlighted value to edit</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  <div><span class="text-label-sm text-on-surface-variant block">Lead type</span><span id="ov-lead-type" class="text-body-md font-medium text-on-surface">Buyer</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Lead source &amp; campaign</span><span class="text-body-md font-medium text-on-surface">Website enquiry · Spring Homes</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Created</span><span class="text-body-md font-medium text-on-surface">12 December 2026</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Assigned team</span><span class="text-body-md font-medium text-on-surface">Residential sales</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Budget</span><span class="font-mono text-body-md font-medium text-on-surface">$900k</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Purchase timeframe</span><span class="text-body-md font-medium text-on-surface">1–3 months</span></div>
+                </div>
+              </div>
+
+              <div class="rounded-md border border-border-subtle bg-surface-panel p-4 flex flex-col gap-2.5">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-title text-title-sm text-on-surface">AI lead score</h3>
+                  <span class="font-mono text-headline-md font-semibold text-status-confirmed-text tabular-nums">87/100</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+                  <div class="h-full bg-status-confirmed-text rounded-full" style="width: 87%"></div>
+                </div>
+                <p class="text-body-sm text-on-surface-variant">High intent: pre-approved finance, 2 property enquiries, and rapid responses within 15 mins.</p>
+                <span class="self-start px-2 py-0.5 rounded-full bg-surface border border-border-subtle text-label-sm text-on-surface-variant">AI generated</span>
+              </div>
+            </div>
+
+            <!-- AI Lead Journey Progress -->
+            <div class="rounded-md border border-border-subtle bg-surface p-4 flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <h3 class="font-title text-title-sm text-on-surface">AI lead journey</h3>
+                  <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-label">On track</span>
+                </div>
+                <button type="button" data-jump-tab="journey" class="text-label-md font-label text-action-blue hover:underline">Open full journey</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                <div class="p-3 rounded-sm bg-surface-panel border border-border-subtle flex flex-col gap-1">
+                  <div class="flex items-center justify-between"><span class="text-label-sm font-semibold text-on-surface">1. Lead captured</span><span class="material-symbols-outlined text-[15px] text-status-confirmed-text" aria-hidden="true">check_circle</span></div>
+                  <span class="text-body-sm text-on-surface-variant">Website enquiry received</span>
+                  <span class="text-label-sm text-on-surface-variant">Automatically completed</span>
+                </div>
+                <div class="p-3 rounded-sm bg-surface-panel border border-border-subtle flex flex-col gap-1">
+                  <div class="flex items-center justify-between"><span class="text-label-sm font-semibold text-on-surface">2. AI qualification</span><span class="material-symbols-outlined text-[15px] text-status-confirmed-text" aria-hidden="true">check_circle</span></div>
+                  <span class="text-body-sm text-on-surface-variant">Requirements extracted &amp; scored</span>
+                  <span class="text-label-sm text-on-surface-variant">Automatically completed</span>
+                </div>
+                <div class="p-3 rounded-sm bg-surface-panel border border-border-subtle flex flex-col gap-1">
+                  <div class="flex items-center justify-between"><span class="text-label-sm font-semibold text-on-surface">3. Assigned to Sarah</span><span class="material-symbols-outlined text-[15px] text-status-confirmed-text" aria-hidden="true">check_circle</span></div>
+                  <span class="text-body-sm text-on-surface-variant">Agent assignment accepted</span>
+                  <span class="text-label-sm text-on-surface-variant">Agent completed</span>
+                </div>
+                <div class="p-3 rounded-sm bg-status-tentative-bg border border-border-subtle flex flex-col gap-1">
+                  <div class="flex items-center justify-between"><span class="text-label-sm font-semibold text-on-surface">4. Follow-up scheduled</span><span class="material-symbols-outlined text-[15px] text-status-tentative-text" aria-hidden="true">schedule</span></div>
+                  <span class="text-body-sm text-on-surface-variant">WhatsApp draft ready</span>
+                  <span class="text-label-sm font-medium text-status-tentative-text">Awaiting approval</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Latest Communication, Next Follow-up, Recent Activities & AI Recommendations -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="rounded-md border border-border-subtle bg-surface p-4 flex flex-col gap-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-title text-title-sm text-on-surface">Latest communication &amp; next follow-up</h3>
+                  <button type="button" data-jump-tab="communication" class="text-label-sm font-label text-action-blue hover:underline">View thread</button>
+                </div>
+                <div class="p-3 rounded-sm bg-surface-panel border border-border-subtle flex flex-col gap-1">
+                  <div class="flex items-center justify-between text-label-sm text-on-surface-variant">
+                    <span>WhatsApp · Incoming</span>
+                    <span>2 hours ago</span>
+                  </div>
+                  <p class="text-body-sm text-on-surface">"Hi Sarah, we're free Saturday morning around 10:30 AM if 14 Oakwood Ave is available for a private inspection."</p>
+                </div>
+                <div class="p-3 rounded-sm border border-border-subtle flex items-center justify-between gap-2">
+                  <div>
+                    <span class="text-label-sm text-on-surface-variant block">Next scheduled follow-up</span>
+                    <span class="text-body-sm font-medium text-on-surface">Confirm Saturday 10:30 AM inspection · Due today</span>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full bg-status-tentative-bg text-status-tentative-text text-label-sm">Awaiting approval</span>
+                </div>
+              </div>
+
+              <div class="rounded-md border border-border-subtle bg-surface p-4 flex flex-col gap-3">
+                <h3 class="font-title text-title-sm text-on-surface">Recent activities &amp; AI recommendations</h3>
+                <ul class="flex flex-col gap-2 text-body-sm">
+                  <li class="flex items-center justify-between gap-2 py-1 border-b border-border-subtle">
+                    <span class="text-on-surface">Viewed 14 Oakwood Ave &amp; 88 River Rd</span>
+                    <span class="px-2 py-0.5 rounded-full bg-surface-container text-label-sm text-on-surface-variant">2h ago</span>
+                  </li>
+                  <li class="flex items-center justify-between gap-2 py-1 border-b border-border-subtle">
+                    <span class="text-on-surface">AI recommended 3 matching 4-bed family homes</span>
+                    <span class="px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue text-label-sm">AI recommended</span>
+                  </li>
+                  <li class="flex items-center justify-between gap-2 py-1">
+                    <span class="text-on-surface">Pre-approval certificate verified ($920k limit)</span>
+                    <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm">Agent completed</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 2: PERSONAL INFORMATION -->
+          <section data-tab-panel="personal" hidden class="workspace-tab-panel flex flex-col gap-4">
+            <div class="rounded-md border border-border-subtle bg-surface-panel px-4 py-2.5 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-body-sm text-on-surface">
+                <span class="material-symbols-outlined text-[16px] text-action-blue" aria-hidden="true">hub</span>
+                <span><strong>Central Contact Record:</strong> One unified contact record shared across all leads and opportunities for James Anderson.</span>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface-variant">CNT-00819</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="rounded-md border border-border-subtle bg-surface p-4 flex flex-col gap-3">
+                <h3 class="font-title text-title-sm text-on-surface">Contact details</h3>
+                <div class="flex flex-col gap-2.5 text-body-sm">
+                  <div><span class="text-label-sm text-on-surface-variant block">Full name</span><span class="font-medium text-on-surface">James Anderson</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Phone number</span><span class="font-medium text-on-surface">+61 400 123 456</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Email address</span><span class="font-medium text-on-surface">james@email.com</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Secondary phone</span><span class="font-medium text-on-surface">+61 3 9555 0142</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Preferred contact method</span><span class="font-medium text-on-surface">WhatsApp / Phone</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Preferred contact time</span><span class="font-medium text-on-surface">Weekdays 5:00 PM – 7:30 PM</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Residential address</span><span class="font-medium text-on-surface">42 Highfield Rd, Camberwell VIC 3124</span></div>
+                </div>
+              </div>
+
+              <div class="rounded-md border border-border-subtle bg-surface p-4 flex flex-col gap-3">
+                <h3 class="font-title text-title-sm text-on-surface">Personal details</h3>
+                <div class="flex flex-col gap-2.5 text-body-sm">
+                  <div><span class="text-label-sm text-on-surface-variant block">Date of birth (consented)</span><span class="font-medium text-on-surface">14 May 1986</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Occupation</span><span class="font-medium text-on-surface">Senior Civil Engineer</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Preferred language</span><span class="font-medium text-on-surface">English</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Communication preferences</span><span class="font-medium text-on-surface">Opted in to inspection alerts &amp; new listings; no automated late-night SMS</span></div>
+                </div>
+              </div>
+
+              <div class="rounded-md border border-border-subtle bg-surface p-4 flex flex-col gap-3">
+                <h3 class="font-title text-title-sm text-on-surface">Relationship information</h3>
+                <div class="flex flex-col gap-2.5 text-body-sm">
+                  <div><span class="text-label-sm text-on-surface-variant block">Client history</span><span class="font-medium text-on-surface">Previous buyer (2021)</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Other associated leads</span><span class="font-medium text-action-blue">#LD-00188 · Camberwell Appraisal (Paused)</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Previous transactions</span><span class="font-medium text-on-surface">Purchased 42 Highfield Rd ($765k, 2021)</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Associated family / co-buyers</span><span class="font-medium text-on-surface">Claire Anderson (Spouse · Co-buyer, authorised)</span></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 3: REQUIREMENTS & QUALIFICATION -->
+          <section data-tab-panel="requirements" hidden class="workspace-tab-panel flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-label-md font-label text-on-surface-variant">Lead type template:</span>
+                <div class="inline-flex items-center gap-1 flex-wrap">
+                  <button type="button" data-req-type="Buyer" class="req-type-pill px-2.5 py-1 rounded-full bg-action-blue-bg text-action-blue border border-action-blue-border text-label-sm font-semibold">Buyer</button>
+                  <button type="button" data-req-type="Seller" class="req-type-pill px-2.5 py-1 rounded-full bg-surface-panel text-on-surface border border-border-subtle text-label-sm">Seller</button>
+                  <button type="button" data-req-type="Landlord" class="req-type-pill px-2.5 py-1 rounded-full bg-surface-panel text-on-surface border border-border-subtle text-label-sm">Landlord</button>
+                  <button type="button" data-req-type="Tenant" class="req-type-pill px-2.5 py-1 rounded-full bg-surface-panel text-on-surface border border-border-subtle text-label-sm">Tenant</button>
+                  <button type="button" data-req-type="Commercial" class="req-type-pill px-2.5 py-1 rounded-full bg-surface-panel text-on-surface border border-border-subtle text-label-sm">Commercial</button>
+                </div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-surface-container text-label-sm text-on-surface-variant">AI extracted + Agent verified</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <!-- Dynamic Requirements Card -->
+              <div class="lg:col-span-2 rounded-md border border-border-subtle bg-surface p-4 flex flex-col gap-3">
+                <h3 id="req-panel-heading" class="font-title text-title-sm text-on-surface">Buyer requirements</h3>
+                <div id="req-fields-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-body-sm">
+                  <div><span class="text-label-sm text-on-surface-variant block">Preferred locations</span><span class="font-medium text-on-surface">Glen Iris, Ashburton, Malvern East</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Budget range</span><span class="font-mono font-medium text-on-surface">$850k – $950k</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Property type</span><span class="font-medium text-on-surface">Detached House / Townhouse</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Bedrooms &amp; bathrooms</span><span class="font-medium text-on-surface">4 Bed · 2+ Bath · 2 Car</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Minimum land size</span><span class="font-medium text-on-surface">450 sqm</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Must-have features</span><span class="font-medium text-on-surface">School zone, north-facing yard</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Preferred features</span><span class="font-medium text-on-surface">Home office, double garage</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Finance approval status</span><span class="font-medium text-status-confirmed-text">Pre-approved ($920k)</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Deposit readiness</span><span class="font-medium text-on-surface">20% cash deposit ready</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Purchase timeframe</span><span class="font-medium text-on-surface">1–3 months</span></div>
+                  <div class="sm:col-span-2"><span class="text-label-sm text-on-surface-variant block">Reason for purchasing</span><span class="font-medium text-on-surface">Upgrading to larger family home near primary school</span></div>
+                </div>
+              </div>
+
+              <!-- Qualification Assessment -->
+              <div class="rounded-md border border-border-subtle bg-surface-panel p-4 flex flex-col gap-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-title text-title-sm text-on-surface">Qualification assessment</h3>
+                  <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-label">Qualified</span>
+                </div>
+                <table class="w-full text-left text-body-sm">
+                  <thead>
+                    <tr class="border-b border-border-subtle text-label-sm text-on-surface-variant">
+                      <th class="py-1.5 font-medium">Qualification</th>
+                      <th class="py-1.5 text-right font-medium">Result</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-border-subtle">
+                    <tr><td class="py-2 text-on-surface-variant">Motivation</td><td class="py-2 text-right font-semibold text-status-confirmed-text">High</td></tr>
+                    <tr><td class="py-2 text-on-surface-variant">Timeframe</td><td class="py-2 text-right font-semibold text-on-surface">1–3 months</td></tr>
+                    <tr><td class="py-2 text-on-surface-variant">Finance readiness</td><td class="py-2 text-right font-semibold text-status-confirmed-text">Confirmed</td></tr>
+                    <tr><td class="py-2 text-on-surface-variant">Requirements clarity</td><td class="py-2 text-right font-semibold text-status-confirmed-text">High</td></tr>
+                    <tr><td class="py-2 text-on-surface-variant">Engagement</td><td class="py-2 text-right font-semibold text-status-confirmed-text">High</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 4: COMMUNICATION -->
+          <section data-tab-panel="communication" hidden class="workspace-tab-panel flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button type="button" data-comm-filter="all" class="comm-filter-pill px-2.5 py-1 rounded-full bg-action-blue-bg text-action-blue border border-action-blue-border text-label-sm font-semibold">All channels</button>
+                <button type="button" data-comm-filter="Email" class="comm-filter-pill px-2.5 py-1 rounded-full bg-surface-panel text-on-surface border border-border-subtle text-label-sm">Email</button>
+                <button type="button" data-comm-filter="SMS" class="comm-filter-pill px-2.5 py-1 rounded-full bg-surface-panel text-on-surface border border-border-subtle text-label-sm">SMS</button>
+                <button type="button" data-comm-filter="WhatsApp" class="comm-filter-pill px-2.5 py-1 rounded-full bg-surface-panel text-on-surface border border-border-subtle text-label-sm">WhatsApp</button>
+                <button type="button" data-comm-filter="Instagram" class="comm-filter-pill px-2.5 py-1 rounded-full bg-surface-panel text-on-surface border border-border-subtle text-label-sm">Instagram</button>
+                <button type="button" data-comm-filter="Facebook" class="comm-filter-pill px-2.5 py-1 rounded-full bg-surface-panel text-on-surface border border-border-subtle text-label-sm">Facebook</button>
+                <button type="button" data-comm-filter="TikTok" class="comm-filter-pill px-2.5 py-1 rounded-full bg-surface-panel text-on-surface border border-border-subtle text-label-sm">TikTok</button>
+              </div>
+              <span class="text-label-sm text-on-surface-variant">Unified contact history across all opportunities</span>
+            </div>
+
+            <div id="comm-timeline-list" class="flex flex-col gap-2.5">
+              <div class="comm-item rounded-md border border-border-subtle bg-surface p-3.5 flex flex-col gap-1.5" data-channel="WhatsApp">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-medium">WhatsApp · Incoming</span>
+                    <span class="text-body-sm font-semibold text-on-surface">James Anderson</span>
+                  </div>
+                  <span class="font-mono text-mono-sm text-on-surface-variant">20 Dec · 2:14 PM · Read</span>
+                </div>
+                <p class="text-body-md text-on-surface">Hi Sarah, we're free Saturday morning around 10:30 AM if 14 Oakwood Ave is available for a private inspection.</p>
+              </div>
+
+              <div class="comm-item rounded-md border border-border-subtle bg-surface-panel p-3.5 flex flex-col gap-1.5" data-channel="Email">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue text-label-sm font-medium">Email · Outgoing</span>
+                    <span class="text-body-sm font-semibold text-on-surface">Sarah (Agent)</span>
+                    <span class="px-2 py-0.5 rounded-full bg-surface border border-border-subtle text-label-sm text-on-surface-variant">Agent completed</span>
+                  </div>
+                  <span class="font-mono text-mono-sm text-on-surface-variant">19 Dec · 4:40 PM · Opened</span>
+                </div>
+                <p class="text-body-md text-on-surface">Sent floorplan, Statement of Information, and contract of sale for 14 Oakwood Ave and 88 River Rd.</p>
+              </div>
+
+              <div class="comm-item rounded-md border border-border-subtle bg-surface-panel p-3.5 flex flex-col gap-1.5" data-channel="SMS">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface text-label-sm font-medium">SMS · Outgoing</span>
+                    <span class="text-body-sm font-semibold text-on-surface">Property AI</span>
+                    <span class="px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue text-label-sm">AI generated</span>
+                  </div>
+                  <span class="font-mono text-mono-sm text-on-surface-variant">12 Dec · 10:34 AM · Delivered</span>
+                </div>
+                <p class="text-body-md text-on-surface">Thanks for your enquiry James! Sarah has received your $900k family home brief and will send matching listings shortly.</p>
+              </div>
+            </div>
+
+            <!-- Inline Message Composer -->
+            <div class="rounded-md border border-border-subtle bg-surface-panel p-3.5 flex flex-col gap-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-label-md font-label text-on-surface">Reply via</span>
+                  <select id="comm-compose-channel" class="rounded-xs border border-border-subtle bg-surface px-2.5 py-1 text-body-sm text-on-surface">
+                    <option value="WhatsApp">WhatsApp</option>
+                    <option value="Email">Email</option>
+                    <option value="SMS">SMS</option>
+                    <option value="Instagram">Instagram</option>
+                    <option value="Facebook">Facebook</option>
+                    <option value="TikTok">TikTok</option>
+                  </select>
+                </div>
+                <button id="comm-ai-draft-btn" type="button" class="px-2.5 py-1 rounded-xs border border-action-blue-border bg-action-blue-bg text-action-blue text-label-sm font-label inline-flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">auto_awesome</span>
+                  <span>Insert AI draft</span>
+                </button>
+              </div>
+              <div class="flex gap-2">
+                <input id="comm-compose-input" type="text" placeholder="Write a message to James Anderson..." class="flex-1 rounded-xs border border-border-subtle bg-surface px-3 py-2 text-body-md text-on-surface focus:outline-none focus:border-primary">
+                <button id="comm-send-btn" type="button" class="px-4 py-2 rounded-xs bg-primary hover:bg-primary/90 text-on-primary text-label-md font-label">Send</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 5: PROPERTIES & MATCHING -->
+          <section data-tab-panel="properties" hidden class="workspace-tab-panel flex flex-col gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- Properties of Interest -->
+              <div class="rounded-md border border-border-subtle bg-surface p-4 flex flex-col gap-3">
+                <h3 class="font-title text-title-sm text-on-surface">Properties of interest</h3>
+                <div class="flex flex-col gap-2.5 text-body-sm">
+                  <div class="p-3 rounded-sm bg-surface-panel border border-border-subtle flex items-center justify-between gap-2">
+                    <div>
+                      <div class="font-semibold text-on-surface">14 Oakwood Ave, Glen Iris</div>
+                      <div class="text-on-surface-variant">$895k · 4 Bed House · Enquired &amp; Inspection requested</div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full bg-status-urgent-bg text-status-urgent-text text-label-sm">Favourited</span>
+                  </div>
+                  <div class="p-3 rounded-sm bg-surface-panel border border-border-subtle flex items-center justify-between gap-2">
+                    <div>
+                      <div class="font-semibold text-on-surface">88 River Rd, Ashburton</div>
+                      <div class="text-on-surface-variant">$910k · 4 Bed House · Viewed online 3x</div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface text-label-sm">Enquired</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Property Activity -->
+              <div class="rounded-md border border-border-subtle bg-surface p-4 flex flex-col gap-3">
+                <h3 class="font-title text-title-sm text-on-surface">Property activity</h3>
+                <div class="flex flex-col gap-2 text-body-sm">
+                  <div class="p-2.5 rounded-sm border border-border-subtle flex justify-between">
+                    <span><strong>Inspection attended:</strong> 9 Maple St, Malvern East</span>
+                    <span class="text-on-surface-variant">16 Dec</span>
+                  </div>
+                  <div class="p-2.5 rounded-sm border border-border-subtle">
+                    <strong>Inspection feedback:</strong> Loved the north-facing living area; backyard felt slightly compact.
+                  </div>
+                  <div class="p-2.5 rounded-sm border border-border-subtle flex justify-between">
+                    <span><strong>Offers made:</strong> None yet (pre-approval ready)</span>
+                    <span class="text-on-surface-variant">0</span>
+                  </div>
+                  <div class="p-2.5 rounded-sm border border-border-subtle">
+                    <strong>Rejected:</strong> 22 Station St — <em>Reason:</em> Busy main road traffic noise.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- AI Property Recommendations -->
+            <div class="rounded-md border border-border-subtle bg-surface p-4 flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-title text-title-sm text-on-surface">AI property recommendations</h3>
+                <span class="px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue text-label-sm">AI recommended</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-body-sm">
+                <div class="p-3 rounded-sm bg-surface-panel border border-border-subtle flex flex-col gap-2">
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold text-on-surface">31 Elm Grove, Glen Iris</span>
+                    <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-mono text-mono-sm">96% match</span>
+                  </div>
+                  <span class="font-mono text-on-surface">$890k – $930k · 4 Bed House</span>
+                  <p class="text-on-surface-variant">520 sqm quiet cul-de-sac in Glen Iris Primary zone with double garage.</p>
+                  <div class="flex items-center justify-between pt-1">
+                    <span class="text-label-sm text-status-confirmed-text">Shared on 18 Dec</span>
+                    <button type="button" class="px-2.5 py-1 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-label-sm">Book inspection</button>
+                  </div>
+                </div>
+                <div class="p-3 rounded-sm bg-surface-panel border border-border-subtle flex flex-col gap-2">
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold text-on-surface">7 Cedar Ct, Ashburton</span>
+                    <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-mono text-mono-sm">91% match</span>
+                  </div>
+                  <span class="font-mono text-on-surface">$875k · 4 Bed Townhouse</span>
+                  <p class="text-on-surface-variant">North-facing courtyard + dedicated study; 4 mins to parklands.</p>
+                  <div class="flex items-center justify-between pt-1">
+                    <span class="text-label-sm text-status-tentative-text">Not yet shared</span>
+                    <button type="button" class="px-2.5 py-1 rounded-xs bg-primary text-on-primary text-label-sm">Share listing</button>
+                  </div>
+                </div>
+                <div class="p-3 rounded-sm bg-surface-panel border border-border-subtle flex flex-col gap-2">
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold text-on-surface">18 Wattle Rd, Malvern East</span>
+                    <span class="px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue font-mono text-mono-sm">88% match</span>
+                  </div>
+                  <span class="font-mono text-on-surface">$920k · 4 Bed House</span>
+                  <p class="text-on-surface-variant">Recently renovated kitchen; matches pre-approved borrowing cap.</p>
+                  <div class="flex items-center justify-between pt-1">
+                    <span class="text-label-sm text-status-tentative-text">Not yet shared</span>
+                    <button type="button" class="px-2.5 py-1 rounded-xs bg-primary text-on-primary text-label-sm">Share listing</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 6: AUTOMATED LEAD JOURNEY -->
+          <section data-tab-panel="journey" hidden class="workspace-tab-panel flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border-subtle bg-surface-panel p-3.5">
+              <div class="flex items-center gap-2">
+                <h3 class="font-title text-title-sm text-on-surface">Lead automation journey</h3>
+                <span id="journey-status-badge" class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-label">Active</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button id="toggle-automation-btn" type="button" class="px-2.5 py-1 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-label-sm font-label">Pause automation</button>
+                <button type="button" class="px-2.5 py-1 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-label-sm font-label">Edit settings</button>
+                <button type="button" class="px-2.5 py-1 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-label-sm font-label">View history</button>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-2.5">
+              <!-- Step 1 -->
+              <div class="journey-step rounded-md border border-border-subtle bg-surface p-3.5">
+                <button type="button" class="journey-step-toggle w-full flex items-center justify-between gap-2 text-left">
+                  <div class="flex items-center gap-2.5">
+                    <span class="material-symbols-outlined text-[18px] text-status-confirmed-text" aria-hidden="true">check_circle</span>
+                    <div>
+                      <div class="text-body-md font-semibold text-on-surface">Lead captured <span class="ml-1.5 px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-normal">Automatically completed</span></div>
+                      <div class="text-body-sm text-on-surface-variant">Website enquiry automatically entered into CRM · 12 Dec · 10:32 AM</div>
+                    </div>
+                  </div>
+                  <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">expand_more</span>
+                </button>
+                <div class="journey-step-details hidden mt-3 pt-3 border-t border-border-subtle grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-body-sm">
+                  <div><span class="text-label-sm text-on-surface-variant block">AI agent</span><span class="font-medium">Intake Router AI</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Data used</span><span class="font-medium">Web form + UTM source</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Approval required</span><span class="font-medium">No</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Result</span><span class="font-medium text-status-confirmed-text">Created LD-00241</span></div>
+                </div>
+              </div>
+
+              <!-- Step 2 -->
+              <div class="journey-step rounded-md border border-border-subtle bg-surface p-3.5">
+                <button type="button" class="journey-step-toggle w-full flex items-center justify-between gap-2 text-left">
+                  <div class="flex items-center gap-2.5">
+                    <span class="material-symbols-outlined text-[18px] text-status-confirmed-text" aria-hidden="true">check_circle</span>
+                    <div>
+                      <div class="text-body-md font-semibold text-on-surface">AI information extraction <span class="ml-1.5 px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-normal">Automatically completed</span></div>
+                      <div class="text-body-sm text-on-surface-variant">AI extracted budget ($900k), preferred locations, and 1–3 month timeframe.</div>
+                    </div>
+                  </div>
+                  <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">expand_more</span>
+                </button>
+                <div class="journey-step-details hidden mt-3 pt-3 border-t border-border-subtle grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-body-sm">
+                  <div><span class="text-label-sm text-on-surface-variant block">AI agent</span><span class="font-medium">Entity Extractor AI</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Data used</span><span class="font-medium">Enquiry message text</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Approval required</span><span class="font-medium">No</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Result</span><span class="font-medium text-status-confirmed-text">11 fields populated</span></div>
+                </div>
+              </div>
+
+              <!-- Step 3 -->
+              <div class="journey-step rounded-md border border-border-subtle bg-surface p-3.5">
+                <button type="button" class="journey-step-toggle w-full flex items-center justify-between gap-2 text-left">
+                  <div class="flex items-center gap-2.5">
+                    <span class="material-symbols-outlined text-[18px] text-status-confirmed-text" aria-hidden="true">check_circle</span>
+                    <div>
+                      <div class="text-body-md font-semibold text-on-surface">AI qualification <span class="ml-1.5 px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-normal">Automatically completed</span></div>
+                      <div class="text-body-sm text-on-surface-variant">Lead scored 87/100 and classified as Hot.</div>
+                    </div>
+                  </div>
+                  <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">expand_more</span>
+                </button>
+                <div class="journey-step-details hidden mt-3 pt-3 border-t border-border-subtle grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-body-sm">
+                  <div><span class="text-label-sm text-on-surface-variant block">AI agent</span><span class="font-medium">Qualification Scorer AI</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Data used</span><span class="font-medium">Finance + timeline + intent</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Approval required</span><span class="font-medium">No</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Result</span><span class="font-medium text-status-confirmed-text">Score 87 · Hot</span></div>
+                </div>
+              </div>
+
+              <!-- Step 4 -->
+              <div class="journey-step rounded-md border border-border-subtle bg-surface p-3.5">
+                <button type="button" class="journey-step-toggle w-full flex items-center justify-between gap-2 text-left">
+                  <div class="flex items-center gap-2.5">
+                    <span class="material-symbols-outlined text-[18px] text-status-confirmed-text" aria-hidden="true">check_circle</span>
+                    <div>
+                      <div class="text-body-md font-semibold text-on-surface">Agent assignment <span class="ml-1.5 px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-normal">Automatically completed</span></div>
+                      <div class="text-body-sm text-on-surface-variant">Automatically assigned to Sarah based on territory and workload.</div>
+                    </div>
+                  </div>
+                  <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">expand_more</span>
+                </button>
+                <div class="journey-step-details hidden mt-3 pt-3 border-t border-border-subtle grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-body-sm">
+                  <div><span class="text-label-sm text-on-surface-variant block">AI agent</span><span class="font-medium">Territory Router AI</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Data used</span><span class="font-medium">Glen Iris territory rules</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Approval required</span><span class="font-medium">Accepted by Sarah</span></div>
+                  <div><span class="text-label-sm text-on-surface-variant block">Result</span><span class="font-medium text-status-confirmed-text">Assigned to Sarah</span></div>
+                </div>
+              </div>
+
+              <!-- Step 5: Awaiting Approval -->
+              <div class="journey-step rounded-md border border-action-blue-border bg-action-blue-bg p-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5">
+                    <span class="material-symbols-outlined text-[18px] text-action-blue" aria-hidden="true">pending_actions</span>
+                    <div>
+                      <div class="text-body-md font-semibold text-on-surface">Initial follow-up <span class="ml-1.5 px-2 py-0.5 rounded-full bg-status-tentative-bg text-status-tentative-text text-label-sm font-normal">Awaiting approval</span> <span class="px-2 py-0.5 rounded-full bg-surface text-action-blue text-label-sm font-normal">AI generated</span></div>
+                      <div class="text-body-sm text-on-surface-variant">AI drafted a personalised WhatsApp message for Saturday 10:30 AM inspection.</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" class="journey-approve-btn px-3 py-1 rounded-xs bg-primary text-on-primary text-label-sm font-label">Approve</button>
+                    <button type="button" class="px-3 py-1 rounded-xs border border-border-subtle bg-surface text-on-surface text-label-sm font-label">Edit</button>
+                    <button type="button" class="px-3 py-1 rounded-xs border border-border-subtle bg-surface text-status-urgent-text text-label-sm font-label">Reject</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Step 6: Scheduled -->
+              <div class="journey-step rounded-md border border-border-subtle bg-surface-panel p-3.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5">
+                    <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">schedule</span>
+                    <div>
+                      <div class="text-body-md font-semibold text-on-surface">Property recommendations <span class="ml-1.5 px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-label-sm font-normal">Scheduled</span></div>
+                      <div class="text-body-sm text-on-surface-variant">AI will identify suitable properties and prepare recommendations.</div>
+                    </div>
+                  </div>
+                  <button type="button" class="px-2.5 py-1 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-label-sm font-label">Trigger now</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 7: TASKS & ACTIVITIES -->
+          <section data-tab-panel="tasks" hidden class="workspace-tab-panel flex flex-col gap-4">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="rounded-md border border-border-subtle bg-surface p-4 flex flex-col gap-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-title text-title-sm text-on-surface">Tasks</h3>
+                  <button id="add-task-inline-btn" type="button" class="px-2.5 py-1 rounded-xs bg-primary text-on-primary text-label-sm font-label">+ New task</button>
+                </div>
+                <div id="lead-tasks-list" class="flex flex-col gap-2 text-body-sm">
+                  <label class="p-2.5 rounded-sm bg-surface-panel border border-border-subtle flex items-start gap-2.5 cursor-pointer">
+                    <input type="checkbox" class="mt-0.5 rounded-xs border-border-subtle text-action-blue">
+                    <div class="flex-1">
+                      <div class="font-semibold text-on-surface">Arrange Saturday 10:30 AM inspection (14 Oakwood Ave)</div>
+                      <div class="text-on-surface-variant">Assigned: Sarah · Due: Today 5:00 PM · High priority · Reminder: 3:00 PM</div>
+                    </div>
+                  </label>
+                  <label class="p-2.5 rounded-sm bg-surface-panel border border-border-subtle flex items-start gap-2.5 cursor-pointer">
+                    <input type="checkbox" class="mt-0.5 rounded-xs border-border-subtle text-action-blue">
+                    <div class="flex-1">
+                      <div class="font-semibold text-on-surface">Send property recommendations (7 Cedar Ct &amp; 18 Wattle Rd)</div>
+                      <div class="text-on-surface-variant">Assigned: Sarah · Due: Tomorrow · Medium priority</div>
+                    </div>
+                  </label>
+                  <label class="p-2.5 rounded-sm bg-surface-panel border border-border-subtle flex items-start gap-2.5 cursor-pointer">
+                    <input type="checkbox" checked class="mt-0.5 rounded-xs border-border-subtle text-action-blue">
+                    <div class="flex-1">
+                      <div class="font-semibold text-on-surface line-through text-on-surface-variant">Follow up on finance pre-approval certificate</div>
+                      <div class="text-on-surface-variant">Assigned: Sarah · Agent completed · 18 Dec</div>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <div class="rounded-md border border-border-subtle bg-surface p-4 flex flex-col gap-3">
+                <h3 class="font-title text-title-sm text-on-surface">Activity timeline (Full audit trail)</h3>
+                <ul class="flex flex-col gap-2.5 text-body-sm">
+                  <li class="p-2.5 rounded-sm border border-border-subtle flex items-center justify-between gap-2">
+                    <span><strong>WhatsApp incoming:</strong> Requested Saturday inspection</span>
+                    <span class="font-mono text-mono-sm text-on-surface-variant">2h ago</span>
+                  </li>
+                  <li class="p-2.5 rounded-sm border border-border-subtle flex items-center justify-between gap-2">
+                    <span><strong>Email sent:</strong> Contract &amp; floorplan (Agent completed)</span>
+                    <span class="font-mono text-mono-sm text-on-surface-variant">Yesterday</span>
+                  </li>
+                  <li class="p-2.5 rounded-sm border border-border-subtle flex items-center justify-between gap-2">
+                    <span><strong>Status changed:</strong> New → Qualified (Automatically completed)</span>
+                    <span class="font-mono text-mono-sm text-on-surface-variant">12 Dec</span>
+                  </li>
+                  <li class="p-2.5 rounded-sm border border-border-subtle flex items-center justify-between gap-2">
+                    <span><strong>Agent assigned:</strong> Assigned to Sarah (Territory Router AI)</span>
+                    <span class="font-mono text-mono-sm text-on-surface-variant">12 Dec</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 8: NOTES & DOCUMENTS -->
+          <section data-tab-panel="notes" hidden class="workspace-tab-panel flex flex-col gap-4">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <!-- Notes -->
+              <div class="rounded-md border border-border-subtle bg-surface p-4 flex flex-col gap-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-title text-title-sm text-on-surface">Notes</h3>
+                  <span class="text-label-sm text-on-surface-variant">Agent, team &amp; AI notes</span>
+                </div>
+                <div class="flex gap-2">
+                  <input id="new-note-input" type="text" placeholder="Add an agent or internal team note..." class="flex-1 rounded-xs border border-border-subtle bg-surface-panel px-3 py-1.5 text-body-sm">
+                  <button id="add-note-btn" type="button" class="px-3 py-1.5 rounded-xs bg-primary text-on-primary text-label-sm font-label">Add note</button>
+                </div>
+                <div id="lead-notes-list" class="flex flex-col gap-2 text-body-sm">
+                  <div class="p-3 rounded-sm bg-action-blue-bg border border-action-blue-border">
+                    <div class="flex items-center justify-between mb-1"><span class="font-semibold text-on-surface">AI summary</span><span class="px-2 py-0.5 rounded-full bg-surface text-action-blue text-label-sm">AI generated</span></div>
+                    <p class="text-on-surface">Motivated family upgrader; prioritises quiet streets near Glen Iris Primary and north-facing living spaces.</p>
+                  </div>
+                  <div class="p-3 rounded-sm bg-surface-panel border border-border-subtle">
+                    <div class="flex items-center justify-between mb-1"><span class="font-semibold text-on-surface">Inspection feedback · Sarah</span><span class="px-2 py-0.5 rounded-full bg-surface text-on-surface-variant text-label-sm">Agent completed</span></div>
+                    <p class="text-on-surface">Spoke after 9 Maple St inspection — Claire prefers a larger backyard for their kids.</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Documents & Permissions -->
+              <div class="rounded-md border border-border-subtle bg-surface p-4 flex flex-col gap-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-title text-title-sm text-on-surface">Documents &amp; access controls</h3>
+                  <button type="button" class="px-2.5 py-1 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-label-sm font-label">Upload document</button>
+                </div>
+                <div class="flex flex-col gap-2 text-body-sm">
+                  <div class="p-3 rounded-sm bg-surface-panel border border-border-subtle flex items-center justify-between gap-2">
+                    <div>
+                      <div class="font-semibold text-on-surface">Bank_PreApproval_920k.pdf</div>
+                      <div class="text-label-sm text-on-surface-variant">Finance document · Verified 18 Dec</div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full bg-status-urgent-bg text-status-urgent-text text-label-sm">Restricted · Agent &amp; Compliance</span>
+                  </div>
+                  <div class="p-3 rounded-sm bg-surface-panel border border-border-subtle flex items-center justify-between gap-2">
+                    <div>
+                      <div class="font-semibold text-on-surface">ID_Verification_James_Anderson.pdf</div>
+                      <div class="text-label-sm text-on-surface-variant">Identification · 100-pt check</div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full bg-status-urgent-bg text-status-urgent-text text-label-sm">Restricted · Compliance Only</span>
+                  </div>
+                  <div class="p-3 rounded-sm bg-surface-panel border border-border-subtle flex items-center justify-between gap-2">
+                    <div>
+                      <div class="font-semibold text-on-surface">14_Oakwood_Ave_Contract_SOI.pdf</div>
+                      <div class="text-label-sm text-on-surface-variant">Property document · Shared 19 Dec</div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm">Team &amp; Client Access</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- B. COLLAPSIBLE CONTEXTUAL RIGHT-SIDE AI LEAD ASSISTANT PANEL -->
+        <aside id="ai-assistant-panel" class="w-full lg:w-[310px] shrink-0 border-t lg:border-t-0 lg:border-l border-border-subtle bg-surface-panel p-4 flex flex-col gap-3.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[17px] text-action-blue" aria-hidden="true">smart_toy</span>
+              <h3 class="font-title text-title-sm text-on-surface">AI lead assistant</h3>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-label">Active</span>
+          </div>
+          <p id="ai-panel-context-subtitle" class="text-body-sm text-on-surface-variant">Suggestions based on this lead's activity.</p>
+
+          <div class="rounded-md border border-action-blue-border bg-surface p-3 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-label-sm font-semibold text-action-blue">Recommended next action</span>
+              <span class="text-label-sm text-on-surface-variant">AI recommended</span>
+            </div>
+            <p id="ai-panel-next-action" class="text-body-sm text-on-surface">Contact James today. He has recently viewed three properties and has not yet arranged an inspection.</p>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <span class="text-label-sm font-semibold text-on-surface-variant uppercase tracking-wider">AI insights</span>
+            <ul id="ai-panel-insights" class="flex flex-col gap-1.5 text-body-sm text-on-surface">
+              <li class="p-2 rounded-sm bg-surface border border-border-subtle flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-status-confirmed-text shrink-0"></span><span>High purchase intent (87/100).</span></li>
+              <li class="p-2 rounded-sm bg-surface border border-border-subtle flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-action-blue shrink-0"></span><span>Strong match with current listings.</span></li>
+              <li class="p-2 rounded-sm bg-surface border border-border-subtle flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-status-tentative-text shrink-0"></span><span>Follow-up overdue by 1 day.</span></li>
+            </ul>
+          </div>
+
+          <button id="ai-create-followup-btn" type="button" class="mt-auto w-full py-2 px-3 rounded-xs bg-primary hover:bg-primary/90 text-on-primary text-label-md font-label inline-flex items-center justify-center gap-1.5 transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add_task</span>
+            <span>Create follow-up task</span>
+          </button>
+        </aside>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const sidebar = document.getElementById('manus-sidebar');
+      const collapseBtn = document.getElementById('collapse-sidebar-btn');
+      const expandBtn = document.getElementById('expand-sidebar-btn');
+
+      if (collapseBtn && expandBtn && sidebar) {
+        collapseBtn.addEventListener('click', () => {
+          sidebar.hidden = true;
+          expandBtn.hidden = false;
+        });
+        expandBtn.addEventListener('click', () => {
+          sidebar.hidden = false;
+          expandBtn.hidden = true;
+        });
+      }
+
+      const state = {
+        stage: 'all',
+        search: '',
+        type: 'all',
+        temp: 'all',
+        source: 'all',
+        agent: 'all',
+        date: 'all',
+        minLikelihood: 0
+      };
+
+      const rows = Array.from(document.querySelectorAll('.lead-row'));
+      const emptyRow = document.getElementById('empty-leads-row');
+      const countBadge = document.getElementById('records-count-badge');
+      const footerSummary = document.getElementById('table-footer-summary');
+      const clearFiltersBtn = document.getElementById('clear-filters-btn');
+      const searchInput = document.getElementById('lead-search-input');
+
+      function applyFilters() {
+        let visibleCount = 0;
+        const q = state.search.trim().toLowerCase();
+
+        rows.forEach((row) => {
+          const d = row.dataset;
+          const matchesStage = state.stage === 'all' || d.stage === state.stage;
+          const matchesType = state.type === 'all' || d.type === state.type;
+          const matchesTemp = state.temp === 'all' || d.temp === state.temp;
+          const matchesSource = state.source === 'all' || d.source === state.source;
+          const matchesAgent = state.agent === 'all' || d.agent === state.agent;
+          const matchesDate = state.date === 'all' || d.date === state.date || (state.date === '7d' && d.date === 'today') || (state.date === '30d' && (d.date === 'today' || d.date === '7d'));
+          const matchesLikelihood = Number(d.likelihood) >= state.minLikelihood;
+          const matchesSearch = !q || [d.name, d.email, d.phone, d.property, d.id].some((v) => (v || '').toLowerCase().includes(q));
+
+          const show = matchesStage && matchesType && matchesTemp && matchesSource && matchesAgent && matchesDate && matchesLikelihood && matchesSearch;
+          row.hidden = !show;
+          if (show) visibleCount += 1;
+        });
+
+        emptyRow.hidden = visibleCount > 0;
+        const hasActiveFilter = state.stage !== 'all' || q !== '' || state.type !== 'all' || state.temp !== 'all' || state.source !== 'all' || state.agent !== 'all' || state.date !== 'all' || state.minLikelihood > 0;
+        clearFiltersBtn.hidden = !hasActiveFilter;
+
+        if (!hasActiveFilter) {
+          countBadge.textContent = '248 records';
+          footerSummary.textContent = `Showing ${visibleCount} of 248 records`;
+        } else {
+          countBadge.textContent = `${visibleCount} ${visibleCount === 1 ? 'record' : 'records'}`;
+          footerSummary.textContent = `Showing ${visibleCount} matching ${visibleCount === 1 ? 'lead' : 'leads'}`;
+        }
+      }
+
+      // Stage pills
+      document.querySelectorAll('.stage-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.stage = btn.dataset.stage;
+          document.querySelectorAll('.stage-pill').forEach((b) => {
+            const active = b === btn;
+            b.className = active
+              ? 'stage-pill px-3 py-1 rounded-full border border-action-blue-border bg-action-blue-bg text-action-blue font-label text-label-md font-semibold inline-flex items-center gap-1.5 transition-colors duration-state-change'
+              : 'stage-pill px-3 py-1 rounded-full border border-border-subtle bg-surface-panel text-on-surface hover:bg-surface-container font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change';
+          });
+          applyFilters();
+        });
+      });
+
+      // Search
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+          state.search = e.target.value;
+          applyFilters();
+        });
+      }
+
+      // Dropdown filter menus
+      const defaultLabels = {
+        type: 'Lead type',
+        temp: 'Temperature',
+        source: 'Source',
+        agent: 'Assigned agent',
+        date: 'Created date'
+      };
+
+      function closeAllMenus() {
+        document.querySelectorAll('.filter-menu').forEach((m) => { m.hidden = true; });
+      }
+
+      document.querySelectorAll('[data-filter-toggle]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const key = btn.dataset.filterToggle;
+          const menu = document.querySelector(`[data-filter-menu="${key}"]`);
+          const wasHidden = menu.hidden;
+          closeAllMenus();
+          menu.hidden = !wasHidden;
+        });
+      });
+
+      document.querySelectorAll('[data-filter-key]').forEach((opt) => {
+        opt.addEventListener('click', () => {
+          const key = opt.dataset.filterKey;
+          const val = opt.dataset.filterVal;
+          state[key] = val;
+          const toggle = document.querySelector(`[data-filter-toggle="${key}"]`);
+          const labelEl = toggle.querySelector('.filter-chip-label');
+          labelEl.textContent = val === 'all' ? defaultLabels[key] : `${defaultLabels[key]}: ${opt.textContent}`;
+          toggle.classList.toggle('bg-action-blue-bg', val !== 'all');
+          toggle.classList.toggle('text-action-blue', val !== 'all');
+          toggle.classList.toggle('border-action-blue-border', val !== 'all');
+          closeAllMenus();
+          applyFilters();
+        });
+      });
+
+      document.addEventListener('click', closeAllMenus);
+
+      // More filters toggle
+      const moreFiltersBtn = document.getElementById('more-filters-btn');
+      const moreFiltersPanel = document.getElementById('more-filters-panel');
+      moreFiltersBtn.addEventListener('click', () => {
+        moreFiltersPanel.hidden = !moreFiltersPanel.hidden;
+      });
+
+      document.querySelectorAll('.likelihood-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          const val = pill.dataset.likelihood;
+          state.minLikelihood = val === 'all' ? 0 : Number(val);
+          document.querySelectorAll('.likelihood-pill').forEach((p) => {
+            const active = p === pill;
+            p.className = active
+              ? 'likelihood-pill px-2.5 py-1 rounded-full border border-action-blue-border bg-action-blue-bg text-action-blue text-label-sm font-medium'
+              : 'likelihood-pill px-2.5 py-1 rounded-full border border-border-subtle bg-surface text-on-surface hover:bg-surface-container text-label-sm';
+          });
+          applyFilters();
+        });
+      });
+
+      // Reset filters
+      clearFiltersBtn.addEventListener('click', () => {
+        state.stage = 'all';
+        state.search = '';
+        state.type = 'all';
+        state.temp = 'all';
+        state.source = 'all';
+        state.agent = 'all';
+        state.date = 'all';
+        state.minLikelihood = 0;
+        if (searchInput) searchInput.value = '';
+        document.querySelector('.stage-pill[data-stage="all"]').click();
+        Object.keys(defaultLabels).forEach((key) => {
+          const toggle = document.querySelector(`[data-filter-toggle="${key}"]`);
+          toggle.querySelector('.filter-chip-label').textContent = defaultLabels[key];
+          toggle.classList.remove('bg-action-blue-bg', 'text-action-blue', 'border-action-blue-border');
+        });
+        document.querySelector('.likelihood-pill[data-likelihood="all"]').click();
+        applyFilters();
+      });
+
+      // Select all checkboxes
+      const selectAll = document.getElementById('select-all-leads');
+      if (selectAll) {
+        selectAll.addEventListener('change', () => {
+          document.querySelectorAll('.row-checkbox').forEach((cb) => {
+            const row = cb.closest('.lead-row');
+            if (!row.hidden) cb.checked = selectAll.checked;
+          });
+        });
+      }
+
+      // Lead Detail Workspace Modal
+      const modal = document.getElementById('lead-detail-modal');
+      const closeModalBtn = document.getElementById('close-lead-modal');
+      const aiPanel = document.getElementById('ai-assistant-panel');
+      const toggleAiBtn = document.getElementById('toggle-ai-panel-btn');
+      const mobileTabSelect = document.getElementById('mobile-tab-select');
+
+      const aiContextMap = {
+        overview: {
+          subtitle: "Suggestions based on this lead's activity.",
+          action: "Contact James today. He has recently viewed three properties and has not yet arranged an inspection.",
+          insights: [
+            "High purchase intent (87/100).",
+            "Strong match with current listings.",
+            "Follow-up overdue by 1 day."
+          ]
+        },
+        personal: {
+          subtitle: "Contact & relationship context.",
+          action: "Verify Claire Anderson's co-buyer email before sending the Saturday inspection invite.",
+          insights: [
+            "Preferred contact: WhatsApp after 5:00 PM.",
+            "Previous 2021 buyer — high trust score.",
+            "Linked to #LD-00188 appraisal record."
+          ]
+        },
+        requirements: {
+          subtitle: "Qualification & property brief analysis.",
+          action: "Prioritise 4-bed detached homes in Glen Iris Primary zone under $930k.",
+          insights: [
+            "Pre-approved up to $920k (verified).",
+            "20% deposit ready for immediate offer.",
+            "North-facing yard is a key decision factor."
+          ]
+        },
+        communication: {
+          subtitle: "Multi-channel messaging assistant.",
+          action: "Approve and send the drafted WhatsApp reply confirming Saturday 10:30 AM at 14 Oakwood Ave.",
+          insights: [
+            "Average reply time: 14 minutes on WhatsApp.",
+            "Email open rate: 100% (3/3 opened).",
+            "No replies yet on SMS — use WhatsApp."
+          ]
+        },
+        properties: {
+          subtitle: "Listing match & inspection intelligence.",
+          action: "Share 7 Cedar Ct, Ashburton (91% match) before Saturday's inspection run.",
+          insights: [
+            "14 Oakwood Ave viewed 3 times this week.",
+            "Rejected 22 Station St due to traffic noise.",
+            "2 high-match listings not yet shared."
+          ]
+        },
+        journey: {
+          subtitle: "Automation & workflow orchestration.",
+          action: "Review and approve Step 5 (Initial WhatsApp follow-up) to resume automated sequence.",
+          insights: [
+            "4 of 6 journey steps completed automatically.",
+            "Step 5 paused awaiting agent approval.",
+            "Next scheduled: AI Property Recommendations."
+          ]
+        },
+        tasks: {
+          subtitle: "Task prioritisation & SLA tracking.",
+          action: "Complete Saturday inspection booking before 5:00 PM today to maintain SLA.",
+          insights: [
+            "2 open tasks due within 24 hours.",
+            "Finance verification completed ahead of schedule.",
+            "No overdue compliance items."
+          ]
+        },
+        notes: {
+          subtitle: "Notes & document compliance check.",
+          action: "Upload signed Buyer Representation Authority after Saturday's inspection.",
+          insights: [
+            "100-pt ID & pre-approval verified.",
+            "2 sensitive documents restricted to Compliance.",
+            "AI summary updated 2 hours ago."
+          ]
+        }
+      };
+
+      function switchWorkspaceTab(tabKey) {
+        document.querySelectorAll('.workspace-tab-btn').forEach((btn) => {
+          const active = btn.dataset.tabBtn === tabKey;
+          btn.className = active
+            ? 'workspace-tab-btn px-2.5 py-1.5 rounded-xs bg-action-blue-bg text-action-blue border border-action-blue-border font-label text-label-md font-semibold whitespace-nowrap inline-flex items-center gap-1.5'
+            : 'workspace-tab-btn px-2.5 py-1.5 rounded-xs border border-transparent hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-label text-label-md whitespace-nowrap inline-flex items-center gap-1.5';
+        });
+        document.querySelectorAll('.workspace-tab-panel').forEach((panel) => {
+          panel.hidden = panel.dataset.tabPanel !== tabKey;
+        });
+        if (mobileTabSelect) mobileTabSelect.value = tabKey;
+
+        const ctx = aiContextMap[tabKey] || aiContextMap.overview;
+        document.getElementById('ai-panel-context-subtitle').textContent = ctx.subtitle;
+        document.getElementById('ai-panel-next-action').textContent = ctx.action;
+        const insightsEl = document.getElementById('ai-panel-insights');
+        insightsEl.innerHTML = ctx.insights.map((txt, idx) => {
+          const dotColor = idx === 0 ? 'bg-status-confirmed-text' : idx === 1 ? 'bg-action-blue' : 'bg-status-tentative-text';
+          return `<li class="p-2 rounded-sm bg-surface border border-border-subtle flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full ${dotColor} shrink-0"></span><span>${txt}</span></li>`;
+        }).join('');
+      }
+
+      document.querySelectorAll('.workspace-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchWorkspaceTab(btn.dataset.tabBtn));
+      });
+      if (mobileTabSelect) {
+        mobileTabSelect.addEventListener('change', (e) => switchWorkspaceTab(e.target.value));
+      }
+      document.querySelectorAll('[data-jump-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => switchWorkspaceTab(btn.dataset.jumpTab));
+      });
+
+      const contactLeadBtn = document.getElementById('modal-contact-lead-btn');
+      if (contactLeadBtn) {
+        contactLeadBtn.addEventListener('click', () => {
+          switchWorkspaceTab('communication');
+          const inp = document.getElementById('comm-compose-input');
+          if (inp) inp.focus();
+        });
+      }
+
+      if (toggleAiBtn && aiPanel) {
+        toggleAiBtn.addEventListener('click', () => {
+          const isHidden = aiPanel.hidden;
+          aiPanel.hidden = !isHidden;
+          toggleAiBtn.setAttribute('aria-expanded', String(isHidden));
+        });
+      }
+
+      // Open modal from table View buttons
+      document.querySelectorAll('.inspect-lead-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const d = btn.closest('.lead-row').dataset;
+          const initials = (d.name || 'JA').split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+          document.getElementById('modal-lead-avatar').textContent = initials;
+          document.getElementById('lead-modal-title').textContent = d.name;
+          document.getElementById('modal-lead-subtitle').textContent = `Lead ID: ${d.id} · ${d.type} lead`;
+          document.getElementById('modal-header-temp').textContent = `${d.temp} lead`;
+          document.getElementById('modal-header-stage').textContent = d.stage;
+          document.getElementById('modal-header-score').textContent = `${d.likelihood}/100`;
+          document.getElementById('modal-header-score-bar').style.width = `${d.likelihood}%`;
+          const phoneBtn = document.querySelector('[data-editable-field="phone"]');
+          const emailBtn = document.querySelector('[data-editable-field="email"]');
+          if (phoneBtn) phoneBtn.textContent = d.phone;
+          if (emailBtn) emailBtn.textContent = d.email;
+          const ovType = document.getElementById('ov-lead-type');
+          if (ovType) ovType.textContent = d.type;
+          switchWorkspaceTab('overview');
+          modal.hidden = false;
+        });
+      });
+
+      if (closeModalBtn) closeModalBtn.addEventListener('click', () => { modal.hidden = true; });
+      modal.addEventListener('click', (e) => { if (e.target === modal) modal.hidden = true; });
+
+      // Inline editable fields & status/temp cyclers
+      document.querySelectorAll('[data-editable-field]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const current = btn.textContent.trim();
+          const next = window.prompt(`Edit ${btn.dataset.editableField}:`, current);
+          if (next !== null && next.trim() !== '') btn.textContent = next.trim();
+        });
+      });
+
+      const tempCycle = ['Hot lead', 'Warm lead', 'Cold lead'];
+      const stageCycle = ['New', 'Contacted', 'Qualified', 'Active', 'Converted'];
+      document.querySelectorAll('[data-inline-cycle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const kind = btn.dataset.inlineCycle;
+          const list = kind === 'temp' ? tempCycle : stageCycle;
+          const span = btn.querySelector('span:last-child');
+          const idx = list.indexOf(span.textContent.trim());
+          span.textContent = list[(idx + 1) % list.length];
+        });
+      });
+
+      // Dynamic Lead Type Requirements
+      const reqTemplates = {
+        Buyer: [
+          ['Preferred locations', 'Glen Iris, Ashburton, Malvern East'],
+          ['Budget range', '$850k – $950k'],
+          ['Property type', 'Detached House / Townhouse'],
+          ['Bedrooms & bathrooms', '4 Bed · 2+ Bath · 2 Car'],
+          ['Minimum land size', '450 sqm'],
+          ['Must-have features', 'School zone, north-facing yard'],
+          ['Preferred features', 'Home office, double garage'],
+          ['Finance approval status', 'Pre-approved ($920k)'],
+          ['Deposit readiness', '20% cash deposit ready'],
+          ['Purchase timeframe', '1–3 months'],
+          ['Reason for purchasing', 'Upgrading to larger family home near primary school']
+        ],
+        Seller: [
+          ['Property address', '42 Highfield Rd, Camberwell'],
+          ['Property type', '4 Bed Brick Residence'],
+          ['Estimated property value', '$1.35M – $1.45M'],
+          ['Expected selling price', '$1.42M'],
+          ['Selling timeframe', '2–3 months'],
+          ['Reason for selling', 'Upsizing to larger block'],
+          ['Current occupancy', 'Owner occupied'],
+          ['Property condition', 'Updated kitchen, original bathrooms'],
+          ['Previous appraisal details', 'Appraised Mar 2026 at $1.32M']
+        ],
+        Landlord: [
+          ['Managed property address', '18/90 Barkly St, St Kilda'],
+          ['Property type', '2 Bed Apartment'],
+          ['Expected weekly rent', '$680 – $720 / wk'],
+          ['Target lease term', '12 months minimum'],
+          ['Availability date', '15 January 2027'],
+          ['Pet policy', 'Considered on application']
+        ],
+        Tenant: [
+          ['Preferred suburbs', 'St Kilda, Elwood, Balaclava'],
+          ['Weekly budget', '$620 – $700 / wk'],
+          ['Bedrooms', '2 Bed · 1 Bath · 1 Car'],
+          ['Move-in timeframe', 'Immediate (2 weeks)'],
+          ['Employment & references', 'Full-time · 2 rental references verified'],
+          ['Occupants & pets', '2 adults · No pets']
+        ],
+        Commercial: [
+          ['Preferred precinct', 'Camberwell Junction / Hawthorn'],
+          ['Asset type', 'Retail / Office Suite'],
+          ['Budget / Lease cap', '$1.8M purchase or $85k p.a.'],
+          ['Floor area required', '180 – 250 sqm'],
+          ['Parking & access', '4 undercover bays + loading'],
+          ['Timeframe', 'Q1 2027']
+        ]
+      };
+
+      document.querySelectorAll('.req-type-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          const type = pill.dataset.reqType;
+          document.querySelectorAll('.req-type-pill').forEach((p) => {
+            const active = p === pill;
+            p.className = active
+              ? 'req-type-pill px-2.5 py-1 rounded-full bg-action-blue-bg text-action-blue border border-action-blue-border text-label-sm font-semibold'
+              : 'req-type-pill px-2.5 py-1 rounded-full bg-surface-panel text-on-surface border border-border-subtle text-label-sm';
+          });
+          document.getElementById('req-panel-heading').textContent = `${type} requirements`;
+          const grid = document.getElementById('req-fields-grid');
+          grid.innerHTML = (reqTemplates[type] || reqTemplates.Buyer).map(([k, v]) =>
+            `<div><span class="text-label-sm text-on-surface-variant block">${k}</span><span class="font-medium text-on-surface">${v}</span></div>`
+          ).join('');
+        });
+      });
+
+      // Communication filter + composer
+      document.querySelectorAll('.comm-filter-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          const ch = pill.dataset.commFilter;
+          document.querySelectorAll('.comm-filter-pill').forEach((p) => {
+            const active = p === pill;
+            p.className = active
+              ? 'comm-filter-pill px-2.5 py-1 rounded-full bg-action-blue-bg text-action-blue border border-action-blue-border text-label-sm font-semibold'
+              : 'comm-filter-pill px-2.5 py-1 rounded-full bg-surface-panel text-on-surface border border-border-subtle text-label-sm';
+          });
+          document.querySelectorAll('.comm-item').forEach((item) => {
+            item.hidden = ch !== 'all' && item.dataset.channel !== ch;
+          });
+        });
+      });
+
+      const aiDraftBtn = document.getElementById('comm-ai-draft-btn');
+      const commInput = document.getElementById('comm-compose-input');
+      const commSendBtn = document.getElementById('comm-send-btn');
+      if (aiDraftBtn && commInput) {
+        aiDraftBtn.addEventListener('click', () => {
+          commInput.value = "Hi James, Saturday 10:30 AM works great for 14 Oakwood Ave! I've locked it in and will also bring details for 7 Cedar Ct.";
+        });
+      }
+      if (commSendBtn && commInput) {
+        commSendBtn.addEventListener('click', () => {
+          const txt = commInput.value.trim();
+          if (!txt) return;
+          const ch = document.getElementById('comm-compose-channel').value;
+          const list = document.getElementById('comm-timeline-list');
+          const el = document.createElement('div');
+          el.className = 'comm-item rounded-md border border-border-subtle bg-surface-panel p-3.5 flex flex-col gap-1.5';
+          el.dataset.channel = ch;
+          el.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue text-label-sm font-medium">${ch} · Outgoing</span><span class="text-body-sm font-semibold text-on-surface">Sarah (Agent)</span><span class="px-2 py-0.5 rounded-full bg-surface border border-border-subtle text-label-sm text-on-surface-variant">Agent completed</span></div><span class="font-mono text-mono-sm text-on-surface-variant">Just now · Sent</span></div><p class="text-body-md text-on-surface">${txt}</p>`;
+          list.prepend(el);
+          commInput.value = '';
+        });
+      }
+
+      // Journey step expand & automation pause/approve
+      document.querySelectorAll('.journey-step-toggle').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const details = btn.parentElement.querySelector('.journey-step-details');
+          if (details) details.classList.toggle('hidden');
+        });
+      });
+
+      const toggleAutoBtn = document.getElementById('toggle-automation-btn');
+      const journeyBadge = document.getElementById('journey-status-badge');
+      if (toggleAutoBtn && journeyBadge) {
+        toggleAutoBtn.addEventListener('click', () => {
+          const isActive = journeyBadge.textContent.trim() === 'Active';
+          journeyBadge.textContent = isActive ? 'Paused' : 'Active';
+          journeyBadge.className = isActive
+            ? 'px-2 py-0.5 rounded-full bg-status-paused-bg text-status-paused-text text-label-sm font-label'
+            : 'px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-label';
+          toggleAutoBtn.textContent = isActive ? 'Resume automation' : 'Pause automation';
+        });
+      }
+
+      document.querySelectorAll('.journey-approve-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const step = btn.closest('.journey-step');
+          step.className = 'journey-step rounded-md border border-border-subtle bg-surface p-3.5';
+          step.innerHTML = `<div class="flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px] text-status-confirmed-text" aria-hidden="true">check_circle</span><div><div class="text-body-md font-semibold text-on-surface">Initial follow-up <span class="ml-1.5 px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-normal">Agent completed</span></div><div class="text-body-sm text-on-surface-variant">WhatsApp inspection confirmation approved and sent.</div></div></div>`;
+        });
+      });
+
+      // Add follow-up task from AI Assistant or Tasks tab
+      function appendTask(title) {
+        const list = document.getElementById('lead-tasks-list');
+        if (!list) return;
+        const lbl = document.createElement('label');
+        lbl.className = 'p-2.5 rounded-sm bg-action-blue-bg border border-action-blue-border flex items-start gap-2.5 cursor-pointer';
+        lbl.innerHTML = `<input type="checkbox" class="mt-0.5 rounded-xs border-border-subtle text-action-blue"><div class="flex-1"><div class="font-semibold text-on-surface">${title}</div><div class="text-on-surface-variant">Assigned: Sarah · Due: Today · AI recommended</div></div>`;
+        list.prepend(lbl);
+      }
+      const aiTaskBtn = document.getElementById('ai-create-followup-btn');
+      if (aiTaskBtn) {
+        aiTaskBtn.addEventListener('click', () => {
+          appendTask('Follow up with James on Saturday inspection & 7 Cedar Ct');
+          switchWorkspaceTab('tasks');
+        });
+      }
+      const addTaskBtn = document.getElementById('add-task-inline-btn');
+      if (addTaskBtn) {
+        addTaskBtn.addEventListener('click', () => {
+          const title = window.prompt('Task title:', 'Call James Anderson');
+          if (title && title.trim()) appendTask(title.trim());
+        });
+      }
+
+      // Add note
+      const addNoteBtn = document.getElementById('add-note-btn');
+      const newNoteInp = document.getElementById('new-note-input');
+      if (addNoteBtn && newNoteInp) {
+        addNoteBtn.addEventListener('click', () => {
+          const txt = newNoteInp.value.trim();
+          if (!txt) return;
+          const list = document.getElementById('lead-notes-list');
+          const el = document.createElement('div');
+          el.className = 'p-3 rounded-sm bg-surface-panel border border-border-subtle';
+          el.innerHTML = `<div class="flex items-center justify-between mb-1"><span class="font-semibold text-on-surface">Agent note · Sarah</span><span class="px-2 py-0.5 rounded-full bg-surface text-on-surface-variant text-label-sm">Agent completed</span></div><p class="text-on-surface">${txt}</p>`;
+          list.prepend(el);
+          newNoteInp.value = '';
+        });
+      }
+    })();
+  </script>
+
+<div data-snapdom-internal id="snapdom-sandbox" data-snapdom-sandbox="true" aria-hidden="true" style="position: absolute; left: -9999px; top: -9999px; width: 0px; height: 0px; overflow: hidden;"></div></body></html>

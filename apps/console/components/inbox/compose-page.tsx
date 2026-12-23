@@ -84,7 +84,7 @@ export async function ComposePage({
                   {preview.problem}
                 </p>
               ) : (
-                <ComposeForm contactId={preview.contact.id} to={preview.contact.name} inboxPath={inboxPath} />
+                <ComposeForm contactId={preview.contact.id} to={preview.contact.name} inboxPath={inboxPath} initialBody={first(params.body)} />
               )}
             </div>
           )}

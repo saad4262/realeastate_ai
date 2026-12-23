@@ -42,8 +42,8 @@ const AI_AGENTS =
 export const HELP_PAGES: Readonly<Record<string, string>> = Object.freeze({
   '/overview': `The home page: chat with the assistant. ${FOLLOW_UPS}`,
   '/assistant': `The home page: chat with the assistant. ${FOLLOW_UPS}`,
-  '/leads': 'Enquiries and offers on the agency’s listings, with who each is assigned to.',
-  '/my-leads': 'Enquiries on your listings and the ones assigned to you.',
+  '/leads': 'Every lead in one table: enquiries, inspections, auctions, offers, emails, texts, missed calls, meetings and social messages. Filter by stage, type, temperature, agent or date; View opens the lead’s workspace.',
+  '/my-leads': 'Your leads in one table: enquiries on your listings and the ones assigned to you, with your texts, missed calls and meetings. View opens the lead’s workspace.',
   '/inbox': 'Email conversations with buyers, sellers and enquirers. Texts are one link away, at the top of the page.',
   '/my-inbox': 'Your email conversations with buyers, sellers and enquirers. Texts are one link away, at the top of the page.',
   '/missed-calls': 'Every agent’s missed calls. Open one to see it and follow up.',
@@ -108,11 +108,13 @@ const HELP_EXTRAS: Readonly<Record<HelpSurface, readonly HelpExtra[]>> = Object.
   agent: [{ href: '/my-phone', label: 'My phone', where: 'Settings → Connectors', what: 'Verify your mobile, forward the calls you miss to your number, and text people from it. Use a number the agency gives you, or connect your own Twilio.' }],
 });
 
-type Paths = { people: string; listing: string; email: string; sms: string; inbox: string; projects: string; property: string; skills: string; socialPosts: string; automations: string; aiAgents: string };
+type Paths = { people: string; leads: string; listing: string; email: string; sms: string; inbox: string; projects: string; property: string; skills: string; socialPosts: string; automations: string; aiAgents: string };
 
 function sharedDetails(p: Paths): HelpDetail[] {
   return [
     { pattern: `${p.socialPosts}/[id]`, name: 'A social post', what: 'Write or change a draft (or start one with “new”): accounts, caption, Draft with AI, photos or a video, a preview, then Publish now or Schedule. Once it goes out, how each account stands, with links.' },
+    { pattern: `${p.leads}/[id]`, name: 'A lead’s workspace', what: 'One person as a lead (ADR 0134): Overview, then Personal Information, Requirements, Communication, Properties, Lead Journey, Tasks and Notes, each a page with Back and Next. The panel on the right is their next action and what their activity shows.' },
+    { pattern: `${p.leads}/[id]/[tab]`, name: 'A lead’s workspace', what: 'One section of a lead’s workspace. Back and Next at the foot move between the eight sections; All leads goes back to the table.' },
     { pattern: `${p.people}/[id]`, name: 'A customer’s profile', what: 'One person, in eight tabs: Overview, Personal Details (notes, consent, tags), Relationships (roles, agent, leads), Properties (requirements, matches, website activity), Communications (email, SMS, calls, social), Timeline, Tasks & Activities (next action, appointments) and Documents. Quick Add and Edit contact are at the top; the AI Relationship Assistant is on the right.' },
     { pattern: `${p.people}/new`, name: 'New contact', what: 'Add one person.' },
     { pattern: `${p.people}/import`, name: 'Import contacts', what: 'Upload a CSV or Excel file, or pick a Google Sheet.' },
@@ -145,7 +147,7 @@ const ONBOARDING = 'A step in bringing a new agent into the agency.';
 
 const HELP_DETAILS: Readonly<Record<HelpSurface, readonly HelpDetail[]>> = Object.freeze({
   agency: [
-    ...sharedDetails({ people: '/customers', listing: '/live-listings', email: '/bulk-email', sms: '/bulk-sms', inbox: '/inbox', projects: '/projects', property: '/properties', skills: '/skills', socialPosts: '/social-posts', automations: '/automations', aiAgents: '/ai-agents' }),
+    ...sharedDetails({ leads: '/leads', people: '/customers', listing: '/live-listings', email: '/bulk-email', sms: '/bulk-sms', inbox: '/inbox', projects: '/projects', property: '/properties', skills: '/skills', socialPosts: '/social-posts', automations: '/automations', aiAgents: '/ai-agents' }),
     { pattern: '/live-hub/approvals', name: 'AI Approval', what: 'Every card waiting for your click, then the ones you decided last. Nothing is sent until you approve it.' },
     { pattern: '/live-hub/recommendations', name: 'AI Recommendation', what: 'What the assistant noticed in your contacts, emails and sales, high priority first.' },
     { pattern: '/live-hub/dashboards', name: 'Custom Dashboard', what: 'Every dashboard you may open; pick the ones shown on the Live Hub home.' },
@@ -170,7 +172,7 @@ const HELP_DETAILS: Readonly<Record<HelpSurface, readonly HelpDetail[]>> = Objec
   ],
   agent: [
     { pattern: '/assistant', name: 'Home', what: 'The home page: chat with the assistant.' },
-    ...sharedDetails({ people: '/my-contacts', listing: '/listings', email: '/my-bulk-email', sms: '/my-bulk-sms', inbox: '/my-inbox', projects: '/my-projects', property: '/my-properties', skills: '/my-skills', socialPosts: '/my-social-posts', automations: '/my-automations', aiAgents: '/my-ai-agents' }),
+    ...sharedDetails({ leads: '/my-leads', people: '/my-contacts', listing: '/listings', email: '/my-bulk-email', sms: '/my-bulk-sms', inbox: '/my-inbox', projects: '/my-projects', property: '/my-properties', skills: '/my-skills', socialPosts: '/my-social-posts', automations: '/my-automations', aiAgents: '/my-ai-agents' }),
   ],
 });
 
