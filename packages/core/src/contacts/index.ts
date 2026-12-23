@@ -1,10 +1,12 @@
 export {
   listContacts,
   listContactTags,
+  contactDirectoryStats,
   ContactError,
   CONTACT_NOT_FOUND,
   type ContactPage,
   type ContactRow,
+  type ContactDirectoryStats,
 } from './list-contacts';
 export {
   getContact,
@@ -40,6 +42,7 @@ export { backfillContacts, type BackfillReport } from './backfill';
 export {
   listContactTimeline,
   TIMELINE_PAGE_SIZE,
+  TIMELINE_TYPES,
   type TimelineItem,
   type TimelinePage,
 } from './timeline';
@@ -108,3 +111,4 @@ export {
   type Nudge,
 } from './signals';
 export { CONTACT_SUMMARY_FEATURE, maskFigures, summarizeContact, summaryLine, type ContactSummarizer } from './summary';
+export { contactCode, followUp, initials, percentChange, shortAgo, type FollowUp } from './crm';

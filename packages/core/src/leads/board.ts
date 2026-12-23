@@ -8,7 +8,7 @@ import { listSocialMessages, type SocialMessageRow } from '../social/inbox';
 import { listAgencyLeads, type LeadRow } from './list-leads';
 
 /**
- * The leads board (ADR 0133): every inbound thing as one row — enquiries, inspections, appraisals, offers, auction
+ * The leads board (ADR 0134): every inbound thing as one row — enquiries, inspections, appraisals, offers, auction
  * leads, email, texts, missed calls, appointments and social messages — read through each source's own scoped reader,
  * so an agent's board holds exactly what their inbox, texts, calls and calendar already show them.
  */
@@ -29,7 +29,7 @@ export const BOARD_SOURCE_LABELS: Record<BoardSource, string> = {
   social: 'Social',
 };
 
-/** The design's Converted and Lost are one Closed: the platform does not record which (ADR 0133). */
+/** The design's Converted and Lost are one Closed: the platform does not record which (ADR 0134). */
 export const BOARD_STAGES = ['new', 'contacted', 'qualified', 'active', 'closed'] as const;
 export type BoardStage = (typeof BOARD_STAGES)[number];
 export const BOARD_STAGE_LABELS: Record<BoardStage, string> = { new: 'New', contacted: 'Contacted', qualified: 'Qualified', active: 'Active', closed: 'Closed' };
@@ -65,7 +65,7 @@ export type BoardRow = {
   email: string | null;
   contactId: string | null;
   role: BoardRole | null;
-  /** Only where something stored says it (ADR 0133); `tempByAi` when that something is a model. */
+  /** Only where something stored says it (ADR 0134); `tempByAi` when that something is a model. */
   temp: BoardTemp | null;
   tempByAi: boolean;
   property: string | null;

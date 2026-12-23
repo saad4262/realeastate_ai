@@ -54,9 +54,9 @@ export type LeadRow = {
   assigneeName: string | null;
   /** Where it came in: `website`, `manual`… */
   source: string;
-  /** The person it is from, once matched to a contact (ADR 0018). Opens their lead workspace (ADR 0133). */
+  /** The person it is from, once matched to a contact (ADR 0018). Opens their lead workspace (ADR 0134). */
   contactId: string | null;
-  /** The ad's auction time, when it came through an auction listing (ADR 0133: an auction lead). */
+  /** The ad's auction time, when it came through an auction listing (ADR 0134: an auction lead). */
   auctionAt: Date | null;
   /**
    * Whether THIS actor may change the status — decided by can() here, with the

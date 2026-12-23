@@ -21,7 +21,7 @@ import {
 } from './listing-detail';
 import { createPrivateOffer } from '../leads/create-private-offer';
 import { listAgencyLeads } from '../leads/list-leads';
-import { listContacts } from '../contacts/list-contacts';
+import { contactDirectoryStats, listContacts } from '../contacts/list-contacts';
 import { getContact, type ReadableContact } from '../contacts/get-contact';
 import { listContactTimeline } from '../contacts/timeline';
 import { listContactProperties } from '../contacts/properties';
@@ -446,6 +446,12 @@ describe('reads cost a fixed number of queries', () => {
     const page = await listContacts(db, actor, { q: '0412 345 678', role: 'buyer' });
     expect(page.rows).toHaveLength(3);
     expect(page.rows[0]?.roles).toEqual(['buyer']);
+    expect(count()).toBe(1);
+  });
+
+  it("the CRM directory's cards and segment chips are one query", async () => {
+    const { db, count } = countingDb([]);
+    await contactDirectoryStats(db, actor);
     expect(count()).toBe(1);
   });
 

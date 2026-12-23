@@ -3,7 +3,7 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
-## LEADS BOARD + lead workspace (ADR 0133, 2026-12-24): on branch `feat/leads-board`, NOT committed, no migration
+## LEADS BOARD + lead workspace (ADR 0134, 2026-12-24): merged to `main` (the user's go), no migration
 - From the Stitch project "Remix of Leads and Opportunities" (3086961314573487264). Saved mocks: `docs/mocks/leads/`.
 - `/leads` and `/my-leads` are one board of every inbound thing: enquiries, inspections, appraisals, offers, auctions (an enquiry or
   inspection on a listing with an auction date), emails no lead owns, texts, missed calls, meetings, social messages. Core
@@ -15,7 +15,21 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
 - Checks: core + console typecheck, eslint on new files, 10 board unit tests (break-test red), help test lines, console `next build`,
   e2e `leads-board.spec.ts` green on DEV (console :3013 with `.env.dev`). Its red runs were all the dev server restarting or the
   machine sleeping mid-run, never the page.
-- Next step: the user's go to commit, push and merge.
+- Overlap to decide: the lead workspace and the CRM contact page (below) are both eight-tab pages on one person.
+
+## CRM & Contacts (ADR 0133, 2026-12-23, Claude Code Mac): LIVE on `main` b345cbe (2026-12-24), no migration
+- Merged on the user's go after they passed TEST-PLAN DO1–DO8 in the browser. Fast-forward of `feat/crm-contacts`; console + web
+  `next build` exit 0 before the push. Vercel: admin, agent, agencyy, users Ready; the five `*-console*` / `realestate-ai-web` fail as on
+  every commit. CI `check`: typecheck, lint, test green; only `pnpm audit` fails, same as on 8a93eed. Not run: smoke, live AI summary, DA19.
+- From the Stitch project "Remix of CRM and Contacts" (2652654271736934170, this account). Mocks: `docs/mocks/crm-contacts/`.
+- `/customers` and `/my-contacts` are the design's list: cards (`contactDirectoryStats`, one statement), role segments, filters that apply
+  themselves, More Filters (Export CSV / notes, Save this filter), Saved Views (saved filters), table or grid. New row columns are subqueries
+  under the leads' and inbox's scope. The design's popup is the page `/customers/<id>?tab=…`: eight tabs, the AI rail; old `?tab=` keys land
+  inside the tab that holds them. Facts the platform does not keep (VIP tier, DOB, employment, finance, household, referrals, values) left out.
+- Checks: core contacts + query-count + help tests, core/console/e2e typecheck, eslint, console `next build` exit 0, 6 new guards broken and red
+  (one was green at first; its test was tightened), browser on DEV (port 3016) as owner and agent: list, grid, filters, all eight tabs, old
+  tab links, Quick Add, Ask (typed, not sent), close; e2e `ad-audiences.spec` and `data-export` DA1/DA3 green on DEV.
+- Not done: no live summary (a model call), DA19 (sends an email), smoke, TEST-PLAN DO1–DO8 by hand. Sidebar labels still say Customers/Contacts.
 
 ## AI AGENTS on both consoles (ADR 0132, 2026-12-23): merged to `main` (the user's go), no migration
 - From the Stitch project "Remix of AI Agents" (3394776648606265637, this account). Saved mocks: `docs/mocks/ai-agents/` (agents-directory,

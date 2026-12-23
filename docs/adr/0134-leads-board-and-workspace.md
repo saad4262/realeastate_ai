@@ -1,4 +1,4 @@
-# 0133: Leads board and the lead workspace
+# 0134: Leads board and the lead workspace
 
 **Status:** accepted 2026-12-23 (the user: Stitch "Remix of Leads and Opportunities", 3086961314573487264; mocks `docs/mocks/leads/`).
 "Make the same design. The popup that opens a lead should be navigation, next page, back. Everything in the leads section is a

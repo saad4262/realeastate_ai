@@ -1,11 +1,14 @@
 import {
+  contactDirectoryStats,
   contactListQuerySchema,
   listContactAssignees,
   listContactTags,
   listContacts,
   type ContactAssignee,
+  type ContactDirectoryStats,
   type ContactPage,
 } from '@repo/core/contacts';
+import { listMyFilters, type SavedFilter } from '@repo/core/template-email';
 import { ContactDirectory } from '@/components/contacts/contact-directory';
 import { getConsoleDb } from '../../../lib/db';
 import { requireConsoleAccess } from '../../../lib/require-console-access';
@@ -36,18 +39,22 @@ export default async function ContactsPage({
   let page: ContactPage | null = null;
   let assignees: ContactAssignee[] = [];
   let tags: string[] = [];
+  let stats: ContactDirectoryStats | null = null;
+  let savedViews: SavedFilter[] = [];
   let loadError: string | null = null;
   try {
-    [page, assignees, tags] = await Promise.all([
+    [page, assignees, tags, stats, savedViews] = await Promise.all([
       listContacts(getConsoleDb(), session.actor, query),
       listContactAssignees(getConsoleDb(), session.actor),
       listContactTags(getConsoleDb(), session.actor),
+      contactDirectoryStats(getConsoleDb(), session.actor),
+      listMyFilters(getConsoleDb(), session.actor),
     ]);
   } catch (err) {
     loadError = err instanceof Error ? err.message : 'Failed to load contacts';
   }
 
-  if (loadError || !page) {
+  if (loadError || !page || !stats) {
     return (
       <p role="alert" style={{ padding: '1rem', color: 'var(--rose)' }}>
         {loadError}
@@ -59,9 +66,12 @@ export default async function ContactsPage({
     <ContactDirectory
       page={page}
       query={query}
+      view={first(raw.view) === 'grid' ? 'grid' : 'list'}
+      stats={stats}
+      savedViews={savedViews}
       basePath="/customers"
-      title="Customers"
-      subtitle="Every person the agency deals with — buyers, sellers, landlords, tenants, investors."
+      title="CRM & Contacts"
+      subtitle="Manage your agency relationships and contact database."
       assignees={assignees}
       tags={tags}
     />

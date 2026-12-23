@@ -525,9 +525,16 @@ export function describeRequirement(r: RequirementFacts): string {
   return parts.join(' · ');
 }
 
-/** The profile's tabs. In the URL as `?tab=`; anything else is the overview. */
+/**
+ * The profile's tabs. In the URL as `?tab=`; anything else is the overview. The CRM workspace (Stitch "CRM and
+ * Contacts") draws eight of them; the older keys still open, inside the workspace tab that holds them.
+ */
 export const CONTACT_TABS = [
   'overview',
+  'details',
+  'relationships',
+  'communications',
+  'tasks',
   'requirements',
   'timeline',
   'properties',

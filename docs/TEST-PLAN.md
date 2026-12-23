@@ -2754,3 +2754,16 @@ the database with the mock); e2e `social-posting.spec.ts` (DEV, INTEGRATIONS_STU
 6. A result card's strip is the agency's colour (when it set one) with the lead agent; dark ink on a light colour, white on a dark one.
 7. `/agents` from the home Agents tab: the sidebar shows Browse; Agent | Agency switches keep the suburb; × on the suburb removes it. Figures are counts and medians only; Enquire and Request a free appraisal say Soon.
 
+
+## DO — CRM & Contacts list and the contact workspace (ADR 0133)
+
+| # | Do | Expect |
+|---|----|--------|
+| DO1 | Agency → People → Customers | The design's page: CRM & Contacts, four cards with figures and lines, role chips with counts, search, filter dropdowns, table. Every figure matches the rows (Total = All contacts) |
+| DO2 | Pick a role in **Contact Role**, then type a name and Enter | The list narrows at once (no Filter button); the URL holds both; Reset clears them; the grid icon keeps them |
+| DO3 | **More Filters** → Export CSV; filter something, More Filters → Save this filter, then **Saved Views** | The CSV is the filtered rows (asks for the emailed code first, as before); the saved filter is listed under Saved Views and opens the same list |
+| DO4 | Click a name, or the eye | A page (not a popup): `/customers/<id>`, header, eight tabs, AI Relationship Assistant on the right; × goes back to the list |
+| DO5 | Go through all eight tabs | Each is its own URL. Personal Details holds notes, consent, tags, archive; Relationships the roles, agent and the leads table; Properties links, requirements, matches, website activity; Communications Email / SMS / Calls / Social chips; Timeline chips; Tasks the next action and appointments; Documents the upload box |
+| DO6 | Open an old link: `?tab=emails&thread=<id>`, `?tab=notes`, `?tab=calendar`, `?tab=enquiries` | Each lands inside its workspace tab (Communications, Personal Details, Tasks, Relationships) with the same content as before |
+| DO7 | Rail: **Write a summary**; type a question in **Ask** and press Ask | The summary is labelled AI and not saved; Ask opens the assistant with the question typed in, not sent |
+| DO8 | As an agent (`agents.` → Contacts) | Only their people; no Edit contact on someone else's; header says "Access: View + notes"; every count matches what their Leads and Inbox show |

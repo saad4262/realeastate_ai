@@ -113,9 +113,9 @@ type Paths = { people: string; leads: string; listing: string; email: string; sm
 function sharedDetails(p: Paths): HelpDetail[] {
   return [
     { pattern: `${p.socialPosts}/[id]`, name: 'A social post', what: 'Write or change a draft (or start one with “new”): accounts, caption, Draft with AI, photos or a video, a preview, then Publish now or Schedule. Once it goes out, how each account stands, with links.' },
-    { pattern: `${p.leads}/[id]`, name: 'A lead’s workspace', what: 'One person as a lead (ADR 0133): Overview, then Personal Information, Requirements, Communication, Properties, Lead Journey, Tasks and Notes, each a page with Back and Next. The panel on the right is their next action and what their activity shows.' },
+    { pattern: `${p.leads}/[id]`, name: 'A lead’s workspace', what: 'One person as a lead (ADR 0134): Overview, then Personal Information, Requirements, Communication, Properties, Lead Journey, Tasks and Notes, each a page with Back and Next. The panel on the right is their next action and what their activity shows.' },
     { pattern: `${p.leads}/[id]/[tab]`, name: 'A lead’s workspace', what: 'One section of a lead’s workspace. Back and Next at the foot move between the eight sections; All leads goes back to the table.' },
-    { pattern: `${p.people}/[id]`, name: 'A customer’s profile', what: 'One person: their details, and tabs for their texts, calls, messages and activity.' },
+    { pattern: `${p.people}/[id]`, name: 'A customer’s profile', what: 'One person, in eight tabs: Overview, Personal Details (notes, consent, tags), Relationships (roles, agent, leads), Properties (requirements, matches, website activity), Communications (email, SMS, calls, social), Timeline, Tasks & Activities (next action, appointments) and Documents. Quick Add and Edit contact are at the top; the AI Relationship Assistant is on the right.' },
     { pattern: `${p.people}/new`, name: 'New contact', what: 'Add one person.' },
     { pattern: `${p.people}/import`, name: 'Import contacts', what: 'Upload a CSV or Excel file, or pick a Google Sheet.' },
     { pattern: `${p.people}/import/[id]`, name: 'A contacts import', what: 'One import: check its rows and what failed.' },
@@ -196,10 +196,10 @@ function commonJobs(surface: HelpSurface): string {
     surface === 'agency'
       ? '- Publish a listing: Properties → Listings → Add listing, fill it in, then Publish. Agents’ listings waiting for approval are on the same page. Under offer, Mark sold and Withdraw are on the listing.'
       : '- Add a listing: Properties → My Listings → Add listing, fill it in, then Submit for approval. The agency publishes it. Import from CSV is on the same page.';
-  return `- Send a bulk email: first make a saved list: on ${people}, filter the list and press Save this filter. Switch on Email in Skills. On Marketing → Bulk email, under Prepare a send, pick a template and the saved list, press Prepare, check every name on the batch, then Approve & Send. Or open the Email chat from its card on Skills, which also drafts single emails and sets up email that repeats.
+  return `- Send a bulk email: first make a saved list: on ${people}, filter the list, then More Filters → Save this filter. Switch on Email in Skills. On Marketing → Bulk email, under Prepare a send, pick a template and the saved list, press Prepare, check every name on the batch, then Approve & Send. Or open the Email chat from its card on Skills, which also drafts single emails and sets up email that repeats.
 - Write an email template: Marketing → Bulk email → + New template.
 - Send a bulk SMS: the same on Marketing → Bulk SMS: Prepare texts, check every name, Approve & Send. It needs SMS on in Skills, and a connected Twilio. The SMS chat, from its card on Skills, sends and sets up texts that repeat. Write one with + New SMS template.
-- Add a person: People → ${people} → New contact. Import brings in a spreadsheet.
+- Add a person: People → ${people} → Add Contact. Import Contacts brings in a spreadsheet.
 ${listing}
 - Book an appointment: Daily work → Calendar → + Schedule. + Team meeting books colleagues.
 - Message a colleague: Daily work → Team messages → New message.

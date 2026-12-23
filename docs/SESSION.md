@@ -4,6 +4,22 @@ Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`.
 passes ~10 entries, move the older ones to a new archive file.
 
 
+## 2026-12-24 — Claude Code (Mac) — ADR 0133 merged to main
+- The user passed DO1–DO8 and gave the go. `feat/crm-contacts` (b345cbe) fast-forwarded onto `main`; console + web builds exit 0
+  first. Vercel live projects Ready; CI only `pnpm audit` red (already red on main). Open: the design's data fields with no column
+  (VIP tier, DOB, employment, finance, household, referrals, values) need a migration and the user's decision; sidebar label unchanged.
+
+## 2026-12-23 — Claude Code (Mac) — ADR 0133 CRM & Contacts from Stitch
+
+- The user (Roman Urdu): connect "Remix of CRM and Contacts" to ours, like the customers screen; the popup becomes a new page (click a
+  customer → their detail); UI the same as the design.
+- Built in `../realestate_ai-crm` (`feat/crm-contacts`): the list and the eight-tab workspace on the existing routes, old tab links kept,
+  real data only (sections for facts we do not keep left out, listed in the ADR). No migration, no new endpoint.
+- Found and fixed while checking: Live Hub's element reset stripped the embedded panels' buttons (moved the tokens to a CRM root without
+  resets); a long-date LocalTime hydration mismatch (formatted on the server); the tab bar clipped its eighth tab; a scope test that
+  stayed green when the inbox scope was removed (tightened); e2e selectors for the moved Export CSV and consent.
+- NOT run: smoke, a live model, DA19, TEST-PLAN DO by hand. Not committed or merged: the user's go.
+
 ## 2026-12-23 (later) — Claude Code (Mac) — 12 automations on at a time
 
 - The user: 12 active automations at once; asked which count, chose one shared 12 like the buyer side. `automation-agent/allowance.ts`, wired at the
@@ -1096,10 +1112,10 @@ passes ~10 entries, move the older ones to a new archive file.
 - Risks / watch: dev DB = production DB; test agency only.
 
 
-## 2026-12-24 — Claude Code (Windows) — LEADS BOARD + WORKSPACE (ADR 0133)
+## 2026-12-24 — Claude Code (Windows) — LEADS BOARD + WORKSPACE (ADR 0134)
 - Goal: the user's ask — build the Stitch "Remix of Leads and Opportunities" file as drawn; every inbound thing (email, text, call,
   enquiry, inspection, auction, meeting) is a lead on the board; the lead popup becomes pages with Next and Back.
-- Done: mocks saved (`docs/mocks/leads/`); ADR 0133; core `leads/board.ts` (+ `source`, `contactId`, `auctionAt` on LeadRow;
+- Done: mocks saved (`docs/mocks/leads/`); ADR 0134; core `leads/board.ts` (+ `source`, `contactId`, `auctionAt` on LeadRow;
   `contactId` and `withoutLead` on mail threads); console `components/leads-board/` (board, workspace with eight tab pages, note box)
   and routes `/leads[/<id>[/<tab>]]`, `/my-leads[/<id>[/<tab>]]` with loading.tsx; compose form takes a prefilled body; help lines.
 - Decisions: no migration (rows come from existing readers); no likelihood/score; Converted + Lost = Closed; Export CSV for Sync portals.

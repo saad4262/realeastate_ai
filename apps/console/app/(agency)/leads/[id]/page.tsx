@@ -1,6 +1,6 @@
 import { LeadWorkspacePage } from '@/components/leads-board/workspace';
 
-/** The lead workspace (ADR 0133): one contact's record, a page per tab with Back and Next — not a popup. */
+/** The lead workspace (ADR 0134): one contact's record, a page per tab with Back and Next — not a popup. */
 export default function Page({
   params,
   searchParams,

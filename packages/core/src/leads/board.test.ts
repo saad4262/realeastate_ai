@@ -74,7 +74,7 @@ const social = (over: Partial<SocialMessageRow> = {}): SocialMessageRow => ({
 
 const none: BoardSources = { leads: [], emails: [], texts: [], calls: [], appointments: [], social: [] };
 
-describe('toBoardRows (ADR 0133: everything inbound is a lead)', () => {
+describe('toBoardRows (ADR 0134: everything inbound is a lead)', () => {
   it('draws one row per source record, newest first', () => {
     const rows = toBoardRows({ leads: [lead()], emails: [email()], texts: [text()], calls: [call()], appointments: [meeting()], social: [social()] }, now);
     expect(rows.map((r) => r.source)).toEqual(['appraisal', 'enquiry', 'email', 'sms', 'call', 'social']);

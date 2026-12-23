@@ -41,7 +41,7 @@ import { NoteBox } from './note-box';
 import { parseWorkspaceTab, surfacePaths, tabPath, WORKSPACE_TABS, type LeadsSurface, type WorkspaceTab } from './paths';
 
 /**
- * The lead workspace (ADR 0133; mocks docs/mocks/leads/ws-*.html). The design opens it as a popup over the board; here
+ * The lead workspace (ADR 0134; mocks docs/mocks/leads/ws-*.html). The design opens it as a popup over the board; here
  * every tab is its own page with Back and Next, so a link can be shared and Back works. It is one contact's record —
  * every read is the contact profile's own (ADR 0018), scoped in core, so it shows what `/customers/<id>` would.
  */
@@ -343,7 +343,7 @@ export async function LeadWorkspacePage({ surface, params, searchParams }: { sur
   );
 }
 
-/** The right-hand panel: the contact's next action and ADR 0083's signals — facts, not a model (ADR 0133). */
+/** The right-hand panel: the contact's next action and ADR 0083's signals — facts, not a model (ADR 0134). */
 function Assistant({ ctx, tab }: { ctx: Ctx; tab: WorkspaceTab }) {
   const { c, signals, p } = ctx;
   const nudge: Nudge | undefined = signals.nudges[0];

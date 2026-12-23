@@ -7,7 +7,7 @@ import { useToast } from '@/components/toast';
 import { createNoteAction } from '@/lib/contact-actions';
 import s from './leads.module.css';
 
-/** The workspace's note line (ADR 0133): the contact profile's own action, which asks can() again. */
+/** The workspace's note line (ADR 0134): the contact profile's own action, which asks can() again. */
 export function NoteBox({ contactId }: { contactId: string }) {
   const router = useRouter();
   const { toast } = useToast();

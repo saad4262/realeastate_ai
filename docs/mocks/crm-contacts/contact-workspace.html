@@ -1,0 +1,2260 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contact Workspace — 1. Overview</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#202124',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#F1F0F4',
+        'on-primary-container': '#202124',
+        'secondary': '#5F5E5F',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#EBE7E7',
+        'on-secondary-container': '#202124',
+        'background': '#FFFFFF',
+        'on-background': '#202124',
+        'surface': '#FFFFFF',
+        'on-surface': '#202124',
+        'surface-panel': '#F7F7F7',
+        'on-surface-panel': '#202124',
+        'surface-container-low': '#F7F7F7',
+        'surface-container': '#F1F0F4',
+        'surface-container-high': '#EBE7E7',
+        'on-surface-variant': '#5F5E5E',
+        'muted-text': '#777777',
+        'border-subtle': '#E5E5E5',
+        'outline': '#777777',
+        'outline-variant': '#E5E5E5',
+        'action-blue': '#1D4ED8',
+        'action-blue-bg': '#EFF6FF',
+        'action-blue-border': '#BFDBFE',
+        'status-confirmed-bg': '#EEF6F0',
+        'status-confirmed-text': '#1E5631',
+        'status-tentative-bg': '#FFF7ED',
+        'status-tentative-text': '#B45309',
+        'status-urgent-bg': '#FCE8E6',
+        'status-urgent-text': '#A50E0E',
+        'status-paused-bg': '#F1F0F4',
+        'status-paused-text': '#5F5E5E',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'xs': '6px',
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'panel-gap': '20px',
+        'section-gap': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '400' }],
+        'headline-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Newsreader:opsz,wght@6..72,600&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; font-variation-settings: 'wght' 350; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-screen w-full flex bg-surface">
+
+    <!-- LEFT SIDEBAR (Shared Property AI App Shell) -->
+    <aside id="manus-sidebar" class="w-[232px] shrink-0 bg-surface-panel border-r border-border-subtle flex flex-col justify-between min-h-screen select-none">
+
+      <div class="flex flex-col px-gutter-sm pt-gutter-md pb-gutter-md gap-gutter-md">
+
+        <!-- Brand Header Row -->
+        <div class="flex items-center justify-between px-gutter-sm py-1">
+          <a href="../property-ai-home-variant-3/PropertyAiHomeVariant3-copy-b2f052.html" class="flex items-center gap-gutter-sm text-on-surface">
+            <svg class="w-5 h-5 text-on-surface" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v0"></path>
+              <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"></path>
+              <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"></path>
+              <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+            </svg>
+            <span class="text-headline-md font-semibold tracking-tight" style="font-family: 'Newsreader', serif;" data-design-text-token="headline-md">Property AI</span>
+          </a>
+          <div class="flex items-center gap-gutter-xs text-on-surface-variant">
+            <button id="collapse-sidebar-btn" type="button" aria-label="Toggle sidebar" class="w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Primary Actions -->
+        <nav aria-label="Primary navigation" class="flex flex-col gap-0.5">
+          <a href="../property-ai-home-variant-3/PropertyAiHomeVariant3-copy-b2f052.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">sensors</span>
+            <span data-design-text-token="body-md">LIVE HUB</span>
+          </a>
+          <a href="../messages-hub/MessagesHub-copy-1578eb.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">forum</span>
+            <span data-design-text-token="body-md">Communication Centre</span>
+          </a>
+          <a href="LeadsOpportunities.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">person_search</span>
+            <span data-design-text-token="body-md">Leads &amp; Opportunities</span>
+          </a>
+          <a href="../property-front-page-variant-2.7-1/PropertyFrontPageVariant271.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">edit_square</span>
+            <span data-design-text-token="body-md">New Task</span>
+          </a>
+          <a href="../scheduled-timeline/ScheduledTimeline-copy-f4b288.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">hub</span>
+            <span data-design-text-token="body-md">Schedule Tasks</span>
+          </a>
+          <a href="LeadsOpportunities-copy-28bd89.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface" aria-hidden="true">contacts</span>
+            <span data-design-text-token="body-md">CRM and Contacts</span>
+          </a>
+          <a href="../your-ai-workforce/YourAiWorkforce-copy-d1f883.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">smart_toy</span>
+            <span data-design-text-token="body-md">AI Agents</span>
+          </a>
+        </nav>
+
+        <!-- My Agents -->
+        <div class="flex flex-col gap-0.5">
+          <span class="px-gutter-sm pb-0.5 text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">My Agents</span>
+          <a href="../property-comparison-ai/PropertyComparisonAi.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">apps</span>
+            <span data-design-text-token="body-md">Comparison AI</span>
+          </a>
+          <a href="../property-property-monitor-variant-1/PropertyPropertyMonitorVariant1.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">newsstand</span>
+            <span data-design-text-token="body-md">Property Monitor</span>
+          </a>
+          <a href="../property-make-an-offer-ai-variant-1/PropertyMakeAnOfferAiVariant1.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">desktop_windows</span>
+            <span data-design-text-token="body-md">Make an Offer AI</span>
+          </a>
+        </div>
+
+        <!-- Searches -->
+        <div class="flex flex-col gap-0.5">
+          <span class="px-gutter-sm pb-0.5 text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Searches</span>
+          <a href="#" class="px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change truncate" data-design-text-token="body-md">
+            Comprehensive Alphabet stock analysis
+          </a>
+          <a href="#" class="px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change truncate" data-design-text-token="body-md">
+            Find real estate agents in Pakenham
+          </a>
+        </div>
+
+      </div>
+
+      <!-- Bottom User Footer -->
+      <div class="px-gutter-md py-gutter-md border-t border-border-subtle flex items-center justify-between">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <div class="w-7 h-7 rounded-full bg-error text-on-error text-label-md font-semibold flex items-center justify-center shrink-0" data-design-text-token="label-md">W</div>
+          <span class="text-body-md font-medium text-on-surface truncate" data-design-text-token="body-md">Wahid Najibi</span>
+        </div>
+        <div class="flex items-center gap-gutter-xs text-on-surface-variant shrink-0">
+          <button type="button" aria-label="Connected devices" class="w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">devices</span>
+          </button>
+          <button type="button" aria-label="Notifications" class="relative w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">notifications</span>
+            <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-error"></span>
+          </button>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="flex-1 min-w-0 flex flex-col min-h-screen bg-surface">
+
+      <!-- Top Workspace Tabs Bar -->
+      <header class="w-full border-b border-border-subtle px-page-margin h-12 flex items-center justify-between bg-surface shrink-0">
+        <div class="flex items-center gap-gutter-md h-full min-w-0">
+          <button id="expand-sidebar-btn" type="button" aria-label="Expand sidebar" hidden class="w-8 h-8 rounded-sm border border-border-subtle hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
+          </button>
+          <nav aria-label="Workspace views" class="flex items-center gap-panel-gap h-full overflow-x-auto">
+            <a href="#" aria-current="page" class="h-full inline-flex items-center gap-gutter-xs text-label-lg font-label text-action-blue border-b-2 border-action-blue whitespace-nowrap shrink-0 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">contacts</span>
+              <span data-design-text-token="label-lg">CRM &amp; Contacts</span>
+            </a>
+            
+            
+            
+          </nav>
+        </div>
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-panel border border-border-subtle text-label-sm font-label text-on-surface-variant">
+            <span class="w-1.5 h-1.5 rounded-full bg-status-confirmed-text"></span>
+            CRM Synced
+          </span>
+        </div>
+      </header>
+
+      <!-- Page Content -->
+      <div class="flex-1 flex flex-col px-page-margin py-section-gap gap-panel-gap max-w-[1600px] w-full mx-auto">
+
+        <!-- Page Header -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <div class="w-10 h-10 rounded-md bg-action-blue-bg border border-action-blue-border text-action-blue flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">group</span>
+            </div>
+            <div>
+              <h1 class="font-display text-display-md text-on-surface tracking-tight" data-design-text-token="display-md">CRM &amp; Contacts</h1>
+              <p class="text-body-md text-on-surface-variant" data-design-text-token="body-md">Manage your agency relationships and contact database.</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <button id="import-contacts-btn" type="button" class="inline-flex items-center gap-gutter-xs px-3 py-1.5 rounded-sm border border-border-subtle bg-surface hover:bg-surface-panel text-label-lg font-label text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">cloud_upload</span>
+              <span>Import Contacts</span>
+            </button>
+            <button id="add-contact-btn" type="button" class="inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded-sm bg-action-blue hover:bg-blue-800 text-on-primary text-label-lg font-label transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">add</span>
+              <span>Add Contact</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 KPI Cards -->
+        <section aria-label="Contact database metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+          <!-- Total Contacts -->
+          <div class="bg-surface border border-border-subtle rounded-md p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div class="flex items-start gap-gutter-md min-w-0">
+              <div class="w-9 h-9 rounded-sm bg-action-blue-bg border border-action-blue-border text-action-blue flex items-center justify-center shrink-0 mt-0.5">
+                <span class="material-symbols-outlined text-[19px]" aria-hidden="true">groups</span>
+              </div>
+              <div class="min-w-0">
+                <p class="text-label-md font-label text-on-surface-variant">Total Contacts</p>
+                <p class="font-display text-display-md text-on-surface mt-0.5">8,420</p>
+                <p class="text-body-sm font-medium text-status-confirmed-text mt-0.5 inline-flex items-center gap-0.5">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">arrow_upward</span>
+                  <span>+6.4% this month</span>
+                </p>
+              </div>
+            </div>
+            <svg class="w-16 h-10 shrink-0 text-action-blue" viewBox="0 0 64 40" fill="none" aria-hidden="true">
+              <path d="M2 34L14 27L24 30L36 18L48 21L62 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </div>
+
+          <!-- Active Clients -->
+          <div class="bg-surface border border-border-subtle rounded-md p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div class="flex items-start gap-gutter-md min-w-0">
+              <div class="w-9 h-9 rounded-sm bg-status-confirmed-bg border border-border-subtle text-status-confirmed-text flex items-center justify-center shrink-0 mt-0.5">
+                <span class="material-symbols-outlined text-[19px]" aria-hidden="true">check_circle</span>
+              </div>
+              <div class="min-w-0">
+                <p class="text-label-md font-label text-on-surface-variant">Active Clients</p>
+                <p class="font-display text-display-md text-on-surface mt-0.5">1,285</p>
+                <p class="text-body-sm text-on-surface-variant mt-0.5">Current relationships</p>
+              </div>
+            </div>
+            <svg class="w-16 h-10 shrink-0 text-status-confirmed-text" viewBox="0 0 64 40" fill="none" aria-hidden="true">
+              <path d="M2 32L14 28L26 22L38 25L50 13L62 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </div>
+
+          <!-- New Contacts -->
+          <div class="bg-surface border border-border-subtle rounded-md p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div class="flex items-start gap-gutter-md min-w-0">
+              <div class="w-9 h-9 rounded-sm bg-surface-container border border-border-subtle text-on-surface flex items-center justify-center shrink-0 mt-0.5">
+                <span class="material-symbols-outlined text-[19px]" aria-hidden="true">person_add</span>
+              </div>
+              <div class="min-w-0">
+                <p class="text-label-md font-label text-on-surface-variant">New Contacts</p>
+                <p class="font-display text-display-md text-on-surface mt-0.5">146</p>
+                <p class="text-body-sm font-medium text-status-confirmed-text mt-0.5 inline-flex items-center gap-0.5">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">arrow_upward</span>
+                  <span>+12% this month</span>
+                </p>
+              </div>
+            </div>
+            <svg class="w-16 h-10 shrink-0 text-secondary" viewBox="0 0 64 40" fill="none" aria-hidden="true">
+              <path d="M2 33L14 29L24 25L36 27L48 16L62 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </div>
+
+          <!-- Follow-ups Due -->
+          <div class="bg-surface border border-border-subtle rounded-md p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div class="flex items-start gap-gutter-md min-w-0">
+              <div class="w-9 h-9 rounded-sm bg-status-tentative-bg border border-border-subtle text-status-tentative-text flex items-center justify-center shrink-0 mt-0.5">
+                <span class="material-symbols-outlined text-[19px]" aria-hidden="true">event_upcoming</span>
+              </div>
+              <div class="min-w-0">
+                <p class="text-label-md font-label text-on-surface-variant">Follow-ups Due</p>
+                <p class="font-display text-display-md text-on-surface mt-0.5">38</p>
+                <p class="text-body-sm text-status-tentative-text mt-0.5">Requires attention</p>
+              </div>
+            </div>
+            <svg class="w-16 h-10 shrink-0 text-status-tentative-text" viewBox="0 0 64 40" fill="none" aria-hidden="true">
+              <path d="M2 35L16 28L28 31L40 20L52 22L62 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </div>
+        </section>
+
+        <!-- Category Filter Pills -->
+        <section aria-label="Contact segments" class="flex flex-wrap items-center gap-gutter-sm">
+          <button type="button" data-segment="all" class="segment-pill px-3 py-1.5 rounded-sm text-label-md font-label border border-action-blue bg-action-blue text-on-primary transition-colors duration-state-change">All contacts (8,420)</button>
+          <button type="button" data-segment="Client" class="segment-pill px-3 py-1.5 rounded-sm text-label-md font-label border border-border-subtle bg-surface text-on-surface hover:bg-surface-panel transition-colors duration-state-change">Clients (1,285)</button>
+          <button type="button" data-segment="Buyer" class="segment-pill px-3 py-1.5 rounded-sm text-label-md font-label border border-border-subtle bg-surface text-on-surface hover:bg-surface-panel transition-colors duration-state-change">Buyers (2,143)</button>
+          <button type="button" data-segment="Seller" class="segment-pill px-3 py-1.5 rounded-sm text-label-md font-label border border-border-subtle bg-surface text-on-surface hover:bg-surface-panel transition-colors duration-state-change">Sellers (1,732)</button>
+          <button type="button" data-segment="Landlord" class="segment-pill px-3 py-1.5 rounded-sm text-label-md font-label border border-border-subtle bg-surface text-on-surface hover:bg-surface-panel transition-colors duration-state-change">Landlords (645)</button>
+          <button type="button" data-segment="Tenant" class="segment-pill px-3 py-1.5 rounded-sm text-label-md font-label border border-border-subtle bg-surface text-on-surface hover:bg-surface-panel transition-colors duration-state-change">Tenants (678)</button>
+          <button type="button" data-segment="Investor" class="segment-pill px-3 py-1.5 rounded-sm text-label-md font-label border border-border-subtle bg-surface text-on-surface hover:bg-surface-panel transition-colors duration-state-change">Investors (421)</button>
+          <button type="button" data-segment="Partner" class="segment-pill px-3 py-1.5 rounded-sm text-label-md font-label border border-border-subtle bg-surface text-on-surface hover:bg-surface-panel transition-colors duration-state-change">Partners (215)</button>
+          <button type="button" data-segment="Organisation" class="segment-pill px-3 py-1.5 rounded-sm text-label-md font-label border border-border-subtle bg-surface text-on-surface hover:bg-surface-panel transition-colors duration-state-change">Organisations (176)</button>
+        </section>
+
+        <!-- Search + Filter Controls -->
+        <section aria-label="Search and filter contacts" class="flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <div class="relative flex-1 min-w-[260px]">
+              <span class="material-symbols-outlined text-[18px] text-muted-text absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+              <input id="contact-search-input" type="search" placeholder="Search contacts by name, phone, email or company..." class="w-full h-9 pl-9 pr-3 rounded-sm border border-border-subtle bg-surface text-body-md text-on-surface placeholder:text-muted-text focus:outline-none focus:border-action-blue transition-colors duration-state-change">
+            </div>
+            <button id="more-filters-btn" type="button" class="h-9 px-3 rounded-sm border border-border-subtle bg-surface hover:bg-surface-panel inline-flex items-center gap-gutter-xs text-label-md font-label text-on-surface transition-colors duration-state-change">
+              <span>More Filters</span>
+              <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">expand_more</span>
+            </button>
+            <button id="saved-views-btn" type="button" class="h-9 px-3 rounded-sm border border-border-subtle bg-surface hover:bg-surface-panel inline-flex items-center gap-gutter-xs text-label-md font-label text-on-surface transition-colors duration-state-change">
+              <span>Saved Views</span>
+              <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">expand_more</span>
+            </button>
+            <div class="inline-flex items-center rounded-sm border border-border-subtle bg-surface overflow-hidden">
+              <button id="view-list-btn" type="button" aria-label="Table view" aria-pressed="true" class="h-9 w-9 inline-flex items-center justify-center bg-action-blue text-on-primary transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">view_list</span>
+              </button>
+              <button id="view-grid-btn" type="button" aria-label="Grid view" aria-pressed="false" class="h-9 w-9 inline-flex items-center justify-center bg-surface text-on-surface-variant hover:bg-surface-panel transition-colors duration-state-change border-l border-border-subtle">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">grid_view</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 9 Filter Dropdown Chips -->
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <select data-filter="role" aria-label="Contact Role" class="contact-filter-select h-8 pl-2.5 pr-7 rounded-sm border border-border-subtle bg-surface text-label-md font-label text-on-surface focus:outline-none focus:border-action-blue">
+              <option value="all">Contact Role</option>
+              <option value="Buyer">Buyer</option>
+              <option value="Seller">Seller</option>
+              <option value="Landlord">Landlord</option>
+              <option value="Tenant">Tenant</option>
+            </select>
+            <select data-filter="relationship" aria-label="Relationship Status" class="contact-filter-select h-8 pl-2.5 pr-7 rounded-sm border border-border-subtle bg-surface text-label-md font-label text-on-surface focus:outline-none focus:border-action-blue">
+              <option value="all">Relationship Status</option>
+              <option value="Client">Client</option>
+              <option value="Prospect">Prospect</option>
+            </select>
+            <select data-filter="agent" aria-label="Assigned Agent" class="contact-filter-select h-8 pl-2.5 pr-7 rounded-sm border border-border-subtle bg-surface text-label-md font-label text-on-surface focus:outline-none focus:border-action-blue">
+              <option value="all">Assigned Agent</option>
+              <option value="Daniel Smith">Daniel Smith</option>
+              <option value="Sarah Williams">Sarah Williams</option>
+              <option value="Mark Wilson">Mark Wilson</option>
+              <option value="Alex Chen">Alex Chen</option>
+              <option value="Unassigned">Unassigned</option>
+            </select>
+            <select data-filter="team" aria-label="Assigned Team" class="contact-filter-select h-8 pl-2.5 pr-7 rounded-sm border border-border-subtle bg-surface text-label-md font-label text-on-surface focus:outline-none focus:border-action-blue">
+              <option value="all">Assigned Team</option>
+              <option value="Residential Sales">Residential Sales</option>
+              <option value="Property Management">Property Management</option>
+            </select>
+            <select data-filter="source" aria-label="Source" class="contact-filter-select h-8 pl-2.5 pr-7 rounded-sm border border-border-subtle bg-surface text-label-md font-label text-on-surface focus:outline-none focus:border-action-blue">
+              <option value="all">Source</option>
+              <option value="WhatsApp">WhatsApp</option>
+              <option value="Email">Email</option>
+              <option value="Call">Call</option>
+              <option value="SMS">SMS</option>
+            </select>
+            <select data-filter="location" aria-label="Location" class="contact-filter-select h-8 pl-2.5 pr-7 rounded-sm border border-border-subtle bg-surface text-label-md font-label text-on-surface focus:outline-none focus:border-action-blue">
+              <option value="all">Location</option>
+              <option value="St Kilda">St Kilda</option>
+              <option value="South Yarra">South Yarra</option>
+              <option value="Melbourne CBD">Melbourne CBD</option>
+            </select>
+            <select data-filter="lastInteraction" aria-label="Last Interaction" class="contact-filter-select h-8 pl-2.5 pr-7 rounded-sm border border-border-subtle bg-surface text-label-md font-label text-on-surface focus:outline-none focus:border-action-blue">
+              <option value="all">Last Interaction</option>
+              <option value="today">Today</option>
+              <option value="7d">Last 7 days</option>
+            </select>
+            <select data-filter="nextFollowup" aria-label="Next Follow-up" class="contact-filter-select h-8 pl-2.5 pr-7 rounded-sm border border-border-subtle bg-surface text-label-md font-label text-on-surface focus:outline-none focus:border-action-blue">
+              <option value="all">Next Follow-up</option>
+              <option value="due">Due Soon</option>
+              <option value="none">None Scheduled</option>
+            </select>
+            <select data-filter="createdDate" aria-label="Created Date" class="contact-filter-select h-8 pl-2.5 pr-7 rounded-sm border border-border-subtle bg-surface text-label-md font-label text-on-surface focus:outline-none focus:border-action-blue">
+              <option value="all">Created Date</option>
+              <option value="dec">December 2026</option>
+            </select>
+            <button id="reset-filters-btn" type="button" hidden class="h-8 px-2.5 rounded-sm text-label-md font-label text-action-blue hover:bg-action-blue-bg transition-colors duration-state-change">
+              Reset
+            </button>
+          </div>
+        </section>
+
+        <!-- Contacts Table View -->
+        <section id="contacts-table-section" aria-label="Contacts table" class="border border-border-subtle rounded-md bg-surface overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[1080px]">
+            <thead>
+              <tr class="border-b border-border-subtle bg-surface-panel text-label-md font-label text-on-surface-variant">
+                <th class="w-10 py-2.5 pl-gutter-lg pr-2">
+                  <input id="select-all-contacts" type="checkbox" aria-label="Select all contacts" class="w-4 h-4 rounded border-border-subtle text-action-blue focus:ring-action-blue">
+                </th>
+                <th class="py-2.5 px-2.5 font-medium">Contact</th>
+                <th class="py-2.5 px-2.5 font-medium">Roles</th>
+                <th class="py-2.5 px-2.5 font-medium">Relationship</th>
+                <th class="py-2.5 px-2.5 font-medium">Phone / Email</th>
+                <th class="py-2.5 px-2.5 font-medium">Assigned</th>
+                <th class="py-2.5 px-2.5 font-medium text-center">Properties</th>
+                <th class="py-2.5 px-2.5 font-medium text-center">Opportunities</th>
+                <th class="py-2.5 px-2.5 font-medium">Last Activity</th>
+                <th class="py-2.5 px-2.5 font-medium">Next Follow-up</th>
+                <th class="py-2.5 px-2.5 font-medium">Added</th>
+                <th class="py-2.5 pl-2.5 pr-gutter-lg font-medium text-right">Analyses</th>
+              </tr>
+            </thead>
+            <tbody id="contacts-table-body" class="divide-y divide-border-subtle text-body-md">
+
+              <!-- Row 1: Sarah Williams -->
+              <tr class="contact-row hover:bg-surface-panel/70 transition-colors duration-state-change cursor-pointer" data-id="CT-008421" data-name="Sarah Williams" data-roles="Buyer + Seller" data-relationship="Client" data-phone="0400 123 456" data-email="sarah@email.com" data-agent="Daniel Smith" data-properties="3" data-opportunities="2" data-activity="2h ago (WhatsApp)" data-source="WhatsApp" data-followup="Today 2pm" data-followup-group="due" data-added="20 Dec" data-team="Residential Sales" data-location="St Kilda">
+                <td class="py-3 pl-gutter-lg pr-2" onclick="event.stopPropagation()">
+                  <input type="checkbox" aria-label="Select Sarah Williams" class="row-checkbox w-4 h-4 rounded border-border-subtle text-action-blue focus:ring-action-blue">
+                </td>
+                <td class="py-3 px-2.5">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-full bg-surface-container border border-border-subtle text-on-surface text-label-md font-semibold flex items-center justify-center shrink-0">SW</div>
+                    <div class="min-w-0">
+                      <p class="font-medium text-on-surface truncate">Sarah Williams</p>
+                      <p class="font-mono text-mono-sm text-muted-text">CT-008421</p>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-3 px-2.5">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-action-blue-bg border border-action-blue-border text-action-blue text-label-sm font-label whitespace-nowrap">Buyer + Seller</span>
+                </td>
+                <td class="py-3 px-2.5">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-label">Client</span>
+                </td>
+                <td class="py-3 px-2.5">
+                  <div class="flex flex-col gap-0.5">
+                    <span class="inline-flex items-center gap-1.5 text-body-sm text-on-surface">
+                      <span class="material-symbols-outlined text-[13px] text-muted-text" aria-hidden="true">call</span>
+                      <span>0400 123 456</span>
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 text-body-sm text-on-surface-variant">
+                      <span class="material-symbols-outlined text-[13px] text-muted-text" aria-hidden="true">mail</span>
+                      <span>sarah@email.com</span>
+                    </span>
+                  </div>
+                </td>
+                <td class="py-3 px-2.5">
+                  <div class="flex items-center gap-2">
+                    <div class="w-6 h-6 rounded-full bg-surface-container text-on-surface text-label-sm font-semibold flex items-center justify-center shrink-0">DS</div>
+                    <span class="text-body-sm text-on-surface leading-tight">Daniel<br>Smith</span>
+                  </div>
+                </td>
+                <td class="py-3 px-2.5 text-center font-medium text-action-blue">3</td>
+                <td class="py-3 px-2.5 text-center font-medium text-on-surface">2</td>
+                <td class="py-3 px-2.5 text-body-sm text-on-surface-variant leading-tight">2h ago<br><span class="text-muted-text">(WhatsApp)</span></td>
+                <td class="py-3 px-2.5">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-sm bg-action-blue-bg border border-action-blue-border text-action-blue text-label-sm font-label leading-tight text-center">Today<br>2pm</span>
+                </td>
+                <td class="py-3 px-2.5 text-body-sm text-on-surface-variant whitespace-nowrap">20 Dec</td>
+                <td class="py-3 pl-2.5 pr-gutter-lg text-right" onclick="event.stopPropagation()">
+                  <button type="button" aria-label="View Sarah Williams" class="open-contact-btn w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+                  </button>
+                </td>
+              </tr>
+
+              <!-- Row 2: James Anderson -->
+              <tr class="contact-row hover:bg-surface-panel/70 transition-colors duration-state-change cursor-pointer" data-id="CT-008420" data-name="James Anderson" data-roles="Buyer" data-relationship="Prospect" data-phone="0401 987 654" data-email="james@email.com" data-agent="Sarah Williams" data-properties="1" data-opportunities="1" data-activity="1d ago (Email)" data-source="Email" data-followup="Tomorrow" data-followup-group="due" data-added="19 Dec" data-team="Residential Sales" data-location="South Yarra">
+                <td class="py-3 pl-gutter-lg pr-2" onclick="event.stopPropagation()">
+                  <input type="checkbox" aria-label="Select James Anderson" class="row-checkbox w-4 h-4 rounded border-border-subtle text-action-blue focus:ring-action-blue">
+                </td>
+                <td class="py-3 px-2.5">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-full bg-surface-container border border-border-subtle text-on-surface text-label-md font-semibold flex items-center justify-center shrink-0">JA</div>
+                    <div class="min-w-0">
+                      <p class="font-medium text-on-surface truncate">James Anderson</p>
+                      <p class="font-mono text-mono-sm text-muted-text">CT-008420</p>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-3 px-2.5">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-action-blue-bg border border-action-blue-border text-action-blue text-label-sm font-label whitespace-nowrap">Buyer</span>
+                </td>
+                <td class="py-3 px-2.5">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-label-sm font-label">Prospect</span>
+                </td>
+                <td class="py-3 px-2.5">
+                  <div class="flex flex-col gap-0.5">
+                    <span class="inline-flex items-center gap-1.5 text-body-sm text-on-surface">
+                      <span class="material-symbols-outlined text-[13px] text-muted-text" aria-hidden="true">call</span>
+                      <span>0401 987 654</span>
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 text-body-sm text-on-surface-variant">
+                      <span class="material-symbols-outlined text-[13px] text-muted-text" aria-hidden="true">mail</span>
+                      <span>james@email.com</span>
+                    </span>
+                  </div>
+                </td>
+                <td class="py-3 px-2.5">
+                  <div class="flex items-center gap-2">
+                    <div class="w-6 h-6 rounded-full bg-surface-container text-on-surface text-label-sm font-semibold flex items-center justify-center shrink-0">SW</div>
+                    <span class="text-body-sm text-on-surface leading-tight">Sarah<br>Williams</span>
+                  </div>
+                </td>
+                <td class="py-3 px-2.5 text-center font-medium text-action-blue">1</td>
+                <td class="py-3 px-2.5 text-center font-medium text-on-surface">1</td>
+                <td class="py-3 px-2.5 text-body-sm text-on-surface-variant leading-tight">1d ago<br><span class="text-muted-text">(Email)</span></td>
+                <td class="py-3 px-2.5">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-sm bg-action-blue-bg border border-action-blue-border text-action-blue text-label-sm font-label">Tomorrow</span>
+                </td>
+                <td class="py-3 px-2.5 text-body-sm text-on-surface-variant whitespace-nowrap">19 Dec</td>
+                <td class="py-3 pl-2.5 pr-gutter-lg text-right" onclick="event.stopPropagation()">
+                  <button type="button" aria-label="View James Anderson" class="open-contact-btn w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+                  </button>
+                </td>
+              </tr>
+
+              <!-- Row 3: Emma Thompson -->
+              <tr class="contact-row hover:bg-surface-panel/70 transition-colors duration-state-change cursor-pointer" data-id="CT-008419" data-name="Emma Thompson" data-roles="Seller" data-relationship="Client" data-phone="0412 345 678" data-email="emma@email.com" data-agent="Mark Wilson" data-properties="2" data-opportunities="1" data-activity="3d ago (Call)" data-source="Call" data-followup="28 Dec" data-followup-group="due" data-added="18 Dec" data-team="Residential Sales" data-location="St Kilda">
+                <td class="py-3 pl-gutter-lg pr-2" onclick="event.stopPropagation()">
+                  <input type="checkbox" aria-label="Select Emma Thompson" class="row-checkbox w-4 h-4 rounded border-border-subtle text-action-blue focus:ring-action-blue">
+                </td>
+                <td class="py-3 px-2.5">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-full bg-surface-container border border-border-subtle text-on-surface text-label-md font-semibold flex items-center justify-center shrink-0">ET</div>
+                    <div class="min-w-0">
+                      <p class="font-medium text-on-surface truncate">Emma Thompson</p>
+                      <p class="font-mono text-mono-sm text-muted-text">CT-008419</p>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-3 px-2.5">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-container border border-border-subtle text-on-surface text-label-sm font-label whitespace-nowrap">Seller</span>
+                </td>
+                <td class="py-3 px-2.5">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-label">Client</span>
+                </td>
+                <td class="py-3 px-2.5">
+                  <div class="flex flex-col gap-0.5">
+                    <span class="inline-flex items-center gap-1.5 text-body-sm text-on-surface">
+                      <span class="material-symbols-outlined text-[13px] text-muted-text" aria-hidden="true">call</span>
+                      <span>0412 345 678</span>
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 text-body-sm text-on-surface-variant">
+                      <span class="material-symbols-outlined text-[13px] text-muted-text" aria-hidden="true">mail</span>
+                      <span>emma@email.com</span>
+                    </span>
+                  </div>
+                </td>
+                <td class="py-3 px-2.5">
+                  <div class="flex items-center gap-2">
+                    <div class="w-6 h-6 rounded-full bg-surface-container text-on-surface text-label-sm font-semibold flex items-center justify-center shrink-0">MW</div>
+                    <span class="text-body-sm text-on-surface leading-tight">Mark<br>Wilson</span>
+                  </div>
+                </td>
+                <td class="py-3 px-2.5 text-center font-medium text-action-blue">2</td>
+                <td class="py-3 px-2.5 text-center font-medium text-on-surface">1</td>
+                <td class="py-3 px-2.5 text-body-sm text-on-surface-variant leading-tight">3d ago<br><span class="text-muted-text">(Call)</span></td>
+                <td class="py-3 px-2.5">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-sm bg-surface-container border border-border-subtle text-on-surface text-label-sm font-label">28 Dec</span>
+                </td>
+                <td class="py-3 px-2.5 text-body-sm text-on-surface-variant whitespace-nowrap">18 Dec</td>
+                <td class="py-3 pl-2.5 pr-gutter-lg text-right" onclick="event.stopPropagation()">
+                  <button type="button" aria-label="View Emma Thompson" class="open-contact-btn w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+                  </button>
+                </td>
+              </tr>
+
+              <!-- Row 4: Michael Brown -->
+              <tr class="contact-row hover:bg-surface-panel/70 transition-colors duration-state-change cursor-pointer" data-id="CT-008418" data-name="Michael Brown" data-roles="Landlord" data-relationship="Client" data-phone="0400 222 333" data-email="michael@email.com" data-agent="Alex Chen" data-properties="5" data-opportunities="0" data-activity="5d ago (Email)" data-source="Email" data-followup="—" data-followup-group="none" data-added="15 Dec" data-team="Property Management" data-location="Melbourne CBD">
+                <td class="py-3 pl-gutter-lg pr-2" onclick="event.stopPropagation()">
+                  <input type="checkbox" aria-label="Select Michael Brown" class="row-checkbox w-4 h-4 rounded border-border-subtle text-action-blue focus:ring-action-blue">
+                </td>
+                <td class="py-3 px-2.5">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-full bg-surface-container border border-border-subtle text-on-surface text-label-md font-semibold flex items-center justify-center shrink-0">MB</div>
+                    <div class="min-w-0">
+                      <p class="font-medium text-on-surface truncate">Michael Brown</p>
+                      <p class="font-mono text-mono-sm text-muted-text">CT-008418</p>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-3 px-2.5">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-label whitespace-nowrap">Landlord</span>
+                </td>
+                <td class="py-3 px-2.5">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-label">Client</span>
+                </td>
+                <td class="py-3 px-2.5">
+                  <div class="flex flex-col gap-0.5">
+                    <span class="inline-flex items-center gap-1.5 text-body-sm text-on-surface">
+                      <span class="material-symbols-outlined text-[13px] text-muted-text" aria-hidden="true">call</span>
+                      <span>0400 222 333</span>
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 text-body-sm text-on-surface-variant">
+                      <span class="material-symbols-outlined text-[13px] text-muted-text" aria-hidden="true">mail</span>
+                      <span>michael@email.com</span>
+                    </span>
+                  </div>
+                </td>
+                <td class="py-3 px-2.5">
+                  <div class="flex items-center gap-2">
+                    <div class="w-6 h-6 rounded-full bg-surface-container text-on-surface text-label-sm font-semibold flex items-center justify-center shrink-0">AC</div>
+                    <span class="text-body-sm text-on-surface leading-tight">Alex<br>Chen</span>
+                  </div>
+                </td>
+                <td class="py-3 px-2.5 text-center font-medium text-action-blue">5</td>
+                <td class="py-3 px-2.5 text-center font-medium text-on-surface">0</td>
+                <td class="py-3 px-2.5 text-body-sm text-on-surface-variant leading-tight">5d ago<br><span class="text-muted-text">(Email)</span></td>
+                <td class="py-3 px-2.5 text-body-sm text-muted-text">—</td>
+                <td class="py-3 px-2.5 text-body-sm text-on-surface-variant whitespace-nowrap">15 Dec</td>
+                <td class="py-3 pl-2.5 pr-gutter-lg text-right" onclick="event.stopPropagation()">
+                  <button type="button" aria-label="View Michael Brown" class="open-contact-btn w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+                  </button>
+                </td>
+              </tr>
+
+              <!-- Row 5: Jessica Davis -->
+              <tr class="contact-row hover:bg-surface-panel/70 transition-colors duration-state-change cursor-pointer" data-id="CT-008417" data-name="Jessica Davis" data-roles="Tenant" data-relationship="Prospect" data-phone="0411 555 666" data-email="jessica@email.com" data-agent="Unassigned" data-properties="0" data-opportunities="0" data-activity="1w ago (SMS)" data-source="SMS" data-followup="—" data-followup-group="none" data-added="13 Dec" data-team="Property Management" data-location="St Kilda">
+                <td class="py-3 pl-gutter-lg pr-2" onclick="event.stopPropagation()">
+                  <input type="checkbox" aria-label="Select Jessica Davis" class="row-checkbox w-4 h-4 rounded border-border-subtle text-action-blue focus:ring-action-blue">
+                </td>
+                <td class="py-3 px-2.5">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-full bg-surface-container border border-border-subtle text-on-surface text-label-md font-semibold flex items-center justify-center shrink-0">JD</div>
+                    <div class="min-w-0">
+                      <p class="font-medium text-on-surface truncate">Jessica Davis</p>
+                      <p class="font-mono text-mono-sm text-muted-text">CT-008417</p>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-3 px-2.5">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-status-tentative-bg text-status-tentative-text text-label-sm font-label whitespace-nowrap">Tenant</span>
+                </td>
+                <td class="py-3 px-2.5">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-label-sm font-label">Prospect</span>
+                </td>
+                <td class="py-3 px-2.5">
+                  <div class="flex flex-col gap-0.5">
+                    <span class="inline-flex items-center gap-1.5 text-body-sm text-on-surface">
+                      <span class="material-symbols-outlined text-[13px] text-muted-text" aria-hidden="true">call</span>
+                      <span>0411 555 666</span>
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 text-body-sm text-on-surface-variant">
+                      <span class="material-symbols-outlined text-[13px] text-muted-text" aria-hidden="true">mail</span>
+                      <span>jessica@email.com</span>
+                    </span>
+                  </div>
+                </td>
+                <td class="py-3 px-2.5">
+                  <div class="flex items-center gap-2">
+                    <div class="w-6 h-6 rounded-full bg-surface-panel border border-border-subtle text-muted-text flex items-center justify-center shrink-0">
+                      <span class="material-symbols-outlined text-[14px]" aria-hidden="true">person</span>
+                    </div>
+                    <span class="text-body-sm text-muted-text">Unassigned</span>
+                  </div>
+                </td>
+                <td class="py-3 px-2.5 text-center font-medium text-on-surface">0</td>
+                <td class="py-3 px-2.5 text-center font-medium text-on-surface">0</td>
+                <td class="py-3 px-2.5 text-body-sm text-on-surface-variant leading-tight">1w ago<br><span class="text-muted-text">(SMS)</span></td>
+                <td class="py-3 px-2.5 text-body-sm text-muted-text">—</td>
+                <td class="py-3 px-2.5 text-body-sm text-on-surface-variant whitespace-nowrap">13 Dec</td>
+                <td class="py-3 pl-2.5 pr-gutter-lg text-right" onclick="event.stopPropagation()">
+                  <button type="button" aria-label="View Jessica Davis" class="open-contact-btn w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+                  </button>
+                </td>
+              </tr>
+
+            </tbody>
+          </table>
+        </section>
+
+        <!-- Contacts Grid View (Hidden by default) -->
+        <section id="contacts-grid-section" hidden aria-label="Contacts grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md"></section>
+
+        <!-- Empty State -->
+        <div id="contacts-empty-state" hidden class="border border-border-subtle rounded-md bg-surface-panel p-8 text-center">
+          <p class="text-title-sm text-on-surface">No contacts match your current filters</p>
+          <p class="text-body-sm text-on-surface-variant mt-1">Try clearing your search or resetting the segment and dropdown filters.</p>
+        </div>
+
+        <!-- Pagination Footer -->
+        <footer class="flex flex-wrap items-center justify-between gap-gutter-md pt-1">
+          <p id="showing-count-label" class="text-body-sm text-on-surface-variant">Showing 1–5 of 8,420 contacts</p>
+          <div class="flex items-center gap-gutter-md">
+            <nav aria-label="Pagination" class="inline-flex items-center gap-1">
+              <button type="button" aria-label="Previous page" class="w-8 h-8 rounded-sm border border-border-subtle bg-surface hover:bg-surface-panel inline-flex items-center justify-center text-on-surface-variant">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_left</span>
+              </button>
+              <button type="button" aria-current="page" class="w-8 h-8 rounded-sm bg-action-blue text-on-primary text-label-md font-label">1</button>
+              <button type="button" class="w-8 h-8 rounded-sm border border-border-subtle bg-surface hover:bg-surface-panel text-label-md font-label text-on-surface">2</button>
+              <button type="button" class="w-8 h-8 rounded-sm border border-border-subtle bg-surface hover:bg-surface-panel text-label-md font-label text-on-surface">3</button>
+              <button type="button" class="w-8 h-8 rounded-sm border border-border-subtle bg-surface hover:bg-surface-panel text-label-md font-label text-on-surface">4</button>
+              <button type="button" class="w-8 h-8 rounded-sm border border-border-subtle bg-surface hover:bg-surface-panel text-label-md font-label text-on-surface">5</button>
+              <button type="button" aria-label="Next page" class="w-8 h-8 rounded-sm border border-border-subtle bg-surface hover:bg-surface-panel inline-flex items-center justify-center text-on-surface-variant">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+              </button>
+            </nav>
+            <select aria-label="Rows per page" class="h-8 pl-2.5 pr-7 rounded-sm border border-border-subtle bg-surface text-label-md font-label text-on-surface focus:outline-none focus:border-action-blue">
+              <option selected>5 / page</option>
+              <option>10 / page</option>
+              <option>25 / page</option>
+              <option>50 / page</option>
+            </select>
+          </div>
+        </footer>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- CONTACT PROFILE WORKSPACE MODAL (8-Tab Relationship Workspace) -->
+  <div id="contact-detail-modal" role="dialog" aria-modal="true" aria-labelledby="modal-contact-name" class="fixed inset-0 z-50 bg-primary/40 flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-surface border border-border-subtle rounded-lg w-full max-w-[1260px] h-[90vh] max-h-[900px] overflow-hidden flex flex-col">
+
+      <!-- Persistent Contact Header -->
+      <div class="shrink-0 border-b border-border-subtle bg-surface">
+        <div class="px-6 pt-4 pb-3 flex flex-wrap items-start justify-between gap-4">
+          <div class="flex items-start gap-3.5 min-w-0">
+            <div id="modal-contact-initials" class="w-12 h-12 rounded-full bg-surface-container border border-border-subtle text-on-surface text-title-sm font-semibold flex items-center justify-center shrink-0">JA</div>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 id="modal-contact-name" class="font-display text-headline-lg text-on-surface">James Anderson</h2>
+                <span id="modal-contact-relationship" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-label">Active client</span>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-status-tentative-bg text-status-tentative-text text-label-sm font-label">
+                  <span class="material-symbols-outlined text-[13px]" aria-hidden="true">star</span>
+                  <span>VIP</span>
+                </span>
+                <span id="modal-contact-roles" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-action-blue-bg border border-action-blue-border text-action-blue text-label-sm font-label">Buyer · Seller · Property investor</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-body-sm text-on-surface-variant">
+                <span id="modal-contact-id" class="font-mono text-mono-sm text-muted-text">Contact ID: CT-008241</span>
+                <span>·</span>
+                <span class="inline-flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[14px] text-muted-text" aria-hidden="true">call</span>
+                  <span id="modal-contact-phone">+61 400 123 456</span>
+                </span>
+                <span>·</span>
+                <span class="inline-flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[14px] text-muted-text" aria-hidden="true">mail</span>
+                  <span id="modal-contact-email">james@email.com</span>
+                </span>
+                <span>·</span>
+                <span class="inline-flex items-center gap-1 text-label-sm text-muted-text">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">lock</span>
+                  <span>Access: Standard + Authorised Financial/ID</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Header Stats & Actions -->
+          <div class="flex items-center gap-3 shrink-0">
+            <div class="hidden xl:flex items-center gap-4 pr-4 border-r border-border-subtle">
+              <div class="text-right">
+                <p class="text-label-sm text-muted-text">Opportunities</p>
+                <p id="modal-stat-opps" class="font-display text-headline-md text-on-surface">3</p>
+              </div>
+              <div class="text-right">
+                <p class="text-label-sm text-muted-text">Properties</p>
+                <p id="modal-stat-props" class="font-display text-headline-md text-on-surface">2</p>
+              </div>
+              <div class="text-right">
+                <p class="text-label-sm text-muted-text">Last contact</p>
+                <p id="modal-stat-last" class="font-display text-headline-md text-on-surface">Today</p>
+              </div>
+            </div>
+
+            <!-- Quick Add Dropdown -->
+            <div class="relative">
+              <button id="quick-add-btn" type="button" class="px-3 py-1.5 rounded-sm bg-action-blue hover:bg-blue-800 text-on-primary text-label-md font-label inline-flex items-center gap-1.5 transition-colors">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+                <span>Quick Add</span>
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">expand_more</span>
+              </button>
+              <div id="quick-add-menu" hidden class="absolute right-0 mt-1.5 w-56 bg-surface border border-border-subtle rounded-md py-1.5 z-50 text-body-sm">
+                <button type="button" data-quick-add="Note" class="quick-add-item w-full px-3 py-1.5 text-left hover:bg-surface-panel flex items-center gap-2 text-on-surface"><span class="material-symbols-outlined text-[16px] text-on-surface-variant">sticky_note_2</span>Note</button>
+                <button type="button" data-quick-add="Task" class="quick-add-item w-full px-3 py-1.5 text-left hover:bg-surface-panel flex items-center gap-2 text-on-surface"><span class="material-symbols-outlined text-[16px] text-on-surface-variant">task_alt</span>Task</button>
+                <button type="button" data-quick-add="Call log" class="quick-add-item w-full px-3 py-1.5 text-left hover:bg-surface-panel flex items-center gap-2 text-on-surface"><span class="material-symbols-outlined text-[16px] text-on-surface-variant">call</span>Call log</button>
+                <button type="button" data-quick-add="Meeting" class="quick-add-item w-full px-3 py-1.5 text-left hover:bg-surface-panel flex items-center gap-2 text-on-surface"><span class="material-symbols-outlined text-[16px] text-on-surface-variant">event</span>Meeting</button>
+                <button type="button" data-quick-add="Opportunity" class="quick-add-item w-full px-3 py-1.5 text-left hover:bg-surface-panel flex items-center gap-2 text-on-surface"><span class="material-symbols-outlined text-[16px] text-on-surface-variant">trending_up</span>Opportunity</button>
+                <button type="button" data-quick-add="Property relationship" class="quick-add-item w-full px-3 py-1.5 text-left hover:bg-surface-panel flex items-center gap-2 text-on-surface"><span class="material-symbols-outlined text-[16px] text-on-surface-variant">home_work</span>Property relationship</button>
+                <button type="button" data-quick-add="Communication" class="quick-add-item w-full px-3 py-1.5 text-left hover:bg-surface-panel flex items-center gap-2 text-on-surface"><span class="material-symbols-outlined text-[16px] text-on-surface-variant">chat</span>Communication</button>
+                <button type="button" data-quick-add="Document" class="quick-add-item w-full px-3 py-1.5 text-left hover:bg-surface-panel flex items-center gap-2 text-on-surface"><span class="material-symbols-outlined text-[16px] text-on-surface-variant">upload_file</span>Document</button>
+                <button type="button" data-quick-add="Referral" class="quick-add-item w-full px-3 py-1.5 text-left hover:bg-surface-panel flex items-center gap-2 text-on-surface"><span class="material-symbols-outlined text-[16px] text-on-surface-variant">share</span>Referral</button>
+                <button type="button" data-quick-add="Associated contact" class="quick-add-item w-full px-3 py-1.5 text-left hover:bg-surface-panel flex items-center gap-2 text-on-surface"><span class="material-symbols-outlined text-[16px] text-on-surface-variant">group_add</span>Associated contact</button>
+              </div>
+            </div>
+
+            <button type="button" class="px-3 py-1.5 rounded-sm border border-border-subtle bg-surface hover:bg-surface-panel text-label-md font-label text-on-surface inline-flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">edit</span>
+              <span>Edit contact</span>
+            </button>
+            <button id="close-contact-modal" type="button" aria-label="Close modal" class="w-8 h-8 rounded-sm hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Global Contact Search + 8-Tab Navigation Bar -->
+        <div class="px-6 py-2 border-t border-border-subtle bg-surface-panel/60 flex flex-wrap items-center justify-between gap-4">
+          <nav aria-label="Contact profile tabs" class="flex items-center gap-5 overflow-x-auto">
+            <button type="button" data-contact-tab="overview" class="contact-tab-btn py-1.5 text-label-md font-label border-b-2 border-action-blue text-action-blue whitespace-nowrap shrink-0">01. Overview</button>
+            <button type="button" data-contact-tab="details" class="contact-tab-btn py-1.5 text-label-md font-label border-b-2 border-transparent text-on-surface-variant hover:text-on-surface whitespace-nowrap shrink-0">02. Personal Details</button>
+            <button type="button" data-contact-tab="relationships" class="contact-tab-btn py-1.5 text-label-md font-label border-b-2 border-transparent text-on-surface-variant hover:text-on-surface whitespace-nowrap shrink-0">03. Relationships</button>
+            <button type="button" data-contact-tab="properties" class="contact-tab-btn py-1.5 text-label-md font-label border-b-2 border-transparent text-on-surface-variant hover:text-on-surface whitespace-nowrap shrink-0">04. Properties</button>
+            <button type="button" data-contact-tab="communications" class="contact-tab-btn py-1.5 text-label-md font-label border-b-2 border-transparent text-on-surface-variant hover:text-on-surface whitespace-nowrap shrink-0">05. Communications</button>
+            <button type="button" data-contact-tab="timeline" class="contact-tab-btn py-1.5 text-label-md font-label border-b-2 border-transparent text-on-surface-variant hover:text-on-surface whitespace-nowrap shrink-0">06. Timeline</button>
+            <button type="button" data-contact-tab="tasks" class="contact-tab-btn py-1.5 text-label-md font-label border-b-2 border-transparent text-on-surface-variant hover:text-on-surface whitespace-nowrap shrink-0">07. Tasks &amp; Activities</button>
+            <button type="button" data-contact-tab="documents" class="contact-tab-btn py-1.5 text-label-md font-label border-b-2 border-transparent text-on-surface-variant hover:text-on-surface whitespace-nowrap shrink-0">08. Documents</button>
+          </nav>
+
+          <div class="relative w-full sm:w-72 shrink-0">
+            <span class="material-symbols-outlined text-[16px] text-muted-text absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+            <input id="contact-workspace-search" type="search" placeholder="Search contact (e.g. 12 Smith St)..." class="w-full h-8 pl-8 pr-3 rounded-sm border border-border-subtle bg-surface text-body-sm text-on-surface placeholder:text-muted-text focus:outline-none focus:border-action-blue">
+          </div>
+        </div>
+        <div id="workspace-search-banner" hidden class="px-6 py-1.5 bg-action-blue-bg border-t border-action-blue-border flex items-center justify-between text-body-sm text-action-blue">
+          <span id="workspace-search-summary">Showing matches across contact workspace</span>
+          <button id="clear-workspace-search" type="button" class="text-label-sm font-label underline">Clear search</button>
+        </div>
+      </div>
+
+      <!-- Scrollable Workspace Body + Contextual AI Relationship Assistant Rail -->
+      <div class="flex-1 overflow-y-auto p-6 bg-surface">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+          <!-- Left 2 Columns: 8 Tab Panels -->
+          <div class="lg:col-span-2 flex flex-col gap-5">
+
+            <!-- ========================================================= -->
+            <!-- TAB 01: OVERVIEW (16 Sections)                            -->
+            <!-- ========================================================= -->
+            <div id="contact-tab-overview" class="contact-tab-panel flex flex-col gap-4">
+
+              <!-- 1.16 Quick Actions Bar -->
+              <section class="searchable-section border border-border-subtle rounded-md bg-surface-panel p-3 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-label-md font-label text-on-surface-variant">Quick Actions</span>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" class="px-2.5 py-1 rounded-sm border border-border-subtle bg-surface hover:bg-surface-container text-label-sm font-label text-on-surface inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">call</span>Call</button>
+                  <button type="button" class="px-2.5 py-1 rounded-sm border border-border-subtle bg-surface hover:bg-surface-container text-label-sm font-label text-on-surface inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">chat</span>WhatsApp</button>
+                  <button type="button" class="px-2.5 py-1 rounded-sm border border-border-subtle bg-surface hover:bg-surface-container text-label-sm font-label text-on-surface inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">mail</span>Email</button>
+                  <button type="button" class="px-2.5 py-1 rounded-sm border border-border-subtle bg-surface hover:bg-surface-container text-label-sm font-label text-on-surface inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">sticky_note_2</span>Add Note</button>
+                  <button type="button" class="px-2.5 py-1 rounded-sm border border-border-subtle bg-surface hover:bg-surface-container text-label-sm font-label text-on-surface inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">task_alt</span>Create Task</button>
+                  <button type="button" class="px-2.5 py-1 rounded-sm border border-border-subtle bg-surface hover:bg-surface-container text-label-sm font-label text-on-surface inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">trending_up</span>New Opportunity</button>
+                  <button type="button" class="px-2.5 py-1 rounded-sm border border-border-subtle bg-surface hover:bg-surface-container text-label-sm font-label text-on-surface inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">home</span>Log Inspection</button>
+                </div>
+              </section>
+
+              <!-- 1.14 Important Alerts -->
+              <section class="searchable-section border border-status-tentative-text/30 rounded-md bg-status-tentative-bg p-3.5 flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-1.5 text-status-tentative-text">
+                    <span class="material-symbols-outlined text-[17px]" aria-hidden="true">warning</span>
+                    <h3 class="text-title-sm">1.14 Important Alerts (2)</h3>
+                  </div>
+                  <span class="text-label-sm text-status-tentative-text">Action required</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-body-sm">
+                  <div class="p-2.5 rounded-sm bg-surface border border-border-subtle flex items-center justify-between gap-2">
+                    <span class="text-on-surface">CBA Pre-approval expires in <strong>14 days</strong> (04 Jan 2027)</span>
+                    <button type="button" data-jump-tab="documents" class="text-label-sm font-label text-action-blue hover:underline shrink-0">View</button>
+                  </div>
+                  <div class="p-2.5 rounded-sm bg-surface border border-border-subtle flex items-center justify-between gap-2">
+                    <span class="text-on-surface">24 Park Ave appraisal scheduled <strong>Tomorrow 10:00am</strong></span>
+                    <button type="button" data-jump-tab="tasks" class="text-label-sm font-label text-action-blue hover:underline shrink-0">Prepare</button>
+                  </div>
+                </div>
+              </section>
+
+              <!-- 1.3 Relationship KPI Cards (8 Cards — Estimated vs Historical clearly separated) -->
+              <section class="searchable-section">
+                <div class="flex items-center justify-between mb-2">
+                  <h3 class="text-title-sm text-on-surface">1.3 Relationship KPIs</h3>
+                  <span class="text-label-sm text-muted-text">Pipeline value kept separate from completed business</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-body-sm">
+                  <div class="p-3 rounded-md bg-surface-panel border border-border-subtle">
+                    <p class="text-label-sm text-muted-text">Open Opportunities</p>
+                    <p class="font-display text-headline-md text-on-surface mt-1">3</p>
+                  </div>
+                  <div class="p-3 rounded-md bg-action-blue-bg/60 border border-action-blue-border">
+                    <p class="text-label-sm text-action-blue">Est. Opportunity Value</p>
+                    <p class="font-display text-headline-md text-on-surface mt-1">$1.45M</p>
+                  </div>
+                  <div class="p-3 rounded-md bg-status-confirmed-bg/70 border border-border-subtle">
+                    <p class="text-label-sm text-status-confirmed-text">Historical Completed Value</p>
+                    <p class="font-display text-headline-md text-on-surface mt-1">$1.82M</p>
+                  </div>
+                  <div class="p-3 rounded-md bg-surface-panel border border-border-subtle">
+                    <p class="text-label-sm text-muted-text">Properties Owned</p>
+                    <p class="font-display text-headline-md text-on-surface mt-1">2</p>
+                  </div>
+                  <div class="p-3 rounded-md bg-surface-panel border border-border-subtle">
+                    <p class="text-label-sm text-muted-text">Completed Transactions</p>
+                    <p class="font-display text-headline-md text-on-surface mt-1">2</p>
+                  </div>
+                  <div class="p-3 rounded-md bg-surface-panel border border-border-subtle">
+                    <p class="text-label-sm text-muted-text">Open Tasks</p>
+                    <p class="font-display text-headline-md text-on-surface mt-1">4</p>
+                  </div>
+                  <div class="p-3 rounded-md bg-surface-panel border border-border-subtle">
+                    <p class="text-label-sm text-muted-text">Last Interaction</p>
+                    <p class="font-display text-headline-md text-on-surface mt-1">2h ago</p>
+                  </div>
+                  <div class="p-3 rounded-md bg-surface-panel border border-border-subtle">
+                    <p class="text-label-sm text-muted-text">Relationship Health</p>
+                    <p class="font-display text-headline-md text-status-confirmed-text mt-1">Healthy</p>
+                  </div>
+                </div>
+              </section>
+
+              <!-- 1.1 Relationship Summary & 1.4 Relationship Health -->
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <section class="searchable-section md:col-span-2 border border-border-subtle rounded-md bg-surface p-4">
+                  <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-title-sm text-on-surface">1.1 Relationship Summary</h3>
+                    <span class="text-label-sm text-muted-text">Individual · Tier 1 VIP</span>
+                  </div>
+                  <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-body-sm">
+                    <div><p class="text-label-sm text-muted-text">Relationship manager</p><p id="overview-manager" class="font-medium text-on-surface mt-0.5">Sarah Williams</p></div>
+                    <div><p class="text-label-sm text-muted-text">Assigned agent &amp; team</p><p class="font-medium text-on-surface mt-0.5">Sarah Williams · Residential</p></div>
+                    <div><p class="text-label-sm text-muted-text">Branch</p><p class="font-medium text-on-surface mt-0.5">St Kilda Office</p></div>
+                    <div><p class="text-label-sm text-muted-text">Client since</p><p class="font-medium text-on-surface mt-0.5">12 March 2024</p></div>
+                    <div><p class="text-label-sm text-muted-text">Source / Referral</p><p class="font-medium text-on-surface mt-0.5">Referral (Mark Taylor)</p></div>
+                    <div><p class="text-label-sm text-muted-text">Created / Updated</p><p class="font-medium text-on-surface mt-0.5">12 Mar 24 · Today</p></div>
+                  </div>
+                </section>
+
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4 flex flex-col justify-between">
+                  <div>
+                    <div class="flex items-center justify-between mb-2">
+                      <h3 class="text-title-sm text-on-surface">1.4 Relationship Health</h3>
+                      <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-label">Healthy · 92/100</span>
+                    </div>
+                    <p class="text-body-sm text-on-surface-variant leading-relaxed">
+                      Consistent two-way WhatsApp engagement, 2 prior settled transactions, and zero overdue follow-ups.
+                    </p>
+                  </div>
+                  <div class="mt-3 pt-2 border-t border-border-subtle flex items-center justify-between text-label-sm text-muted-text">
+                    <span>Trend: Improving</span>
+                    <span class="text-status-confirmed-text font-medium">+6 pts (30d)</span>
+                  </div>
+                </section>
+              </div>
+
+              <!-- 1.2 Contact Information Snapshot -->
+              <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <h3 class="text-title-sm text-on-surface">1.2 Contact Information Snapshot</h3>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" class="px-2 py-1 rounded-sm border border-border-subtle bg-surface-panel hover:bg-surface-container text-label-sm text-on-surface">Call</button>
+                    <button type="button" class="px-2 py-1 rounded-sm border border-border-subtle bg-surface-panel hover:bg-surface-container text-label-sm text-on-surface">SMS</button>
+                    <button type="button" class="px-2 py-1 rounded-sm border border-border-subtle bg-surface-panel hover:bg-surface-container text-label-sm text-on-surface">WhatsApp</button>
+                    <button type="button" class="px-2 py-1 rounded-sm border border-border-subtle bg-surface-panel hover:bg-surface-container text-label-sm text-on-surface">Email</button>
+                    <button type="button" class="px-2 py-1 rounded-sm border border-border-subtle bg-surface-panel hover:bg-surface-container text-label-sm text-on-surface">Copy Details</button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-body-sm">
+                  <div><p class="text-label-sm text-muted-text">Primary / Secondary Phone</p><p class="font-medium text-on-surface mt-0.5">+61 400 123 456</p><p class="text-muted-text">+61 3 9012 4410</p></div>
+                  <div><p class="text-label-sm text-muted-text">Primary / Secondary Email</p><p class="font-medium text-on-surface mt-0.5">james@email.com</p><p class="text-muted-text">j.anderson@corp.com.au</p></div>
+                  <div><p class="text-label-sm text-muted-text">Residential &amp; Mailing</p><p class="font-medium text-on-surface mt-0.5">24 Park Ave, South Yarra</p><p class="text-muted-text">Mailing: Same as residential</p></div>
+                  <div><p class="text-label-sm text-muted-text">Preferences &amp; Best Time</p><p class="font-medium text-on-surface mt-0.5">WhatsApp · English</p><p class="text-muted-text">Mon–Sat · 9am–12pm AEST</p></div>
+                </div>
+              </section>
+
+              <!-- 1.5 Current Opportunities & 1.6 Opportunity History -->
+              <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="text-title-sm text-on-surface">1.5 Current Opportunities &amp; 1.6 History</h3>
+                  <div class="flex items-center gap-2">
+                    <button type="button" class="px-2.5 py-1 rounded-sm border border-border-subtle bg-surface hover:bg-surface-panel text-label-sm font-label text-on-surface">+ Create</button>
+                    <a href="LeadsOpportunities.html" class="text-label-md font-label text-action-blue hover:underline">Open Leads Workspace</a>
+                  </div>
+                </div>
+                <div class="flex flex-col gap-2 text-body-sm">
+                  <div class="p-3 rounded-sm bg-surface-panel border border-border-subtle flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p class="font-medium text-on-surface">Buyer — Family home (LD-00241)</p>
+                      <p class="text-on-surface-variant">Budget $900k · Agent Sarah Williams · Pre-approved</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="px-2.5 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-label">Qualified</span>
+                      <button type="button" class="text-label-sm text-action-blue hover:underline">View</button>
+                      <button type="button" class="text-label-sm text-on-surface-variant hover:underline">Edit</button>
+                    </div>
+                  </div>
+                  <div class="p-3 rounded-sm bg-surface-panel border border-border-subtle flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p class="font-medium text-on-surface">Seller — 24 Park Ave, South Yarra</p>
+                      <p class="text-on-surface-variant">Appraisal tomorrow 10am · Est. $1.35M</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="px-2.5 py-0.5 rounded-full bg-action-blue-bg border border-action-blue-border text-action-blue text-label-sm font-label">Active</span>
+                      <button type="button" class="text-label-sm text-action-blue hover:underline">View</button>
+                    </div>
+                  </div>
+                  <div class="p-2.5 rounded-sm border border-border-subtle flex items-center justify-between text-on-surface-variant">
+                    <span><strong>1.6 Opportunity History:</strong> 2024 Investment Purchase (12 Smith St) — Won $680k · 2023 Rental Enquiry — Closed</span>
+                    <span class="text-label-sm">2 past</span>
+                  </div>
+                </div>
+              </section>
+
+              <!-- 1.7 Property Portfolio Snapshot & 1.8 Transaction Summary -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-title-sm text-on-surface">1.7 Property Portfolio Snapshot</h3>
+                    <button type="button" data-jump-tab="properties" class="text-label-sm font-label text-action-blue hover:underline">All properties →</button>
+                  </div>
+                  <div class="flex flex-col gap-2.5 text-body-sm">
+                    <div class="flex items-center gap-3 p-2.5 rounded-sm bg-surface-panel border border-border-subtle">
+                      <img src="https://lh3.googleusercontent.com/aida/ALJJyrDB-kkmrlOV46nFvnDOStuUwz2mAgTOCghp6G1zVHuLtuN4b81Gwp5ck1u7hhJaP28iZPu7S5BJl7gGu-Zhqn-YvQyU9Of8xgxuW9VnksgoFwXUeBegQn8nvBGa1ky4alhS_JN2xe7aXo6IVuvlaawJ8XWQZFqyVVNpbLoIvYi-jyzQYzTgKPSlQHB0vN3twkHDok1c85IIZmmBNXK-CNNmX112r20USrierGalS7bZ2V4-ty7BXSRYtqOunFSFqw" alt="24 Park Ave, South Yarra" class="w-12 h-12 rounded-sm object-cover shrink-0 border border-border-subtle">
+                      <div class="min-w-0 flex-1">
+                        <p class="font-medium text-on-surface truncate">24 Park Ave, South Yarra</p>
+                        <p class="text-on-surface-variant">Owner-occupied · Appraisal active</p>
+                      </div>
+                      <span class="px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue text-label-sm">Selling</span>
+                    </div>
+                    <div class="flex items-center gap-3 p-2.5 rounded-sm bg-surface-panel border border-border-subtle">
+                      <div class="w-12 h-12 rounded-sm bg-surface-container border border-border-subtle flex items-center justify-center shrink-0 text-on-surface-variant">
+                        <span class="material-symbols-outlined text-[20px]">apartment</span>
+                      </div>
+                      <div class="min-w-0 flex-1">
+                        <p class="font-medium text-on-surface truncate">12 Smith Street, St Kilda</p>
+                        <p class="text-on-surface-variant">Investment · Leased $620/wk</p>
+                      </div>
+                      <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm">Managed</span>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <h3 class="text-title-sm text-on-surface mb-3">1.8 Transaction Summary</h3>
+                  <div class="divide-y divide-border-subtle text-body-sm">
+                    <div class="py-2 flex items-center justify-between">
+                      <div><p class="font-medium text-on-surface">Purchased 12 Smith Street, St Kilda</p><p class="text-muted-text">Settled 18 Aug 2024</p></div>
+                      <span class="font-medium text-on-surface">$680,000</span>
+                    </div>
+                    <div class="py-2 flex items-center justify-between">
+                      <div><p class="font-medium text-on-surface">Sold 8/19 Chapel St, Windsor</p><p class="text-muted-text">Settled 14 Nov 2021</p></div>
+                      <span class="font-medium text-on-surface">$540,000</span>
+                    </div>
+                    <div class="pt-2 flex items-center justify-between text-label-sm text-on-surface-variant">
+                      <span>Total completed historical volume</span>
+                      <span class="font-semibold text-on-surface">$1,820,000</span>
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              <!-- 1.9 Recent Communications & 1.10 Upcoming Tasks -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-title-sm text-on-surface">1.9 Recent Communications</h3>
+                    <button type="button" data-jump-tab="communications" class="text-label-sm font-label text-action-blue hover:underline">Open feed →</button>
+                  </div>
+                  <div class="divide-y divide-border-subtle text-body-sm">
+                    <div class="py-2"><p class="font-medium text-on-surface">WhatsApp · Confirmed appraisal time</p><p class="text-muted-text">Today 9:40am · Inbound</p></div>
+                    <div class="py-2"><p class="font-medium text-on-surface">Email · Re: 24 Park Ave CMA prep</p><p class="text-muted-text">Yesterday · Opened 2x</p></div>
+                    <div class="py-2"><p class="font-medium text-on-surface">Phone Call · 6m 42s strategy discussion</p><p class="text-muted-text">3 days ago · Sarah Williams</p></div>
+                  </div>
+                </section>
+
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-title-sm text-on-surface">1.10 Upcoming Tasks &amp; Activities</h3>
+                    <button type="button" data-jump-tab="tasks" class="text-label-sm font-label text-action-blue hover:underline">All tasks →</button>
+                  </div>
+                  <div class="divide-y divide-border-subtle text-body-sm">
+                    <div class="py-2 flex items-center justify-between"><div><p class="font-medium text-on-surface">Conduct appraisal at 24 Park Ave</p><p class="text-muted-text">Tomorrow 10:00am · Sarah Williams</p></div><span class="px-2 py-0.5 rounded-sm bg-action-blue-bg text-action-blue text-label-sm">Due</span></div>
+                    <div class="py-2 flex items-center justify-between"><div><p class="font-medium text-on-surface">Send 19 Barkly St inspection invite</p><p class="text-muted-text">Thu 24 Dec · Sarah Williams</p></div><span class="px-2 py-0.5 rounded-sm bg-surface-container text-on-surface-variant text-label-sm">Scheduled</span></div>
+                    <div class="py-2 flex items-center justify-between"><div><p class="font-medium text-on-surface">Refresh CBA pre-approval letter</p><p class="text-status-urgent-text">Overdue · 19 Dec</p></div><span class="px-2 py-0.5 rounded-sm bg-status-urgent-bg text-status-urgent-text text-label-sm">Overdue</span></div>
+                  </div>
+                </section>
+              </div>
+
+              <!-- 1.11 Milestones, 1.12 Associated People, 1.13 Referral Overview, 1.15 AI Insights -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <h3 class="text-title-sm text-on-surface mb-2.5">1.11 Relationship Milestones</h3>
+                  <div class="flex flex-col gap-2 text-body-sm">
+                    <div class="flex items-center justify-between"><span class="text-on-surface">First Buyer Enquiry</span><span class="text-muted-text">12 Mar 2024</span></div>
+                    <div class="flex items-center justify-between"><span class="text-on-surface">Settled 12 Smith Street, St Kilda</span><span class="text-muted-text">18 Aug 2024</span></div>
+                    <div class="flex items-center justify-between"><span class="text-on-surface">Repeat Seller &amp; Buyer Activation</span><span class="text-muted-text">12 Dec 2026</span></div>
+                  </div>
+                </section>
+
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <div class="flex items-center justify-between mb-2.5">
+                    <h3 class="text-title-sm text-on-surface">1.12 Associated People &amp; 1.13 Referrals</h3>
+                    <button type="button" data-jump-tab="relationships" class="text-label-sm font-label text-action-blue hover:underline">Network →</button>
+                  </div>
+                  <div class="flex flex-col gap-1.5 text-body-sm">
+                    <p><strong class="text-on-surface">Emma Anderson</strong> <span class="text-muted-text">· Spouse / Co-buyer</span></p>
+                    <p><strong class="text-on-surface">David Chen</strong> <span class="text-muted-text">· Mortgage Broker (Aussie Finance)</span></p>
+                    <p><strong class="text-on-surface">Referrals:</strong> <span class="text-on-surface-variant">Referred by Mark Taylor · Referred 2 new clients</span></p>
+                  </div>
+                </section>
+              </div>
+
+              <section class="searchable-section border border-action-blue-border rounded-md bg-action-blue-bg/40 p-4">
+                <div class="flex items-center gap-1.5 mb-1.5">
+                  <span class="material-symbols-outlined text-[17px] text-action-blue" aria-hidden="true">auto_awesome</span>
+                  <h3 class="text-title-sm text-on-surface">1.15 AI Relationship Insights</h3>
+                </div>
+                <p class="text-body-sm text-on-surface-variant leading-relaxed">
+                  James is transitioning from an investment-only relationship into a dual-transaction cycle (selling 24 Park Ave and upgrading within St Kilda / South Yarra). Coordinating his sale timeline with his CBA pre-approval renewal (expiring 04 Jan) will maximise conversion.
+                </p>
+              </section>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- TAB 02: PERSONAL DETAILS (12 Sections)                    -->
+            <!-- ========================================================= -->
+            <div id="contact-tab-details" hidden class="contact-tab-panel flex flex-col gap-4">
+              <!-- 2.1 Basic Identity -->
+              <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="text-title-sm text-on-surface">2.1 Basic Identity</h3>
+                  <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-label-sm">Individual + Trust Entity</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-body-sm">
+                  <div><p class="text-label-sm text-muted-text">Full legal name</p><p class="font-medium text-on-surface mt-0.5">James Michael Anderson</p></div>
+                  <div><p class="text-label-sm text-muted-text">Preferred name</p><p class="font-medium text-on-surface mt-0.5">James</p></div>
+                  <div><p class="text-label-sm text-muted-text">Date of birth</p><p class="font-medium text-on-surface mt-0.5">14 May 1984 (42 yrs)</p></div>
+                  <div><p class="text-label-sm text-muted-text">Linked Entity / ABN</p><p class="font-medium text-on-surface mt-0.5">Anderson Family Trust · ABN 48 192 883 102</p></div>
+                </div>
+              </section>
+
+              <!-- 2.2 Phone Numbers & 2.3 Email Addresses -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <h3 class="text-title-sm text-on-surface mb-3">2.2 Phone Numbers</h3>
+                  <div class="flex flex-col gap-2 text-body-sm">
+                    <div class="p-2.5 rounded-sm bg-surface-panel border border-border-subtle flex items-center justify-between">
+                      <div><p class="font-medium text-on-surface">+61 400 123 456</p><p class="text-muted-text">Mobile · Primary · Best number</p></div>
+                      <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm">Verified</span>
+                    </div>
+                    <div class="p-2.5 rounded-sm bg-surface-panel border border-border-subtle flex items-center justify-between">
+                      <div><p class="font-medium text-on-surface">+61 3 9012 4410</p><p class="text-muted-text">Work · Secondary</p></div>
+                      <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-label-sm">Unverified</span>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <h3 class="text-title-sm text-on-surface mb-3">2.3 Email Addresses</h3>
+                  <div class="flex flex-col gap-2 text-body-sm">
+                    <div class="p-2.5 rounded-sm bg-surface-panel border border-border-subtle flex items-center justify-between">
+                      <div><p class="font-medium text-on-surface">james@email.com</p><p class="text-muted-text">Personal · Primary · 0 bounces</p></div>
+                      <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm">Verified</span>
+                    </div>
+                    <div class="p-2.5 rounded-sm bg-surface-panel border border-border-subtle flex items-center justify-between">
+                      <div><p class="font-medium text-on-surface">j.anderson@corp.com.au</p><p class="text-muted-text">Work · Secondary · 0 bounces</p></div>
+                      <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm">Verified</span>
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              <!-- 2.4 Addresses & 2.5 Personal Preferences -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <h3 class="text-title-sm text-on-surface mb-3">2.4 Addresses</h3>
+                  <div class="flex flex-col gap-2 text-body-sm">
+                    <div class="p-2.5 rounded-sm bg-surface-panel border border-border-subtle"><p class="text-label-sm text-muted-text">Residential</p><p class="font-medium text-on-surface">24 Park Ave, South Yarra VIC 3141</p></div>
+                    <div class="p-2.5 rounded-sm bg-surface-panel border border-border-subtle"><p class="text-label-sm text-muted-text">Mailing</p><p class="font-medium text-on-surface">24 Park Ave, South Yarra VIC 3141</p></div>
+                    <div class="p-2.5 rounded-sm bg-surface-panel border border-border-subtle"><p class="text-label-sm text-muted-text">Investment Property</p><p class="font-medium text-on-surface">12 Smith Street, St Kilda VIC 3182</p></div>
+                  </div>
+                </section>
+
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <h3 class="text-title-sm text-on-surface mb-3">2.5 Personal Preferences</h3>
+                  <div class="grid grid-cols-2 gap-3 text-body-sm">
+                    <div><p class="text-label-sm text-muted-text">Preferred channel</p><p class="font-medium text-on-surface mt-0.5">WhatsApp</p></div>
+                    <div><p class="text-label-sm text-muted-text">Language</p><p class="font-medium text-on-surface mt-0.5">English</p></div>
+                    <div><p class="text-label-sm text-muted-text">Best contact time</p><p class="font-medium text-on-surface mt-0.5">9:00am – 12:00pm</p></div>
+                    <div><p class="text-label-sm text-muted-text">Preferred days</p><p class="font-medium text-on-surface mt-0.5">Mon – Sat</p></div>
+                    <div><p class="text-label-sm text-muted-text">Time zone</p><p class="font-medium text-on-surface mt-0.5">Australia/Melbourne (AEDT)</p></div>
+                    <div><p class="text-label-sm text-muted-text">Do not disturb</p><p class="font-medium text-on-surface mt-0.5">After 7:00pm &amp; Sundays</p></div>
+                  </div>
+                </section>
+              </div>
+
+              <!-- 2.6 Communication Permissions & Consent Audit -->
+              <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                <h3 class="text-title-sm text-on-surface mb-3">2.6 Communication Permissions &amp; Consent Audit</h3>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-body-sm">
+                  <div class="p-2.5 rounded-sm bg-status-confirmed-bg/60 border border-border-subtle"><p class="font-medium text-status-confirmed-text">Email Opt-in</p><p class="text-muted-text mt-0.5">12 Mar 2024 · Web Form</p></div>
+                  <div class="p-2.5 rounded-sm bg-status-confirmed-bg/60 border border-border-subtle"><p class="font-medium text-status-confirmed-text">WhatsApp Opt-in</p><p class="text-muted-text mt-0.5">15 Mar 2024 · Inbound</p></div>
+                  <div class="p-2.5 rounded-sm bg-status-confirmed-bg/60 border border-border-subtle"><p class="font-medium text-status-confirmed-text">SMS Alerts Opt-in</p><p class="text-muted-text mt-0.5">12 Mar 2024 · Web Form</p></div>
+                  <div class="p-2.5 rounded-sm bg-surface-panel border border-border-subtle"><p class="font-medium text-on-surface">Market Updates</p><p class="text-muted-text mt-0.5">Monthly Digest Only</p></div>
+                </div>
+              </section>
+
+              <!-- 2.7 Employment & 2.8 Important Dates -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <h3 class="text-title-sm text-on-surface mb-3">2.7 Employment Information</h3>
+                  <div class="grid grid-cols-2 gap-3 text-body-sm">
+                    <div><p class="text-label-sm text-muted-text">Occupation</p><p class="font-medium text-on-surface mt-0.5">Senior Product Director</p></div>
+                    <div><p class="text-label-sm text-muted-text">Employer</p><p class="font-medium text-on-surface mt-0.5">TechCorp Australia</p></div>
+                    <div><p class="text-label-sm text-muted-text">Industry</p><p class="font-medium text-on-surface mt-0.5">Enterprise Software</p></div>
+                    <div><p class="text-label-sm text-muted-text">Tenure</p><p class="font-medium text-on-surface mt-0.5">6 years</p></div>
+                  </div>
+                </section>
+
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <h3 class="text-title-sm text-on-surface mb-3">2.8 Important Dates</h3>
+                  <div class="flex flex-col gap-2 text-body-sm">
+                    <div class="flex items-center justify-between"><span class="text-on-surface">Birthday</span><span class="font-medium text-on-surface">14 May</span></div>
+                    <div class="flex items-center justify-between"><span class="text-on-surface">12 Smith St Settlement Anniversary</span><span class="font-medium text-on-surface">18 August</span></div>
+                    <div class="flex items-center justify-between"><span class="text-on-surface">CBA Pre-approval Expiry</span><span class="font-medium text-status-tentative-text">04 January 2027</span></div>
+                  </div>
+                </section>
+              </div>
+
+              <!-- 2.9 Financial & Qualification (Restricted) & 2.10 Classification -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-title-sm text-on-surface">2.9 Financial &amp; Qualification</h3>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-status-tentative-bg text-status-tentative-text text-label-sm"><span class="material-symbols-outlined text-[13px]">lock</span>Authorised Only</span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-3 text-body-sm">
+                    <div><p class="text-label-sm text-muted-text">Pre-approval Limit</p><p class="font-medium text-on-surface mt-0.5">$950,000 (CBA)</p></div>
+                    <div><p class="text-label-sm text-muted-text">Cash Deposit</p><p class="font-medium text-on-surface mt-0.5">$220,000 verified</p></div>
+                    <div class="col-span-2"><p class="text-label-sm text-muted-text">Linked Opportunity</p><p class="font-medium text-action-blue mt-0.5">LD-00241 · Buyer — Family home</p></div>
+                  </div>
+                </section>
+
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <h3 class="text-title-sm text-on-surface mb-3">2.10 Contact Classification</h3>
+                  <div class="flex flex-wrap gap-1.5 mb-3">
+                    <span class="px-2.5 py-0.5 rounded-full bg-status-tentative-bg text-status-tentative-text text-label-sm">VIP Tier 1</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-action-blue-bg text-action-blue text-label-sm">Repeat Client</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface text-label-sm">High Intent</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface text-label-sm">South Yarra</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface text-label-sm">Investor</span>
+                  </div>
+                  <p class="text-body-sm text-on-surface-variant">Groups: <strong>2026 Q1 Sellers</strong>, <strong>St Kilda Landlords</strong></p>
+                </section>
+              </div>
+
+              <!-- 2.11 Internal Notes & 2.12 Record Management -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <h3 class="text-title-sm text-on-surface mb-3">2.11 Internal Notes</h3>
+                  <div class="flex flex-col gap-2 text-body-sm">
+                    <div class="p-2.5 rounded-sm bg-surface-panel border border-border-subtle">
+                      <p class="text-on-surface">Prefers concise WhatsApp updates with floorplans attached before booking inspections.</p>
+                      <p class="text-muted-text mt-1">Sarah Williams · 15 Dec 2026</p>
+                    </div>
+                    <div class="p-2.5 rounded-sm bg-status-tentative-bg/50 border border-border-subtle">
+                      <p class="text-label-sm text-status-tentative-text font-medium">Restricted Compliance Note</p>
+                      <p class="text-on-surface mt-0.5">VOI &amp; CBA pre-approval verified by Principal on 12 Dec 2026.</p>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <h3 class="text-title-sm text-on-surface mb-3">2.12 Record Management</h3>
+                  <div class="flex flex-col gap-2 text-body-sm">
+                    <div class="flex justify-between"><span class="text-muted-text">Record ID</span><span class="font-mono text-mono-sm text-on-surface">CT-008241</span></div>
+                    <div class="flex justify-between"><span class="text-muted-text">Created</span><span class="text-on-surface">12 Mar 2024 (Web Import)</span></div>
+                    <div class="flex justify-between"><span class="text-muted-text">Last Updated</span><span class="text-on-surface">Today 9:42am (Sarah Williams)</span></div>
+                    <div class="flex justify-between"><span class="text-muted-text">Duplicate / Merge Audit</span><span class="text-status-confirmed-text font-medium">0 duplicates · Clean</span></div>
+                  </div>
+                </section>
+              </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- TAB 03: RELATIONSHIPS (10 Sections)                       -->
+            <!-- ========================================================= -->
+            <div id="contact-tab-relationships" hidden class="contact-tab-panel flex flex-col gap-4">
+              <!-- 3.10 Interactive Relationship Map -->
+              <section class="searchable-section border border-border-subtle rounded-md bg-surface-panel p-4">
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="text-title-sm text-on-surface">3.10 Interactive Relationship Map</h3>
+                  <span class="text-label-sm text-muted-text">Click any node to inspect</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center text-body-sm">
+                  <div class="flex flex-col gap-2">
+                    <div class="p-2.5 rounded-sm bg-surface border border-border-subtle"><p class="font-medium text-on-surface">Emma Anderson</p><p class="text-muted-text">Spouse · Co-buyer</p></div>
+                    <div class="p-2.5 rounded-sm bg-surface border border-border-subtle"><p class="font-medium text-on-surface">Anderson Family Trust</p><p class="text-muted-text">Investment Entity</p></div>
+                  </div>
+                  <div class="p-4 rounded-md bg-action-blue-bg border border-action-blue-border text-center">
+                    <div class="w-10 h-10 rounded-full bg-action-blue text-on-primary font-semibold flex items-center justify-center mx-auto mb-1.5">JA</div>
+                    <p class="font-medium text-on-surface">James Anderson</p>
+                    <p class="text-label-sm text-action-blue">Central Contact · CT-008241</p>
+                  </div>
+                  <div class="flex flex-col gap-2">
+                    <div class="p-2.5 rounded-sm bg-surface border border-border-subtle"><p class="font-medium text-on-surface">24 Park Ave &amp; 12 Smith St</p><p class="text-muted-text">2 Owned Properties</p></div>
+                    <div class="p-2.5 rounded-sm bg-surface border border-border-subtle"><p class="font-medium text-on-surface">David Chen &amp; Rachel Lin</p><p class="text-muted-text">Broker &amp; Solicitor</p></div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- 3.1 Contact Roles -->
+              <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                <h3 class="text-title-sm text-on-surface mb-3">3.1 Contact Roles (Multi-Role History)</h3>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse text-body-sm">
+                    <thead><tr class="border-b border-border-subtle text-label-sm text-muted-text"><th class="py-2">Role</th><th class="py-2">Start Date</th><th class="py-2">End Date</th><th class="py-2">Status</th><th class="py-2">Related Record</th></tr></thead>
+                    <tbody class="divide-y divide-border-subtle">
+                      <tr><td class="py-2 font-medium text-on-surface">Buyer</td><td class="py-2">12 Dec 2026</td><td class="py-2">—</td><td class="py-2"><span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm">Active</span></td><td class="py-2 text-action-blue">LD-00241 Family Home</td></tr>
+                      <tr><td class="py-2 font-medium text-on-surface">Seller</td><td class="py-2">14 Dec 2026</td><td class="py-2">—</td><td class="py-2"><span class="px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue text-label-sm">Active</span></td><td class="py-2 text-action-blue">24 Park Ave Appraisal</td></tr>
+                      <tr><td class="py-2 font-medium text-on-surface">Landlord / Investor</td><td class="py-2">18 Aug 2024</td><td class="py-2">—</td><td class="py-2"><span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm">Active</span></td><td class="py-2 text-action-blue">12 Smith Street, St Kilda</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              <!-- 3.2 Agency Relationship & 3.3 Associated Individuals -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <h3 class="text-title-sm text-on-surface mb-3">3.2 Agency Relationship</h3>
+                  <div class="flex flex-col gap-2 text-body-sm">
+                    <div class="flex justify-between"><span class="text-muted-text">Relationship Manager</span><span class="font-medium text-on-surface">Sarah Williams</span></div>
+                    <div class="flex justify-between"><span class="text-muted-text">Sales Agent</span><span class="font-medium text-on-surface">Sarah Williams</span></div>
+                    <div class="flex justify-between"><span class="text-muted-text">Property Manager</span><span class="font-medium text-on-surface">Alex Chen</span></div>
+                    <div class="flex justify-between"><span class="text-muted-text">Branch</span><span class="text-on-surface">St Kilda Residential</span></div>
+                  </div>
+                </section>
+
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <h3 class="text-title-sm text-on-surface mb-3">3.3 Associated Individuals &amp; 3.4 Household</h3>
+                  <div class="flex flex-col gap-2 text-body-sm">
+                    <div class="p-2.5 rounded-sm bg-surface-panel border border-border-subtle flex justify-between"><div><p class="font-medium text-on-surface">Emma Anderson</p><p class="text-muted-text">Spouse · Co-buyer &amp; Co-owner</p></div><span class="text-label-sm text-action-blue">Anderson Household</span></div>
+                    <div class="p-2.5 rounded-sm bg-surface-panel border border-border-subtle flex justify-between"><div><p class="font-medium text-on-surface">Oliver Anderson</p><p class="text-muted-text">Son · Household member</p></div><span class="text-label-sm text-muted-text">Minor</span></div>
+                  </div>
+                </section>
+              </div>
+
+              <!-- 3.5 Organisations, 3.6 Opportunities, 3.7 Client Relationships -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <h3 class="text-title-sm text-on-surface mb-3">3.5 Organisations &amp; 3.7 Co-Ownership</h3>
+                  <div class="flex flex-col gap-2 text-body-sm">
+                    <div class="p-2.5 rounded-sm bg-surface-panel border border-border-subtle"><p class="font-medium text-on-surface">Anderson Family Trust</p><p class="text-muted-text">Trustee · Holds 12 Smith Street, St Kilda</p></div>
+                    <div class="p-2.5 rounded-sm bg-surface-panel border border-border-subtle"><p class="font-medium text-on-surface">TechCorp Australia Pty Ltd</p><p class="text-muted-text">Employer · Senior Product Director</p></div>
+                  </div>
+                </section>
+
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <h3 class="text-title-sm text-on-surface mb-3">3.6 Opportunity Relationships</h3>
+                  <div class="flex flex-col gap-2 text-body-sm">
+                    <div class="flex justify-between"><span class="text-on-surface">LD-00241 · Family Home</span><span class="text-muted-text">Primary Buyer</span></div>
+                    <div class="flex justify-between"><span class="text-on-surface">OP-00412 · 24 Park Ave</span><span class="text-muted-text">Primary Vendor</span></div>
+                    <div class="flex justify-between"><span class="text-on-surface">OP-00419 · Yield Unit</span><span class="text-muted-text">Investor</span></div>
+                  </div>
+                </section>
+              </div>
+
+              <!-- 3.8 Referral Network & 3.9 Professional Contacts -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <h3 class="text-title-sm text-on-surface mb-3">3.8 Referral Network</h3>
+                  <div class="flex flex-col gap-2 text-body-sm">
+                    <div class="p-2.5 rounded-sm bg-surface-panel border border-border-subtle"><p class="text-label-sm text-muted-text">Referred By (Inbound)</p><p class="font-medium text-on-surface">Mark Taylor (Past Seller, 2024)</p></div>
+                    <div class="p-2.5 rounded-sm bg-surface-panel border border-border-subtle"><p class="text-label-sm text-muted-text">Referred By James (Outbound — 2)</p><p class="font-medium text-on-surface">Liam Patel (Settled) · Chloe Nguyen (Active)</p></div>
+                  </div>
+                </section>
+
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <h3 class="text-title-sm text-on-surface mb-3">3.9 Professional Contacts</h3>
+                  <div class="flex flex-col gap-2 text-body-sm">
+                    <div class="flex justify-between"><div><p class="font-medium text-on-surface">David Chen</p><p class="text-muted-text">Mortgage Broker · Aussie Finance</p></div><span class="text-action-blue">0412 888 111</span></div>
+                    <div class="flex justify-between"><div><p class="font-medium text-on-surface">Rachel Lin</p><p class="text-muted-text">Solicitor · Lin Legal</p></div><span class="text-action-blue">03 9821 4400</span></div>
+                    <div class="flex justify-between"><div><p class="font-medium text-on-surface">Metro Conveyancing</p><p class="text-muted-text">Conveyancer</p></div><span class="text-action-blue">docs@metroconv.com.au</span></div>
+                  </div>
+                </section>
+              </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- TAB 04: PROPERTIES (12 Sections)                          -->
+            <!-- ========================================================= -->
+            <div id="contact-tab-properties" hidden class="contact-tab-panel flex flex-col gap-4">
+              <!-- 4.1 Property Portfolio Summary -->
+              <section class="searchable-section grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-body-sm">
+                <div class="p-3 rounded-md bg-surface-panel border border-border-subtle"><p class="text-label-sm text-muted-text">Currently Owned</p><p class="font-display text-headline-md text-on-surface mt-1">2</p></div>
+                <div class="p-3 rounded-md bg-surface-panel border border-border-subtle"><p class="text-label-sm text-muted-text">Previously Owned / Sold</p><p class="font-display text-headline-md text-on-surface mt-1">1</p></div>
+                <div class="p-3 rounded-md bg-surface-panel border border-border-subtle"><p class="text-label-sm text-muted-text">Managed by Agency</p><p class="font-display text-headline-md text-on-surface mt-1">1</p></div>
+                <div class="p-3 rounded-md bg-surface-panel border border-border-subtle"><p class="text-label-sm text-muted-text">Shortlisted / Interested</p><p class="font-display text-headline-md text-on-surface mt-1">3</p></div>
+              </section>
+
+              <!-- 4.2 Currently Owned, 4.6 Rental, 4.7 Managed -->
+              <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                <h3 class="text-title-sm text-on-surface mb-3">4.2 Currently Owned, 4.6 Rental &amp; 4.7 Managed Properties</h3>
+                <div class="flex flex-col gap-2.5 text-body-sm">
+                  <div class="p-3 rounded-sm bg-surface-panel border border-border-subtle flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                      <img src="https://lh3.googleusercontent.com/aida/ALJJyrDB-kkmrlOV46nFvnDOStuUwz2mAgTOCghp6G1zVHuLtuN4b81Gwp5ck1u7hhJaP28iZPu7S5BJl7gGu-Zhqn-YvQyU9Of8xgxuW9VnksgoFwXUeBegQn8nvBGa1ky4alhS_JN2xe7aXo6IVuvlaawJ8XWQZFqyVVNpbLoIvYi-jyzQYzTgKPSlQHB0vN3twkHDok1c85IIZmmBNXK-CNNmX112r20USrierGalS7bZ2V4-ty7BXSRYtqOunFSFqw" alt="24 Park Ave" class="w-14 h-14 rounded-sm object-cover border border-border-subtle">
+                      <div>
+                        <p class="font-medium text-on-surface">24 Park Ave, South Yarra VIC 3141</p>
+                        <p class="text-on-surface-variant">Owner-occupied · 3 Bed · 2 Bath · Est. Value $1.35M</p>
+                        <p class="text-label-sm text-action-blue mt-0.5">4.10 Appraisal scheduled Tomorrow 10:00am</p>
+                      </div>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full bg-action-blue-bg text-action-blue text-label-sm">Selling Candidate</span>
+                  </div>
+
+                  <div class="p-3 rounded-sm bg-surface-panel border border-border-subtle flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p class="font-medium text-on-surface">12 Smith Street, St Kilda VIC 3182</p>
+                      <p class="text-on-surface-variant">4.4 Purchased Aug 2024 ($680k) · 4.6 Rental ($620/wk) · 4.7 Managed by Alex Chen</p>
+                      <p class="text-label-sm text-status-confirmed-text mt-0.5">Lease active until Oct 2027 · 98% on-time rent</p>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm">Managed Investment</span>
+                  </div>
+                </div>
+              </section>
+
+              <!-- 4.3 Previously Owned & 4.5 Properties Sold -->
+              <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                <h3 class="text-title-sm text-on-surface mb-3">4.3 Previously Owned &amp; 4.5 Properties Sold</h3>
+                <div class="p-3 rounded-sm bg-surface-panel border border-border-subtle flex items-center justify-between text-body-sm">
+                  <div><p class="font-medium text-on-surface">8/19 Chapel Street, Windsor VIC 3181</p><p class="text-muted-text">2 Bed Apartment · Sold Nov 2021 via Property AI</p></div>
+                  <span class="font-medium text-on-surface">$540,000</span>
+                </div>
+              </section>
+
+              <!-- 4.8 Interested Properties & 4.11 Inspections -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <h3 class="text-title-sm text-on-surface mb-3">4.8 Interested Properties</h3>
+                  <div class="flex flex-col gap-2 text-body-sm">
+                    <div class="p-2.5 rounded-sm bg-surface-panel border border-border-subtle flex justify-between"><span>142 High St, Prahran</span><span class="text-status-confirmed-text font-medium">High Interest</span></div>
+                    <div class="p-2.5 rounded-sm bg-surface-panel border border-border-subtle flex justify-between"><span>19 Barkly St, St Kilda</span><span class="text-action-blue font-medium">Inspection Booked</span></div>
+                    <div class="p-2.5 rounded-sm bg-surface-panel border border-border-subtle flex justify-between"><span>78 Fitzroy St, St Kilda</span><span class="text-muted-text">Shortlisted</span></div>
+                  </div>
+                </section>
+
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <h3 class="text-title-sm text-on-surface mb-3">4.11 Inspections &amp; Property Visits</h3>
+                  <div class="flex flex-col gap-2 text-body-sm">
+                    <div class="p-2.5 rounded-sm bg-surface-panel border border-border-subtle"><p class="font-medium text-on-surface">19 Barkly St, St Kilda</p><p class="text-action-blue">Booked · Sat 21 Dec 11:30am</p></div>
+                    <div class="p-2.5 rounded-sm bg-surface-panel border border-border-subtle"><p class="font-medium text-on-surface">142 High St, Prahran</p><p class="text-muted-text">Attended 14 Dec · Liked courtyard, wants bigger kitchen</p></div>
+                  </div>
+                </section>
+              </div>
+
+              <!-- 4.9 Property Preferences & 4.12 AI Property Matching -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <h3 class="text-title-sm text-on-surface mb-3">4.9 Property Preferences (Buyer &amp; Seller)</h3>
+                  <div class="grid grid-cols-2 gap-2.5 text-body-sm">
+                    <div><p class="text-label-sm text-muted-text">Target Suburbs</p><p class="font-medium text-on-surface">South Yarra, Prahran, St Kilda</p></div>
+                    <div><p class="text-label-sm text-muted-text">Buyer Budget</p><p class="font-medium text-on-surface">$850k – $950k</p></div>
+                    <div><p class="text-label-sm text-muted-text">Configuration</p><p class="font-medium text-on-surface">3–4 Bed · Courtyard · 2 Car</p></div>
+                    <div><p class="text-label-sm text-muted-text">Seller Expectation</p><p class="font-medium text-on-surface">$1.32M+ (24 Park Ave)</p></div>
+                  </div>
+                </section>
+
+                <section class="searchable-section border border-action-blue-border rounded-md bg-action-blue-bg/40 p-4">
+                  <h3 class="text-title-sm text-on-surface mb-2.5">4.12 Property Matching &amp; Recommendations</h3>
+                  <div class="flex flex-col gap-2 text-body-sm">
+                    <div class="p-2.5 rounded-sm bg-surface border border-border-subtle">
+                      <div class="flex justify-between font-medium"><span class="text-on-surface">19 Barkly St, St Kilda</span><span class="text-status-confirmed-text">94% Match</span></div>
+                      <p class="text-muted-text mt-0.5">Matches 3-bed, north courtyard, $915k guide, walking distance to tram.</p>
+                    </div>
+                    <div class="p-2.5 rounded-sm bg-surface border border-border-subtle">
+                      <div class="flex justify-between font-medium"><span class="text-on-surface">54 Orrong Rd, Elsternwick</span><span class="text-action-blue">88% Match</span></div>
+                      <p class="text-muted-text mt-0.5">Off-market townhouse, $890k guide, double garage.</p>
+                    </div>
+                  </div>
+                </section>
+              </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- TAB 05: COMMUNICATIONS (11 Sections)                      -->
+            <!-- ========================================================= -->
+            <div id="contact-tab-communications" hidden class="contact-tab-panel flex flex-col gap-4">
+              <!-- 5.1 Communication Summary -->
+              <section class="searchable-section grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-body-sm">
+                <div class="p-3 rounded-md bg-surface-panel border border-border-subtle"><p class="text-label-sm text-muted-text">Total Interactions</p><p class="font-display text-headline-md text-on-surface mt-1">42</p></div>
+                <div class="p-3 rounded-md bg-surface-panel border border-border-subtle"><p class="text-label-sm text-muted-text">Preferred Channel</p><p class="font-display text-headline-md text-on-surface mt-1">WhatsApp</p></div>
+                <div class="p-3 rounded-md bg-surface-panel border border-border-subtle"><p class="text-label-sm text-muted-text">Avg Response</p><p class="font-display text-headline-md text-on-surface mt-1">18 mins</p></div>
+                <div class="p-3 rounded-md bg-surface-panel border border-border-subtle"><p class="text-label-sm text-muted-text">Consent Status</p><p class="font-display text-headline-md text-status-confirmed-text mt-1">Opted In</p></div>
+              </section>
+
+              <!-- 5.10 AI Communication Intelligence -->
+              <section class="searchable-section border border-action-blue-border rounded-md bg-action-blue-bg/40 p-4">
+                <div class="flex items-center justify-between mb-2">
+                  <div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[17px] text-action-blue">auto_awesome</span><h3 class="text-title-sm text-on-surface">5.10 AI Communication Intelligence</h3></div>
+                  <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm">Sentiment: Positive</span>
+                </div>
+                <p class="text-body-sm text-on-surface-variant mb-2">Extracted requirements from recent messages: wants 3+ bed with courtyard under $950k; ready for 24 Park Ave appraisal tomorrow at 10am.</p>
+                <div class="p-2.5 rounded-sm bg-surface border border-border-subtle text-body-sm">
+                  <p class="text-label-sm text-action-blue font-medium">Suggested Reply (WhatsApp)</p>
+                  <p class="text-on-surface mt-0.5">"Hi James, tomorrow at 10am is locked in for 24 Park Ave. I'll also bring the updated CMA and 19 Barkly St floorplan for you."</p>
+                </div>
+              </section>
+
+              <!-- 5.2 All Communications Unified Feed (covering 5.3 Email, 5.4 SMS, 5.5 WhatsApp, 5.6 Calls, 5.7 Social, 5.8 Meetings) -->
+              <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <h3 class="text-title-sm text-on-surface">5.2 Unified Communications Feed (Email · SMS · WhatsApp · Calls · Meetings)</h3>
+                  <div class="flex flex-wrap gap-1">
+                    <span class="px-2 py-0.5 rounded-sm bg-action-blue text-on-primary text-label-sm">All</span>
+                    <span class="px-2 py-0.5 rounded-sm bg-surface-panel border border-border-subtle text-label-sm">WhatsApp</span>
+                    <span class="px-2 py-0.5 rounded-sm bg-surface-panel border border-border-subtle text-label-sm">Email</span>
+                    <span class="px-2 py-0.5 rounded-sm bg-surface-panel border border-border-subtle text-label-sm">Calls</span>
+                    <span class="px-2 py-0.5 rounded-sm bg-surface-panel border border-border-subtle text-label-sm">SMS</span>
+                    <span class="px-2 py-0.5 rounded-sm bg-surface-panel border border-border-subtle text-label-sm">Meetings</span>
+                  </div>
+                </div>
+                <div class="flex flex-col gap-2.5 text-body-sm">
+                  <div class="p-3 rounded-sm bg-surface-panel border border-border-subtle">
+                    <div class="flex justify-between"><span class="font-medium text-on-surface">5.5 WhatsApp (Inbound)</span><span class="text-muted-text">Today 9:40am</span></div>
+                    <p class="text-on-surface-variant mt-1">"Hi Sarah, can we do the appraisal tomorrow morning at 10am?"</p>
+                  </div>
+                  <div class="p-3 rounded-sm bg-surface-panel border border-border-subtle">
+                    <div class="flex justify-between"><span class="font-medium text-on-surface">5.3 Email (Outbound · Opened 2x)</span><span class="text-muted-text">Yesterday 4:15pm</span></div>
+                    <p class="text-on-surface-variant mt-1">Subject: Comparable sales &amp; 24 Park Ave appraisal prep checklist</p>
+                  </div>
+                  <div class="p-3 rounded-sm bg-surface-panel border border-border-subtle">
+                    <div class="flex justify-between"><span class="font-medium text-on-surface">5.6 Phone Call (6m 42s · Sarah Williams)</span><span class="text-muted-text">3 days ago</span></div>
+                    <p class="text-on-surface-variant mt-1">Discussed selling timeline for Q1 2027 and upgrade budget of $900k–$950k.</p>
+                  </div>
+                  <div class="p-3 rounded-sm bg-surface-panel border border-border-subtle">
+                    <div class="flex justify-between"><span class="font-medium text-on-surface">5.4 SMS · 5.7 Social · 5.8 Meetings</span><span class="text-muted-text">10–14 Dec</span></div>
+                    <p class="text-on-surface-variant mt-1">14 Dec: SMS inspection confirmation · 12 Dec: LinkedIn enquiry · 10 Dec: Strategy coffee meeting.</p>
+                  </div>
+                </div>
+              </section>
+
+              <!-- 5.9 Attachments & 5.11 Consent -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <h3 class="text-title-sm text-on-surface mb-2.5">5.9 Communication Attachments</h3>
+                  <div class="flex flex-col gap-1.5 text-body-sm">
+                    <div class="flex justify-between"><span>CBA_PreApproval_JamesAnderson.pdf</span><span class="text-action-blue">View</span></div>
+                    <div class="flex justify-between"><span>24_Park_Ave_Floorplan.pdf</span><span class="text-action-blue">View</span></div>
+                  </div>
+                </section>
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <h3 class="text-title-sm text-on-surface mb-2.5">5.11 Preferences &amp; Consent</h3>
+                  <p class="text-body-sm text-on-surface-variant">WhatsApp preferred · Email &amp; SMS opted-in · Quiet hours after 7:00pm AEDT.</p>
+                </section>
+              </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- TAB 06: TIMELINE (10 Sections)                            -->
+            <!-- ========================================================= -->
+            <div id="contact-tab-timeline" hidden class="contact-tab-panel flex flex-col gap-4">
+              <!-- 6.10 Timeline Search & AI History Search -->
+              <section class="searchable-section border border-border-subtle rounded-md bg-surface-panel p-4 flex flex-col gap-2.5">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-title-sm text-on-surface">6.10 Timeline Search &amp; AI History Search</h3>
+                  <span class="text-label-sm text-muted-text">Ask or filter full relationship history</span>
+                </div>
+                <input id="timeline-filter-input" type="search" placeholder="Search timeline events (e.g. 12 Smith St, appraisal, budget)..." class="w-full h-9 px-3 rounded-sm border border-border-subtle bg-surface text-body-sm focus:outline-none focus:border-action-blue">
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" data-timeline-q="12 Smith" class="timeline-q-chip px-2.5 py-1 rounded-full bg-surface border border-border-subtle hover:border-action-blue text-label-sm text-on-surface">When did James buy 12 Smith St?</button>
+                  <button type="button" data-timeline-q="appraisal" class="timeline-q-chip px-2.5 py-1 rounded-full bg-surface border border-border-subtle hover:border-action-blue text-label-sm text-on-surface">Show appraisal history</button>
+                  <button type="button" data-timeline-q="pre-approval" class="timeline-q-chip px-2.5 py-1 rounded-full bg-surface border border-border-subtle hover:border-action-blue text-label-sm text-on-surface">Pre-approval &amp; documents</button>
+                </div>
+              </section>
+
+              <!-- 6.1 – 6.9 Complete Chronological Timeline -->
+              <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <h3 class="text-title-sm text-on-surface">6.1 Complete Timeline (6.2–6.9 All Categories)</h3>
+                  <div class="flex flex-wrap gap-1 text-label-sm">
+                    <span class="px-2 py-0.5 rounded-sm bg-action-blue text-on-primary">All</span>
+                    <span class="px-2 py-0.5 rounded-sm bg-surface-panel border border-border-subtle">Comms</span>
+                    <span class="px-2 py-0.5 rounded-sm bg-surface-panel border border-border-subtle">Opportunities</span>
+                    <span class="px-2 py-0.5 rounded-sm bg-surface-panel border border-border-subtle">Properties</span>
+                    <span class="px-2 py-0.5 rounded-sm bg-surface-panel border border-border-subtle">Transactions</span>
+                    <span class="px-2 py-0.5 rounded-sm bg-surface-panel border border-border-subtle">Tasks</span>
+                    <span class="px-2 py-0.5 rounded-sm bg-surface-panel border border-border-subtle">Documents</span>
+                    <span class="px-2 py-0.5 rounded-sm bg-surface-panel border border-border-subtle">Record Changes</span>
+                  </div>
+                </div>
+                <div id="timeline-events-list" class="divide-y divide-border-subtle text-body-sm">
+                  <div class="timeline-event-item py-2.5 flex justify-between gap-3"><div><p class="font-medium text-on-surface">6.2 Communication · WhatsApp inbound from James</p><p class="text-muted-text">Confirmed 24 Park Ave appraisal for tomorrow 10:00am</p></div><span class="text-muted-text shrink-0">Today 9:40am</span></div>
+                  <div class="timeline-event-item py-2.5 flex justify-between gap-3"><div><p class="font-medium text-on-surface">6.7 Document · CBA Pre-approval uploaded</p><p class="text-muted-text">$950k pre-approval verified by Sarah Williams</p></div><span class="text-muted-text shrink-0">16 Dec 2026</span></div>
+                  <div class="timeline-event-item py-2.5 flex justify-between gap-3"><div><p class="font-medium text-on-surface">6.3 Opportunity · Seller Appraisal Created (24 Park Ave)</p><p class="text-muted-text">Assigned to Sarah Williams</p></div><span class="text-muted-text shrink-0">14 Dec 2026</span></div>
+                  <div class="timeline-event-item py-2.5 flex justify-between gap-3"><div><p class="font-medium text-on-surface">6.6 Task · Inspection attended at 142 High St, Prahran</p><p class="text-muted-text">Feedback logged: liked courtyard</p></div><span class="text-muted-text shrink-0">14 Dec 2026</span></div>
+                  <div class="timeline-event-item py-2.5 flex justify-between gap-3"><div><p class="font-medium text-on-surface">6.9 Record Change · Role updated to Buyer + Seller + Investor</p><p class="text-muted-text">Updated by Sarah Williams</p></div><span class="text-muted-text shrink-0">12 Dec 2026</span></div>
+                  <div class="timeline-event-item py-2.5 flex justify-between gap-3"><div><p class="font-medium text-on-surface">6.4 Property &amp; 6.5 Transaction · Settled 12 Smith Street, St Kilda</p><p class="text-muted-text">Purchased for $680,000 via Anderson Family Trust · Milestone</p></div><span class="text-muted-text shrink-0">18 Aug 2024</span></div>
+                  <div class="timeline-event-item py-2.5 flex justify-between gap-3"><div><p class="font-medium text-on-surface">6.8 Milestone · First Contact Created</p><p class="text-muted-text">Referred by Mark Taylor</p></div><span class="text-muted-text shrink-0">12 Mar 2024</span></div>
+                </div>
+              </section>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- TAB 07: TASKS & ACTIVITIES (11 Sections)                  -->
+            <!-- ========================================================= -->
+            <div id="contact-tab-tasks" hidden class="contact-tab-panel flex flex-col gap-4">
+              <!-- 7.1 Task Overview -->
+              <section class="searchable-section grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-body-sm">
+                <div class="p-3 rounded-md bg-surface-panel border border-border-subtle"><p class="text-label-sm text-muted-text">Open Tasks</p><p class="font-display text-headline-md text-on-surface mt-1">4</p></div>
+                <div class="p-3 rounded-md bg-status-urgent-bg border border-border-subtle"><p class="text-label-sm text-status-urgent-text">7.5 Overdue</p><p class="font-display text-headline-md text-status-urgent-text mt-1">1</p></div>
+                <div class="p-3 rounded-md bg-action-blue-bg border border-action-blue-border"><p class="text-label-sm text-action-blue">7.7–7.8 Appointments</p><p class="font-display text-headline-md text-on-surface mt-1">2</p></div>
+                <div class="p-3 rounded-md bg-status-confirmed-bg border border-border-subtle"><p class="text-label-sm text-status-confirmed-text">7.9 Completed</p><p class="font-display text-headline-md text-on-surface mt-1">18</p></div>
+              </section>
+
+              <!-- 7.2 All Tasks Searchable Table (covering 7.3 My Tasks, 7.4 Team Tasks, 7.5 Overdue, 7.6 Follow-ups, 7.7 Appointments, 7.8 Inspections) -->
+              <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <h3 class="text-title-sm text-on-surface">7.2 All Tasks &amp; Activities (My Tasks · Team · Follow-ups · Inspections)</h3>
+                  <input id="task-search-input" type="search" placeholder="Filter tasks..." class="h-8 px-2.5 rounded-sm border border-border-subtle text-body-sm focus:outline-none focus:border-action-blue">
+                </div>
+                <div class="divide-y divide-border-subtle text-body-sm">
+                  <label class="task-row py-2.5 flex items-center justify-between gap-3 cursor-pointer">
+                    <div class="flex items-center gap-2.5"><input type="checkbox" class="rounded border-border-subtle text-action-blue"><div><p class="font-medium text-on-surface">7.5 Refresh CBA pre-approval verification</p><p class="text-status-urgent-text">Overdue (19 Dec) · Assigned: Sarah Williams (My Task)</p></div></div>
+                    <span class="px-2 py-0.5 rounded-full bg-status-urgent-bg text-status-urgent-text text-label-sm">Overdue</span>
+                  </label>
+                  <label class="task-row py-2.5 flex items-center justify-between gap-3 cursor-pointer">
+                    <div class="flex items-center gap-2.5"><input type="checkbox" class="rounded border-border-subtle text-action-blue"><div><p class="font-medium text-on-surface">7.7 Property Appraisal — 24 Park Ave, South Yarra</p><p class="text-muted-text">Tomorrow 10:00am · Assigned: Sarah Williams</p></div></div>
+                    <span class="px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue text-label-sm">Appointment</span>
+                  </label>
+                  <label class="task-row py-2.5 flex items-center justify-between gap-3 cursor-pointer">
+                    <div class="flex items-center gap-2.5"><input type="checkbox" class="rounded border-border-subtle text-action-blue"><div><p class="font-medium text-on-surface">7.8 Private Inspection — 19 Barkly St, St Kilda</p><p class="text-muted-text">Sat 21 Dec 11:30am · Assigned: Sarah Williams</p></div></div>
+                    <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface text-label-sm">Inspection</span>
+                  </label>
+                  <label class="task-row py-2.5 flex items-center justify-between gap-3 cursor-pointer">
+                    <div class="flex items-center gap-2.5"><input type="checkbox" class="rounded border-border-subtle text-action-blue"><div><p class="font-medium text-on-surface">7.4 Routine PM Inspection Report — 12 Smith St</p><p class="text-muted-text">28 Dec · Assigned: Alex Chen (Team Task)</p></div></div>
+                    <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-label-sm">Team Task</span>
+                  </label>
+                </div>
+              </section>
+
+              <!-- 7.10 Reminders & 7.11 AI Task Recommendations -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                  <h3 class="text-title-sm text-on-surface mb-2.5">7.10 Reminders &amp; Important Dates</h3>
+                  <div class="flex flex-col gap-2 text-body-sm">
+                    <div class="flex justify-between"><span>Pre-approval Expiry Reminder</span><span class="text-status-tentative-text font-medium">04 Jan 2027</span></div>
+                    <div class="flex justify-between"><span>12 Smith St Landlord Insurance</span><span class="text-muted-text">15 Feb 2027</span></div>
+                  </div>
+                </section>
+
+                <section class="searchable-section border border-action-blue-border rounded-md bg-action-blue-bg/40 p-4">
+                  <h3 class="text-title-sm text-on-surface mb-2">7.11 AI Task Recommendations (Reviewable)</h3>
+                  <p class="text-body-sm text-on-surface-variant mb-2.5">Suggested: Send David Chen (Broker) a quick email to renew James's CBA pre-approval before 04 Jan.</p>
+                  <div class="flex gap-2">
+                    <button type="button" class="px-2.5 py-1 rounded-sm bg-action-blue text-on-primary text-label-sm">Approve &amp; create</button>
+                    <button type="button" class="px-2.5 py-1 rounded-sm border border-border-subtle bg-surface text-label-sm">Dismiss</button>
+                  </div>
+                </section>
+              </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- TAB 08: DOCUMENTS (12 Sections)                           -->
+            <!-- ========================================================= -->
+            <div id="contact-tab-documents" hidden class="contact-tab-panel flex flex-col gap-4">
+              <!-- 8.1 Document Overview -->
+              <section class="searchable-section grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-body-sm">
+                <div class="p-3 rounded-md bg-surface-panel border border-border-subtle"><p class="text-label-sm text-muted-text">Total Documents</p><p class="font-display text-headline-md text-on-surface mt-1">14</p></div>
+                <div class="p-3 rounded-md bg-status-confirmed-bg border border-border-subtle"><p class="text-label-sm text-status-confirmed-text">Verified</p><p class="font-display text-headline-md text-on-surface mt-1">11</p></div>
+                <div class="p-3 rounded-md bg-action-blue-bg border border-action-blue-border"><p class="text-label-sm text-action-blue">8.10 E-Signatures</p><p class="font-display text-headline-md text-on-surface mt-1">1 Pending</p></div>
+                <div class="p-3 rounded-md bg-status-tentative-bg border border-border-subtle"><p class="text-label-sm text-status-tentative-text">8.11 Expiring Soon</p><p class="font-display text-headline-md text-on-surface mt-1">1</p></div>
+              </section>
+
+              <!-- 8.2 Identity, 8.3 Forms, 8.4 Agreements, 8.5 Buyer, 8.6 Seller, 8.7 Landlord/Tenant, 8.8 Transaction, 8.9 General -->
+              <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                <h3 class="text-title-sm text-on-surface mb-3">8.2–8.9 Contact &amp; Transaction Document Vault</h3>
+                <div class="divide-y divide-border-subtle text-body-sm">
+                  <div class="py-2.5 flex items-center justify-between gap-2"><div><p class="font-medium text-on-surface">8.2 Driver's Licence &amp; Passport (VOI)</p><p class="text-muted-text">Restricted · Authorised access only</p></div><span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm">Verified</span></div>
+                  <div class="py-2.5 flex items-center justify-between gap-2"><div><p class="font-medium text-on-surface">8.3 Client Intake &amp; Privacy Consent Form</p><p class="text-muted-text">Signed 12 Mar 2024</p></div><span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm">Signed</span></div>
+                  <div class="py-2.5 flex items-center justify-between gap-2"><div><p class="font-medium text-on-surface">8.4 Exclusive Selling Authority — 24 Park Ave (Draft)</p><p class="text-action-blue">8.10 E-signature pending</p></div><span class="px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue text-label-sm">Awaiting Signature</span></div>
+                  <div class="py-2.5 flex items-center justify-between gap-2"><div><p class="font-medium text-on-surface">8.5 CBA Pre-Approval Letter ($950k)</p><p class="text-status-tentative-text">8.11 Expires 04 Jan 2027</p></div><span class="px-2 py-0.5 rounded-full bg-status-tentative-bg text-status-tentative-text text-label-sm">Expiring</span></div>
+                  <div class="py-2.5 flex items-center justify-between gap-2"><div><p class="font-medium text-on-surface">8.6 CMA Valuation Report — 24 Park Ave</p><p class="text-muted-text">Prepared by Sarah Williams</p></div><span class="text-action-blue font-medium">Open PDF</span></div>
+                  <div class="py-2.5 flex items-center justify-between gap-2"><div><p class="font-medium text-on-surface">8.7 Residential Tenancy Agreement — 12 Smith St</p><p class="text-muted-text">Leased until Oct 2027 · Landlord &amp; Tenant Vault</p></div><span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm">Active</span></div>
+                  <div class="py-2.5 flex items-center justify-between gap-2"><div><p class="font-medium text-on-surface">8.8 Contract of Sale &amp; Settlement Statement — 12 Smith St</p><p class="text-muted-text">Settled 18 Aug 2024 ($680,000)</p></div><span class="text-action-blue font-medium">Archive</span></div>
+                  <div class="py-2.5 flex items-center justify-between gap-2"><div><p class="font-medium text-on-surface">8.9 Strata Minutes &amp; Renovation Receipts</p><p class="text-muted-text">General Attachments · 2 files</p></div><span class="text-action-blue font-medium">View</span></div>
+                </div>
+              </section>
+
+              <!-- 8.12 Document Audit & Permissions -->
+              <section class="searchable-section border border-border-subtle rounded-md bg-surface p-4">
+                <h3 class="text-title-sm text-on-surface mb-2">8.12 Document Audit &amp; Permissions</h3>
+                <p class="text-body-sm text-on-surface-variant">Sarah Williams viewed <em>CBA Pre-Approval Letter</em> today at 9:14am · Alex Chen has read-only access to 12 Smith St PM docs.</p>
+              </section>
+            </div>
+
+          </div>
+
+          <!-- Right Column: Consistent AI Relationship Assistant Rail (All 8 Tabs) -->
+          <aside aria-label="AI Relationship Assistant" class="lg:col-span-1 flex flex-col gap-4">
+            <div class="border border-border-subtle rounded-md bg-surface-panel p-4 flex flex-col gap-3.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-[17px] text-action-blue" aria-hidden="true">auto_awesome</span>
+                  <h3 class="text-title-sm text-on-surface">AI Relationship Assistant</h3>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-surface border border-border-subtle text-label-sm font-label text-on-surface-variant">AI generated</span>
+              </div>
+
+              <!-- 1. AI Summary -->
+              <div>
+                <p class="text-label-sm font-label text-muted-text uppercase tracking-wide mb-1">1. AI Summary</p>
+                <p class="text-body-sm text-on-surface leading-relaxed">
+                  James has been a VIP agency client since March 2024 ($1.82M completed volume). He owns 12 Smith St (managed) and 24 Park Ave, and is now preparing to sell and upgrade within St Kilda / South Yarra.
+                </p>
+              </div>
+
+              <!-- 2. AI Insights (with Explainable Evidence Links) -->
+              <div class="border-t border-border-subtle pt-3">
+                <p class="text-label-sm font-label text-muted-text uppercase tracking-wide mb-1.5">2. AI Insights</p>
+                <ul class="flex flex-col gap-1.5 text-body-sm text-on-surface-variant">
+                  <li>• Dual-transaction intent detected (<button type="button" data-jump-tab="communications" class="text-action-blue hover:underline">Today’s WhatsApp</button>).</li>
+                  <li>• CBA pre-approval expires in 14 days (<button type="button" data-jump-tab="documents" class="text-action-blue hover:underline">Pre-approval PDF</button>).</li>
+                  <li>• 94% match found at 19 Barkly St (<button type="button" data-jump-tab="properties" class="text-action-blue hover:underline">View match</button>).</li>
+                </ul>
+              </div>
+
+              <!-- 3. AI Recommendations -->
+              <div class="p-3 rounded-sm bg-surface border border-action-blue-border flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-label-sm font-label text-action-blue">3. AI Recommendation</span>
+                  <span class="text-label-sm text-muted-text">Approval required</span>
+                </div>
+                <p class="text-body-sm text-on-surface">
+                  Bring the 19 Barkly St floorplan to tomorrow's 24 Park Ave appraisal and trigger a pre-approval renewal reminder to David Chen.
+                </p>
+                <div class="flex items-center gap-1.5 pt-1">
+                  <button id="ai-create-task-btn" type="button" class="flex-1 px-2.5 py-1.5 rounded-sm bg-action-blue hover:bg-blue-800 text-on-primary text-label-sm font-label transition-colors">Create task</button>
+                  <button id="ai-view-history-btn" type="button" class="px-2.5 py-1.5 rounded-sm border border-border-subtle bg-surface hover:bg-surface-container text-on-surface text-label-sm font-label transition-colors">Evidence</button>
+                  <button id="ai-dismiss-btn" type="button" class="px-2.5 py-1.5 rounded-sm border border-border-subtle bg-surface hover:bg-surface-container text-muted-text text-label-sm font-label transition-colors">Dismiss</button>
+                </div>
+              </div>
+
+              <!-- 4. AI Assistant Input -->
+              <div class="border-t border-border-subtle pt-3">
+                <p class="text-label-sm font-label text-muted-text uppercase tracking-wide mb-1.5">4. AI Assistant</p>
+                <form id="ai-assistant-form" class="flex gap-1.5">
+                  <input id="ai-assistant-input" type="text" placeholder="Ask about James's relationship..." class="flex-1 h-8 px-2.5 rounded-sm border border-border-subtle bg-surface text-body-sm focus:outline-none focus:border-action-blue">
+                  <button type="submit" class="h-8 px-2.5 rounded-sm bg-primary text-on-primary text-label-sm font-label">Ask</button>
+                </form>
+                <p id="ai-assistant-reply" hidden class="mt-2 p-2.5 rounded-sm bg-surface border border-border-subtle text-body-sm text-on-surface"></p>
+              </div>
+            </div>
+          </aside>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ADD CONTACT MODAL -->
+  <div id="add-contact-modal" hidden role="dialog" aria-modal="true" aria-labelledby="add-contact-title" class="fixed inset-0 z-50 bg-primary/40 flex items-center justify-center p-4">
+    <form id="add-contact-form" class="bg-surface border border-border-subtle rounded-lg w-full max-w-md overflow-hidden flex flex-col">
+      <div class="px-5 py-3.5 border-b border-border-subtle flex items-center justify-between bg-surface-panel">
+        <h2 id="add-contact-title" class="font-display text-headline-md text-on-surface">Add New Contact</h2>
+        <button id="close-add-modal" type="button" aria-label="Close modal" class="w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="p-5 flex flex-col gap-3 text-body-md">
+        <div>
+          <label class="block text-label-md text-on-surface-variant mb-1" for="new-contact-name">Full Name</label>
+          <input id="new-contact-name" required type="text" placeholder="e.g. Olivia Parker" class="w-full h-9 px-3 rounded-sm border border-border-subtle text-body-md focus:outline-none focus:border-action-blue">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-label-md text-on-surface-variant mb-1" for="new-contact-role">Role</label>
+            <select id="new-contact-role" class="w-full h-9 px-2.5 rounded-sm border border-border-subtle text-body-md focus:outline-none focus:border-action-blue">
+              <option value="Buyer">Buyer</option>
+              <option value="Seller">Seller</option>
+              <option value="Landlord">Landlord</option>
+              <option value="Tenant">Tenant</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-label-md text-on-surface-variant mb-1" for="new-contact-rel">Relationship</label>
+            <select id="new-contact-rel" class="w-full h-9 px-2.5 rounded-sm border border-border-subtle text-body-md focus:outline-none focus:border-action-blue">
+              <option value="Prospect">Prospect</option>
+              <option value="Client">Client</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-label-md text-on-surface-variant mb-1" for="new-contact-phone">Phone</label>
+            <input id="new-contact-phone" required type="text" placeholder="0400 000 000" class="w-full h-9 px-3 rounded-sm border border-border-subtle text-body-md focus:outline-none focus:border-action-blue">
+          </div>
+          <div>
+            <label class="block text-label-md text-on-surface-variant mb-1" for="new-contact-email">Email</label>
+            <input id="new-contact-email" required type="email" placeholder="name@email.com" class="w-full h-9 px-3 rounded-sm border border-border-subtle text-body-md focus:outline-none focus:border-action-blue">
+          </div>
+        </div>
+      </div>
+      <div class="px-5 py-3 border-t border-border-subtle bg-surface-panel flex items-center justify-end gap-2">
+        <button id="cancel-add-modal" type="button" class="px-3 py-1.5 rounded-sm border border-border-subtle bg-surface hover:bg-surface-container text-label-md font-label text-on-surface">Cancel</button>
+        <button type="submit" class="px-3.5 py-1.5 rounded-sm bg-action-blue hover:bg-blue-800 text-on-primary text-label-md font-label">Save Contact</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    (function () {
+      const sidebar = document.getElementById("manus-sidebar");
+      const collapseBtn = document.getElementById("collapse-sidebar-btn");
+      const expandBtn = document.getElementById("expand-sidebar-btn");
+      if (collapseBtn && expandBtn && sidebar) {
+        collapseBtn.addEventListener("click", () => {
+          sidebar.hidden = true;
+          expandBtn.hidden = false;
+        });
+        expandBtn.addEventListener("click", () => {
+          sidebar.hidden = false;
+          expandBtn.hidden = true;
+        });
+      }
+
+      let activeSegment = "all";
+      let currentView = "list";
+      const searchInput = document.getElementById("contact-search-input");
+      const filterSelects = document.querySelectorAll(".contact-filter-select");
+      const resetBtn = document.getElementById("reset-filters-btn");
+      const tableSection = document.getElementById("contacts-table-section");
+      const gridSection = document.getElementById("contacts-grid-section");
+      const emptyState = document.getElementById("contacts-empty-state");
+      const showingLabel = document.getElementById("showing-count-label");
+
+      function getRows() {
+        return Array.from(document.querySelectorAll(".contact-row"));
+      }
+
+      function renderGrid(visibleRows) {
+        gridSection.innerHTML = "";
+        visibleRows.forEach((row) => {
+          const d = row.dataset;
+          const initials = d.name.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
+          const card = document.createElement("div");
+          card.className = "bg-surface border border-border-subtle rounded-md p-4 flex flex-col gap-3 hover:bg-surface-panel/60 transition-colors cursor-pointer";
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-full bg-surface-container border border-border-subtle text-on-surface text-label-md font-semibold flex items-center justify-center">${initials}</div>
+                <div>
+                  <p class="font-medium text-on-surface">${d.name}</p>
+                  <p class="font-mono text-mono-sm text-muted-text">${d.id}</p>
+                </div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-label-sm font-label ${d.relationship === "Client" ? "bg-status-confirmed-bg text-status-confirmed-text" : "bg-surface-container text-on-surface-variant"}">${d.relationship}</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <span class="px-2 py-0.5 rounded-full bg-action-blue-bg border border-action-blue-border text-action-blue text-label-sm font-label">${d.roles}</span>
+              <span class="px-2 py-0.5 rounded-sm bg-surface-panel border border-border-subtle text-on-surface-variant text-label-sm">Assigned: ${d.agent}</span>
+            </div>
+            <div class="text-body-sm text-on-surface-variant flex flex-col gap-0.5">
+              <span>${d.phone} · ${d.email}</span>
+              <span>${d.properties} Properties · ${d.opportunities} Opportunities · ${d.activity}</span>
+            </div>
+          `;
+          card.addEventListener("click", () => openContactModal(d));
+          gridSection.appendChild(card);
+        });
+      }
+
+      function applyFilters() {
+        const q = (searchInput.value || "").trim().toLowerCase();
+        const filters = {};
+        let hasActiveFilter = q.length > 0 || activeSegment !== "all";
+        filterSelects.forEach((sel) => {
+          filters[sel.dataset.filter] = sel.value;
+          if (sel.value !== "all") hasActiveFilter = true;
+        });
+        resetBtn.hidden = !hasActiveFilter;
+
+        const visibleRows = [];
+        getRows().forEach((row) => {
+          const d = row.dataset;
+          let match = true;
+          if (q) {
+            const hay = `${d.name} ${d.id} ${d.phone} ${d.email} ${d.roles} ${d.agent}`.toLowerCase();
+            if (!hay.includes(q)) match = false;
+          }
+          if (match && activeSegment !== "all") {
+            if (activeSegment === "Client") {
+              if (d.relationship !== "Client") match = false;
+            } else if (!d.roles.includes(activeSegment)) {
+              match = false;
+            }
+          }
+          if (match && filters.role !== "all" && !d.roles.includes(filters.role)) match = false;
+          if (match && filters.relationship !== "all" && d.relationship !== filters.relationship) match = false;
+          if (match && filters.agent !== "all" && d.agent !== filters.agent) match = false;
+          if (match && filters.team !== "all" && d.team !== filters.team) match = false;
+          if (match && filters.source !== "all" && d.source !== filters.source) match = false;
+          if (match && filters.location !== "all" && d.location !== filters.location) match = false;
+          if (match && filters.nextFollowup !== "all" && d.followupGroup !== filters.nextFollowup) match = false;
+
+          row.hidden = !match;
+          if (match) visibleRows.push(row);
+        });
+
+        emptyState.hidden = visibleRows.length > 0;
+        if (currentView === "list") {
+          tableSection.hidden = visibleRows.length === 0;
+          gridSection.hidden = true;
+        } else {
+          tableSection.hidden = true;
+          gridSection.hidden = visibleRows.length === 0;
+          renderGrid(visibleRows);
+        }
+
+        showingLabel.textContent = visibleRows.length > 0
+          ? `Showing 1–${visibleRows.length} of 8,420 contacts`
+          : "Showing 0 of 8,420 contacts";
+      }
+
+      document.querySelectorAll(".segment-pill").forEach((pill) => {
+        pill.addEventListener("click", () => {
+          activeSegment = pill.dataset.segment;
+          document.querySelectorAll(".segment-pill").forEach((p) => {
+            p.classList.remove("bg-action-blue", "text-on-primary", "border-action-blue");
+            p.classList.add("bg-surface", "text-on-surface", "border-border-subtle");
+          });
+          pill.classList.remove("bg-surface", "text-on-surface", "border-border-subtle");
+          pill.classList.add("bg-action-blue", "text-on-primary", "border-action-blue");
+          applyFilters();
+        });
+      });
+
+      searchInput.addEventListener("input", applyFilters);
+      filterSelects.forEach((sel) => sel.addEventListener("change", applyFilters));
+      resetBtn.addEventListener("click", () => {
+        searchInput.value = "";
+        filterSelects.forEach((sel) => { sel.value = "all"; });
+        document.querySelector('.segment-pill[data-segment="all"]').click();
+      });
+
+      const listBtn = document.getElementById("view-list-btn");
+      const gridBtn = document.getElementById("view-grid-btn");
+      listBtn.addEventListener("click", () => {
+        currentView = "list";
+        listBtn.classList.add("bg-action-blue", "text-on-primary");
+        listBtn.classList.remove("bg-surface", "text-on-surface-variant");
+        gridBtn.classList.remove("bg-action-blue", "text-on-primary");
+        gridBtn.classList.add("bg-surface", "text-on-surface-variant");
+        applyFilters();
+      });
+      gridBtn.addEventListener("click", () => {
+        currentView = "grid";
+        gridBtn.classList.add("bg-action-blue", "text-on-primary");
+        gridBtn.classList.remove("bg-surface", "text-on-surface-variant");
+        listBtn.classList.remove("bg-action-blue", "text-on-primary");
+        listBtn.classList.add("bg-surface", "text-on-surface-variant");
+        applyFilters();
+      });
+
+      const selectAll = document.getElementById("select-all-contacts");
+      if (selectAll) {
+        selectAll.addEventListener("change", () => {
+          document.querySelectorAll(".row-checkbox").forEach((cb) => {
+            if (!cb.closest(".contact-row").hidden) cb.checked = selectAll.checked;
+          });
+        });
+      }
+
+      // 8-Tab Contact Workspace Modal
+      const detailModal = document.getElementById("contact-detail-modal");
+      function switchContactTab(tabKey) {
+        document.querySelectorAll(".contact-tab-btn").forEach((btn) => {
+          const isActive = btn.dataset.contactTab === tabKey;
+          btn.classList.toggle("border-action-blue", isActive);
+          btn.classList.toggle("text-action-blue", isActive);
+          btn.classList.toggle("border-transparent", !isActive);
+          btn.classList.toggle("text-on-surface-variant", !isActive);
+        });
+        document.querySelectorAll(".contact-tab-panel").forEach((panel) => {
+          panel.hidden = panel.id !== "contact-tab-" + tabKey;
+        });
+      }
+
+      document.querySelectorAll(".contact-tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => switchContactTab(btn.dataset.contactTab));
+      });
+      document.querySelectorAll("[data-jump-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => switchContactTab(btn.dataset.jumpTab));
+      });
+
+      // Global Contact Workspace Search
+      const wsSearchInput = document.getElementById("contact-workspace-search");
+      const wsSearchBanner = document.getElementById("workspace-search-banner");
+      const wsSearchSummary = document.getElementById("workspace-search-summary");
+      const clearWsSearch = document.getElementById("clear-workspace-search");
+      if (wsSearchInput) {
+        wsSearchInput.addEventListener("input", () => {
+          const q = wsSearchInput.value.trim().toLowerCase();
+          const sections = document.querySelectorAll("#contact-detail-modal .searchable-section");
+          if (!q) {
+            wsSearchBanner.hidden = true;
+            sections.forEach((s) => { s.classList.remove("ring-2", "ring-action-blue"); });
+            return;
+          }
+          let matchCount = 0;
+          sections.forEach((s) => {
+            const hit = s.textContent.toLowerCase().includes(q);
+            s.classList.toggle("ring-2", hit);
+            s.classList.toggle("ring-action-blue", hit);
+            if (hit) matchCount++;
+          });
+          wsSearchBanner.hidden = false;
+          wsSearchSummary.textContent = `Found ${matchCount} matching section(s) for "${wsSearchInput.value.trim()}" across all 8 tabs`;
+        });
+        clearWsSearch.addEventListener("click", () => {
+          wsSearchInput.value = "";
+          wsSearchInput.dispatchEvent(new Event("input"));
+        });
+      }
+
+      // Quick Add Dropdown
+      const quickAddBtn = document.getElementById("quick-add-btn");
+      const quickAddMenu = document.getElementById("quick-add-menu");
+      if (quickAddBtn && quickAddMenu) {
+        quickAddBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          quickAddMenu.hidden = !quickAddMenu.hidden;
+        });
+        document.querySelectorAll(".quick-add-item").forEach((item) => {
+          item.addEventListener("click", () => {
+            quickAddMenu.hidden = true;
+            const kind = item.dataset.quickAdd;
+            if (kind === "Task") switchContactTab("tasks");
+            else if (kind === "Document") switchContactTab("documents");
+            else if (kind === "Communication" || kind === "Call log" || kind === "Meeting") switchContactTab("communications");
+            else if (kind === "Property relationship") switchContactTab("properties");
+            else if (kind === "Referral" || kind === "Associated contact") switchContactTab("relationships");
+          });
+        });
+        document.addEventListener("click", () => { quickAddMenu.hidden = true; });
+      }
+
+      // Timeline Search & Q&A Chips
+      const timelineFilter = document.getElementById("timeline-filter-input");
+      if (timelineFilter) {
+        timelineFilter.addEventListener("input", () => {
+          const q = timelineFilter.value.trim().toLowerCase();
+          document.querySelectorAll(".timeline-event-item").forEach((el) => {
+            el.hidden = q && !el.textContent.toLowerCase().includes(q);
+          });
+        });
+        document.querySelectorAll(".timeline-q-chip").forEach((chip) => {
+          chip.addEventListener("click", () => {
+            timelineFilter.value = chip.dataset.timelineQ;
+            timelineFilter.dispatchEvent(new Event("input"));
+          });
+        });
+      }
+
+      // Task Search
+      const taskSearchInput = document.getElementById("task-search-input");
+      if (taskSearchInput) {
+        taskSearchInput.addEventListener("input", () => {
+          const q = taskSearchInput.value.trim().toLowerCase();
+          document.querySelectorAll(".task-row").forEach((el) => {
+            el.hidden = q && !el.textContent.toLowerCase().includes(q);
+          });
+        });
+      }
+
+      // AI Assistant Form
+      const aiForm = document.getElementById("ai-assistant-form");
+      const aiInput = document.getElementById("ai-assistant-input");
+      const aiReply = document.getElementById("ai-assistant-reply");
+      if (aiForm && aiInput && aiReply) {
+        aiForm.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const q = aiInput.value.trim();
+          if (!q) return;
+          aiReply.hidden = false;
+          aiReply.textContent = `Based on James's record (CT-008241): he owns 12 Smith St (purchased Aug 2024 for $680k) and 24 Park Ave (appraisal tomorrow 10am), with a $950k CBA pre-approval expiring 04 Jan 2027.`;
+          aiInput.value = "";
+        });
+      }
+
+      function openContactModal(d) {
+        const initials = d.name.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
+        document.getElementById("modal-contact-initials").textContent = initials;
+        document.getElementById("modal-contact-name").textContent = d.name;
+        document.getElementById("modal-contact-id").textContent = "Contact ID: " + d.id;
+        document.getElementById("modal-contact-relationship").textContent = d.relationship === "Client" ? "Active client" : d.relationship;
+        document.getElementById("modal-contact-roles").textContent = d.roles;
+        document.getElementById("modal-contact-phone").textContent = d.phone;
+        document.getElementById("modal-contact-email").textContent = d.email;
+        document.getElementById("modal-stat-opps").textContent = d.opportunities || "0";
+        document.getElementById("modal-stat-props").textContent = d.properties || "0";
+        document.getElementById("modal-stat-last").textContent = (d.activity || "Today").split(" (")[0];
+        document.getElementById("overview-manager").textContent = d.agent;
+        switchContactTab("overview");
+        detailModal.hidden = false;
+      }
+
+      document.querySelectorAll(".contact-row").forEach((row) => {
+        row.addEventListener("click", () => openContactModal(row.dataset));
+      });
+      document.querySelectorAll(".open-contact-btn").forEach((btn) => {
+        btn.addEventListener("click", () => openContactModal(btn.closest(".contact-row").dataset));
+      });
+      document.getElementById("close-contact-modal").addEventListener("click", () => { detailModal.hidden = true; });
+      detailModal.addEventListener("click", (e) => { if (e.target === detailModal) detailModal.hidden = true; });
+
+      const aiCreateTaskBtn = document.getElementById("ai-create-task-btn");
+      if (aiCreateTaskBtn) {
+        aiCreateTaskBtn.addEventListener("click", () => {
+          aiCreateTaskBtn.textContent = "Task created ✓";
+          aiCreateTaskBtn.classList.remove("bg-action-blue", "hover:bg-blue-800");
+          aiCreateTaskBtn.classList.add("bg-status-confirmed-text");
+        });
+      }
+      const aiViewHistoryBtn = document.getElementById("ai-view-history-btn");
+      if (aiViewHistoryBtn) {
+        aiViewHistoryBtn.addEventListener("click", () => switchContactTab("timeline"));
+      }
+
+      // Add Contact modal
+      const addModal = document.getElementById("add-contact-modal");
+      document.getElementById("add-contact-btn").addEventListener("click", () => { addModal.hidden = false; });
+      [document.getElementById("close-add-modal"), document.getElementById("cancel-add-modal")].forEach((b) => {
+        b.addEventListener("click", () => { addModal.hidden = true; });
+      });
+      addModal.addEventListener("click", (e) => { if (e.target === addModal) addModal.hidden = true; });
+
+      document.getElementById("add-contact-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = document.getElementById("new-contact-name").value.trim();
+        const role = document.getElementById("new-contact-role").value;
+        const rel = document.getElementById("new-contact-rel").value;
+        const phone = document.getElementById("new-contact-phone").value.trim();
+        const email = document.getElementById("new-contact-email").value.trim();
+        if (!name) return;
+        const initials = name.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
+        const newId = "CT-00" + Math.floor(8422 + Math.random() * 100);
+        const tr = document.createElement("tr");
+        tr.className = "contact-row hover:bg-surface-panel/70 transition-colors duration-state-change cursor-pointer";
+        Object.assign(tr.dataset, {
+          id: newId, name, roles: role, relationship: rel, phone, email,
+          agent: "Wahid Najibi", properties: "0", opportunities: "0",
+          activity: "Just now (Manual)", source: "Email", followup: "—",
+          followupGroup: "none", added: "21 Dec", team: "Residential Sales", location: "St Kilda"
+        });
+        tr.innerHTML = `
+          <td class="py-3 pl-gutter-lg pr-2" onclick="event.stopPropagation()">
+            <input type="checkbox" aria-label="Select ${name}" class="row-checkbox w-4 h-4 rounded border-border-subtle text-action-blue focus:ring-action-blue">
+          </td>
+          <td class="py-3 px-2.5">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-full bg-surface-container border border-border-subtle text-on-surface text-label-md font-semibold flex items-center justify-center shrink-0">${initials}</div>
+              <div class="min-w-0">
+                <p class="font-medium text-on-surface truncate">${name}</p>
+                <p class="font-mono text-mono-sm text-muted-text">${newId}</p>
+              </div>
+            </div>
+          </td>
+          <td class="py-3 px-2.5"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-action-blue-bg border border-action-blue-border text-action-blue text-label-sm font-label whitespace-nowrap">${role}</span></td>
+          <td class="py-3 px-2.5"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full ${rel === "Client" ? "bg-status-confirmed-bg text-status-confirmed-text" : "bg-surface-container text-on-surface-variant"} text-label-sm font-label">${rel}</span></td>
+          <td class="py-3 px-2.5">
+            <div class="flex flex-col gap-0.5">
+              <span class="inline-flex items-center gap-1.5 text-body-sm text-on-surface"><span class="material-symbols-outlined text-[13px] text-muted-text">call</span><span>${phone}</span></span>
+              <span class="inline-flex items-center gap-1.5 text-body-sm text-on-surface-variant"><span class="material-symbols-outlined text-[13px] text-muted-text">mail</span><span>${email}</span></span>
+            </div>
+          </td>
+          <td class="py-3 px-2.5">
+            <div class="flex items-center gap-2">
+              <div class="w-6 h-6 rounded-full bg-error text-on-error text-label-sm font-semibold flex items-center justify-center shrink-0">W</div>
+              <span class="text-body-sm text-on-surface leading-tight">Wahid<br>Najibi</span>
+            </div>
+          </td>
+          <td class="py-3 px-2.5 text-center font-medium text-on-surface">0</td>
+          <td class="py-3 px-2.5 text-center font-medium text-on-surface">0</td>
+          <td class="py-3 px-2.5 text-body-sm text-on-surface-variant leading-tight">Just now<br><span class="text-muted-text">(Manual)</span></td>
+          <td class="py-3 px-2.5 text-body-sm text-muted-text">—</td>
+          <td class="py-3 px-2.5 text-body-sm text-on-surface-variant whitespace-nowrap">21 Dec</td>
+          <td class="py-3 pl-2.5 pr-gutter-lg text-right" onclick="event.stopPropagation()">
+            <button type="button" aria-label="View ${name}" class="open-contact-btn w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant">
+              <span class="material-symbols-outlined text-[18px]">visibility</span>
+            </button>
+          </td>
+        `;
+        tr.addEventListener("click", () => openContactModal(tr.dataset));
+        tr.querySelector(".open-contact-btn").addEventListener("click", () => openContactModal(tr.dataset));
+        document.getElementById("contacts-table-body").prepend(tr);
+        addModal.hidden = true;
+        e.target.reset();
+        applyFilters();
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          detailModal.hidden = true;
+          addModal.hidden = true;
+        }
+      });
+    })();
+  </script>
+</body></html>

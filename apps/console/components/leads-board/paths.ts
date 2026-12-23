@@ -1,6 +1,6 @@
 import type { BoardHome } from '@repo/core/leads';
 
-/** Leads board and workspace routes (ADR 0133), one set per console. */
+/** Leads board and workspace routes (ADR 0134), one set per console. */
 export type LeadsSurface = 'agency' | 'agent';
 
 export const WORKSPACE_TABS = [
