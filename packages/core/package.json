@@ -103,6 +103,7 @@
     "./help/pages": "./src/help/pages.ts",
     "./help/buyer": "./src/help/buyer.ts",
     "./automation-status": "./src/automation-status/index.ts",
+    "./automation-agent": "./src/automation-agent/board.ts",
     "./control-centre": "./src/control-centre/index.ts",
     "./control-centre/types": "./src/control-centre/types.ts",
     "./automation-status/links": "./src/automation-status/links.ts",

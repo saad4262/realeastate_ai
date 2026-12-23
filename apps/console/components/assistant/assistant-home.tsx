@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CHAT_SCOPE_FACE, chatAssistantName, isOpenChatScope, OVERVIEW_FACE } from '@repo/core/assistant/chat-scopes';
+import { AutomationAgentPanel } from '@/components/automation-agent/agent-panel';
 import { ChatAutomations } from '@/components/automations/chat-automations';
 import { clearPicks } from './picks';
 import { SocialAttach } from './social-attach';
@@ -106,6 +107,9 @@ export function AssistantHome({
   );
 
   const started = turns.length > 0;
+  // ADR 0131: the Automation Agent's panel is beside its chat from the first screen; it lists what this chat made too.
+  const agentPanel =
+    skillChat === 'automation' ? <AutomationAgentPanel base={surface === 'agency' ? '/automations' : '/my-automations'} calendar={surface === 'agency' ? '/calendar' : '/my-calendar'} version={busy ? -1 : turns.length} /> : null;
 
   const composer = (
     <form
@@ -186,6 +190,7 @@ export function AssistantHome({
   if (!started && face && skillChat) {
     return (
       <div className={styles.home} data-full-bleed data-skill-chat={skillChat}>
+        {agentPanel}
         <div className={`${styles.stage} ${styles.skillStage}`}>
           {skillBar}
           {notices}
@@ -262,7 +267,8 @@ export function AssistantHome({
   return (
     <div className={`${styles.home} ${styles.homeStarted}`} data-full-bleed data-skill-chat={skillChat ?? undefined}>
       {skillBar}
-      {conversationId ? (
+      {agentPanel}
+      {conversationId && !agentPanel ? (
         <ChatAutomations
           conversationId={conversationId}
           version={busy ? -1 : turns.length}

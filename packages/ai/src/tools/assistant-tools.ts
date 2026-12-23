@@ -1081,7 +1081,7 @@ const MEMBER_TOOLS: readonly ToolDefinition[] = Object.freeze(ASSISTANT_TOOLS.fi
 export const SCOPE_ONLY_ASSISTANT_TOOLS: readonly ToolDefinition[] = Object.freeze([
   {
     name: 'create_automation',
-    description: `Propose a bulk send that repeats by itself on a clock (email in the Email chat, text in the SMS chat): one template from list_templates, to one saved list from find_saved_lists. Use it only when the person wants it to repeat on a schedule; for one send use the send tool, and for something that happens on an event use create_workflow. Ask for the template, the list and the schedule if they did not say. ${PROPOSES}`,
+    description: `Propose a bulk send that repeats by itself on a clock (email in the Email chat, text in the SMS chat, either in the Automation Agent): one template from list_templates, to one saved list from find_saved_lists. Use it only when the person wants it to repeat on a schedule; for one send use the send tool, and for something that happens on an event use create_workflow. Ask for the template, the list and the schedule if they did not say. ${PROPOSES}`,
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -1100,6 +1100,7 @@ export const SCOPE_ONLY_ASSISTANT_TOOLS: readonly ToolDefinition[] = Object.free
           },
           required: ['cadence'],
         },
+        channel: { type: 'string', enum: ['email', 'sms'], description: 'Email or text. Only the Automation Agent sets it; the Email and SMS chats use their own.' },
       },
       required: ['name', 'template', 'list', 'schedule'],
     },

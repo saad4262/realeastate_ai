@@ -3,6 +3,15 @@
 Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`. Keep this file short: when it
 passes ~10 entries, move the older ones to a new archive file.
 
+## 2026-12-23 — Claude Code (Mac) — ADR 0131 the Automation Agent
+
+- The user asked to connect Stitch's automation design. Asked where and how much: agent console, existing data only. Then the user: it is the buyer side's
+  Scheduled tasks for agents and agencies, named Automation Agent, every skill's context, scheduling only, up to 12 tasks in their order, a right panel
+  with progress and on/off routines, View all to the Stitch screens.
+- Built in a worktree off `main` (branch `feat/email-agent-pages`, not committed, not pushed): scope `automation`, `automationBoard`, the panel, four pages,
+  help lines, ADR 0131. ADR 0088's one-chat-per-action rule kept for the skills' chats; the Automation Agent is the pinned exception.
+- Verified: unit tests, typecheck, lint, console build, guards broken on purpose, screenshots on DEV. Not run: a live model turn, smoke.
+
 ## 2026-12-19 — Claude Code (Mac) — DETAIL-PAGES-PLAN steps 1 to 7 (ADR 0127, 0128), merged to `main`, migration 0124 on production
 - The user: follow docs/DETAIL-PAGES-PLAN.md end to end from Stitch "REAL AI USER PROJECT", stop only before production. The project is
   shared, not owned (id 16158106449588743216); its screens have no stored screenshots, so each was downloaded once and rendered locally.
@@ -1074,6 +1083,10 @@ passes ~10 entries, move the older ones to a new archive file.
 - Gotchas: Next — a static `routines/` folder beats `[section]`, so `routines/page.tsx` is needed; notFound() under a loading boundary
   answers 200 (assert the not-found heading); `next build`/`dev` with NEXT_DIST_DIR rewrite tsconfig.json and next-env.d.ts — restore them;
   a click before hydration is lost on a cold dev server (the spec retries the heart).
-- Left unfinished (exact next step): commit and push `feat/ai-agents` (the user's go); a live chat send (the user's go).
+- Then (the user's go): committed, main merged in (its Automation Agent took ADR 0131, so this is 0132), help lines added for
+  /ai-agents, /my-ai-agents, their sub-pages and Live Hub's sub-pages (help.test on Linux paths: 46 green), pushed, merged to main.
+  After the merge: core + console typecheck, lint, ai 646 green, core 2941 green (10 red are Windows paths/CRLF or files not touched),
+  console build green. Overlap to decide: Automation Agent's Upcoming/Scheduled/Reminders/Routines pages vs AI Agents' sections.
+- Left unfinished (exact next step): a live chat send (the user's go); decide the overlap with the Automation Agent.
 - Risks / watch: dev DB = production DB; test agency only.
 

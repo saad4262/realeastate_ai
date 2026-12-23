@@ -285,6 +285,8 @@ export async function runAssistantTool(ctx: ToolContext, name: string, rawInput:
   const needs = new Set<SkillKey>(chatSkill && (ASSISTANT_WRITE_TOOLS as readonly string[]).includes(tool) ? [chatSkill] : []);
   // ADR 0105: a workflow — emails and texts in one — needs each step's switch on, the ones its runs will ask.
   if (tool === 'create_workflow') for (const k of workflowStepSkills(parsed.data)) needs.add(k);
+  // ADR 0131: a repeating send answers to its channel's switch, in whichever chat proposes it. Approve asks again, by the kind it made.
+  if (tool === 'create_automation') needs.add(templateChannel(ctx.chatScope ?? null, (parsed.data as { channel?: 'email' | 'sms' }).channel) === 'sms' ? 'bulk_sms' : 'bulk_email');
   for (const key of needs) {
     // A `pair` skill needs the agency's switch AND this person's, which the set below cannot say.
     if (!platformSkill(key).pair) gates.push(key);

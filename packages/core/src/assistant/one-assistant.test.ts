@@ -40,7 +40,8 @@ describe('the AI Assistant on Overview', () => {
   });
 
   it('every action of a skill’s assistant is that skill’s alone', () => {
-    const skillChats = CHAT_SCOPES.filter((s) => s !== 'general');
+    // The Automation Agent holds every skill's scheduling on purpose (ADR 0131); chat-scopes.test.ts pins what it holds.
+    const skillChats = CHAT_SCOPES.filter((s) => s !== 'general' && s !== 'automation');
     const shared = new Set(['create_workflow', 'change_workflow', 'create_automation']);
     for (const tool of WRITES) {
       const holders = skillChats.filter((s) => (CHAT_SCOPE_RULES[s].tools as readonly string[]).includes(tool));

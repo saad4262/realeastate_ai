@@ -310,6 +310,8 @@ export const createAutomationInput = z
     template: templateHandleSchema,
     list: listHandleSchema,
     schedule: skillScheduleInput,
+    /** Only read in a chat with no channel of its own (the Automation Agent, ADR 0131): the Email and SMS chats keep theirs. */
+    channel: z.enum(['email', 'sms']).optional(),
   })
   .strict();
 
@@ -608,7 +610,8 @@ export const PLANNABLE_TOOLS = [
   'remind',
 ] as const;
 export type PlannableTool = (typeof PLANNABLE_TOOLS)[number];
-export const TASK_LIMITS = { steps: 10, days: 30, activePerPerson: 5 } as const;
+// steps: 12, the same as a workflow, so a task holds up to 12 steps in the person's order (ADR 0131).
+export const TASK_LIMITS = { steps: 12, days: 30, activePerPerson: 5 } as const;
 export const planTaskInput = z
   .object({
     title: z.string().trim().min(1).max(80),

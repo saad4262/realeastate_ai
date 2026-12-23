@@ -130,7 +130,16 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
         ],
       },
       // Workflows are the Automations tab of Skills (ADR 0058).
-      { label: 'Automation', items: [{ href: '/control-centre', label: 'Control Centre', icon: 'monitoring' }, { href: '/skills', label: 'Skills', icon: 'auto_awesome' }] },
+      {
+        label: 'Automation',
+        items: [
+          // ADR 0131: the chat that schedules with every skill, and its pages.
+          { href: '/overview?chat=automation', label: 'Automation Agent', icon: 'autorenew' },
+          { href: '/automations', label: 'Automations', icon: 'event_repeat' },
+          { href: '/control-centre', label: 'Control Centre', icon: 'monitoring' },
+          { href: '/skills', label: 'Skills', icon: 'auto_awesome' },
+        ],
+      },
       {
         label: 'Knowledge & insights',
         items: [
@@ -202,7 +211,16 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
           { href: '/my-reviews', label: 'Reviews', icon: 'reviews' },
         ],
       },
-      { label: 'Automation', items: [{ href: '/my-control-centre', label: 'Control Centre', icon: 'monitoring' }, { href: '/my-skills', label: 'Skills', icon: 'auto_awesome' }] },
+      {
+        label: 'Automation',
+        items: [
+          // ADR 0131: the chat that schedules with every skill, and its pages.
+          { href: '/assistant?chat=automation', label: 'Automation Agent', icon: 'autorenew' },
+          { href: '/my-automations', label: 'Automations', icon: 'event_repeat' },
+          { href: '/my-control-centre', label: 'Control Centre', icon: 'monitoring' },
+          { href: '/my-skills', label: 'Skills', icon: 'auto_awesome' },
+        ],
+      },
       {
         label: 'Knowledge & insights',
         items: [
