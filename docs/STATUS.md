@@ -3,7 +3,10 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
-## CRM & Contacts (ADR 0133, 2026-12-23, Claude Code Mac): built on branch `feat/crm-contacts` in worktree `../realestate_ai-crm`, NOT committed, no migration
+## CRM & Contacts (ADR 0133, 2026-12-23, Claude Code Mac): LIVE on `main` b345cbe (2026-12-24), no migration
+- Merged on the user's go after they passed TEST-PLAN DO1–DO8 in the browser. Fast-forward of `feat/crm-contacts`; console + web
+  `next build` exit 0 before the push. Vercel: admin, agent, agencyy, users Ready; the five `*-console*` / `realestate-ai-web` fail as on
+  every commit. CI `check`: typecheck, lint, test green; only `pnpm audit` fails, same as on 8a93eed. Not run: smoke, live AI summary, DA19.
 - From the Stitch project "Remix of CRM and Contacts" (2652654271736934170, this account). Mocks: `docs/mocks/crm-contacts/`.
 - `/customers` and `/my-contacts` are the design's list: cards (`contactDirectoryStats`, one statement), role segments, filters that apply
   themselves, More Filters (Export CSV / notes, Save this filter), Saved Views (saved filters), table or grid. New row columns are subqueries

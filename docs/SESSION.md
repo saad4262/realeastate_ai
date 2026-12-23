@@ -4,6 +4,11 @@ Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`.
 passes ~10 entries, move the older ones to a new archive file.
 
 
+## 2026-12-24 — Claude Code (Mac) — ADR 0133 merged to main
+- The user passed DO1–DO8 and gave the go. `feat/crm-contacts` (b345cbe) fast-forwarded onto `main`; console + web builds exit 0
+  first. Vercel live projects Ready; CI only `pnpm audit` red (already red on main). Open: the design's data fields with no column
+  (VIP tier, DOB, employment, finance, household, referrals, values) need a migration and the user's decision; sidebar label unchanged.
+
 ## 2026-12-23 — Claude Code (Mac) — ADR 0133 CRM & Contacts from Stitch
 
 - The user (Roman Urdu): connect "Remix of CRM and Contacts" to ours, like the customers screen; the popup becomes a new page (click a
