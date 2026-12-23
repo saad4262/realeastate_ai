@@ -3,9 +3,10 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import { ASSISTANT_AGENT, hubAgent, type HubAgentKey } from '@repo/core/live-hub/agents';
+import type { HubApprovalStatus } from '@repo/core/live-hub';
 import { approveProposedActionAction, rejectProposedActionAction } from '@/lib/assistant-actions';
 import { editProposedEmailAction } from '@/lib/live-hub-actions';
-import { ago } from './format';
+import { ago, clock, longDay } from './format';
 import { useHubToast } from './toast';
 import s from './live-hub.module.css';
 
@@ -17,6 +18,12 @@ import s from './live-hub.module.css';
 
 export type ApprovalItem = {
   id: string;
+  /** `proposed` waits for a click; the rest were decided by this person (shown after, read-only). */
+  status: HubApprovalStatus;
+  decidedAt: Date | null;
+  finishedAt: Date | null;
+  runAt: Date | null;
+  error: string | null;
   tool: string;
   agent: HubAgentKey | null;
   origin: 'assistant' | 'workflow';
@@ -56,6 +63,38 @@ export function approvalSummary(a: Pick<ApprovalItem, 'contactName' | 'origin' |
   return `${what}${a.contactName ? ` for ${a.contactName}` : ''}. Ready for review.`;
 }
 
+const STATUS_CHIP: Record<HubApprovalStatus, { label: string; tone: string }> = {
+  proposed: { label: 'Completed', tone: s.toneOk! },
+  done: { label: 'Approved', tone: s.toneBlue! },
+  scheduled: { label: 'Scheduled', tone: s.toneBlue! },
+  running: { label: 'Running', tone: s.toneBlue! },
+  rejected: { label: 'Rejected', tone: s.toneQuiet! },
+  failed: { label: 'Failed', tone: s.toneBad! },
+};
+
+/** The time a row shows: when it was made while it waits, when it was decided or ran after. */
+function rowTime(a: Pick<ApprovalItem, 'status' | 'createdAt' | 'decidedAt' | 'finishedAt'>): Date {
+  return a.status === 'proposed' ? a.createdAt : (a.finishedAt ?? a.decidedAt ?? a.createdAt);
+}
+
+/** One line on what became of a decided card. */
+export function decidedSummary(a: Pick<ApprovalItem, 'status' | 'runAt' | 'error'>, timeZone: string): string {
+  switch (a.status) {
+    case 'done':
+      return 'You approved it, and it is done.';
+    case 'scheduled':
+      return a.runAt ? `You approved it. It runs ${longDay(a.runAt, timeZone)} at ${clock(a.runAt, timeZone)}.` : 'You approved it for later.';
+    case 'running':
+      return 'You approved it. It is running now.';
+    case 'rejected':
+      return 'You rejected it. Nothing was done.';
+    case 'failed':
+      return `You approved it, but it could not be done${a.error ? `: ${a.error}` : '.'}`;
+    default:
+      return '';
+  }
+}
+
 export function ApprovalRows({
   items,
   now,
@@ -68,12 +107,14 @@ export function ApprovalRows({
   now: Date;
   timeZone: string;
   scheduling: boolean;
-  /** Home shows the first few; the AI Approval tab all. */
+  /** The first few show; the rest open with "Show more". */
   limit?: number;
   emptyText: string;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
-  const shown = limit ? items.slice(0, limit) : items;
+  const [expanded, setExpanded] = useState(false);
+  const shown = limit && !expanded ? items.slice(0, limit) : items;
+  const hidden = limit ? items.length - limit : 0;
   const [drafts, setDrafts] = useState<Record<string, { subject: string; body: string }>>({});
   const found = items.find((i) => i.id === openId);
   const open = found ? withDraft(found, drafts[found.id]) : null;
@@ -83,17 +124,18 @@ export function ApprovalRows({
         {shown.length === 0 ? <p className={s.empty}>{emptyText}</p> : null}
         {shown.map((a) => {
           const meta = agentMeta(a.agent);
+          const chip = STATUS_CHIP[a.status];
           return (
-            <article key={a.id} className={s.row}>
+            <article key={a.id} className={s.row} data-status={a.status}>
               <div className={s.rowMain}>
                 <div className={s.meta}>
                   <span className={`${s.i} ${s.i17} ${s.metaIcon}`} aria-hidden="true">{meta.icon}</span>
                   <span className={s.agentName}>{meta.name}</span>
-                  <span className={`${s.chip} ${s.toneOk}`}>Completed</span>
-                  <span className={s.time}>{ago(a.createdAt, now, timeZone)}</span>
+                  <span className={`${s.chip} ${chip.tone}`}>{chip.label}</span>
+                  <span className={s.time}>{ago(rowTime(a), now, timeZone)}</span>
                 </div>
                 <h3 className={s.rowTitle}>{a.title}</h3>
-                <p className={s.rowText}>{approvalSummary(a)}</p>
+                <p className={s.rowText}>{a.status === 'proposed' ? approvalSummary(a) : decidedSummary(a, timeZone)}</p>
               </div>
               <button type="button" className={`${s.btn} ${s.stretch}`} onClick={() => setOpenId(a.id)}>
                 <span className={`${s.i} ${s.i16} ${s.btnIcon}`} aria-hidden="true">visibility</span>
@@ -102,6 +144,12 @@ export function ApprovalRows({
             </article>
           );
         })}
+        {hidden > 0 ? (
+          <button type="button" className={s.moreBtn} aria-expanded={expanded} onClick={() => setExpanded((v) => !v)}>
+            <span>{expanded ? 'Show less' : `Show ${hidden} more`}</span>
+            <span className={`${s.i} ${s.i16}`} aria-hidden="true">{expanded ? 'expand_less' : 'expand_more'}</span>
+          </button>
+        ) : null}
       </div>
       {open ? <ApprovalDialog item={open} now={now} timeZone={timeZone} scheduling={scheduling} onClose={() => setOpenId(null)} onSaved={(d) => setDrafts((all) => ({ ...all, [d.id]: { subject: d.subject, body: d.body } }))} /> : null}
     </>
@@ -127,6 +175,8 @@ function ApprovalDialog({ item, now, timeZone, scheduling, onClose, onSaved }: {
   const latest = useMemo(() => new Date(Math.min(now.getTime() + 48 * 3_600_000, item.expiresAt.getTime() - 15 * 60_000)), [now, item.expiresAt]);
   const [runAt, setRunAt] = useState(() => localInput(new Date(Math.min(now.getTime() + 3_600_000, latest.getTime()))));
   const meta = agentMeta(item.agent);
+  const waiting = item.status === 'proposed';
+  const chip = STATUS_CHIP[item.status];
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -177,8 +227,8 @@ function ApprovalDialog({ item, now, timeZone, scheduling, onClose, onSaved }: {
             </span>
             <div className={s.meta}>
               <span className={s.agentName}>{meta.name}</span>
-              <span className={`${s.chip} ${s.toneOk}`}>Completed</span>
-              <span className={s.time}>{ago(item.createdAt, now, timeZone)}</span>
+              <span className={`${s.chip} ${chip.tone}`}>{chip.label}</span>
+              <span className={s.time}>{ago(rowTime(item), now, timeZone)}</span>
             </div>
           </div>
           <button type="button" aria-label="Close popup" className={s.iconBtn} onClick={onClose}>
@@ -189,7 +239,7 @@ function ApprovalDialog({ item, now, timeZone, scheduling, onClose, onSaved }: {
         <div className={s.modalBody}>
           <div className={s.stack} style={{ gap: 4 }}>
             <h3 id="task-modal-title" className={s.modalTitle}>{item.title}</h3>
-            <p className={s.modalSummary}>{approvalSummary(item)}</p>
+            <p className={s.modalSummary}>{waiting ? approvalSummary(item) : decidedSummary(item, timeZone)}</p>
           </div>
 
           <div className={s.detailBox}>
@@ -250,7 +300,7 @@ function ApprovalDialog({ item, now, timeZone, scheduling, onClose, onSaved }: {
             ) : null}
           </div>
 
-          {item.figures.length ? (
+          {waiting && item.figures.length ? (
             <p className={s.notice}>Check every figure before you approve: {item.figures.join(' · ')}</p>
           ) : null}
           {item.notes.length ? (
@@ -270,6 +320,18 @@ function ApprovalDialog({ item, now, timeZone, scheduling, onClose, onSaved }: {
           {error ? <p role="alert" className={s.error}>{error}</p> : null}
         </div>
 
+        {!waiting ? (
+          <div className={s.modalFoot}>
+            <span className={s.footNote}>
+              {item.decidedAt ? `Decided ${longDay(item.decidedAt, timeZone)} at ${clock(item.decidedAt, timeZone)}` : 'Already decided'}
+            </span>
+            <div className={s.footActions}>
+              <button type="button" className={s.btn} onClick={onClose}>
+                Close
+              </button>
+            </div>
+          </div>
+        ) : (
         <div className={s.modalFoot}>
           <span className={s.footNote}>Review and choose an action</span>
           <div className={s.footActions}>
@@ -299,6 +361,7 @@ function ApprovalDialog({ item, now, timeZone, scheduling, onClose, onSaved }: {
             </button>
           </div>
         </div>
+        )}
       </div>
     </div>
   );

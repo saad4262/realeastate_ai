@@ -63,6 +63,17 @@ test('LIVE HUB: tabs, dialogs, edit, approve, postpone, dismiss, shortlist and t
     await expect(page.getByRole('link', { name: /Awaiting Approval\s*4/ })).toBeVisible();
     await expect(page.getByText('4 pending', { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: '4. Your AI Workforce' })).toBeVisible();
+    // Approvals: the 4 waiting, then the 3 decided (done, failed, rejected); three show, the rest under "Show more".
+    const approvalsHome = page.locator('section[aria-labelledby="section-approval-title"]');
+    await expect(approvalsHome.locator('article')).toHaveCount(3);
+    await approvalsHome.getByRole('button', { name: 'Show 4 more' }).click();
+    await expect(approvalsHome.locator('article')).toHaveCount(7);
+    await expect(approvalsHome.locator('article[data-status="failed"]')).toContainText('The contact was archived.');
+    await expect(approvalsHome.locator('article[data-status="rejected"]')).toContainText('Rejected');
+    // Recommendations are never empty: the one found, topped up with tips to four.
+    const recsHome = page.locator('section[aria-labelledby="section-recommendations-title"]');
+    await expect(recsHome.locator('article')).toHaveCount(4);
+    await expect(recsHome).toContainText('waiting for a reply');
     await shot(page, 'home');
     // The agent drawer.
     await page.locator('section[aria-labelledby="section-workforce-title"] button').first().click();
@@ -94,7 +105,8 @@ test('LIVE HUB: tabs, dialogs, edit, approve, postpone, dismiss, shortlist and t
 
     // AI Approval → Edit → Save Draft: the card and its frozen args both change.
     await page.goto(`${urls.agency}/live-hub/approvals`);
-    const row = (title: string) => page.locator('article').filter({ hasText: title });
+    // A waiting card or a recommendation; a decided card (listed after them) is not a row to act on.
+    const row = (title: string) => page.locator('article:not([data-status]), article[data-status="proposed"]').filter({ hasText: title });
     await row(`Welcome ${w.tag}`).getByRole('button', { name: 'View' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: 'Edit' }).click();
@@ -187,6 +199,15 @@ test('LIVE HUB: tabs, dialogs, edit, approve, postpone, dismiss, shortlist and t
     await row('waiting for a reply').getByRole('button', { name: 'View' }).click();
     await dialog.getByRole('button', { name: 'Dismiss' }).click();
     await expect.poll(async () => (await sql`select status from opportunity where id = ${opp!.id}`)[0]!.status).toBe('dismissed');
+    // A tip dismisses for this week, and another takes its place.
+    await row("Plan this week's social posts").getByRole('button', { name: 'View' }).click();
+    await dialog.getByRole('button', { name: 'Dismiss' }).click();
+    await expect.poll(async () => (await sql`select count(*)::int as n from opportunity where agency_id = ${A} and user_id = ${owner} and kind = 'site_interest' and dedupe_key like ${`tip:${owner}:weekly_social:%`} and status = 'dismissed'`)[0]!.n).toBe(1);
+    await expect(row("Plan this week's social posts")).toHaveCount(0);
+    await expect(page.locator('article')).toHaveCount(4);
+    // The AI Approval tab lists what was decided under the waiting ones, newest decision first.
+    await page.goto(`${urls.agency}/live-hub/approvals`);
+    await expect(page.locator('section[aria-labelledby="approvals-recent-title"]')).toContainText(`Note now ${w.tag}`);
 
     // Custom Dashboard → Shortlist → the Home shows it.
     await page.goto(`${urls.agency}/live-hub/dashboards`);
@@ -203,6 +224,7 @@ test('LIVE HUB: tabs, dialogs, edit, approve, postpone, dismiss, shortlist and t
     await sql`delete from proposed_action where agency_id = ${A} and user_id = ${owner}`;
     await sql`delete from note where contact_id = ${contact.id} and body like 'Live Hub e2e%'`;
     await sql`delete from opportunity where agency_id = ${A} and dedupe_key = ${`${w.tag}-lh`}`;
+    await sql`delete from opportunity where agency_id = ${A} and user_id = ${owner} and kind = 'site_interest'`;
     await sql`delete from dashboard where agency_id = ${A} and title = ${`Pipeline ${w.tag}`}`;
     await sql.end();
   }

@@ -23,12 +23,13 @@ export default async function LiveHubHome() {
   const { actor } = await requireConsoleAccess('agency');
   const db = getConsoleDb();
   const now = new Date();
-  const [approvals, recommendations, workforce, dashboards, fallbackTz, jar] = await Promise.all([
-    listHubApprovals(db, actor, { limit: 3 }, now),
-    listHubRecommendations(db, actor, { limit: 20 }),
+  const fallbackTz = await hubTimeZone(actor);
+  const [approvals, recommendations, workforce, dashboards, jar] = await Promise.all([
+    // The waiting ones first, then the ones this person decided last: three show, the rest under "Show more".
+    listHubApprovals(db, actor, { limit: 20, recent: 10 }, now),
+    listHubRecommendations(db, actor, { limit: 20, timeZone: fallbackTz }),
     hubWorkforce(db, actor, now),
     listDashboards(db, actor),
-    hubTimeZone(actor),
     cookies(),
   ]);
   const shortlist = pinnedDashboards(dashboards, parseHubPins(jar.get(HUB_PINS_COOKIE)?.value));
@@ -76,11 +77,12 @@ export default async function LiveHubHome() {
               </div>
             </div>
             <ApprovalRows
-              items={approvals.rows.map(toApprovalItem)}
+              items={[...approvals.rows, ...approvals.recent].map(toApprovalItem)}
               now={now}
               timeZone={timeZone}
               scheduling={schedulingEnabled()}
-              emptyText="Nothing is waiting for your approval."
+              limit={3}
+              emptyText="Nothing is waiting for your approval, and nothing was decided yet."
             />
           </section>
 
@@ -93,7 +95,7 @@ export default async function LiveHubHome() {
               items={recommendations.rows.map(toRecommendationItem)}
               now={now}
               timeZone={timeZone}
-              limit={3}
+              limit={4}
               emptyText="No recommendations right now. The assistant looks again every hour."
             />
           </section>

@@ -24,7 +24,11 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
 - Then (the user, 2026-12-23, branch `feat/live-hub`, not pushed): the agent popup chats for real (ADR 0130 §8; no live send tried —
   it costs); interest signals in AI Recommendations (§7; the website part needs INTENT_SIGNALS_ENABLED=1, unset in .env.local);
   whole rows open their popup; Shortlist as drawn. Checks: console build, typecheck, lint, 58 core tests, e2e green on DEV (mail-off).
+- Then (the user, 2026-12-23, on `main` uncommitted): approvals list the decided cards after the waiting ones, three shown and
+  "Show N more" (ADR 0130 §9); recommendations always show four, topped up with tips (§10). Checks: core + console + e2e typecheck,
+  lint, 22 live-hub unit tests, e2e green on DEV (mail-off), teardown clean, console `next build` green.
 - Known, not from this work: `isolation/entrypoints.test.ts` fails on Windows (backslash paths vs the allowlist).
+- Known, not from this work: `packages/core/src/permissions.ts` has `case 'review:read'` twice (lines 1054 and 1147; esbuild warns).
 
 ## Detail pages, Build = land, agent and agency pages, reviews (DETAIL-PAGES-PLAN, ADR 0127, 0128, 2026-12-19): on `main`, migration 0124 on production
 - Built in `../realestate_ai-detail` from the Stitch project "REAL AI USER PROJECT" (id 16158106449588743216, shared with this account).

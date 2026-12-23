@@ -1057,3 +1057,5 @@ passes ~10 entries, move the older ones to a new archive file.
 - Left unfinished (exact next step): push and merge (the user's go); a real send in an agent popup (a live model call — the user's go);
   INTENT_SIGNALS_ENABLED for the website signals (a product decision); Stitch duplicate remix (the user).
 - Risks / watch: dev DB = production DB — the hub's Approve/Pause act on real rows; test agency only.
+- Then (the user): approvals show decided cards too, 3 + "Show more"; recommendations never empty (tips to four) — ADR 0130 §9, §10.
+  Gotcha: a raw `db.execute(sql`...`)` cannot take a Date parameter (postgres-js: "string argument must be of type string") — pass `toISOString()`.

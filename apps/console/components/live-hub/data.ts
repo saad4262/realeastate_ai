@@ -11,6 +11,11 @@ export function toApprovalItem(a: HubApproval): ApprovalItem {
   const people = a.card.people ?? null;
   return {
     id: a.id,
+    status: a.status,
+    decidedAt: a.decidedAt,
+    finishedAt: a.finishedAt,
+    runAt: a.runAt,
+    error: a.error,
     tool: a.tool,
     agent: a.agent,
     origin: a.origin,
@@ -30,7 +35,9 @@ export function toApprovalItem(a: HubApproval): ApprovalItem {
 export function toRecommendationItem(o: HubRecommendation): RecommendationItem {
   // A matched listing is live, so its public page opens for anyone — unlike the console's listing editor.
   const webUrl = process.env.NEXT_PUBLIC_WEB_URL ?? 'http://web.lvh.me:3000';
-  const openHref = o.threadId
+  const openHref = o.openPath
+    ? o.openPath
+    : o.threadId
     ? o.contactId
       ? `/customers/${o.contactId}?tab=emails&thread=${o.threadId}`
       : `/inbox?thread=${o.threadId}`

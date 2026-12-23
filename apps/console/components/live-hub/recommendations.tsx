@@ -40,7 +40,9 @@ const PRIORITY: Record<HubPriority, { label: string; tone: string }> = {
 
 export function RecommendationRows({ items, now, timeZone, limit, emptyText }: { items: RecommendationItem[]; now: Date; timeZone: string; limit?: number; emptyText: string }) {
   const [openId, setOpenId] = useState<string | null>(null);
-  const shown = limit ? items.slice(0, limit) : items;
+  const [expanded, setExpanded] = useState(false);
+  const shown = limit && !expanded ? items.slice(0, limit) : items;
+  const hidden = limit ? items.length - limit : 0;
   const open = items.find((i) => i.id === openId) ?? null;
   return (
     <>
@@ -67,6 +69,12 @@ export function RecommendationRows({ items, now, timeZone, limit, emptyText }: {
             </article>
           );
         })}
+        {hidden > 0 ? (
+          <button type="button" className={s.moreBtn} aria-expanded={expanded} onClick={() => setExpanded((v) => !v)}>
+            <span>{expanded ? 'Show less' : `Show ${hidden} more`}</span>
+            <span className={`${s.i} ${s.i16}`} aria-hidden="true">{expanded ? 'expand_less' : 'expand_more'}</span>
+          </button>
+        ) : null}
       </div>
       {open ? <RecommendationDialog item={open} now={now} timeZone={timeZone} onClose={() => setOpenId(null)} /> : null}
     </>
@@ -92,8 +100,8 @@ function RecommendationDialog({ item, now, timeZone, onClose }: { item: Recommen
   function resolve(status: 'done' | 'dismissed') {
     setError(null);
     start(async () => {
-      // A live interest signal (ADR 0130 §7) is kept by the hub; a found opportunity by its own action.
-      const r = item.id.startsWith('signal:') ? await resolveHubSignalAction(item.id, status) : await resolveOpportunityAction(item.id, status);
+      // A live interest signal or tip (ADR 0130 §7) is kept by the hub; a found opportunity by its own action.
+      const r = item.id.startsWith('signal:') || item.id.startsWith('tip:') ? await resolveHubSignalAction(item.id, status) : await resolveOpportunityAction(item.id, status);
       if (!r.ok) {
         setError(r.error);
         return;

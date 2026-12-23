@@ -1854,3 +1854,25 @@
   font-weight: 600;
   flex-shrink: 0;
 }
+
+/* "Show N more" under a list (Home's approvals and recommendations). */
+.moreBtn {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--blue);
+  background: transparent;
+}
+.moreBtn:hover {
+  background: var(--blue-bg);
+}
+.moreBtn:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}

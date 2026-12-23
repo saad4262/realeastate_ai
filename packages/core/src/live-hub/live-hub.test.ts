@@ -6,7 +6,7 @@ import type { ProposalCard } from '../assistant/schema';
 import { agentOfOpportunity, agentOfTool, HUB_AGENTS, HUB_AGENT_KEYS, priorityOf } from './agents';
 import { editedEmailCard, editProposedEmail, HubError } from './approvals';
 import type { HubEvent, HubEventState } from './events';
-import { resolveHubSignal, signalRecommendation, signalWeek, SIGNAL_DECISION_KIND } from './recommendations';
+import { resolveHubSignal, signalRecommendation, signalWeek, SIGNAL_DECISION_KIND, tipRecommendation, TIP_KINDS } from './recommendations';
 import { parseHubPins, pinnedDashboards, MAX_HUB_PINS } from './pins';
 import { buildWorkforce, hubConnections, WORKING_WINDOW_MS } from './workforce';
 import { isOpenChatScope } from '../assistant/chat-scopes';
@@ -205,6 +205,42 @@ describe('interest signals as recommendations (ADR 0130 §7)', () => {
     } as unknown as Db;
     await resolveHubSignal(db, me, `signal:repeat_view:${CARD}`, 'dismissed', NOW);
     expect(written).toMatchObject({ agencyId: AG, userId: ME, kind: SIGNAL_DECISION_KIND, contactId: CARD, status: 'dismissed', dedupeKey: `signal:${ME}:repeat_view:${CARD}:2026-12-21` });
+  });
+
+  it('tips are fixed words over SQL facts, and every kind has an agent and a priority', () => {
+    const due = tipRecommendation({ kind: 'follow_up_due', contactId: CARD, name: 'Sarah Williams', due: new Date('2026-12-20T01:00:00Z'), nextAction: 'Send the strata report' }, NOW, 'Australia/Sydney');
+    expect(due).toMatchObject({ id: `tip:follow_up_due:${CARD}`, source: 'tip', priority: 'high', agent: 'lead', title: 'Follow up with Sarah Williams' });
+    expect(due.detail).toBe('Your next step, due 20 Dec: Send the strata report');
+    const quiet = tipRecommendation({ kind: 'quiet_contact', contactId: CARD, name: 'Sarah Williams', days: 21 }, NOW);
+    expect(quiet).toMatchObject({ priority: 'medium', agent: 'monitor', title: 'Check in with Sarah Williams' });
+    expect(quiet.detail).toContain('21 days');
+    expect(tipRecommendation({ kind: 'quiet_contact', contactId: CARD, name: 'X', days: 90 }, NOW).priority).toBe('high');
+    expect(tipRecommendation({ kind: 'connect_email' }, NOW)).toMatchObject({ id: 'tip:connect_email:setup', openPath: '/settings/integrations', contactId: null });
+    for (const kind of TIP_KINDS) {
+      if (kind === 'follow_up_due' || kind === 'quiet_contact') continue;
+      const r = tipRecommendation({ kind }, NOW);
+      expect(r.title.length).toBeGreaterThan(0);
+      expect(HUB_AGENT_KEYS).toContain(r.agent);
+      expect(r.ask).not.toMatch(/\d/);
+    }
+  });
+
+  it('a tip is resolved by its own rule: a known kind, a contact only where it is about one, and readable', async () => {
+    await expect(resolveHubSignal(noWrites([{ id: CARD }]), me, 'tip:made_up:idea', 'done', NOW)).rejects.toMatchObject({ code: 'not_found' });
+    await expect(resolveHubSignal(noWrites([{ id: CARD }]), me, 'tip:quiet_contact:idea', 'done', NOW)).rejects.toMatchObject({ code: 'not_found' });
+    await expect(resolveHubSignal(noWrites([{ id: CARD }]), me, `tip:weekly_social:${CARD}`, 'done', NOW)).rejects.toMatchObject({ code: 'not_found' });
+    await expect(resolveHubSignal(noWrites([]), me, `tip:quiet_contact:${CARD}`, 'done', NOW)).rejects.toMatchObject({ code: 'not_found' });
+    const outsider = { userId: OTHER, agencyId: AG, membershipRole: null } as unknown as Actor;
+    await expect(resolveHubSignal(noWrites([]), outsider, 'tip:weekly_social:idea', 'done', NOW)).rejects.toBeInstanceOf(HubError);
+    let written: Record<string, unknown> | null = null;
+    const db = {
+      select: () => {
+        throw new Error('an idea needs no contact');
+      },
+      insert: () => ({ values: (v: Record<string, unknown>) => ((written = v), { onConflictDoUpdate: async () => [] }) }),
+    } as unknown as Db;
+    await resolveHubSignal(db, me, 'tip:weekly_social:idea', 'dismissed', NOW);
+    expect(written).toMatchObject({ kind: SIGNAL_DECISION_KIND, contactId: null, status: 'dismissed', dedupeKey: `tip:${ME}:weekly_social:weekly_social:2026-12-21` });
   });
 });
 
