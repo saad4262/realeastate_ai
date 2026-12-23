@@ -2,9 +2,13 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, useTransition, type FormEvent } from 'react';
-import type { HubAgentStatus, HubAgentView, HubEventState } from '@repo/core/live-hub';
+import { Fragment, useEffect, useRef, useState, useTransition, type FormEvent } from 'react';
+import { CHAT_SCOPE_FACE } from '@repo/core/assistant/chat-scopes';
+import type { HubAgentStatus, HubAgentView, HubConnection, HubEventState } from '@repo/core/live-hub';
 import { pauseHubAgentAction } from '@/lib/live-hub-actions';
+import { FrameView } from '../assistant/assistant-panel';
+import { RichText } from '../assistant/rich-text';
+import { useAssistant } from '../assistant/use-assistant';
 import { ago, clock } from './format';
 import { STATUS } from './status';
 import { useHubToast } from './toast';
@@ -292,7 +296,7 @@ export function WorkforcePage({ agents, now, timeZone, mayPause }: Props) {
                 <Bar agent={a} />
               </div>
             </div>
-            <button type="button" className={s.btn} onClick={() => setOpenKey(a.key)}>
+            <button type="button" className={`${s.btn} ${s.stretch}`} onClick={() => setOpenKey(a.key)}>
               <span className={`${s.i} ${s.i16} ${s.btnIcon}`} aria-hidden="true">visibility</span>
               <span>View</span>
             </button>
@@ -305,6 +309,24 @@ export function WorkforcePage({ agents, now, timeZone, mayPause }: Props) {
   );
 }
 
+/** The design's account cards: what each provider is, and what its state means in a few words. */
+const CONNECTION_ICON: Partial<Record<HubConnection['provider'], string>> = {
+  gmail: 'mail',
+  outlook_mail: 'mail',
+  google_calendar: 'calendar_month',
+  outlook_calendar: 'calendar_month',
+  meta_pages: 'thumb_up',
+  instagram: 'photo_camera',
+  linkedin: 'work',
+};
+const CONNECTION_WORDS: Record<HubConnection['state'], (account: string | null) => string> = {
+  connected: (account) => (account ? `Connected to ${account}` : 'Connected'),
+  expired: () => 'The connection ran out. Reconnect it in Integrations.',
+  error: () => 'The last sync failed. Reconnect it in Integrations.',
+  permission_missing: () => 'A permission is missing. Reconnect it in Integrations.',
+  not_connected: () => 'Not connected yet. Connect it in Integrations.',
+};
+
 const QUICK = [
   { label: 'Search', icon: 'search' },
   { label: 'Draft', icon: 'edit_note' },
@@ -313,26 +335,50 @@ const QUICK = [
 ] as const;
 
 function AgentDialog({ agent, timeZone, mayPause, onClose }: { agent: HubAgentView; timeZone: string; mayPause: boolean; onClose: () => void }) {
-  const router = useRouter();
   const [panel, setPanel] = useState<'activity' | 'library' | 'details'>('activity');
-  const [ask, setAsk] = useState('');
   const input = useRef<HTMLInputElement>(null);
-  const streamRef = useRef<HTMLDivElement>(null);
   useEscape(onClose);
+
+  // The agent's own chat (ADR 0130 §8): the assistant itself, in the agent's chat scope where it has one (ADR 0088) —
+  // the same server, the same rules, the same cards to approve. The browser remembers which conversation is this
+  // agent's; the server checks it is still this person's before it opens.
+  const chat = useAssistant({ contactId: null, newChatScope: agent.chat.scope });
+  const memoryKey = `hub-chat:${agent.key}`;
+  const opened = useRef(false);
   useEffect(() => {
-    if (streamRef.current) streamRef.current.scrollTop = streamRef.current.scrollHeight;
-  }, [agent.key]);
+    if (opened.current) return;
+    opened.current = true;
+    let kept: string | null = null;
+    try {
+      kept = window.localStorage.getItem(memoryKey);
+    } catch {
+      kept = null;
+    }
+    const id = kept ?? agent.chat.latestId;
+    if (id) {
+      void chat.openConversation(id).then((ok) => {
+        if (ok === false && kept) window.localStorage.removeItem(memoryKey);
+      });
+    }
+  }, [chat, memoryKey, agent.chat.latestId]);
+  useEffect(() => {
+    if (!chat.conversationId) return;
+    try {
+      window.localStorage.setItem(memoryKey, chat.conversationId);
+    } catch {
+      // Private windows may refuse storage: the chat still works, it is only not reopened next time.
+    }
+  }, [chat.conversationId, memoryKey]);
 
   const scheduled = agent.today.filter((e) => e.state === 'todo' || e.state === 'wait' || e.state === 'running');
   const done = agent.today.filter((e) => e.state === 'done').reverse();
   const live = agent.today.find((e) => e.state === 'running') ?? agent.today.find((e) => e.state === 'wait') ?? null;
+  const thinking = chat.turns.find((t) => t.pending && !t.error) ?? null;
+  const intro = agent.chat.scope ? CHAT_SCOPE_FACE[agent.chat.scope].intro : `${agent.job} Ask me anything about it, or tell me what to do next.`;
 
   function send(e: FormEvent) {
     e.preventDefault();
-    const text = ask.trim();
-    if (!text) return;
-    // The assistant's box, with the question typed in: the person reads it and sends it there.
-    router.push(`/overview?${new URLSearchParams({ ask: `${agent.name}: ${text}` }).toString()}`);
+    void chat.send();
   }
 
   return (
@@ -349,40 +395,72 @@ function AgentDialog({ agent, timeZone, mayPause, onClose }: { agent: HubAgentVi
                 <span className={`${s.chip} ${STATUS[agent.status].chip}`}>{STATUS[agent.status].label}</span>
               </div>
             </div>
-            <span className={s.time}>{agent.progress}% complete</span>
+            <span className={s.streamBarEnd}>
+              {chat.conversationId ? (
+                <Link href={`/overview?c=${chat.conversationId}`} className={s.quietLink}>
+                  Open full chat
+                </Link>
+              ) : null}
+              <span className={s.time}>{agent.progress}% complete</span>
+            </span>
           </div>
 
-          <div ref={streamRef} className={s.stream}>
-            {agent.today.length === 0 ? (
-              <div className={s.routine}>
-                <span className={`${s.i} ${s.i15}`} aria-hidden="true">schedule</span>
-                <span>Nothing yet today</span>
+          <div className={s.stream} aria-live="polite">
+            <div className={s.bubble}>{intro}</div>
+            {agent.connections.map((c) => (
+              <div key={c.provider} className={s.connCard}>
+                <span className={s.iconBox}>
+                  <span className={`${s.i} ${s.i17}`} aria-hidden="true">{CONNECTION_ICON[c.provider] ?? 'link'}</span>
+                </span>
+                <span className={s.connText}>
+                  <span className={s.connName}>
+                    {c.label}
+                    {c.state === 'connected' ? <span className={`${s.i} ${s.connTick}`} aria-label="Verified">verified</span> : null}
+                  </span>
+                  <span className={`${s.rowTextVariant} ${s.truncate}`}>{CONNECTION_WORDS[c.state](c.account)}</span>
+                </span>
+                {c.state === 'connected' ? (
+                  <span className={s.connPill}>Connected</span>
+                ) : (
+                  <Link href="/settings/integrations" className={`${s.btn} ${s.btnSm}`}>
+                    {c.state === 'not_connected' ? 'Connect' : 'Reconnect'}
+                  </Link>
+                )}
               </div>
-            ) : null}
-            {agent.today.map((e) =>
-              e.state === 'todo' ? (
-                <div key={e.key} className={s.routine}>
-                  <span className={`${s.i} ${s.i15}`} aria-hidden="true">schedule</span>
-                  <span>
-                    Scheduled · {clock(e.at, timeZone)} · {e.what}
-                  </span>
-                </div>
-              ) : (
-                <div key={e.key} className={`${s.bubble} ${e.state === 'bad' ? s.bubbleBad : ''}`}>
-                  <span className={s.historyTime}>
-                    {clock(e.at, timeZone)} · {STATE_WORDS[e.state]}
-                  </span>
-                  <span style={{ display: 'block' }}>{e.what}</span>
-                  {e.note ? <span className={s.bubbleNote}>{e.note}</span> : null}
-                </div>
-              ),
-            )}
+            ))}
+            {chat.turns.map((t) => (
+              <Fragment key={t.key}>
+                <div className={s.bubbleMe}>{t.userText}</div>
+                {t.pending && !t.error && !t.answer ? (
+                  <div className={s.routine}>
+                    <span className={`${s.i} ${s.i15}`} aria-hidden="true">schedule</span>
+                    <span>{t.status ?? 'Thinking…'}</span>
+                  </div>
+                ) : null}
+                {t.answer ? (
+                  <div className={s.bubble}>
+                    <RichText text={t.answer} />
+                  </div>
+                ) : null}
+                {t.frames.map((f, i) => (
+                  <div key={i} className={s.frameBox}>
+                    <FrameView frame={f} surface="agency" />
+                  </div>
+                ))}
+                {t.error ? (
+                  <div role="alert" className={`${s.bubble} ${s.bubbleBad}`}>
+                    {t.error}
+                  </div>
+                ) : null}
+              </Fragment>
+            ))}
+            <div ref={chat.endRef} />
           </div>
 
           <div className={s.liveLine}>
             <span className={s.avatarXs}>{agent.name.slice(0, 1)}</span>
-            <span className={s.truncate}>{live ? `${STATE_WORDS[live.state]}: ${live.what}` : agent.task}</span>
-            {agent.status === 'working' ? <span className={s.liveDot} /> : null}
+            <span className={s.truncate}>{thinking ? (thinking.status ?? 'Thinking…') : live ? `${STATE_WORDS[live.state]}: ${live.what}` : agent.task}</span>
+            {thinking || agent.status === 'working' ? <span className={s.liveDot} /> : null}
           </div>
 
           <div className={s.composerWrap}>
@@ -392,15 +470,22 @@ function AgentDialog({ agent, timeZone, mayPause, onClose }: { agent: HubAgentVi
                   ref={input}
                   type="text"
                   aria-label={`Ask ${agent.name}`}
-                  placeholder={`Ask ${agent.name} anything or steer this task...`}
+                  placeholder={chat.full ? 'This chat is full. Open a new one in the assistant.' : `Ask ${agent.name} anything or steer this task...`}
                   className={s.composerInput}
-                  value={ask}
-                  maxLength={500}
-                  onChange={(e) => setAsk(e.target.value)}
+                  value={chat.draft}
+                  maxLength={1000}
+                  disabled={chat.full}
+                  onChange={(e) => chat.setDraft(e.target.value)}
                 />
-                <button type="submit" aria-label="Send instruction" className={s.sendBtn} disabled={!ask.trim()}>
-                  <span className={`${s.i} ${s.i17}`} aria-hidden="true">arrow_upward</span>
-                </button>
+                {chat.busy ? (
+                  <button type="button" aria-label="Stop" className={s.sendBtn} onClick={chat.stop}>
+                    <span className={`${s.i} ${s.i17}`} aria-hidden="true">stop</span>
+                  </button>
+                ) : (
+                  <button type="submit" aria-label="Send instruction" className={s.sendBtn} disabled={!chat.draft.trim() || chat.full}>
+                    <span className={`${s.i} ${s.i17}`} aria-hidden="true">arrow_upward</span>
+                  </button>
+                )}
               </div>
               <div className={s.composerRow} style={{ gap: 6 }}>
                 {QUICK.map((q) => (
@@ -409,7 +494,7 @@ function AgentDialog({ agent, timeZone, mayPause, onClose }: { agent: HubAgentVi
                     type="button"
                     className={s.quickBtn}
                     onClick={() => {
-                      setAsk(`${q.label}: `);
+                      chat.setDraft(`${q.label}: `);
                       input.current?.focus();
                     }}
                   >
@@ -435,7 +520,7 @@ function AgentDialog({ agent, timeZone, mayPause, onClose }: { agent: HubAgentVi
               </div>
               <div className={s.stack} style={{ alignItems: 'center', gap: 2 }}>
                 <h3 id="modal-agent-name" className={s.sideName}>{agent.name}</h3>
-                <span className={s.rowTextVariant}>Autonomous Workflow Agent</span>
+                <span className={s.rowTextVariant}>{agent.role}</span>
               </div>
               <div role="tablist" aria-label="Agent workspace panels" className={s.panelTabs}>
                 {(['activity', 'library', 'details'] as const).map((p) => (

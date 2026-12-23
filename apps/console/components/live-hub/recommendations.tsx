@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import { hubAgent, type HubAgentKey, type HubPriority } from '@repo/core/live-hub/agents';
 import { resolveOpportunityAction } from '@/lib/opportunity-actions';
+import { resolveHubSignalAction } from '@/lib/live-hub-actions';
 import { ago } from './format';
 import { useHubToast } from './toast';
 import s from './live-hub.module.css';
@@ -59,7 +60,7 @@ export function RecommendationRows({ items, now, timeZone, limit, emptyText }: {
                 <h3 className={s.rowTitle}>{r.title}</h3>
                 {r.detail ? <p className={s.rowText}>{r.detail}</p> : null}
               </div>
-              <button type="button" className={s.btn} onClick={() => setOpenId(r.id)}>
+              <button type="button" className={`${s.btn} ${s.stretch}`} onClick={() => setOpenId(r.id)}>
                 <span className={`${s.i} ${s.i16} ${s.btnIcon}`} aria-hidden="true">visibility</span>
                 <span>View</span>
               </button>
@@ -91,7 +92,8 @@ function RecommendationDialog({ item, now, timeZone, onClose }: { item: Recommen
   function resolve(status: 'done' | 'dismissed') {
     setError(null);
     start(async () => {
-      const r = await resolveOpportunityAction(item.id, status);
+      // A live interest signal (ADR 0130 §7) is kept by the hub; a found opportunity by its own action.
+      const r = item.id.startsWith('signal:') ? await resolveHubSignalAction(item.id, status) : await resolveOpportunityAction(item.id, status);
       if (!r.ok) {
         setError(r.error);
         return;

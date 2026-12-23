@@ -74,7 +74,8 @@ export function TurnList({ turns, surface }: { turns: Turn[]; surface: Surface }
   );
 }
 
-function FrameView({ frame, surface }: { frame: AssistantFrame; surface: Surface }) {
+/** One frame beside an answer — also drawn inside a LIVE HUB agent popup (ADR 0130). */
+export function FrameView({ frame, surface }: { frame: AssistantFrame; surface: Surface }) {
   const p = PATHS[surface];
   switch (frame.kind) {
     case 'contacts':

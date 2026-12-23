@@ -78,7 +78,6 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
       {
         items: [
           { href: '/live-hub', label: 'Live Hub', icon: 'sensors' },
-          { href: '/live-hub/schedule', label: 'Scheduled timeline', icon: 'view_timeline', sub: true },
           { href: '/overview', label: 'Overview', icon: 'home' },
         ],
       },

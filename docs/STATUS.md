@@ -6,7 +6,7 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
 ## LIVE HUB in the agency console (ADR 0130, docs/LIVE-HUB-PLAN.md, 2026-12-23): merged to `main`, no migration
 - From the Stitch project "LIVE HUB" (owned by another account; remixed into this account as 4914566480815743957; a duplicate remix
   12611731412579994847 can be deleted — the user's call). Saved mocks: `docs/mocks/live-hub/`.
-- Sidebar: Live Hub (first) and Scheduled timeline under it. Routes `/live-hub` (Home: 4 tiles, approvals, recommendations, dashboards,
+- Sidebar: Live Hub only (the timeline opens inside the hub; the user, 2026-12-23). Routes `/live-hub` (Home: 4 tiles, approvals, recommendations, dashboards,
   workforce), `/approvals`, `/recommendations`, `/dashboards` (Shortlist), `/workforce`, `/schedule` (day/week/month).
 - Core `packages/core/src/live-hub/`: six agents as views over skills/tools, `listHubApprovals`, `editProposedEmail` (author only),
   `hubEvents` (one statement, 11 sources, agency clock), `hubWorkforce`/`pauseHubAgent`, `listHubRecommendations`, Shortlist pins.
@@ -21,6 +21,9 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
   started with RESEND_API_KEY and EMAIL_DEV_ALLOWLIST empty, also approves the edited email: "Email is not set up", card failed, no
   mail_message. Fixed: a reopened dialog could show the old draft until the refreshed list arrived (now applied locally on save).
   `.mcp.json` (Stitch key) is in `.gitignore`. QA screenshots archived outside the repo (Desktop/live-hub-qa-shots-2026-12-23).
+- Then (the user, 2026-12-23, branch `feat/live-hub`, not pushed): the agent popup chats for real (ADR 0130 §8; no live send tried —
+  it costs); interest signals in AI Recommendations (§7; the website part needs INTENT_SIGNALS_ENABLED=1, unset in .env.local);
+  whole rows open their popup; Shortlist as drawn. Checks: console build, typecheck, lint, 58 core tests, e2e green on DEV (mail-off).
 - Known, not from this work: `isolation/entrypoints.test.ts` fails on Windows (backslash paths vs the allowlist).
 
 ## Detail pages, Build = land, agent and agency pages, reviews (DETAIL-PAGES-PLAN, ADR 0127, 0128, 2026-12-19): on `main`, migration 0124 on production

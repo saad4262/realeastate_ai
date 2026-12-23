@@ -35,7 +35,7 @@ export function toRecommendationItem(o: HubRecommendation): RecommendationItem {
       ? `/customers/${o.contactId}?tab=emails&thread=${o.threadId}`
       : `/inbox?thread=${o.threadId}`
     : o.contactId
-      ? `/customers/${o.contactId}${o.kind === 'buyer_match' ? '?tab=requirements' : ''}`
+      ? `/customers/${o.contactId}${o.kind === 'buyer_match' ? '?tab=requirements' : o.source === 'signal' ? (o.kind.startsWith('social_') ? '?tab=messages' : '?tab=activity') : ''}`
       : null;
   return {
     id: o.id,

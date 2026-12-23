@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import type { DbOrTx } from '@repo/db';
+import type { Db, DbOrTx } from '@repo/db';
+import type { IntentFact } from '../intent/signals';
 import type { Actor } from '../permissions';
 import type { ProposalCard } from '../assistant/schema';
 import { agentOfOpportunity, agentOfTool, HUB_AGENTS, HUB_AGENT_KEYS, priorityOf } from './agents';
 import { editedEmailCard, editProposedEmail, HubError } from './approvals';
 import type { HubEvent, HubEventState } from './events';
+import { resolveHubSignal, signalRecommendation, signalWeek, SIGNAL_DECISION_KIND } from './recommendations';
 import { parseHubPins, pinnedDashboards, MAX_HUB_PINS } from './pins';
-import { buildWorkforce, WORKING_WINDOW_MS } from './workforce';
+import { buildWorkforce, hubConnections, WORKING_WINDOW_MS } from './workforce';
+import { isOpenChatScope } from '../assistant/chat-scopes';
 
 const AG = '11111111-1111-1111-1111-111111111111';
 const ME = '22222222-2222-2222-2222-222222222222';
@@ -147,5 +150,83 @@ describe('the homepage shortlist', () => {
     const rows = [D(1), D(2), D(3), D(4)];
     expect(pinnedDashboards(rows, [D(3).id, D(9).id, D(1).id])).toEqual({ rows: [D(3), D(1)], chosen: true });
     expect(pinnedDashboards(rows, [D(9).id])).toEqual({ rows: rows.slice(0, 3), chosen: false });
+  });
+});
+
+describe('interest signals as recommendations (ADR 0130 §7)', () => {
+  const fact = (kind: IntentFact['kind'], extra: Partial<IntentFact> = {}): IntentFact => ({
+    contactId: CARD, name: 'Sarah Williams', kind, address: '201/76 Barkly St, St Kilda', suburb: 'St Kilda', count: 3, seconds: 0, ...extra,
+  });
+
+  it('a decision holds for the week its words describe: Monday, UTC', () => {
+    expect(signalWeek(new Date('2026-12-23T03:00:00Z'))).toBe('2026-12-21');
+    expect(signalWeek(new Date('2026-12-27T23:59:00Z'))).toBe('2026-12-21');
+    expect(signalWeek(new Date('2026-12-28T00:00:00Z'))).toBe('2026-12-28');
+  });
+
+  it('words and priority are fixed by the kind; every figure is the fact’s own', () => {
+    const sell = signalRecommendation(fact('own_market'), NOW);
+    expect(sell).toMatchObject({ id: `signal:own_market:${CARD}`, source: 'signal', label: 'Selling signal', priority: 'high', agent: 'monitor', title: 'Sarah Williams may be thinking of selling' });
+    expect(sell.detail).toContain('3 times this week');
+    const look = signalRecommendation(fact('repeat_view'), NOW);
+    expect(look).toMatchObject({ label: 'Buyer interest', priority: 'medium', agent: 'lead', title: 'Sarah Williams is interested in 201/76 Barkly St, St Kilda' });
+    expect(signalRecommendation(fact('social_buy'), NOW)).toMatchObject({ priority: 'high', agent: 'lead', title: 'Sarah Williams is looking to buy' });
+    // The question asks for a message that does not reveal the tracking.
+    expect(look.ask).toContain('without saying how we know');
+  });
+
+  function noWrites(contactRows: unknown[]): Db {
+    const chain = { from: () => chain, where: async () => contactRows };
+    return {
+      select: () => chain,
+      insert: () => {
+        throw new Error('must not write');
+      },
+    } as unknown as Db;
+  }
+  const me: Actor = { userId: ME, agencyId: AG, membershipRole: 'agent' };
+
+  it('resolve refuses a malformed id, an unknown kind, someone with no membership and a contact they cannot read', async () => {
+    await expect(resolveHubSignal(noWrites([{ id: CARD }]), me, 'nope', 'done', NOW)).rejects.toMatchObject({ code: 'not_found' });
+    await expect(resolveHubSignal(noWrites([{ id: CARD }]), me, `signal:made_up:${CARD}`, 'done', NOW)).rejects.toMatchObject({ code: 'not_found' });
+    await expect(resolveHubSignal(noWrites([{ id: CARD }]), me, `signal:repeat_view:${CARD}`, 'open' as never, NOW)).rejects.toMatchObject({ code: 'invalid' });
+    // Done/Dismiss is personal, like the bell (opportunity:update): any member for their own, nobody without a membership.
+    const outsider = { userId: OTHER, agencyId: AG, membershipRole: null } as unknown as Actor;
+    await expect(resolveHubSignal(noWrites([{ id: CARD }]), outsider, `signal:repeat_view:${CARD}`, 'done', NOW)).rejects.toBeInstanceOf(HubError);
+    await expect(resolveHubSignal(noWrites([]), me, `signal:repeat_view:${CARD}`, 'dismissed', NOW)).rejects.toMatchObject({ code: 'not_found' });
+  });
+
+  it('resolve keeps the decision for this person, this week, as a closed row', async () => {
+    let written: Record<string, unknown> | null = null;
+    const chain = { from: () => chain, where: async () => [{ id: CARD }] };
+    const db = {
+      select: () => chain,
+      insert: () => ({ values: (v: Record<string, unknown>) => ((written = v), { onConflictDoUpdate: async () => [] }) }),
+    } as unknown as Db;
+    await resolveHubSignal(db, me, `signal:repeat_view:${CARD}`, 'dismissed', NOW);
+    expect(written).toMatchObject({ agencyId: AG, userId: ME, kind: SIGNAL_DECISION_KIND, contactId: CARD, status: 'dismissed', dedupeKey: `signal:${ME}:repeat_view:${CARD}:2026-12-21` });
+  });
+});
+
+describe('an agent popup’s accounts', () => {
+  const slot = (provider: 'gmail' | 'outlook_mail', state: 'connected' | 'expired' | null, label = 'me@agency.test') => ({
+    provider,
+    account: state ? { state, accountLabel: label } : null,
+  });
+
+  it('lists each provider with an account, connected first, and says what to connect when there is none', () => {
+    expect(hubConnections(['gmail', 'outlook_mail'], [slot('gmail', 'expired'), slot('outlook_mail', 'connected')]).map((c) => [c.provider, c.state])).toEqual([
+      ['outlook_mail', 'connected'],
+      ['gmail', 'expired'],
+    ]);
+    expect(hubConnections(['gmail', 'outlook_mail'], [slot('gmail', null), slot('outlook_mail', null)])).toEqual([{ provider: 'gmail', label: 'Gmail', state: 'not_connected', account: null }]);
+    expect(hubConnections([], [slot('gmail', 'connected')])).toEqual([]);
+  });
+
+  it('every agent names its role, and a chat only of the ones a person can open', () => {
+    for (const a of HUB_AGENTS) {
+      expect(a.role.length).toBeGreaterThan(3);
+      if (a.chat) expect(isOpenChatScope(a.chat)).toBe(true);
+    }
   });
 });

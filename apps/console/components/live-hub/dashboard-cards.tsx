@@ -25,7 +25,7 @@ export function DashboardCompact({ rows, emptyText }: { rows: DashboardSummary[]
             <span className={s.time}>
               {d.widgetCount} widget{d.widgetCount === 1 ? '' : 's'}
             </span>
-            <Link href={`/projects/${d.id}`} className={`${s.btn} ${s.btnSm}`}>
+            <Link href={`/projects/${d.id}`} className={`${s.btn} ${s.btnSm} ${s.stretch}`}>
               <span className={`${s.i} ${s.i15} ${s.btnIcon}`} aria-hidden="true">visibility</span>
               <span>View</span>
             </Link>

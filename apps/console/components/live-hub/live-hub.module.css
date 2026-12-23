@@ -367,6 +367,18 @@
 .row:hover {
   border-color: var(--outline);
 }
+/* The whole row opens it: its View control stretches over the row, so it stays the one thing to focus and press. */
+.row:has(.stretch),
+.card:has(.stretch) {
+  position: relative;
+}
+.stretch::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  cursor: pointer;
+}
 .rowMain {
   display: flex;
   flex-direction: column;
@@ -1738,4 +1750,107 @@
 }
 .noteBad {
   color: var(--bad);
+}
+
+/* Shortlist for Homepage (Custom Dashboard 1): checkbox first, a name and its widgets, the audience on the right. */
+.choiceMain {
+  display: flex;
+  align-items: center;
+  gap: var(--g-sm);
+  min-width: 0;
+}
+.choiceText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.choiceTitle {
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 600;
+  color: var(--on-surface);
+}
+.choiceDesc {
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--muted);
+}
+.modalTitleSm {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.1px;
+  color: var(--on-surface);
+}
+.modalTitleSub {
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--variant);
+}
+.btnWithIcon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The agent popup's chat (Your AI Workforce 2): your words dark on the right, the agent's grey on the left. */
+.bubbleMe {
+  max-width: 85%;
+  align-self: flex-end;
+  background: var(--primary);
+  color: var(--on-primary);
+  border-radius: var(--r-md);
+  padding: var(--g-sm) var(--g-md);
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.frameBox {
+  align-self: stretch;
+  font-size: 13px;
+}
+.streamBarEnd {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--g-md);
+}
+.connCard {
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: var(--g-sm) var(--g-md);
+  display: flex;
+  align-items: center;
+  gap: var(--g-md);
+  background: var(--surface);
+}
+.connText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.connName {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--on-surface);
+}
+.connTick {
+  font-size: 15px;
+  color: var(--blue);
+}
+.connPill {
+  padding: 2px 10px;
+  border-radius: 9999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  flex-shrink: 0;
 }

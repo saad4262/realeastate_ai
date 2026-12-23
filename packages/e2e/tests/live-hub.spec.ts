@@ -58,6 +58,8 @@ test('LIVE HUB: tabs, dialogs, edit, approve, postpone, dismiss, shortlist and t
     // Home: the sidebar item, the four tiles, the four sections.
     await page.getByRole('link', { name: 'Live Hub', exact: true }).click();
     await expect(page).toHaveURL(/\/live-hub$/);
+    // One entry in the sidebar: the timeline opens from inside the hub (the user, 2026-12-23).
+    await expect(page.getByRole('link', { name: 'Scheduled timeline' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /Awaiting Approval\s*4/ })).toBeVisible();
     await expect(page.getByText('4 pending', { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: '4. Your AI Workforce' })).toBeVisible();
@@ -78,8 +80,15 @@ test('LIVE HUB: tabs, dialogs, edit, approve, postpone, dismiss, shortlist and t
       await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
     }
     // The workforce dialog.
-    await page.getByRole('button', { name: 'View' }).first().click();
-    await expect(page.getByRole('dialog')).toContainText('Autonomous Workflow Agent');
+    // Pressing the card itself (not its View button) opens the agent popup, with its own chat (ADR 0130 §8).
+    await page.locator('article').filter({ hasText: 'Email Assistant' }).first().click({ position: { x: 24, y: 24 } });
+    const agentDialog = page.getByRole('dialog');
+    await expect(agentDialog).toContainText('Buyer & Vendor Communications');
+    await expect(agentDialog).toContainText('I write and send your emails');
+    await expect(agentDialog).toContainText('Gmail');
+    // Typed, never sent: a send is a live model call.
+    await agentDialog.getByLabel('Ask Email Assistant').fill('Which emails are waiting for me?');
+    await expect(agentDialog.getByRole('button', { name: 'Send instruction' })).toBeEnabled();
     await shot(page, 'workforce-dialog');
     await page.keyboard.press('Escape');
 
@@ -184,6 +193,7 @@ test('LIVE HUB: tabs, dialogs, edit, approve, postpone, dismiss, shortlist and t
     await page.getByRole('button', { name: 'Shortlist' }).click();
     await dialog.getByRole('checkbox').first().check();
     await expect(dialog).toContainText('1 selected for homepage');
+    await shot(page, 'shortlist');
     await dialog.getByRole('button', { name: 'Update' }).click();
     await expect(page.getByText('On homepage', { exact: true })).toBeVisible();
     await page.goto(`${urls.agency}/live-hub`);

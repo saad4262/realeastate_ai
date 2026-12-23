@@ -1,5 +1,9 @@
 import type { Db, DbOrTx } from '@repo/db';
 import { can, type Actor } from '../permissions';
+import type { OpenChatScope } from '../assistant/chat-scopes';
+import { listAssistantConversations } from '../assistant/conversations';
+import { listIntegrationSlots } from '../integrations/accounts';
+import { PROVIDERS, type IntegrationProvider } from '../integrations/providers';
 import { listSkillSwitches, setSkillSwitch, skillIsUsable, SkillSwitchError } from '../skill-switches/switches';
 import { HUB_AGENTS, hubAgent, isHubAgentKey, type HubAgentKey } from './agents';
 import { HubError } from './approvals';
@@ -10,6 +14,9 @@ import { hubEvents, type HubEvent, type HubEventState } from './events';
  * do — counted from the rows the platform's automatic work already writes. One statement for the work, one for the
  * switches. Who sees whose work is the Control Centre's rule (ADR 0091): your own, or the agency's for owners and admins.
  */
+
+/** One account an agent works through, as its popup shows it: connected (and as whom), or what is wrong. */
+export type HubConnection = { provider: IntegrationProvider; label: string; state: 'connected' | 'expired' | 'error' | 'permission_missing' | 'not_connected'; account: string | null };
 
 export type HubAgentStatus = 'working' | 'sleeping' | 'awaiting' | 'paused';
 
@@ -39,6 +46,10 @@ export type HubAgentView = {
   /** Switches: how many of its skills are on, of how many. */
   skillsOn: number;
   skillsTotal: number;
+  role: string;
+  /** Its popup's chat: the scope, and this person's newest conversation in it (scoped chats only). */
+  chat: { scope: OpenChatScope | null; latestId: string | null };
+  connections: HubConnection[];
 };
 
 export type HubWorkforce = { agents: HubAgentView[]; timeZone: string; mayPause: boolean };
@@ -89,6 +100,9 @@ export function buildWorkforce(events: readonly HubEvent[], usable: ReadonlyMap<
       error: mine.filter((e) => e.state === 'bad').sort((a, b) => b.at.getTime() - a.at.getTime())[0]?.note ?? (failed ? 'Something failed today.' : null),
       skillsOn: sw.on,
       skillsTotal: sw.total,
+      role: def.role,
+      chat: { scope: def.chat, latestId: null },
+      connections: [],
     };
   });
 }
@@ -108,11 +122,46 @@ export async function hubWorkforce(db: Db, actor: Actor, now = new Date()): Prom
     const held = switches ? switches.skills.filter((s) => (def.skills as readonly string[]).includes(s.key)) : [];
     usable.set(def.key, { on: switches ? held.filter((s) => skillIsUsable(s, switches.holder)).length : 0, total: held.length || def.skills.length });
   }
+  // The popup's side facts, read beside the work: never a reason for the page to fail.
+  const scopes = [...new Set(HUB_AGENTS.map((d) => d.chat).filter((c): c is OpenChatScope => c !== null))];
+  const [slots, chats] = await Promise.all([
+    listIntegrationSlots(db, actor, now).catch(() => []),
+    listAssistantConversations(db, actor, now, 50, { chatScopes: scopes }).catch(() => []),
+  ]);
+  const agents = buildWorkforce(today.events, usable, now).map((a) => {
+    const def = hubAgent(a.key);
+    return {
+      ...a,
+      chat: { scope: def.chat, latestId: def.chat ? (chats.find((c) => c.chatScope === def.chat)?.id ?? null) : null },
+      connections: hubConnections(def.connections, slots),
+    };
+  });
   return {
-    agents: buildWorkforce(today.events, usable, now),
+    agents,
     timeZone: today.timeZone,
     mayPause: Boolean(actor.agencyId && can(actor, 'skill_switch:manage', { type: 'skill_switch', agencyId: actor.agencyId })),
   };
+}
+
+/**
+ * The accounts an agent's popup lists: each of its providers with an account, theirs or the agency's (connected first),
+ * or — with none — its first provider as not connected, so the popup can say what to connect. Pure.
+ */
+export function hubConnections(providers: readonly IntegrationProvider[], slots: readonly { provider: IntegrationProvider; account: { state: HubConnection['state']; accountLabel: string | null } | null }[]): HubConnection[] {
+  const held: HubConnection[] = [];
+  for (const provider of providers) {
+    const withAccount = slots.filter((s) => s.provider === provider && s.account);
+    const best = withAccount.find((s) => s.account!.state === 'connected') ?? withAccount[0];
+    if (best?.account) held.push({ provider, label: shortLabel(provider), state: best.account.state, account: best.account.accountLabel });
+  }
+  held.sort((a, b) => Number(b.state === 'connected') - Number(a.state === 'connected'));
+  if (held.length || !providers[0]) return held;
+  return [{ provider: providers[0], label: shortLabel(providers[0]), state: 'not_connected', account: null }];
+}
+
+/** "Gmail (send only)" reads "Gmail" on a card that already says what it is connected to. */
+function shortLabel(p: IntegrationProvider): string {
+  return PROVIDERS[p].label.replace(/\s*\(.*\)$/, '');
 }
 
 /**

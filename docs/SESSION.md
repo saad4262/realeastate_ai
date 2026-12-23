@@ -1052,5 +1052,8 @@ passes ~10 entries, move the older ones to a new archive file.
   Green in both modes, teardown clean; build, typecheck, lint, 14 unit tests again. Fixed: stale draft in a reopened dialog.
   Gotchas: seeded proposed_action.args need their own `tool` key; a cold dev server needs ~60 s per hub page (spec allows 150 s);
   this machine's DNS for supabase hosts flakes now and then (ENOTFOUND) — rerun.
-- Left unfinished (exact next step): push `feat/live-hub` and merge to main (the user's go); Stitch duplicate remix (the user).
+- Merged to main (df8f8cc7, the user's go). Then the user: Live Hub only in the sidebar, the agent popup's chat, Shortlist as drawn,
+  interest signals as recommendations (ADR 0130 changes §7, §8). Stitch: the API key no longer downloads (OAuth only) — use the connector.
+- Left unfinished (exact next step): push and merge (the user's go); a real send in an agent popup (a live model call — the user's go);
+  INTENT_SIGNALS_ENABLED for the website signals (a product decision); Stitch duplicate remix (the user).
 - Risks / watch: dev DB = production DB — the hub's Approve/Pause act on real rows; test agency only.

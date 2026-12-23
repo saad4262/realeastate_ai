@@ -24,17 +24,14 @@ export function DashboardsPage({ rows, chosen }: { rows: DashboardRow[]; chosen:
       <div className={s.pageHead}>
         <div className={s.pageHeadText}>
           <h1 className={s.h1}>Custom Dashboard</h1>
-          <p className={s.sub}>Your dashboards. Pick the ones your Live Hub home shows.</p>
+          <p className={s.sub}>All custom dashboards configured for you and your agency.</p>
         </div>
         <div className={s.headActions}>
-          <span className={`${s.badge} ${s.toneOk}`}>{chosen ? `${pinned} on homepage` : `${rows.length} dashboard${rows.length === 1 ? '' : 's'}`}</span>
-          <button type="button" className={s.btn} onClick={() => setShortlist(true)} disabled={rows.length === 0}>
-            <span className={`${s.i} ${s.i16} ${s.btnIcon}`} aria-hidden="true">checklist</span>
+          <span className={`${s.badge} ${s.toneOk}`}>{chosen ? `${pinned} on homepage` : `${rows.length} active`}</span>
+          <button type="button" className={`${s.btnFill} ${s.btnPrimary} ${s.btnWithIcon}`} onClick={() => setShortlist(true)} disabled={rows.length === 0}>
+            <span className={`${s.i} ${s.i16}`} aria-hidden="true">checklist</span>
             <span>Shortlist</span>
           </button>
-          <Link href="/projects" className={`${s.btnFill} ${s.btnPrimary}`}>
-            New dashboard
-          </Link>
         </div>
       </div>
 
@@ -60,7 +57,7 @@ export function DashboardsPage({ rows, chosen }: { rows: DashboardRow[]; chosen:
                 <span>Created: {d.created}</span>
               </div>
             </div>
-            <Link href={`/projects/${d.id}`} className={s.btn}>
+            <Link href={`/projects/${d.id}`} className={`${s.btn} ${s.stretch}`}>
               <span className={`${s.i} ${s.i16} ${s.btnIcon}`} aria-hidden="true">visibility</span>
               <span>View</span>
             </Link>
@@ -114,24 +111,30 @@ function ShortlistDialog({ rows, onClose }: { rows: DashboardRow[]; onClose: () 
             <span className={s.iconBox}>
               <span className={`${s.i} ${s.i18}`} aria-hidden="true">checklist</span>
             </span>
-            <h3 id="shortlist-title" className={s.agentName}>Shortlist for homepage</h3>
+            <div className={s.choiceText}>
+              <h3 id="shortlist-title" className={s.modalTitleSm}>Shortlist for Homepage</h3>
+              <p className={s.modalTitleSub}>Select which dashboards appear on your Home workspace.</p>
+            </div>
           </div>
           <button type="button" aria-label="Close popup" className={s.iconBtn} onClick={onClose}>
             <span className={`${s.i} ${s.i18}`} aria-hidden="true">close</span>
           </button>
         </div>
         <div className={s.modalBody}>
-          <p className={s.modalSummary}>Choose up to {MAX} dashboards for your Live Hub home. With none chosen, it shows your newest three.</p>
           <div className={s.stackSm}>
             {rows.map((d) => {
               const on = picked.includes(d.id);
               return (
                 <label key={d.id} className={s.choice}>
-                  <span className={s.cardName}>
+                  <span className={s.choiceMain}>
+                    <input type="checkbox" className={s.check} checked={on} disabled={!on && picked.length >= MAX} onChange={() => toggle(d.id)} />
                     <span className={`${s.i} ${s.i17} ${s.metaIcon}`} aria-hidden="true">dashboard</span>
-                    <span className={`${s.agentName} ${s.truncate}`}>{d.title}</span>
+                    <span className={s.choiceText}>
+                      <span className={`${s.choiceTitle} ${s.truncate}`}>{d.title}</span>
+                      <span className={`${s.choiceDesc} ${s.truncate}`}>{d.widgets.join(' · ') || 'No widgets yet'}</span>
+                    </span>
                   </span>
-                  <input type="checkbox" className={s.check} checked={on} disabled={!on && picked.length >= MAX} onChange={() => toggle(d.id)} />
+                  <span className={`${s.chip} ${s.toneOk}`}>{d.audience}</span>
                 </label>
               );
             })}
@@ -139,7 +142,9 @@ function ShortlistDialog({ rows, onClose }: { rows: DashboardRow[]; onClose: () 
           {error ? <p role="alert" className={s.error}>{error}</p> : null}
         </div>
         <div className={s.modalFoot}>
-          <span className={s.footNote}>{picked.length} selected for homepage</span>
+          <span className={s.time}>
+            {picked.length} selected for homepage{picked.length >= MAX ? ` (the most is ${MAX})` : ''}
+          </span>
           <div className={s.footActions}>
             <button type="button" className={s.btn} onClick={onClose} disabled={pending}>
               Cancel

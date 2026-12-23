@@ -25,7 +25,8 @@ export const LONG_LOOK_SECONDS = 120;
 export const MARKET_LOOKS = 2;
 
 /** `social_sell` / `social_buy` (ADR 0115): they wrote to the agency's own Page, and the message was read as selling or buying. */
-export type IntentKind = 'social_sell' | 'own_home' | 'own_market' | 'social_buy' | 'repeat_view' | 'long_look';
+export const INTENT_KINDS = ['social_sell', 'own_home', 'own_market', 'social_buy', 'repeat_view', 'long_look'] as const;
+export type IntentKind = (typeof INTENT_KINDS)[number];
 
 export type IntentFact = {
   contactId: string;
@@ -143,15 +144,23 @@ export function intentText(f: IntentFact): string {
   }
 }
 
-/** One line per contact — their strongest signal — seller signals first, at most `max`. Pure. */
-export function intentLines(facts: readonly IntentFact[], max = 10): IntentLine[] {
+/** Selling a home they own, or what they told the agency's Page they want to sell. */
+export function isSellerIntent(kind: IntentKind): boolean {
+  return kind === 'social_sell' || kind === 'own_home' || kind === 'own_market';
+}
+
+/** One fact per contact — their strongest — seller signals first, at most `max`. Pure. */
+export function strongestIntentFacts(facts: readonly IntentFact[], max = 10): IntentFact[] {
   const best = new Map<string, IntentFact>();
   for (const f of facts) {
     const cur = best.get(f.contactId);
     if (!cur || STRENGTH[f.kind] < STRENGTH[cur.kind] || (STRENGTH[f.kind] === STRENGTH[cur.kind] && f.count > cur.count)) best.set(f.contactId, f);
   }
-  return [...best.values()]
-    .sort((a, b) => STRENGTH[a.kind] - STRENGTH[b.kind] || b.count - a.count || a.name.localeCompare(b.name))
-    .slice(0, max)
-    .map((f) => ({ contactId: f.contactId, name: f.name, side: f.kind === 'social_sell' || f.kind === 'own_home' || f.kind === 'own_market' ? 'seller' : 'buyer', text: intentText(f) }));
+  return [...best.values()].sort((a, b) => STRENGTH[a.kind] - STRENGTH[b.kind] || b.count - a.count || a.name.localeCompare(b.name)).slice(0, max);
+}
+
+/** One line per contact — their strongest signal — seller signals first, at most `max`. Pure. */
+export function intentLines(facts: readonly IntentFact[], max = 10): IntentLine[] {
+  return strongestIntentFacts(facts, max)
+    .map((f) => ({ contactId: f.contactId, name: f.name, side: isSellerIntent(f.kind) ? 'seller' : 'buyer', text: intentText(f) }));
 }

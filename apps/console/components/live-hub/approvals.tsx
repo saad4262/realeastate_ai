@@ -95,7 +95,7 @@ export function ApprovalRows({
                 <h3 className={s.rowTitle}>{a.title}</h3>
                 <p className={s.rowText}>{approvalSummary(a)}</p>
               </div>
-              <button type="button" className={s.btn} onClick={() => setOpenId(a.id)}>
+              <button type="button" className={`${s.btn} ${s.stretch}`} onClick={() => setOpenId(a.id)}>
                 <span className={`${s.i} ${s.i16} ${s.btnIcon}`} aria-hidden="true">visibility</span>
                 <span>View</span>
               </button>

@@ -137,7 +137,7 @@ function eventsSql(view: HubView, me: string, w: HubWindow): SQL {
           else 'Found an opportunity' end,
         null
       from opportunity o, win
-      where o.agency_id = ${agencyId}::uuid and o.created_at >= win.start and o.created_at < win.stop ${mine(sql`o.user_id`)}
+      where o.kind <> 'site_interest' and o.agency_id = ${agencyId}::uuid and o.created_at >= win.start and o.created_at < win.stop ${mine(sql`o.user_id`)}
 
       union all
       select 'lead', l.id, coalesce(l.assigned_to, l.user_id), 'lead', case when l.ai_status = 'failed' then 'bad' else 'done' end,

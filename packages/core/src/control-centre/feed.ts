@@ -108,7 +108,7 @@ function feedSql(agencyId: string, mineOnly: boolean, me: string, hours: number)
       'auto', 'ok', null, null, false, 0, 0
     from opportunity o
     left join contact c on c.id = o.contact_id
-    where o.agency_id = ${agencyId}::uuid and o.created_at > ${since} ${mine(sql`o.user_id`)}`;
+    where o.kind <> 'site_interest' and o.agency_id = ${agencyId}::uuid and o.created_at > ${since} ${mine(sql`o.user_id`)}`;
 }
 
 type FeedRow = {

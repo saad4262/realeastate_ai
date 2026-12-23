@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { listDashboards } from '@repo/core/dashboards';
-import { editProposedEmail, HUB_PINS_COOKIE, HubError, parseHubPins, pauseHubAgent } from '@repo/core/live-hub';
+import { editProposedEmail, HUB_PINS_COOKIE, HubError, parseHubPins, pauseHubAgent, resolveHubSignal } from '@repo/core/live-hub';
 import { getConsoleDb } from './db';
 import { loadActor } from './load-actor';
 import { requireActionUserId } from './auth-account';
@@ -36,6 +36,17 @@ export async function editProposedEmailAction(id: string, subject: string, body:
     return { ok: true };
   } catch (err) {
     return failure(err, 'The draft could not be saved. Try again.');
+  }
+}
+
+/** Done or Dismiss on one of this week's interest signals (ADR 0130 §7): kept for this person, this week. */
+export async function resolveHubSignalAction(id: string, status: 'done' | 'dismissed'): Promise<Result> {
+  try {
+    await resolveHubSignal(getConsoleDb(), await actor(), String(id), status === 'done' ? 'done' : 'dismissed');
+    revalidatePath('/live-hub', 'layout');
+    return { ok: true };
+  } catch (err) {
+    return failure(err, 'That could not be saved. Try again.');
   }
 }
 
