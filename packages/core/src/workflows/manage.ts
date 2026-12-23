@@ -4,6 +4,7 @@ import { activeMemberActor } from '../team/member-actor';
 import type { RunDecision } from './decide';
 import { usableTemplateSql } from '../template-email/templates';
 import { formatAddress } from '../listings/listing-schema';
+import { withAutomationRoom } from '../automation-agent/allowance';
 import { can, type Actor } from '../permissions';
 import { allActions, isNear, specInWords, specProblem, WORKFLOW_LIMITS, workflowSpecSchema, type SpecWords, type TriggerKind, type WorkflowScope, type WorkflowSpec } from './catalog';
 
@@ -131,7 +132,10 @@ export async function saveWorkflow(
     const old = await loadWorkflow(db, actor, input.replaces);
     if (!can(actor, 'workflow:manage', resource(old))) throw new WorkflowError('forbidden', 'Only its owner or an admin can change this workflow');
     if (old.scope !== input.scope) throw new WorkflowError('invalid', 'A workflow keeps its scope; make a new one instead');
-    await db.update(workflow).set({ name, spec: checked.spec, version: sql`${workflow.version} + 1`, status: 'active', pausedReason: null, updatedAt: sql`now()` }).where(eq(workflow.id, old.id));
+    const write = (tx: DbOrTx) => tx.update(workflow).set({ name, spec: checked.spec, version: sql`${workflow.version} + 1`, status: 'active', pausedReason: null, updatedAt: sql`now()` }).where(eq(workflow.id, old.id));
+    // A changed workflow comes back on: a place in its owner's 12 unless it already had one (ADR 0131).
+    if (old.status !== 'active') await withAutomationRoom(db, old.ownerId, workflowLimit, write);
+    else await write(db);
     return { id: old.id };
   }
   // The limits: per agent their own, per agency all of them.
@@ -139,7 +143,7 @@ export async function saveWorkflow(
   if (input.scope === 'mine' && mine >= WORKFLOW_LIMITS.perAgent) throw new WorkflowError('limit', `You already have ${WORKFLOW_LIMITS.perAgent} workflows — archive one first`);
   const [{ all } = { all: 0 }] = await db.select({ all: count() }).from(workflow).where(and(eq(workflow.agencyId, agencyId), ne(workflow.status, 'archived')));
   if (all >= WORKFLOW_LIMITS.perAgency) throw new WorkflowError('limit', `The agency already has ${WORKFLOW_LIMITS.perAgency} workflows — archive one first`);
-  const [row] = await db.insert(workflow).values({ agencyId, ownerId: actor.userId, scope: input.scope, name, spec: checked.spec }).returning({ id: workflow.id });
+  const [row] = await withAutomationRoom(db, actor.userId, workflowLimit, (tx) => tx.insert(workflow).values({ agencyId, ownerId: actor.userId, scope: input.scope, name, spec: checked.spec }).returning({ id: workflow.id }));
   return { id: row!.id };
 }
 
@@ -162,8 +166,14 @@ export async function setWorkflowStatus(db: DbOrTx, actor: Actor, id: string, st
     const checked = await checkWorkflow(db, owner, w.scope as WorkflowScope, w.spec);
     if ('problem' in checked) throw new WorkflowError('invalid', `It cannot run as it stands: ${checked.problem}`);
   }
-  await db.update(workflow).set({ status, pausedReason: null, updatedAt: sql`now()` }).where(eq(workflow.id, w.id));
+  const write = (tx: DbOrTx) => tx.update(workflow).set({ status, pausedReason: null, updatedAt: sql`now()` }).where(eq(workflow.id, w.id));
+  if (status === 'active' && w.status !== 'active') await withAutomationRoom(db, w.ownerId, workflowLimit, write);
+  else await write(db);
 }
+
+const workflowLimit = (m: string): never => {
+  throw new WorkflowError('limit', m);
+};
 
 /** What a run stopped from the chat or the Automations panel says (ADR 0106). */
 export const STOPPED_BY_HAND = 'Stopped by hand, so nothing more of this run was sent.';

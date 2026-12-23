@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { automation, automationRun, type Db, type DbOrTx } from '@repo/db';
+import { withAutomationRoom } from '../automation-agent/allowance';
 import { can, type Actor } from '../permissions';
 import { nextRunFor } from '../schedules/next-run';
 import { AUTOMATION_SKILL, AUTOMATION_SPECS, type AutomationDraft, type AutomationKind } from './kinds';
@@ -36,10 +37,13 @@ export async function createAutomation(db: DbOrTx, actor: Actor, draft: Automati
   const parsed = AUTOMATION_SPECS[kind]?.safeParse(draft.spec);
   if (!parsed?.success) throw new AutomationError('invalid', 'That automation could not be read');
   const nextRunAt = nextRunOf(draft, now);
-  const [row] = await db
+  const agencyId = actor.agencyId;
+  // A new one is on: a place in this person's 12 (ADR 0131).
+  const [row] = await withAutomationRoom(db, actor.userId, automationLimit, (tx) =>
+    tx
     .insert(automation)
     .values({
-      agencyId: actor.agencyId,
+      agencyId,
       userId: actor.userId,
       conversationId: draft.conversationId,
       skillKey: AUTOMATION_SKILL[kind].key,
@@ -53,19 +57,28 @@ export async function createAutomation(db: DbOrTx, actor: Actor, draft: Automati
       timezone: draft.timezone,
       nextRunAt,
     })
-    .returning({ id: automation.id });
+    .returning({ id: automation.id }),
+  );
   return { id: row!.id, nextRunAt };
 }
+
+const automationLimit = (m: string): never => {
+  throw new AutomationError('conflict', m);
+};
 
 /** On, off or removed. Turning one back on starts from its next slot and clears its failures. */
 export async function setAutomationStatus(db: DbOrTx, actor: Actor, id: string, status: 'active' | 'paused' | 'archived', now = new Date()): Promise<void> {
   const a = await load(db, actor, id);
   if (!can(actor, 'automation:manage', resource(a))) throw new AutomationError('forbidden', 'Only its owner or an admin can change this automation');
   if (a.status === 'archived') throw new AutomationError('conflict', 'This automation has been removed');
-  await db
-    .update(automation)
-    .set({ status, nextRunAt: status === 'active' ? nextRunOf(a, now) : null, pausedReason: null, ...(status === 'active' ? { consecutiveFailures: 0 } : {}), updatedAt: sql`now()` })
-    .where(eq(automation.id, a.id));
+  const write = (tx: DbOrTx) =>
+    tx
+      .update(automation)
+      .set({ status, nextRunAt: status === 'active' ? nextRunOf(a, now) : null, pausedReason: null, ...(status === 'active' ? { consecutiveFailures: 0 } : {}), updatedAt: sql`now()` })
+      .where(eq(automation.id, a.id));
+  // Turning one on takes a place in its OWNER's 12 (ADR 0131); off, or already on, takes none.
+  if (status === 'active' && a.status !== 'active') await withAutomationRoom(db, a.userId, automationLimit, write);
+  else await write(db);
 }
 
 export type AutomationRunView = { id: string; status: string; at: Date; finishedAt: Date | null; total: number; sent: number; failed: number; skipped: number; detail: string | null; trigger: string };
