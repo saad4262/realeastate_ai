@@ -157,13 +157,15 @@ export type PublicLocalAgent = {
   soldEverywhere: number;
   /** ADR 0123: the agency's strip colour, as typed. */
   agencyColor: string | null;
-  /** ADR 0123: cover photo keys of the latest sales here, newest first, at most 5; null where a sale has no photo. */
-  recentSoldPhotos: (string | null)[];
+  /** ADR 0123: the latest sales here, newest first, at most 5: the listing and its cover photo (null without one). */
+  recentSold: SoldThumb[];
+  /** The role the agency gave them in the console, as a job title (agentJobTitle); null when unset. */
+  jobTitle: string | null;
   /** DETAIL-PAGES-PLAN step 5: the portrait, only when the agent's profile is public (uploaded key beats a pasted link). */
   photoKey: string | null;
   photoUrl: string | null;
-  /** The profile's address part, for the agent page (step 6); null without a profile. */
-  profileSlug: string | null;
+  /** The agent page's address part: the profile's slug, or their user id when they have no profile. */
+  profileSlug: string;
   agencyId: string;
   /** How many agents match in all, on every row (a window count in the same statement), for "1 – 30 of N". */
   total: number;
@@ -182,7 +184,7 @@ export type PublicLocalAgency = {
   /** A rental marked sold is a lease (the listing lifecycle has one end state). */
   leasedLastYear: number;
   leasedMedianDays: number | null;
-  recentSoldPhotos: (string | null)[];
+  recentSold: SoldThumb[];
   /** DETAIL-PAGES-PLAN step 5: the agency page's address part, and its first office's address when it has one. */
   slug: string;
   address: string | null;
@@ -199,9 +201,22 @@ const IS_RENTAL = sql`${listing.channel} in ('rent', 'leased')`;
 const COVER = sql`(select m.storage_key from media m where m.listing_id = ${listing.id} and m.kind = 'photo'
   order by m.is_main desc, m.sort_order asc, m.created_at asc limit 1)`;
 // '' for no photo: the driver hands a NULL array element back as the string "NULL" (seen on DEV), so none is sent.
-const recentSoldPhotos = (sold: SQL) =>
-  sql<string[] | null>`(array_agg(coalesce(${COVER}, '') order by ${listing.soldDate} desc) filter (where ${sold}))[1:5]`;
-const photosOf = (keys: string[] | null) => (keys ?? []).map((k) => k || null);
+export type SoldThumb = { id: string; photoKey: string | null };
+/** "listing id|cover key" for the latest five sales: one aggregate, still this statement. */
+const recentSold = (sold: SQL) =>
+  sql<string[] | null>`(array_agg(${listing.id}::text || '|' || coalesce(${COVER}, '') order by ${listing.soldDate} desc) filter (where ${sold}))[1:5]`;
+const salesOf = (pairs: string[] | null): SoldThumb[] =>
+  (pairs ?? []).map((p) => {
+    const at = p.indexOf('|');
+    return { id: p.slice(0, at), photoKey: p.slice(at + 1) || null };
+  });
+
+/**
+ * The console's Role (agent_profile.operational_role) as a public job title. There is no free-text job title field;
+ * "custom" is an access template, not a title. shortcut: fixed labels; a job title field replaces this when it exists.
+ */
+const JOB_TITLES: Record<string, string> = { senior: 'Senior Sales Partner', principal: 'Licensed Principal', pm: 'Property Manager', cadet: 'Cadet / Associate' };
+export const agentJobTitle = (role: string | null | undefined): string | null => (role ? (JOB_TITLES[role] ?? null) : null);
 // A sale dated before its ad went up is left out, not counted as negative days (seen live: "-4").
 const medianDays = (where: SQL) =>
   sql<string | null>`round((percentile_cont(0.5) within group (
@@ -286,13 +301,15 @@ export async function findLocalAgents(
         join listing l2 on l2.id = la2.listing_id
         where la2.user_id = ${listingAgent.userId} and l2.status = 'sold' and l2.sold_date > now() - interval '12 months')`,
       agencyColor: sql<string | null>`max(${agency.brandColor})`,
-      photos: recentSoldPhotos(sql`${listing.status} = 'sold'`),
+      photos: recentSold(sql`${listing.status} = 'sold'`),
       agencyId: sql<string>`(array_agg(${agency.id}::text))[1]`,
       // The profile, still this statement: one row per agent at most (agent_profile.user_id is unique).
       photoKey: sql<string | null>`(select ap.photo_key from agent_profile ap where ap.user_id = ${listingAgent.userId} and ap.public)`,
       photoUrl: sql<string | null>`(select ap.photo_url from agent_profile ap where ap.user_id = ${listingAgent.userId} and ap.public)`,
-      // Every profile has a page; `public` only gates the photo and bio there (agentPage), as on the agency's team list.
-      profileSlug: sql<string | null>`(select ap.slug from agent_profile ap where ap.user_id = ${listingAgent.userId})`,
+      // Every agent here has a page: their profile's slug, or their id without one (agentPage takes both). `public`
+      // only gates the photo and bio there, as on the agency's team list.
+      profileSlug: sql<string>`coalesce((select ap.slug from agent_profile ap where ap.user_id = ${listingAgent.userId}), ${listingAgent.userId}::text)`,
+      role: sql<string | null>`(select ap.operational_role from agent_profile ap where ap.user_id = ${listingAgent.userId})`,
       total: sql<string>`count(*) over ()`,
     })
     .from(listingAgent)
@@ -319,10 +336,11 @@ export async function findLocalAgents(
     medianSoldPrice: r.medianPrice === null ? null : int(r.medianPrice),
     soldEverywhere: int(r.soldEverywhere),
     agencyColor: r.agencyColor ?? null,
-    recentSoldPhotos: photosOf(r.photos),
+    recentSold: salesOf(r.photos),
+    jobTitle: agentJobTitle(r.role),
     photoKey: r.photoKey ?? null,
     photoUrl: r.photoKey ? null : (r.photoUrl ?? null),
-    profileSlug: r.profileSlug ?? null,
+    profileSlug: r.profileSlug,
     agencyId: r.agencyId,
     total: int(r.total),
   }));
@@ -364,7 +382,7 @@ export async function findLocalAgencies(
       forRent: count(sql`${ON_MARKET} and ${IS_RENTAL}`),
       leased: count(leasedHere),
       leasedDays: medianDays(leasedHere),
-      photos: recentSoldPhotos(soldHere),
+      photos: recentSold(soldHere),
       slug: agency.slug,
       address: sql<string | null>`(select o.address from office o where o.agency_id = ${agency.id} and o.address is not null order by o.created_at, o.id limit 1)`,
       total: sql<string>`count(*) over ()`,
@@ -389,7 +407,7 @@ export async function findLocalAgencies(
     forRent: int(r.forRent),
     leasedLastYear: int(r.leased),
     leasedMedianDays: r.leasedDays === null ? null : int(r.leasedDays),
-    recentSoldPhotos: photosOf(r.photos),
+    recentSold: salesOf(r.photos),
     slug: r.slug,
     address: r.address ?? null,
     total: int(r.total),

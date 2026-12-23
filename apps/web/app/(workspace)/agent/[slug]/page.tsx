@@ -6,7 +6,7 @@ import { WebShell } from '../../../../components/web-shell';
 import { looksSignedIn } from '../../../../lib/session';
 import { portalFonts } from '../../../portal-fonts';
 import { cachedAgentPage, cachedDirectoryListings, cachedRatings } from '../../../../lib/cached';
-import { Box, CARD, compact, ContactButtons, ContactCard, Cover, KindMenu, ListingsMapAndList, NotSet, Portrait, Socials, StarsLine, Strip } from '../../../../components/directory-page';
+import { Box, CARD, compact, ContactButtons, ContactCard, Cover, KindMenu, ListingsMapAndList, NotSet, Portrait, ReviewTags, Socials, StarsLine, Strip } from '../../../../components/directory-page';
 import { ReviewsSection } from '../../../../components/site-reviews';
 import { BackToResults, ReadMore, ShareButton } from '../../../../components/listing-detail-client';
 import { Glyph } from '../../../../components/icons';
@@ -71,7 +71,7 @@ export default async function AgentPage({ params, searchParams }: { params: Prom
                       <ShareButton title={a.name} iconOnly />
                     </div>
                     <p className="m-0 mt-0.5 text-[12px] text-ink/70">
-                      <NotSet what="Job title" /> at{' '}
+                      {a.jobTitle ?? <NotSet what="Job title" />} at{' '}
                       <Link href={`/agency/${a.agency.slug}`} className="text-ink/70 underline hover:text-ink">{a.agency.name}</Link>
                     </p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink/80">
@@ -81,6 +81,7 @@ export default async function AgentPage({ params, searchParams }: { params: Prom
                       </span>
                       <StarsLine rating={rating} href="#reviews" />
                     </div>
+                    <ReviewTags size="md" />
                   </div>
                 </div>
                 <ContactButtons target={target} to={a.name} phone={a.phone} callLabel="Call" />

@@ -8,7 +8,7 @@ import { WebShell } from '../../../../components/web-shell';
 import { looksSignedIn } from '../../../../lib/session';
 import { portalFonts } from '../../../portal-fonts';
 import { cachedAgencyPage, cachedDirectoryListings, cachedRatings } from '../../../../lib/cached';
-import { Box, CARD, compact, ContactButtons, ContactCard, Cover, KindTabs, ListingsMapAndList, NotSet, Portrait, Rooms, Socials, StarsLine, Strip, stripOrYellow, Tile } from '../../../../components/directory-page';
+import { Box, CARD, compact, ContactButtons, ContactCard, Cover, KindTabs, ListingsMapAndList, NotSet, Portrait, ReviewTags, Rooms, Socials, StarsLine, Strip, stripOrYellow, Tile } from '../../../../components/directory-page';
 import { ListingMedia } from '../../../../components/listing-card';
 import { ReviewsSection } from '../../../../components/site-reviews';
 import { BackToResults, ShareButton } from '../../../../components/listing-detail-client';
@@ -75,7 +75,7 @@ export default async function AgencyPage({ params, searchParams }: { params: Pro
                     <ShareButton title={a.name} iconOnly />
                   </div>
                   <p className="m-0 mt-0.5 text-[12px] text-ink/70">{a.address ?? <NotSet what="Office address" />}</p>
-                  {rating?.count ? <div className="mt-1"><StarsLine rating={rating} href="#reviews" /></div> : null}
+                  <div className="mt-1"><StarsLine rating={rating} href="#reviews" /></div>
                   {a.team.length ? (
                     <div className="mt-2.5 flex items-center gap-2.5">
                       <span className="flex items-center -space-x-2">
@@ -84,6 +84,7 @@ export default async function AgencyPage({ params, searchParams }: { params: Pro
                       <span className="text-[12px] text-ink/70">{a.people} {a.people === 1 ? 'person works' : 'people work'} here</span>
                     </div>
                   ) : null}
+                  <ReviewTags size="md" />
                 </div>
                 <ContactButtons target={target} to={a.name} phone={a.phone} callLabel="Call agency" width="md:w-[236px]" />
               </div>

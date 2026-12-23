@@ -4,16 +4,13 @@ import type { ReactNode } from 'react';
 import { formatLoc, parseLoc, type PlaceRef } from '@repo/core/listings/url';
 import { MAX_SEARCH_PLACES } from '@repo/core/listings/schema';
 import { AGENTS_PAGE } from '@repo/core/listings';
-import type { Rating } from '@repo/core/site-reviews';
 import { WebShell } from '../../../components/web-shell';
-import { ListingMedia } from '../../../components/listing-card';
 import { AgentLeadButton } from '../../../components/agent-lead-button';
-import { NotSet, stripOrYellow } from '../../../components/directory-page';
+import { NotSet, ReviewLines, ReviewTags, SoldTiles, stripOrYellow } from '../../../components/directory-page';
 import { BackToResults } from '../../../components/listing-detail-client';
-import { Icon } from '../../../components/icons';
+import { Glyph, Icon } from '../../../components/icons';
 import { mediaUrl } from '@repo/core/media/url';
 import { cachedLocalAgencies, cachedLocalAgents, cachedRatings } from '../../../lib/cached';
-import { Stars } from '../../../components/stars';
 import { looksSignedIn } from '../../../lib/session';
 import { portalFonts } from '../../portal-fonts';
 
@@ -66,6 +63,10 @@ export default async function AgentsPage({
   const count = agencyView ? agenciesResult.agencies.length : agentsResult.agents.length;
   const total = (agencyView ? agenciesResult.agencies[0]?.total : agentsResult.agents[0]?.total) ?? 0;
   const from = (page - 1) * AGENTS_PAGE + 1;
+  // "Top Agent": the most sales in the one searched suburb over 12 months (SQL counts; the list is sorted by them, so
+  // page 1 holds them). Ties all get it; none when nobody sold.
+  const topSold = places.length === 1 && page === 1 && !agencyView ? (agentsResult.agents[0]?.soldLastYear ?? 0) : 0;
+  const isTop = (sold: number) => topSold > 0 && sold === topSold;
 
   const where = places.map((p) => p.suburb).join(', ');
   const noun = agencyView ? 'agencies' : 'agents';
@@ -191,7 +192,8 @@ export default async function AgentsPage({
                         <Link href={`/agency/${a.slug}`} data-card-link className="text-ink after:absolute after:inset-0 after:z-[1] hover:underline">{a.name}</Link>
                       </h2>
                       <p className="m-0 mt-0.5 text-[11px] text-ink-soft">{a.address ?? <NotSet what="Office address" />}</p>
-                      <RatingLines rating={stars.agencies.get(a.agencyId)} />
+                      <ReviewLines rating={stars.agencies.get(a.agencyId)} />
+                      <ReviewTags />
                     </div>
                     <div className="flex min-w-0 flex-1 flex-col gap-3.5">
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -212,7 +214,7 @@ export default async function AgentsPage({
                           />
                         </div>
                       </div>
-                      <RecentlySold photos={a.recentSoldPhotos} label={where ? 'Recently sold in this area' : 'Recently sold'} />
+                      <SoldTiles sales={a.recentSold} label={where ? 'Recently sold in this area' : 'Recently sold'} />
                       <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
                         <AgentLeadButton target={{ agencyId: a.agencyId }} to={a.name} kind="enquiry" suburb={places[0]?.suburb} state={places[0]?.state} />
                         <AgentLeadButton target={{ agencyId: a.agencyId }} to={a.name} kind="appraisal" suburb={places[0]?.suburb} state={places[0]?.state} />
@@ -225,15 +227,22 @@ export default async function AgentsPage({
               agentsResult.agents.map((a) => (
                 <Card key={a.userId} strip={a.agencyName} color={a.agencyColor}>
                   <div className="flex flex-col gap-5 p-4 sm:p-5 md:flex-row">
-                    <div className="flex shrink-0 items-start gap-4 md:w-[250px]">
-                      <Portrait name={a.name} photoKey={a.photoKey} photoUrl={a.photoUrl} />
+                    <div className="flex shrink-0 items-start gap-3.5 md:w-[270px]">
+                      <Portrait name={a.name} photoKey={a.photoKey} photoUrl={a.photoUrl} top={isTop(a.soldLastYear)} />
                       <div className="min-w-0">
                         <h2 className="m-0 text-[15px] font-bold leading-snug text-ink">
-                          {a.profileSlug ? <Link href={`/agent/${a.profileSlug}`} data-card-link className="text-ink after:absolute after:inset-0 after:z-[1] hover:underline">{a.name}</Link> : a.name}
+                          <Link href={`/agent/${a.profileSlug}`} data-card-link className="text-ink after:absolute after:inset-0 after:z-[1] hover:underline">{a.name}</Link>
                         </h2>
-                        <p className="m-0 mt-0.5"><NotSet what="Job title" /></p>
-                        <p className="m-0 mt-0.5 text-[11px] text-ink-soft">at {a.agencyName}</p>
-                        <RatingLines rating={stars.agents.get(a.userId)} />
+                        <p className="m-0 text-[11px] text-ink/70">{a.jobTitle ?? <NotSet what="Job title" />}</p>
+                        <p className="m-0 text-[11px] text-ink-soft">at {a.agencyName}</p>
+                        {isTop(a.soldLastYear) ? (
+                          <div title="Most properties sold here in the last 12 months" className="mt-1.5 inline-flex items-center gap-1 rounded-sm bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-semibold text-[#92400E]">
+                            <Glyph name="emoji_events" className="size-3" />
+                            <span>Top Agent in {places[0]!.suburb}</span>
+                          </div>
+                        ) : null}
+                        <ReviewLines rating={stars.agents.get(a.userId)} />
+                        <ReviewTags />
                       </div>
                     </div>
                     <div className="flex min-w-0 flex-1 flex-col gap-3.5">
@@ -264,7 +273,7 @@ export default async function AgentsPage({
                             <NotSet className="text-[9px]" />
                           </div>
                         </div>
-                        <RecentlySold photos={a.recentSoldPhotos} label="Recently sold" />
+                        <SoldTiles sales={a.recentSold} label="Recently sold" />
                       </div>
                     </div>
                   </div>
@@ -323,19 +332,6 @@ function Card({ strip, color, logo, children }: { strip: string; color: string |
   );
 }
 
-/** Stars, then "N reviews in last 12 months" (both SQL, ADR 0128). Nothing at all before the first review. */
-function RatingLines({ rating }: { rating: Rating | undefined }) {
-  if (!rating?.count) return null;
-  return (
-    <>
-      <div className="mt-1.5"><Stars rating={rating} /></div>
-      <p className="m-0 mt-0.5 text-[10px] text-ink-soft">
-        {rating.lastYear} {rating.lastYear === 1 ? 'review' : 'reviews'} in last 12 months
-      </p>
-    </>
-  );
-}
-
 /** A titled row of figures, each a number over its label. Every one of them is a count or a median from SQL. */
 function Stats({ title, items }: { title: string; items: [string, string][] }) {
   return (
@@ -353,35 +349,22 @@ function Stats({ title, items }: { title: string; items: [string, string][] }) {
   );
 }
 
-/** The agent's portrait when their profile is public, else the design's grey circle with a person. */
-function Portrait({ name, photoKey, photoUrl }: { name: string; photoKey: string | null; photoUrl: string | null }) {
+/** The agent's portrait when their profile is public, else the design's grey circle with a person; ★ for a top agent. */
+function Portrait({ name, photoKey, photoUrl, top }: { name: string; photoKey: string | null; photoUrl: string | null; top: boolean }) {
   const src = mediaUrl(photoKey) ?? photoUrl;
-  return src ? (
-    /* eslint-disable-next-line @next/next/no-img-element -- an upload or a pasted link; same rule as the listing page */
-    <img src={src} alt="" width={64} height={64} className="size-16 flex-none rounded-full border-2 border-card object-cover shadow-card" />
-  ) : (
-    <span aria-hidden title={name} className="grid size-16 flex-none place-items-center rounded-full border-2 border-card bg-line text-ink-soft shadow-card">
-      <Icon name="user" className="size-8" />
-    </span>
-  );
-}
-
-/** The latest sales as small photos. */
-function RecentlySold({ photos, label }: { photos: (string | null)[]; label: string }) {
-  if (!photos.length) return null;
   return (
-    <div>
-      <p className="m-0 mb-1.5 text-[10px] font-semibold text-ink-soft">{label}</p>
-      <div className="flex flex-wrap gap-2">
-        {photos.map((key, i) => (
-          <ListingMedia
-            key={`${key ?? 'none'}-${i}`}
-            listing={{ id: key ?? `sold-${i}`, mainPhotoKey: key, address: 'A recent sale', suburb: '' }}
-            className="h-12 w-20 overflow-hidden rounded-md"
-            sizes="80px"
-          />
-        ))}
-      </div>
+    <div className="relative shrink-0">
+      {src ? (
+        /* eslint-disable-next-line @next/next/no-img-element -- an upload or a pasted link; same rule as the listing page */
+        <img src={src} alt="" width={64} height={64} className="size-16 rounded-full border-2 border-card object-cover shadow-[0_1px_2px_rgba(0,0,0,0.05)]" />
+      ) : (
+        <span aria-hidden title={name} className="flex size-16 items-center justify-center overflow-hidden rounded-full border-2 border-card bg-line text-ink-soft shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
+          <Glyph name="person" className="size-[34px]" />
+        </span>
+      )}
+      {top ? (
+        <span aria-label="Top agent" className="absolute bottom-0 right-0 flex size-4 items-center justify-center rounded-full border-2 border-card bg-brand text-[8px] font-bold text-white">★</span>
+      ) : null}
     </div>
   );
 }

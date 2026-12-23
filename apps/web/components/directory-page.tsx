@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import type { DirectoryListing } from '@repo/core/listings';
+import type { DirectoryListing, SoldThumb } from '@repo/core/listings';
 import { addressLines, dollars, priceLabel } from '@repo/core/listings/format';
 import { stateTimeZone } from '@repo/core/inspections/plan';
 import { mediaUrl } from '@repo/core/media/url';
@@ -115,17 +115,83 @@ export function Portrait({ name, photoKey, photoUrl, className = 'size-11' }: { 
   );
 }
 
-/** "★ 5.0 (1219 reviews)" at the design's 11px or 12px; nothing until there is a review. */
-export function StarsLine({ rating, className = 'text-[12px]', href }: { rating: Rating | undefined; className?: string; href?: string }) {
-  if (!rating || !rating.count) return null;
-  const count = `(${rating.count} ${rating.count === 1 ? 'review' : 'reviews'})`;
+const NO_REVIEWS: Rating = { stars: 0, count: 0, lastYear: 0 };
+const reviews = (n: number) => `${n} ${n === 1 ? 'review' : 'reviews'}`;
+
+/** "★ 5.0 (1219 reviews)" at the design's 11px or 12px; "★ 0.0 (0 reviews)" until the first one (ADR 0128 counts). */
+export function StarsLine({ rating = NO_REVIEWS, className = 'text-[12px]', href }: { rating?: Rating; className?: string; href?: string }) {
+  const count = `(${reviews(rating.count)})`;
   return (
     <span className={`inline-flex items-center gap-1 text-ink/70 ${className}`} data-testid="stars">
       <span aria-hidden className="font-bold text-[#F59E0B]">★</span>
       <span className="font-semibold text-ink">{rating.stars.toFixed(1)}</span>
-      {href ? <a href={href} className="text-ink/70 underline hover:text-ink">{count}</a> : <span>{count}</span>}
+      {href ? <a href={href} className="relative z-[2] text-ink/70 underline hover:text-ink">{count}</a> : <span>{count}</span>}
       <span className="sr-only">{`${rating.stars.toFixed(1)} out of 5`}</span>
     </span>
+  );
+}
+
+/** A result card's stars, then "N reviews in last 12 months", as Stitch's list cards set them. */
+export function ReviewLines({ rating = NO_REVIEWS }: { rating?: Rating }) {
+  return (
+    <>
+      <div className="mt-1.5 flex items-center gap-1 text-[11px]">
+        <span aria-hidden className="font-bold text-[#F59E0B]">★</span>
+        <span className="font-bold text-ink">{rating.stars.toFixed(1)}</span>
+        <span className="text-ink-soft">({reviews(rating.count)})</span>
+        <span className="sr-only">{`${rating.stars.toFixed(1)} out of 5`}</span>
+      </div>
+      <p className="m-0 mt-0.5 text-[10px] text-ink-soft">{reviews(rating.lastYear)} in last 12 months</p>
+    </>
+  );
+}
+
+/**
+ * The design's review tags under the stars. shortcut: the review form does not ask for tags yet, so every count is 0;
+ * count them from the reviews when it does.
+ */
+const REVIEW_TAGS = ['Professional', 'Great communicator', 'Genuine'];
+export function ReviewTags({ size = 'sm' }: { size?: 'sm' | 'md' }) {
+  return (
+    <div className={`flex flex-wrap gap-1.5 ${size === 'sm' ? 'mt-2' : 'mt-2.5'}`}>
+      {REVIEW_TAGS.map((t) => (
+        <span key={t} className={`rounded-sm bg-sunken py-0.5 font-medium text-ink/80 ${size === 'sm' ? 'px-2 text-[10px]' : 'px-2.5 text-[11px]'}`}>
+          {t} (0)
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** The latest sales, newest first, each opening its listing: its photo, or Stitch's coloured house tile without one. */
+const TILES: [string, string, GlyphName][] = [
+  ['bg-[#E2E8F0]', 'text-[#64748B]', 'home'],
+  ['bg-[#DBEAFE]', 'text-[#3B82F6]', 'cottage'],
+  ['bg-[#DCFCE7]', 'text-[#16A34A]', 'villa'],
+  ['bg-[#FEF3C7]', 'text-[#D97706]', 'house'],
+  ['bg-[#F3E8FF]', 'text-[#9333EA]', 'home_work'],
+];
+export function SoldTiles({ sales, label }: { sales: SoldThumb[]; label: string }) {
+  if (!sales.length) return null;
+  return (
+    <div>
+      <p className="m-0 mb-1.5 text-[10px] font-semibold text-ink/70">{label}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        {sales.map((s, i) => {
+          const [bg, fg, icon] = TILES[i % TILES.length]!;
+          return (
+            // Above the card's own link (z-[1]), so a tile opens its sale, not the agent.
+            <Link key={s.id} href={`/listing/${s.id}`} prefetch={false} aria-label={`Recent sale ${i + 1}`} className={`relative z-[2] flex h-12 w-20 items-center justify-center overflow-hidden rounded-md transition-opacity hover:opacity-80 ${s.photoKey ? 'bg-line' : bg}`}>
+              {s.photoKey ? (
+                <ListingMedia listing={{ id: s.id, mainPhotoKey: s.photoKey, address: 'A recent sale', suburb: '' }} className="size-full" sizes="80px" />
+              ) : (
+                <Glyph name={icon} className={`size-5 ${fg}`} />
+              )}
+            </Link>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
