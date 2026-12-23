@@ -7,11 +7,13 @@ import {
   CONTACT_SOURCE_LABELS,
   ENGAGEMENT_LABELS,
   contactCode,
+  durationWords,
   formatContactAddress,
   initials,
   shortAgo,
   type ContactAssignee,
   type ContactCounts,
+  type ContactLeadSummary,
   type ContactPropertyView,
   type ContactSignalFacts,
   type ContactSignals,
@@ -40,7 +42,15 @@ import s from './crm.module.css';
  * for data this platform does not hold (employment, finance, household, referrals) are left out, not faked.
  */
 
-export type WorkspaceTab = 'overview' | 'details' | 'relationships' | 'properties' | 'communications' | 'timeline' | 'tasks' | 'documents';
+export type WorkspaceTab =
+  | 'overview'
+  | 'details'
+  | 'relationships'
+  | 'properties'
+  | 'communications'
+  | 'timeline'
+  | 'tasks'
+  | 'documents';
 
 export const WORKSPACE_TABS: { key: WorkspaceTab; label: string }[] = [
   { key: 'overview', label: '01. Overview' },
@@ -77,18 +87,62 @@ export function workspaceOf(tab: ContactTab): WorkspaceTab {
   }
 }
 
-const WHEN = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Australia/Sydney' });
+const WHEN = new Intl.DateTimeFormat('en-AU', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'Australia/Sydney',
+});
 // Formatted here, on Sydney time like LocalTime's server render: a client re-format of the long form differs by ICU build.
-const FULL = new Intl.DateTimeFormat('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Sydney' });
-const LONG = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Australia/Sydney' });
-const LEAD_WORD: Record<string, string> = { enquiry: 'Enquiry', inspection: 'Inspection request', appraisal: 'Appraisal request', offer: 'Private offer' };
+const FULL = new Intl.DateTimeFormat('en-AU', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+  timeZone: 'Australia/Sydney',
+});
+const LONG = new Intl.DateTimeFormat('en-AU', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'Australia/Sydney',
+});
+const LEAD_WORD: Record<string, string> = {
+  enquiry: 'Enquiry',
+  inspection: 'Inspection request',
+  appraisal: 'Appraisal request',
+  offer: 'Private offer',
+};
+/** Existing panels set inside the design; `crm-embed` lets their own module restyle them (contacts.module.css). */
+export const EMBED = `${s.embed} crm-embed`;
+const LEGACY = `${s.legacy} crm-embed`;
+
 const ENGAGEMENT_TONE = { hot: s.tOk, warm: s.tBlue, quiet: s.tQuiet, none: s.tQuiet } as const;
 
 // ── Small pieces ───────────────────────────────────────────────────────────
 
-export function Sec({ title, note, action, tone, children, id }: { title: ReactNode; note?: ReactNode; action?: ReactNode; tone?: 'panel' | 'blue'; children: ReactNode; id?: string }) {
+export function Sec({
+  title,
+  note,
+  action,
+  tone,
+  children,
+  id,
+}: {
+  title: ReactNode;
+  note?: ReactNode;
+  action?: ReactNode;
+  tone?: 'panel' | 'blue';
+  children: ReactNode;
+  id?: string;
+}) {
   return (
-    <section id={id} className={tone === 'panel' ? s.secPanel : tone === 'blue' ? s.secBlue : s.sec}>
+    <section
+      id={id}
+      className={tone === 'panel' ? s.secPanel : tone === 'blue' ? s.secBlue : s.sec}
+    >
       <div className={s.secHead}>
         <h3 className={s.secTitle}>{title}</h3>
         {note ? <span className={s.secNote}>{note}</span> : null}
@@ -103,7 +157,17 @@ export function Tiles({ children }: { children: ReactNode }) {
   return <div className={s.tiles}>{children}</div>;
 }
 
-export function Tile({ label, value, tone, href }: { label: string; value: ReactNode; tone?: 'blue' | 'ok' | 'warn' | 'bad'; href?: string }) {
+export function Tile({
+  label,
+  value,
+  tone,
+  href,
+}: {
+  label: string;
+  value: ReactNode;
+  tone?: 'blue' | 'ok' | 'warn' | 'bad';
+  href?: string;
+}) {
   const cls = `${s.tile} ${tone === 'blue' ? s.tileBlue : tone === 'ok' ? s.tileOk : tone === 'warn' ? s.tileWarn : tone === 'bad' ? s.tileBad : ''}`;
   const inner = (
     <>
@@ -129,14 +193,27 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-const None = ({ children = 'Not recorded' }: { children?: ReactNode }) => <span className={s.muted} style={{ fontWeight: 400 }}>{children}</span>;
+const None = ({ children = 'Not recorded' }: { children?: ReactNode }) => (
+  <span className={s.muted} style={{ fontWeight: 400 }}>
+    {children}
+  </span>
+);
 
 /** Chips that switch a list's view, each a link (the URL is the state). */
-export function Chips({ items }: { items: { label: string; href: string; on: boolean; count?: number }[] }) {
+export function Chips({
+  items,
+}: {
+  items: { label: string; href: string; on: boolean; count?: number }[];
+}) {
   return (
     <nav className={s.chipRow} aria-label="Show">
       {items.map((i) => (
-        <Link key={i.label} href={i.href} className={`${s.fchip} ${i.on ? s.fchipOn : ''}`} aria-current={i.on ? 'true' : undefined}>
+        <Link
+          key={i.label}
+          href={i.href}
+          className={`${s.fchip} ${i.on ? s.fchipOn : ''}`}
+          aria-current={i.on ? 'true' : undefined}
+        >
           {i.label}
           {i.count ? <span className={s.fchipCount}>{i.count}</span> : null}
         </Link>
@@ -146,7 +223,11 @@ export function Chips({ items }: { items: { label: string; href: string; on: boo
 }
 
 export function lastTouch(f: ContactSignalFacts): Date | null {
-  return [f.lastFromThemAt, f.lastFromUsAt].filter((d): d is Date => Boolean(d)).sort((a, b) => b.getTime() - a.getTime())[0] ?? null;
+  return (
+    [f.lastFromThemAt, f.lastFromUsAt]
+      .filter((d): d is Date => Boolean(d))
+      .sort((a, b) => b.getTime() - a.getTime())[0] ?? null
+  );
 }
 
 // ── The frame ──────────────────────────────────────────────────────────────
@@ -180,158 +261,189 @@ export function Workspace({
   const access = c.mayUpdate ? 'Full edit' : c.mayNote ? 'View + notes' : 'View only';
   return (
     <div data-full-bleed className={`${s.root} ${hubFontVars}`}>
-      <div className={s.wsPage}>
-        <article className={s.ws} aria-labelledby="contact-name">
-          <div className={s.wsHead}>
-            <div className={s.wsTop}>
-              <div className={s.wsWho}>
-                <div className={s.avatarLg}>{initials(c.name)}</div>
-                <div style={{ minWidth: 0 }}>
-                  <div className={s.wsNameRow}>
-                    <h1 id="contact-name" className={s.wsName}>
-                      {c.name}
-                    </h1>
-                    {signals.engagement !== 'none' ? <span className={`${s.pill} ${ENGAGEMENT_TONE[signals.engagement]}`}>{ENGAGEMENT_LABELS[signals.engagement]}</span> : null}
-                    {vip ? (
-                      <span className={`${s.pill} ${s.tWarn}`}>
-                        <Icon name="star" size={13} />
-                        <span>{vip}</span>
-                      </span>
-                    ) : null}
-                    {c.roles.length ? <span className={`${s.pill} ${s.tBlue}`}>{c.roles.map((r) => CONTACT_ROLE_LABELS[r]).join(' · ')}</span> : null}
-                    {c.archivedAt ? <span className={`${s.pill} ${s.tQuiet}`}>Archived</span> : null}
-                  </div>
-                  <div className={s.wsMeta}>
-                    <span className={s.mono}>Contact ID: {contactCode(c.id)}</span>
-                    {c.phone ? (
-                      <>
-                        <span>·</span>
-                        <a href={`tel:${c.phone}`} className={s.wsMetaItem}>
-                          <Icon name="call" />
-                          <span>{c.phone}</span>
-                        </a>
-                      </>
-                    ) : null}
-                    {c.email ? (
-                      <>
-                        <span>·</span>
-                        <a href={`mailto:${c.email}`} className={s.wsMetaItem}>
-                          <Icon name="mail" />
-                          <span>{c.email}</span>
-                        </a>
-                      </>
-                    ) : null}
-                    <span>·</span>
-                    <span className={`${s.wsMetaItem} ${s.muted}`} style={{ fontSize: 11 }}>
-                      <Icon name="lock" />
-                      <span>Access: {access}</span>
+      <article className={s.ws} aria-labelledby="contact-name">
+        <div className={s.wsHead}>
+          <div className={s.wsTop}>
+            <div className={s.wsWho}>
+              <div className={s.avatarLg}>{initials(c.name)}</div>
+              <div style={{ minWidth: 0 }}>
+                <div className={s.wsNameRow}>
+                  <h1 id="contact-name" className={s.wsName}>
+                    {c.name}
+                  </h1>
+                  {signals.engagement !== 'none' ? (
+                    <span className={`${s.pill} ${ENGAGEMENT_TONE[signals.engagement]}`}>
+                      {ENGAGEMENT_LABELS[signals.engagement]}
                     </span>
-                  </div>
+                  ) : null}
+                  {vip ? (
+                    <span className={`${s.pill} ${s.tWarn}`}>
+                      <Icon name="star" size={13} />
+                      <span>{vip}</span>
+                    </span>
+                  ) : null}
+                  {c.roles.length ? (
+                    <span className={`${s.pill} ${s.tBlue}`}>
+                      {c.roles.map((r) => CONTACT_ROLE_LABELS[r]).join(' · ')}
+                    </span>
+                  ) : null}
+                  {c.archivedAt ? <span className={`${s.pill} ${s.tQuiet}`}>Archived</span> : null}
+                </div>
+                <div className={s.wsMeta}>
+                  <span className={s.mono}>Contact ID: {contactCode(c.id)}</span>
+                  {c.phone ? (
+                    <>
+                      <span>·</span>
+                      <a href={`tel:${c.phone}`} className={s.wsMetaItem}>
+                        <Icon name="call" />
+                        <span>{c.phone}</span>
+                      </a>
+                    </>
+                  ) : null}
+                  {c.email ? (
+                    <>
+                      <span>·</span>
+                      <a href={`mailto:${c.email}`} className={s.wsMetaItem}>
+                        <Icon name="mail" />
+                        <span>{c.email}</span>
+                      </a>
+                    </>
+                  ) : null}
+                  <span>·</span>
+                  <span className={`${s.wsMetaItem} ${s.muted}`} style={{ fontSize: 11 }}>
+                    <Icon name="lock" />
+                    <span>Access: {access}</span>
+                  </span>
                 </div>
               </div>
-              <div className={s.wsRight}>
-                <div className={s.wsStats}>
-                  <div className={s.wsStat}>
-                    <p className={s.wsStatLabel}>Opportunities</p>
-                    <p className={s.wsStatValue}>{counts.enquiries}</p>
-                  </div>
-                  <div className={s.wsStat}>
-                    <p className={s.wsStatLabel}>Properties</p>
-                    <p className={s.wsStatValue}>{counts.properties}</p>
-                  </div>
-                  <div className={s.wsStat}>
-                    <p className={s.wsStatLabel}>Last contact</p>
-                    <p className={s.wsStatValue}>{touched ? shortAgo(touched, now) : '—'}</p>
-                  </div>
+            </div>
+            <div className={s.wsRight}>
+              <div className={s.wsStats}>
+                <div className={s.wsStat}>
+                  <p className={s.wsStatLabel}>Opportunities</p>
+                  <p className={s.wsStatValue}>{counts.enquiries}</p>
                 </div>
-                <details className={s.menu}>
-                  <summary className={`${s.btnBlue} ${s.btnSm}`}>
-                    <Icon name="add" size={16} />
-                    <span>Quick Add</span>
-                    <Icon name="expand_more" size={15} />
-                  </summary>
-                  <div className={s.menuList}>
-                    {c.mayNote ? (
-                      <Link href={tabHref(basePath, c.id, 'notes')} className={s.menuItem}>
-                        <Icon name="sticky_note_2" /> Note
-                      </Link>
-                    ) : null}
-                    {c.mayUpdate ? (
-                      <Link href={tabHref(basePath, c.id, 'tasks')} className={s.menuItem}>
-                        <Icon name="task_alt" /> Task (next action)
-                      </Link>
-                    ) : null}
-                    <Link href={tabHref(basePath, c.id, 'calls')} className={s.menuItem}>
-                      <Icon name="call" /> Call log
+                <div className={s.wsStat}>
+                  <p className={s.wsStatLabel}>Properties</p>
+                  <p className={s.wsStatValue}>{counts.properties}</p>
+                </div>
+                <div className={s.wsStat}>
+                  <p className={s.wsStatLabel}>Last contact</p>
+                  <p className={s.wsStatValue}>{touched ? shortAgo(touched, now) : '—'}</p>
+                </div>
+              </div>
+              <details className={s.menu}>
+                <summary className={`${s.btnBlue} ${s.btnSm}`}>
+                  <Icon name="add" size={16} />
+                  <span>Quick Add</span>
+                  <Icon name="expand_more" size={15} />
+                </summary>
+                <div className={s.menuList}>
+                  {c.mayNote ? (
+                    <Link href={tabHref(basePath, c.id, 'notes')} className={s.menuItem}>
+                      <Icon name="sticky_note_2" /> Note
                     </Link>
-                    <Link href={tabHref(basePath, c.id, 'calendar')} className={s.menuItem}>
-                      <Icon name="event" /> Meeting
+                  ) : null}
+                  {c.mayUpdate ? (
+                    <Link href={tabHref(basePath, c.id, 'tasks')} className={s.menuItem}>
+                      <Icon name="task_alt" /> Task (next action)
                     </Link>
-                    {c.mayUpdate ? (
-                      <Link href={tabHref(basePath, c.id, 'properties')} className={s.menuItem}>
-                        <Icon name="home_work" /> Property relationship
-                      </Link>
-                    ) : null}
-                    {c.mayUpdate ? (
-                      <Link href={tabHref(basePath, c.id, 'requirements')} className={s.menuItem}>
-                        <Icon name="travel_explore" /> Requirement
-                      </Link>
-                    ) : null}
-                    {composeHref ? (
-                      <Link href={composeHref} className={s.menuItem}>
-                        <Icon name="chat" /> Communication (email)
-                      </Link>
-                    ) : null}
-                    <Link href={tabHref(basePath, c.id, 'documents')} className={s.menuItem}>
-                      <Icon name="upload_file" /> Document
-                    </Link>
-                  </div>
-                </details>
-                {c.mayUpdate ? (
-                  <Link href={tabHref(basePath, c.id, 'overview', { edit: '1' })} className={`${s.btn} ${s.btnSm}`}>
-                    <Icon name="edit" size={16} />
-                    <span>Edit contact</span>
+                  ) : null}
+                  <Link href={tabHref(basePath, c.id, 'calls')} className={s.menuItem}>
+                    <Icon name="call" /> Call log
                   </Link>
-                ) : null}
-                <Link href={basePath} aria-label="Back to all contacts" className={s.closeBtn}>
-                  <Icon name="close" size={20} />
+                  <Link href={tabHref(basePath, c.id, 'calendar')} className={s.menuItem}>
+                    <Icon name="event" /> Meeting
+                  </Link>
+                  {c.mayUpdate ? (
+                    <Link href={tabHref(basePath, c.id, 'properties')} className={s.menuItem}>
+                      <Icon name="home_work" /> Property relationship
+                    </Link>
+                  ) : null}
+                  {c.mayUpdate ? (
+                    <Link href={tabHref(basePath, c.id, 'requirements')} className={s.menuItem}>
+                      <Icon name="travel_explore" /> Requirement
+                    </Link>
+                  ) : null}
+                  {composeHref ? (
+                    <Link href={composeHref} className={s.menuItem}>
+                      <Icon name="chat" /> Communication (email)
+                    </Link>
+                  ) : null}
+                  <Link href={tabHref(basePath, c.id, 'documents')} className={s.menuItem}>
+                    <Icon name="upload_file" /> Document
+                  </Link>
+                </div>
+              </details>
+              {c.mayUpdate ? (
+                <Link
+                  href={tabHref(basePath, c.id, 'overview', { edit: '1' })}
+                  className={`${s.btn} ${s.btnSm}`}
+                >
+                  <Icon name="edit" size={16} />
+                  <span>Edit contact</span>
                 </Link>
-              </div>
+              ) : null}
+              <Link href={basePath} aria-label="Back to all contacts" className={s.closeBtn}>
+                <Icon name="close" size={20} />
+              </Link>
             </div>
-            <div className={s.wsTabsBar}>
-              <nav aria-label="Contact profile tabs" className={s.wsTabs}>
-                {WORKSPACE_TABS.map((t) => (
-                  <Link key={t.key} href={tabHref(basePath, c.id, t.key)} aria-current={tab === t.key ? 'page' : undefined} className={`${s.wsTab} ${tab === t.key ? s.wsTabOn : ''}`}>
-                    {t.label}
-                  </Link>
-                ))}
-              </nav>
-              <form className={s.wsSearch} method="get" action={basePath} role="search">
-                <span className={`${s.ic} ${s.searchIcon}`} aria-hidden="true">
-                  search
-                </span>
-                <input type="search" name="q" className={s.smallInput} placeholder="Search contacts (name, phone, suburb)..." aria-label="Search contacts" />
-              </form>
-            </div>
-            {c.archivedAt ? (
-              <p className={s.bannerWarn} role="note">
-                Archived {WHEN.format(c.archivedAt)} — hidden from the contact list. Nothing was deleted; new enquiries from them still arrive here.
-              </p>
-            ) : null}
           </div>
-          <div className={s.wsBody}>
-            <div className={s.wsMain}>{children}</div>
-            <Rail contact={c} basePath={basePath} signals={signals} askHref={askHref} />
+          <div className={s.wsTabsBar}>
+            <nav aria-label="Contact profile tabs" className={s.wsTabs}>
+              {WORKSPACE_TABS.map((t) => (
+                <Link
+                  key={t.key}
+                  href={tabHref(basePath, c.id, t.key)}
+                  aria-current={tab === t.key ? 'page' : undefined}
+                  className={`${s.wsTab} ${tab === t.key ? s.wsTabOn : ''}`}
+                >
+                  {t.label}
+                </Link>
+              ))}
+            </nav>
+            <form className={s.wsSearch} method="get" action={basePath} role="search">
+              <span className={`${s.ic} ${s.searchIcon}`} aria-hidden="true">
+                search
+              </span>
+              <input
+                type="search"
+                name="q"
+                className={s.smallInput}
+                placeholder="Search contacts (name, phone, suburb)..."
+                aria-label="Search contacts"
+              />
+            </form>
           </div>
-        </article>
-      </div>
+          {c.archivedAt ? (
+            <p className={s.bannerWarn} role="note">
+              Archived {WHEN.format(c.archivedAt)} — hidden from the contact list. Nothing was
+              deleted; new enquiries from them still arrive here.
+            </p>
+          ) : null}
+        </div>
+        <div className={s.wsBody}>
+          <div className={s.wsMain}>{children}</div>
+          <Rail contact={c} basePath={basePath} signals={signals} askHref={askHref} />
+        </div>
+      </article>
     </div>
   );
 }
 
 // ── The AI rail ────────────────────────────────────────────────────────────
 
-function Rail({ contact: c, basePath, signals, askHref }: { contact: ContactView; basePath: string; signals: ContactSignals; askHref: string }) {
+function Rail({
+  contact: c,
+  basePath,
+  signals,
+  askHref,
+}: {
+  contact: ContactView;
+  basePath: string;
+  signals: ContactSignals;
+  askHref: string;
+}) {
   const [top, ...rest] = signals.nudges;
   const firstName = c.name.split(' ')[0] ?? c.name;
   const [askPath, askQuery] = askHref.split('?');
@@ -348,7 +460,15 @@ function Rail({ contact: c, basePath, signals, askHref }: { contact: ContactView
         </div>
         <div>
           <p className={s.railKicker}>1. AI Summary</p>
-          {c.mayNote ? <SummaryButton contactId={c.id} /> : <p className={`${s.small} ${s.variant}`}>You can view this contact but not ask for a summary.</p>}
+          {c.mayNote ? (
+            <div className={s.railSummary}>
+              <SummaryButton contactId={c.id} />
+            </div>
+          ) : (
+            <p className={`${s.small} ${s.variant}`}>
+              You can view this contact but not ask for a summary.
+            </p>
+          )}
         </div>
         <div className={s.railSplit}>
           <p className={s.railKicker}>2. Insights</p>
@@ -369,11 +489,19 @@ function Rail({ contact: c, basePath, signals, askHref }: { contact: ContactView
             </div>
             <p className={s.small}>{top.text}</p>
             <div className={s.recoBtns}>
-              <Link href={tabHref(basePath, c.id, top.tab)} className={`${s.btnBlue} ${s.btnSm}`} style={{ fontSize: 11, padding: '6px 10px' }}>
+              <Link
+                href={tabHref(basePath, c.id, top.tab)}
+                className={`${s.btnBlue} ${s.btnSm}`}
+                style={{ fontSize: 11, padding: '6px 10px' }}
+              >
                 Open
               </Link>
               {c.mayUpdate ? (
-                <Link href={tabHref(basePath, c.id, 'tasks')} className={s.btnXs} style={{ padding: '6px 10px' }}>
+                <Link
+                  href={tabHref(basePath, c.id, 'tasks')}
+                  className={s.btnXs}
+                  style={{ padding: '6px 10px' }}
+                >
                   Set next action
                 </Link>
               ) : null}
@@ -392,7 +520,14 @@ function Rail({ contact: c, basePath, signals, askHref }: { contact: ContactView
           {/* Typed into the assistant's box, never sent: the person reads it and presses Send (the `ask` param). */}
           <form className={s.askForm} method="get" action={askPath}>
             <input type="hidden" name="contact" value={askContact} />
-            <input name="ask" className={s.askInput} placeholder={`Ask about ${firstName}'s relationship...`} aria-label={`Ask the assistant about ${c.name}`} maxLength={1000} required />
+            <input
+              name="ask"
+              className={s.askInput}
+              placeholder={`Ask about ${firstName}'s relationship...`}
+              aria-label={`Ask the assistant about ${c.name}`}
+              maxLength={1000}
+              required
+            />
             <button type="submit" className={s.askBtn}>
               Ask
             </button>
@@ -434,7 +569,12 @@ export function OverviewBody({
 }) {
   const now = new Date();
   const touched = lastTouch(facts);
-  const address = formatContactAddress({ addressLine: c.address.line, addressSuburb: c.address.suburb, addressState: c.address.state, addressPostcode: c.address.postcode });
+  const address = formatContactAddress({
+    addressLine: c.address.line,
+    addressSuburb: c.address.suburb,
+    addressState: c.address.state,
+    addressPostcode: c.address.postcode,
+  });
   const overdue = c.nextActionAt && c.nextActionAt < now;
   return (
     <>
@@ -500,31 +640,96 @@ export function OverviewBody({
       <section aria-label="Relationship KPIs">
         <div className={s.secHead} style={{ marginBottom: 8 }}>
           <h3 className={s.secTitle}>Relationship KPIs</h3>
-          <span className={s.secNote}>Every figure is counted from the records, never estimated</span>
+          <span className={s.secNote}>
+            Every figure is counted from the records, never estimated
+          </span>
         </div>
         <Tiles>
-          <Tile label="Open Opportunities" value={openLeads} href={tabHref(basePath, c.id, 'enquiries')} />
-          <Tile label="Listing Views (30d)" value={facts.views30} tone="blue" href={tabHref(basePath, c.id, 'activity')} />
-          <Tile label="Matching Listings" value={facts.matchingListings} tone="ok" href={tabHref(basePath, c.id, 'properties')} />
-          <Tile label="Linked Properties" value={counts.properties} href={tabHref(basePath, c.id, 'properties')} />
-          <Tile label="Emails" value={counts.conversations} href={tabHref(basePath, c.id, 'emails')} />
-          <Tile label="Texts & Calls" value={counts.sms + counts.calls} href={tabHref(basePath, c.id, 'sms')} />
+          <Tile
+            label="Open Opportunities"
+            value={openLeads}
+            href={tabHref(basePath, c.id, 'enquiries')}
+          />
+          <Tile
+            label="Listing Views (30d)"
+            value={facts.views30}
+            tone="blue"
+            href={tabHref(basePath, c.id, 'activity')}
+          />
+          <Tile
+            label="Matching Listings"
+            value={facts.matchingListings}
+            tone="ok"
+            href={tabHref(basePath, c.id, 'properties')}
+          />
+          <Tile
+            label="Linked Properties"
+            value={counts.properties}
+            href={tabHref(basePath, c.id, 'properties')}
+          />
+          <Tile
+            label="Emails"
+            value={counts.conversations}
+            href={tabHref(basePath, c.id, 'emails')}
+          />
+          <Tile
+            label="Texts & Calls"
+            value={counts.sms + counts.calls}
+            href={tabHref(basePath, c.id, 'sms')}
+          />
           <Tile label="Last Interaction" value={touched ? shortAgo(touched, now) : '—'} />
-          <Tile label="Relationship Health" value={<span className={signals.engagement === 'hot' ? s.okText : signals.engagement === 'warm' ? s.blueText : ''}>{ENGAGEMENT_LABELS[signals.engagement]}</span>} />
+          <Tile
+            label="Relationship Health"
+            value={
+              <span
+                className={
+                  signals.engagement === 'hot'
+                    ? s.okText
+                    : signals.engagement === 'warm'
+                      ? s.blueText
+                      : ''
+                }
+              >
+                {ENGAGEMENT_LABELS[signals.engagement]}
+              </span>
+            }
+          />
         </Tiles>
       </section>
 
       <div className={s.grid3}>
         <div className={s.span2}>
-          <Sec title="Relationship Summary" note={c.roles.length ? c.roles.map((r) => CONTACT_ROLE_LABELS[r]).join(' · ') : undefined}>
+          <Sec
+            title="Relationship Summary"
+            note={
+              c.roles.length ? c.roles.map((r) => CONTACT_ROLE_LABELS[r]).join(' · ') : undefined
+            }
+          >
             <div className={s.facts}>
-              <Fact label="Assigned agent">{c.mayAssign ? <ContactAssign contactId={c.id} assignedTo={c.assignedTo} assignees={assignees} /> : c.assigneeName ?? <None>Unassigned</None>}</Fact>
+              <Fact label="Assigned agent">
+                {c.mayAssign ? (
+                  <span className={s.inlineSelect}>
+                    <ContactAssign
+                      contactId={c.id}
+                      assignedTo={c.assignedTo}
+                      assignees={assignees}
+                    />
+                  </span>
+                ) : (
+                  (c.assigneeName ?? <None>Unassigned</None>)
+                )}
+              </Fact>
               <Fact label="Source">{CONTACT_SOURCE_LABELS[c.source]}</Fact>
               <Fact label="Next action">
                 {c.nextAction ? (
                   <span className={overdue ? s.badText : undefined}>
                     {c.nextAction}
-                    {c.nextActionAt ? <span className={s.factSub} style={{ display: 'block', fontWeight: 400 }}>{overdue ? 'Overdue · ' : 'Due '}<LocalTime iso={c.nextActionAt.toISOString()} style="short" /></span> : null}
+                    {c.nextActionAt ? (
+                      <span className={s.factSub} style={{ display: 'block', fontWeight: 400 }}>
+                        {overdue ? 'Overdue · ' : 'Due '}
+                        <LocalTime iso={c.nextActionAt.toISOString()} style="short" />
+                      </span>
+                    ) : null}
                   </span>
                 ) : (
                   <None>None set</None>
@@ -542,7 +747,9 @@ export function OverviewBody({
           <div>
             <div className={s.secHead} style={{ marginBottom: 8 }}>
               <h3 className={s.secTitle}>Relationship Health</h3>
-              <span className={`${s.pill} ${ENGAGEMENT_TONE[signals.engagement]}`}>{ENGAGEMENT_LABELS[signals.engagement]}</span>
+              <span className={`${s.pill} ${ENGAGEMENT_TONE[signals.engagement]}`}>
+                {ENGAGEMENT_LABELS[signals.engagement]}
+              </span>
             </div>
             <p className={s.body}>{signals.why}</p>
           </div>
@@ -582,7 +789,15 @@ export function OverviewBody({
           <Fact label="Phone">{c.phone ?? <None>Phone missing</None>}</Fact>
           <Fact label="Email">{c.email ?? <None>Email missing</None>}</Fact>
           <Fact label="Residential">{address ?? <None>Address missing</None>}</Fact>
-          <Fact label="Marketing email">{c.emailOptOutAt ? 'Opted out' : c.marketingConsent ? 'Agreed' : <None>No consent recorded</None>}</Fact>
+          <Fact label="Marketing email">
+            {c.emailOptOutAt ? (
+              'Opted out'
+            ) : c.marketingConsent ? (
+              'Agreed'
+            ) : (
+              <None>No consent recorded</None>
+            )}
+          </Fact>
         </div>
       </Sec>
 
@@ -610,7 +825,10 @@ export function OverviewBody({
                 <div className={s.rowEnd}>
                   <Stage stage={l.status} />
                   {l.threadId ? (
-                    <Link href={tabHref(basePath, c.id, 'emails', { thread: l.threadId })} className={s.link}>
+                    <Link
+                      href={tabHref(basePath, c.id, 'emails', { thread: l.threadId })}
+                      className={s.link}
+                    >
                       View
                     </Link>
                   ) : null}
@@ -619,7 +837,9 @@ export function OverviewBody({
             ))}
           </div>
         ) : (
-          <p className={`${s.small} ${s.variant}`}>No enquiries, inspections, appraisals or offers from them yet.</p>
+          <p className={`${s.small} ${s.variant}`}>
+            No enquiries, inspections, appraisals or offers from them yet.
+          </p>
         )}
       </Sec>
 
@@ -642,14 +862,21 @@ export function OverviewBody({
                     </span>
                     <div className={s.rowMain}>
                       <span className={s.rowTitle}>{p.address}</span>
-                      <span className={s.rowSub}>{[...p.links.map((l) => CONTACT_PROPERTY_RELATION_LABELS[l.relation]), ...p.leadKinds.map((k) => LEAD_WORD[k] ?? k)].join(' · ')}</span>
+                      <span className={s.rowSub}>
+                        {[
+                          ...p.links.map((l) => CONTACT_PROPERTY_RELATION_LABELS[l.relation]),
+                          ...p.leadKinds.map((k) => LEAD_WORD[k] ?? k),
+                        ].join(' · ')}
+                      </span>
                     </div>
                   </div>
                 </div>
               ))}
             </div>
           ) : (
-            <p className={`${s.small} ${s.variant}`}>No properties yet. Addresses they enquire about appear here automatically.</p>
+            <p className={`${s.small} ${s.variant}`}>
+              No properties yet. Addresses they enquire about appear here automatically.
+            </p>
           )}
         </Sec>
         <Sec
@@ -665,9 +892,13 @@ export function OverviewBody({
               <div className={s.line}>
                 <div>
                   <p className={s.lineTitle}>{c.nextAction}</p>
-                  <p className={overdue ? s.badText : s.lineSub}>{c.nextActionAt ? FULL.format(c.nextActionAt) : 'No date'}</p>
+                  <p className={overdue ? s.badText : s.lineSub}>
+                    {c.nextActionAt ? FULL.format(c.nextActionAt) : 'No date'}
+                  </p>
                 </div>
-                <span className={`${s.pill} ${overdue ? s.tBad : s.tBlue}`}>{overdue ? 'Overdue' : 'Next action'}</span>
+                <span className={`${s.pill} ${overdue ? s.tBad : s.tBlue}`}>
+                  {overdue ? 'Overdue' : 'Next action'}
+                </span>
               </div>
             ) : null}
             {upcoming.slice(0, 3).map((a) => (
@@ -682,7 +913,9 @@ export function OverviewBody({
                 <span className={`${s.pill} ${s.tQuiet}`}>Scheduled</span>
               </div>
             ))}
-            {!c.nextAction && !upcoming.length ? <p className={`${s.small} ${s.variant}`}>Nothing scheduled with them.</p> : null}
+            {!c.nextAction && !upcoming.length ? (
+              <p className={`${s.small} ${s.variant}`}>Nothing scheduled with them.</p>
+            ) : null}
           </div>
         </Sec>
       </div>
@@ -695,19 +928,99 @@ export function OverviewBody({
           </Link>
         }
       >
-        <TimelineList items={recent} basePath={basePath} contactId={c.id} />
+        <CommsLines items={recent} basePath={basePath} contactId={c.id} />
       </Sec>
     </>
   );
 }
 
+/** The design's "1.9 Recent Communications": channel · what, then when · which way; each opens its conversation. */
+function CommsLines({
+  items,
+  basePath,
+  contactId,
+}: {
+  items: TimelineItem[];
+  basePath: string;
+  contactId: string;
+}) {
+  if (!items.length) return <p className={`${s.small} ${s.variant}`}>Nothing yet.</p>;
+  const way = (d: 'in' | 'out') => (d === 'in' ? 'Inbound' : 'Outbound');
+  const now = new Date();
+  return (
+    <div className={s.lines}>
+      {items.map((i) => {
+        const [title, sub, href] =
+          i.type === 'lead'
+            ? [
+                `${LEAD_WORD[i.kind] ?? 'Enquiry'} · ${i.address}`,
+                'Inbound',
+                i.threadId ? tabHref(basePath, contactId, 'emails', { thread: i.threadId }) : null,
+              ]
+            : i.type === 'email'
+              ? [
+                  `Email · ${i.subject}${i.failed ? ' (not delivered)' : ''}`,
+                  way(i.direction),
+                  tabHref(basePath, contactId, 'emails', { thread: i.threadId }),
+                ]
+              : i.type === 'sms'
+                ? [
+                    `SMS · ${i.body}${i.failed ? ' (not delivered)' : ''}`,
+                    way(i.direction),
+                    tabHref(basePath, contactId, 'sms'),
+                  ]
+                : i.type === 'call'
+                  ? [
+                      `Phone Call · Missed${i.outcome === 'texted' ? ', texted automatically' : ''}`,
+                      'Inbound',
+                      tabHref(basePath, contactId, 'calls'),
+                    ]
+                  : [null, null, null];
+        if (!title) return null;
+        return (
+          <div key={`${i.type}-${i.id}`} className={s.line}>
+            <div style={{ minWidth: 0 }}>
+              {href ? (
+                <Link href={href} className={`${s.lineTitle} ${s.rowTitle} ${s.oneLine}`}>
+                  {title}
+                </Link>
+              ) : (
+                <p className={`${s.lineTitle} ${s.oneLine}`}>{title}</p>
+              )}
+              <p className={s.lineSub}>
+                {shortAgo(i.at, now)} · {sub}
+              </p>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 // ── 02. Personal Details ───────────────────────────────────────────────────
 
-export function DetailsBody({ contact: c, basePath, notes }: { contact: ContactView; basePath: string; notes: ReactNode }) {
-  const address = formatContactAddress({ addressLine: c.address.line, addressSuburb: c.address.suburb, addressState: c.address.state, addressPostcode: c.address.postcode });
+export function DetailsBody({
+  contact: c,
+  basePath,
+  notes,
+}: {
+  contact: ContactView;
+  basePath: string;
+  notes: ReactNode;
+}) {
+  const address = formatContactAddress({
+    addressLine: c.address.line,
+    addressSuburb: c.address.suburb,
+    addressState: c.address.state,
+    addressPostcode: c.address.postcode,
+  });
   return (
     <>
-      <Sec title="Basic Identity" note={c.roles.length ? c.roles.map((r) => CONTACT_ROLE_LABELS[r]).join(' · ') : undefined}>
+      <Sec
+        title="Basic Identity"
+        note={c.roles.length ? c.roles.map((r) => CONTACT_ROLE_LABELS[r]).join(' · ') : undefined}
+      >
         <div className={s.facts4}>
           <Fact label="Full name">{c.name}</Fact>
           <Fact label="Source">{CONTACT_SOURCE_LABELS[c.source]}</Fact>
@@ -760,7 +1073,9 @@ export function DetailsBody({ contact: c, basePath, notes }: { contact: ContactV
       </Sec>
       <Sec title="Communication Permissions & Consent Audit">
         <div className={s.grid2} style={{ gap: 10 }}>
-          <div className={c.marketingConsent && !c.emailOptOutAt ? `${s.tile} ${s.tileOk}` : s.tile}>
+          <div
+            className={c.marketingConsent && !c.emailOptOutAt ? `${s.tile} ${s.tileOk}` : s.tile}
+          >
             <p className={s.tileLabel}>Marketing email</p>
             <p className={`${s.small} ${s.variant}`} style={{ marginTop: 4 }}>
               {c.emailOptOutAt ? (
@@ -777,7 +1092,11 @@ export function DetailsBody({ contact: c, basePath, notes }: { contact: ContactV
             </p>
           </div>
           {/* ADR 0116: matched, hashed, with the agency's own ad accounts (Settings → Ad audiences). */}
-          <div role="group" aria-label="Ad audiences" className={c.adAudienceConsent ? `${s.tile} ${s.tileOk}` : s.tile}>
+          <div
+            role="group"
+            aria-label="Ad audiences"
+            className={c.adAudienceConsent ? `${s.tile} ${s.tileOk}` : s.tile}
+          >
             <p className={s.tileLabel}>Ad audiences</p>
             <div className={`${s.small} ${s.variant}`} style={{ marginTop: 4 }}>
               {c.adAudienceConsent ? (
@@ -788,7 +1107,15 @@ export function DetailsBody({ contact: c, basePath, notes }: { contact: ContactV
               ) : (
                 'Not agreed — never sent to an ad platform'
               )}
-              {c.emailOptOutAt ? null : <AdConsentControl contactId={c.id} consented={Boolean(c.adAudienceConsent)} mayEdit={c.mayUpdate} />}
+              {c.emailOptOutAt ? null : (
+                <span className={LEGACY}>
+                  <AdConsentControl
+                    contactId={c.id}
+                    consented={Boolean(c.adAudienceConsent)}
+                    mayEdit={c.mayUpdate}
+                  />
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -797,7 +1124,15 @@ export function DetailsBody({ contact: c, basePath, notes }: { contact: ContactV
         <div className={s.chips} style={{ marginBottom: 10 }}>
           {c.roles.length ? (
             c.roles.map((r) => (
-              <span key={r} className={`${s.pill} ${c.inferredRoles.includes(r) ? s.tQuiet : s.tBlue}`} title={c.inferredRoles.includes(r) ? 'Read off what they did (e.g. an enquiry), not chosen by anyone' : undefined}>
+              <span
+                key={r}
+                className={`${s.pill} ${c.inferredRoles.includes(r) ? s.tQuiet : s.tBlue}`}
+                title={
+                  c.inferredRoles.includes(r)
+                    ? 'Read off what they did (e.g. an enquiry), not chosen by anyone'
+                    : undefined
+                }
+              >
                 {CONTACT_ROLE_LABELS[r]}
                 {c.inferredRoles.includes(r) ? ' (inferred)' : ''}
               </span>
@@ -806,57 +1141,73 @@ export function DetailsBody({ contact: c, basePath, notes }: { contact: ContactV
             <None>No roles yet</None>
           )}
         </div>
-        <ContactTags contactId={c.id} tags={c.tags} mayEdit={c.mayUpdate} />
+        <span className={LEGACY}>
+          <ContactTags contactId={c.id} tags={c.tags} mayEdit={c.mayUpdate} />
+        </span>
       </Sec>
-      <Sec title="Internal Notes" id="notes">
-        <div className={s.embed}>{notes}</div>
-      </Sec>
-      <Sec title="Record Management">
-        <div className={s.kv}>
-          <span className={s.kvLabel}>Record ID</span>
-          <span className={`${s.kvValue} ${s.mono}`} style={{ color: 'var(--on-surface)' }}>
-            {contactCode(c.id)}
-          </span>
-        </div>
-        <div className={s.kv}>
-          <span className={s.kvLabel}>Created</span>
-          <span className={s.kvValue}>
-            {WHEN.format(c.createdAt)} ({CONTACT_SOURCE_LABELS[c.source]})
-          </span>
-        </div>
-        <div className={s.kv}>
-          <span className={s.kvLabel}>Last updated</span>
-          <span className={s.kvValue}>
-            {FULL.format(c.updatedAt)}
-          </span>
-        </div>
-        <div className={s.kv}>
-          <span className={s.kvLabel}>Duplicate check (same phone)</span>
-          <span className={`${s.kvValue} ${c.possibleDuplicates.length ? s.warnText : s.okText}`}>{c.possibleDuplicates.length ? `${c.possibleDuplicates.length} possible` : 'Clean'}</span>
-        </div>
-        {c.possibleDuplicates.length ? (
-          <Link href={tabHref(basePath, c.id, 'relationships')} className={s.link}>
-            Review duplicates →
-          </Link>
-        ) : null}
-        {c.mayArchive ? (
-          <div style={{ marginTop: 10 }}>
-            <ArchiveButton contactId={c.id} archived={Boolean(c.archivedAt)} />
+      <div className={s.grid2}>
+        <Sec title="Internal Notes" id="notes">
+          <div className={EMBED}>{notes}</div>
+        </Sec>
+        <Sec title="Record Management">
+          <div className={s.kv}>
+            <span className={s.kvLabel}>Record ID</span>
+            <span className={`${s.kvValue} ${s.mono}`} style={{ color: 'var(--on-surface)' }}>
+              {contactCode(c.id)}
+            </span>
           </div>
-        ) : null}
-        {!c.mayUpdate ? (
-          <p className={`${s.small} ${s.variant}`} style={{ marginTop: 10 }}>
-            {c.mayNote ? 'You can see this contact because of a lead or listing of yours. You can add notes; only their assigned agent or an admin can edit them.' : 'You can view this contact but not change it.'}
-          </p>
-        ) : null}
-      </Sec>
+          <div className={s.kv}>
+            <span className={s.kvLabel}>Created</span>
+            <span className={s.kvValue}>
+              {WHEN.format(c.createdAt)} ({CONTACT_SOURCE_LABELS[c.source]})
+            </span>
+          </div>
+          <div className={s.kv}>
+            <span className={s.kvLabel}>Last updated</span>
+            <span className={s.kvValue}>{FULL.format(c.updatedAt)}</span>
+          </div>
+          <div className={s.kv}>
+            <span className={s.kvLabel}>Duplicate check (same phone)</span>
+            <span className={`${s.kvValue} ${c.possibleDuplicates.length ? s.warnText : s.okText}`}>
+              {c.possibleDuplicates.length ? `${c.possibleDuplicates.length} possible` : 'Clean'}
+            </span>
+          </div>
+          {c.possibleDuplicates.length ? (
+            <Link href={tabHref(basePath, c.id, 'relationships')} className={s.link}>
+              Review duplicates →
+            </Link>
+          ) : null}
+          {c.mayArchive ? (
+            <div className={LEGACY} style={{ display: 'block', marginTop: 10 }}>
+              <ArchiveButton contactId={c.id} archived={Boolean(c.archivedAt)} />
+            </div>
+          ) : null}
+          {!c.mayUpdate ? (
+            <p className={`${s.small} ${s.variant}`} style={{ marginTop: 10 }}>
+              {c.mayNote
+                ? 'You can see this contact because of a lead or listing of yours. You can add notes; only their assigned agent or an admin can edit them.'
+                : 'You can view this contact but not change it.'}
+            </p>
+          ) : null}
+        </Sec>
+      </div>
     </>
   );
 }
 
 // ── 03. Relationships ──────────────────────────────────────────────────────
 
-export function RelationshipsBody({ contact: c, basePath, assignees, leads }: { contact: ContactView; basePath: string; assignees: ContactAssignee[]; leads: ReactNode }) {
+export function RelationshipsBody({
+  contact: c,
+  basePath,
+  assignees,
+  leads,
+}: {
+  contact: ContactView;
+  basePath: string;
+  assignees: ContactAssignee[];
+  leads: ReactNode;
+}) {
   return (
     <>
       <Sec title="Relationship Map" note="Who this person is tied to here">
@@ -875,21 +1226,47 @@ export function RelationshipsBody({ contact: c, basePath, assignees, leads }: { 
               </div>
             </div>
           </div>
-          <div className={s.rowBox} style={{ flexDirection: 'column', justifyContent: 'center', background: 'var(--blue-bg)', borderColor: 'var(--blue-border)', textAlign: 'center' }}>
-            <span className={s.avatar} style={{ width: 40, height: 40, background: 'var(--blue)', color: 'var(--on-primary)', border: 0 }}>
+          <div
+            className={s.rowBox}
+            style={{
+              flexDirection: 'column',
+              justifyContent: 'center',
+              background: 'var(--blue-bg)',
+              borderColor: 'var(--blue-border)',
+              textAlign: 'center',
+            }}
+          >
+            <span
+              className={s.avatar}
+              style={{
+                width: 40,
+                height: 40,
+                background: 'var(--blue)',
+                color: 'var(--on-primary)',
+                border: 0,
+              }}
+            >
               {initials(c.name)}
             </span>
             <span className={s.rowTitle}>{c.name}</span>
             <span className={s.blueText}>Central Contact · {contactCode(c.id)}</span>
           </div>
           <div className={s.rows}>
-            <Link href={tabHref(basePath, c.id, 'properties')} className={s.rowBox} style={{ background: 'var(--surface)' }}>
+            <Link
+              href={tabHref(basePath, c.id, 'properties')}
+              className={s.rowBox}
+              style={{ background: 'var(--surface)' }}
+            >
               <div className={s.rowMain}>
                 <span className={s.rowTitle}>Properties</span>
                 <span className={s.rowSub}>Linked and enquired about</span>
               </div>
             </Link>
-            <Link href={tabHref(basePath, c.id, 'enquiries')} className={s.rowBox} style={{ background: 'var(--surface)' }}>
+            <Link
+              href={tabHref(basePath, c.id, 'enquiries')}
+              className={s.rowBox}
+              style={{ background: 'var(--surface)' }}
+            >
               <div className={s.rowMain}>
                 <span className={s.rowTitle}>Leads</span>
                 <span className={s.rowSub}>Enquiries, inspections, offers</span>
@@ -900,7 +1277,7 @@ export function RelationshipsBody({ contact: c, basePath, assignees, leads }: { 
       </Sec>
       <Sec title="Contact Roles">
         {c.roles.length ? (
-          <table className={s.table} style={{ minWidth: 0 }}>
+          <table className={s.miniTable}>
             <thead>
               <tr>
                 <th style={{ background: 'none', paddingLeft: 0 }}>Role</th>
@@ -912,7 +1289,9 @@ export function RelationshipsBody({ contact: c, basePath, assignees, leads }: { 
               {c.roles.map((r) => (
                 <tr key={r}>
                   <td style={{ paddingLeft: 0 }}>{CONTACT_ROLE_LABELS[r]}</td>
-                  <td className={s.variant}>{c.inferredRoles.includes(r) ? 'Read off what they did' : 'Set by hand'}</td>
+                  <td className={s.variant}>
+                    {c.inferredRoles.includes(r) ? 'Read off what they did' : 'Set by hand'}
+                  </td>
                   <td style={{ textAlign: 'left' }}>
                     <span className={`${s.pill} ${s.tOk}`}>Active</span>
                   </td>
@@ -927,7 +1306,15 @@ export function RelationshipsBody({ contact: c, basePath, assignees, leads }: { 
       <Sec title="Agency Relationship">
         <div className={s.kv}>
           <span className={s.kvLabel}>Assigned agent</span>
-          <span className={s.kvValue}>{c.mayAssign ? <ContactAssign contactId={c.id} assignedTo={c.assignedTo} assignees={assignees} /> : c.assigneeName ?? 'Unassigned'}</span>
+          <span className={s.kvValue}>
+            {c.mayAssign ? (
+              <span className={s.inlineSelect}>
+                <ContactAssign contactId={c.id} assignedTo={c.assignedTo} assignees={assignees} />
+              </span>
+            ) : (
+              (c.assigneeName ?? 'Unassigned')
+            )}
+          </span>
         </div>
         <div className={s.kv}>
           <span className={s.kvLabel}>Source</span>
@@ -939,7 +1326,10 @@ export function RelationshipsBody({ contact: c, basePath, assignees, leads }: { 
         </div>
       </Sec>
       {c.possibleDuplicates.length ? (
-        <Sec title="Possible Duplicates (same phone)" note="Never merged automatically — a shared phone can be two people">
+        <Sec
+          title="Possible Duplicates (same phone)"
+          note="Never merged automatically — a shared phone can be two people"
+        >
           <div className={s.rows}>
             {c.possibleDuplicates.map((d) => (
               <div key={d.id} className={s.rowBox}>
@@ -949,15 +1339,36 @@ export function RelationshipsBody({ contact: c, basePath, assignees, leads }: { 
                   </Link>
                   <span className={s.rowSub}>{[d.email, d.phone].filter(Boolean).join(' · ')}</span>
                 </div>
-                {c.mayMerge ? <MergeButton survivorId={c.id} duplicateId={d.id} duplicateName={d.name} /> : null}
+                {c.mayMerge ? (
+                  <MergeButton survivorId={c.id} duplicateId={d.id} duplicateName={d.name} />
+                ) : null}
               </div>
             ))}
           </div>
         </Sec>
       ) : null}
       <Sec title="Opportunity Relationships (Leads)">
-        <div className={s.embed}>{leads}</div>
+        <div className={EMBED}>{leads}</div>
       </Sec>
+    </>
+  );
+}
+
+/** The contact's leads as the design's tiles: what needs a reply first, then the stages in one line. */
+export function LeadTiles({ summary: l }: { summary: ContactLeadSummary }) {
+  if (!l.total) return null;
+  return (
+    <>
+      <Tiles>
+        <Tile label="Total leads" value={l.total} />
+        <Tile label="Open, no reply yet" value={l.waiting} tone={l.waiting ? 'warn' : undefined} />
+        <Tile label="Average first reply" value={l.averageFirstReplySeconds === null ? '—' : durationWords(l.averageFirstReplySeconds)} />
+        <Tile label="Open deals" value={l.openDeals} />
+      </Tiles>
+      <p className={`${s.small} ${s.variant}`}>
+        New {l.new} · Contacted {l.contacted} · Qualified {l.qualified} · Nurture {l.nurture} · Closed {l.closed}
+        {l.latestAt ? ` · latest ${WHEN.format(l.latestAt)}` : ''}
+      </p>
     </>
   );
 }
@@ -985,28 +1396,49 @@ export function PropertiesBody({
   requirements: ReactNode;
   activity: ReactNode;
 }) {
-  const has = (rel: string[]) => properties.filter((p) => p.links.some((l) => rel.includes(l.relation))).length;
+  const has = (rel: string[]) =>
+    properties.filter((p) => p.links.some((l) => rel.includes(l.relation))).length;
   return (
     <>
       <Tiles>
         <Tile label="Owned / Landlord" value={has(['owner', 'landlord'])} />
         <Tile label="Selling" value={has(['vendor'])} />
         <Tile label="Renting / Tenant" value={has(['tenant'])} />
-        <Tile label="Enquired / Interested" value={properties.filter((p) => p.leadKinds.length || p.links.some((l) => l.relation === 'interested')).length} />
+        <Tile
+          label="Enquired / Interested"
+          value={
+            properties.filter(
+              (p) => p.leadKinds.length || p.links.some((l) => l.relation === 'interested'),
+            ).length
+          }
+        />
       </Tiles>
       <Sec title="Linked Properties" note="Owned, selling, renting and enquired about">
-        <div className={s.embed}>{list}</div>
+        <div className={EMBED}>{list}</div>
       </Sec>
       <Sec title="Property Preferences (Requirements)" id="requirements">
-        <div className={s.embed}>{requirements}</div>
+        <div className={EMBED}>{requirements}</div>
       </Sec>
-      <Sec title="Property Matching" tone="blue" note={matchingTotal ? `${matchingTotal} live listing${matchingTotal === 1 ? '' : 's'} fit their brief` : undefined}>
+      <Sec
+        title="Property Matching"
+        tone="blue"
+        note={
+          matchingTotal
+            ? `${matchingTotal} live listing${matchingTotal === 1 ? '' : 's'} fit their brief`
+            : undefined
+        }
+      >
         {matching.length ? (
           <div className={s.rows}>
             {matching.map((m) => (
               <div key={m.id} className={s.rowBox} style={{ background: 'var(--surface)' }}>
                 <div className={s.rowMain}>
-                  <a href={`${webUrl}/listing/${m.id}`} target="_blank" rel="noreferrer" className={s.rowTitle}>
+                  <a
+                    href={`${webUrl}/listing/${m.id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={s.rowTitle}
+                  >
                     {m.address} ↗
                   </a>
                   <span className={s.rowSub}>{m.price ?? 'Price not stated'}</span>
@@ -1017,12 +1449,22 @@ export function PropertiesBody({
           </div>
         ) : (
           <p className={`${s.small} ${s.variant}`}>
-            {c.mayUpdate ? 'No live listing fits their brief. Add requirements above and new listings are matched against them.' : 'No live listing fits their brief.'}
+            {c.mayUpdate
+              ? 'No live listing fits their brief. Add requirements above and new listings are matched against them.'
+              : 'No live listing fits their brief.'}
           </p>
         )}
       </Sec>
-      <Sec title="Inspections & Website Activity" id="activity" action={<Link href={tabHref(basePath, c.id, 'calendar')} className={s.link}>Book an inspection →</Link>}>
-        <div className={s.embed}>{activity}</div>
+      <Sec
+        title="Inspections & Website Activity"
+        id="activity"
+        action={
+          <Link href={tabHref(basePath, c.id, 'calendar')} className={s.link}>
+            Book an inspection →
+          </Link>
+        }
+      >
+        <div className={EMBED}>{activity}</div>
       </Sec>
     </>
   );
@@ -1030,10 +1472,31 @@ export function PropertiesBody({
 
 // ── 05. Communications ─────────────────────────────────────────────────────
 
-export function CommunicationsBody({ contact: c, basePath, tab, counts, facts, children }: { contact: ContactView; basePath: string; tab: ContactTab; counts: ContactCounts; facts: ContactSignalFacts; children: ReactNode }) {
+export function CommunicationsBody({
+  contact: c,
+  basePath,
+  tab,
+  counts,
+  facts,
+  children,
+}: {
+  contact: ContactView;
+  basePath: string;
+  tab: ContactTab;
+  counts: ContactCounts;
+  facts: ContactSignalFacts;
+  children: ReactNode;
+}) {
   const now = new Date();
   const touched = lastTouch(facts);
-  const preferred = facts.lastFromThemChannel === 'email' ? 'Email' : facts.lastFromThemChannel === 'sms' ? 'SMS' : facts.lastFromThemChannel === 'call' ? 'Phone' : '—';
+  const preferred =
+    facts.lastFromThemChannel === 'email'
+      ? 'Email'
+      : facts.lastFromThemChannel === 'sms'
+        ? 'SMS'
+        : facts.lastFromThemChannel === 'call'
+          ? 'Phone'
+          : '—';
   const chips = [
     { key: 'communications' as const, label: 'All' },
     { key: 'emails' as const, label: 'Email', count: counts.conversations },
@@ -1047,11 +1510,25 @@ export function CommunicationsBody({ contact: c, basePath, tab, counts, facts, c
         <Tile label="Total Interactions" value={counts.conversations + counts.sms + counts.calls} />
         <Tile label="Last Heard Via" value={preferred} />
         <Tile label="Last Contact" value={touched ? shortAgo(touched, now) : '—'} />
-        <Tile label="Consent Status" value={<span className={c.emailOptOutAt ? s.badText : c.marketingConsent ? s.okText : ''}>{c.emailOptOutAt ? 'Opted Out' : c.marketingConsent ? 'Opted In' : 'Not given'}</span>} />
+        <Tile
+          label="Consent Status"
+          value={
+            <span className={c.emailOptOutAt ? s.badText : c.marketingConsent ? s.okText : ''}>
+              {c.emailOptOutAt ? 'Opted Out' : c.marketingConsent ? 'Opted In' : 'Not given'}
+            </span>
+          }
+        />
       </Tiles>
       <Sec title="Unified Communications Feed (Email · SMS · Calls · Social)">
-        <Chips items={chips.map((x) => ({ label: x.label, href: tabHref(basePath, c.id, x.key), on: tab === x.key, ...(x.count ? { count: x.count } : {}) }))} />
-        <div className={s.embed}>{children}</div>
+        <Chips
+          items={chips.map((x) => ({
+            label: x.label,
+            href: tabHref(basePath, c.id, x.key),
+            on: tab === x.key,
+            ...(x.count ? { count: x.count } : {}),
+          }))}
+        />
+        <div className={EMBED}>{children}</div>
       </Sec>
     </>
   );
@@ -1066,18 +1543,43 @@ export const TIMELINE_KINDS = {
   notes: { label: 'Notes', types: ['note'] },
   changes: { label: 'Record Changes', types: ['activity'] },
   website: { label: 'Website', types: ['site'] },
-} as const satisfies Record<string, { label: string; types: readonly TimelineItem['type'][] | null }>;
+} as const satisfies Record<
+  string,
+  { label: string; types: readonly TimelineItem['type'][] | null }
+>;
 export type TimelineKind = keyof typeof TIMELINE_KINDS;
 /** Communications' "All": every message both ways, and their enquiries. */
 export const COMMS_FEED: readonly TimelineItem['type'][] = ['lead', 'email', 'sms', 'call'];
-export const parseTimelineKind = (v: string | undefined): TimelineKind => (v && v in TIMELINE_KINDS ? (v as TimelineKind) : 'all');
+export const parseTimelineKind = (v: string | undefined): TimelineKind =>
+  v && v in TIMELINE_KINDS ? (v as TimelineKind) : 'all';
 
-export function TimelineBody({ contact: c, basePath, kind, items, nextBefore }: { contact: ContactView; basePath: string; kind: TimelineKind; items: TimelineItem[]; nextBefore: string | null }) {
-  const href = (k: TimelineKind, extra: Record<string, string> = {}) => tabHref(basePath, c.id, 'timeline', { ...(k === 'all' ? {} : { kind: k }), ...extra });
+export function TimelineBody({
+  contact: c,
+  basePath,
+  kind,
+  items,
+  nextBefore,
+}: {
+  contact: ContactView;
+  basePath: string;
+  kind: TimelineKind;
+  items: TimelineItem[];
+  nextBefore: string | null;
+}) {
+  const href = (k: TimelineKind, extra: Record<string, string> = {}) =>
+    tabHref(basePath, c.id, 'timeline', { ...(k === 'all' ? {} : { kind: k }), ...extra });
   return (
     <Sec title={`Complete Timeline`} note="Every enquiry, message, note and change, newest first">
-      <Chips items={(Object.keys(TIMELINE_KINDS) as TimelineKind[]).map((k) => ({ label: TIMELINE_KINDS[k].label, href: href(k), on: kind === k }))} />
-      <TimelineList items={items} basePath={basePath} contactId={c.id} />
+      <Chips
+        items={(Object.keys(TIMELINE_KINDS) as TimelineKind[]).map((k) => ({
+          label: TIMELINE_KINDS[k].label,
+          href: href(k),
+          on: kind === k,
+        }))}
+      />
+      <div className={EMBED}>
+        <TimelineList items={items} basePath={basePath} contactId={c.id} />
+      </div>
       {nextBefore ? (
         <Link href={href(kind, { before: nextBefore })} className={`${s.btnXs} ${s.more}`}>
           Older →
@@ -1089,7 +1591,17 @@ export function TimelineBody({ contact: c, basePath, kind, items, nextBefore }: 
 
 // ── 07. Tasks & Activities ─────────────────────────────────────────────────
 
-export function TasksBody({ contact: c, upcoming, past, schedule }: { contact: ContactView; upcoming: number; past: number; schedule: ReactNode }) {
+export function TasksBody({
+  contact: c,
+  upcoming,
+  past,
+  schedule,
+}: {
+  contact: ContactView;
+  upcoming: number;
+  past: number;
+  schedule: ReactNode;
+}) {
   const now = new Date();
   const overdue = Boolean(c.nextActionAt && c.nextActionAt < now);
   return (
@@ -1102,14 +1614,19 @@ export function TasksBody({ contact: c, upcoming, past, schedule }: { contact: C
       </Tiles>
       <Sec title="Next Action" note="What should happen next with this person">
         {c.mayUpdate ? (
-          <NextActionForm contactId={c.id} nextAction={c.nextAction ?? ''} nextActionAtIso={c.nextActionAt ? c.nextActionAt.toISOString() : null} />
+          <NextActionForm
+            contactId={c.id}
+            nextAction={c.nextAction ?? ''}
+            nextActionAtIso={c.nextActionAt ? c.nextActionAt.toISOString() : null}
+          />
         ) : c.nextAction ? (
           <p className={s.small}>
             {c.nextAction}
             {c.nextActionAt ? (
               <span className={overdue ? s.badText : s.variant}>
                 {' '}
-                · {overdue ? 'overdue' : 'due'} <LocalTime iso={c.nextActionAt.toISOString()} style="short" />
+                · {overdue ? 'overdue' : 'due'}{' '}
+                <LocalTime iso={c.nextActionAt.toISOString()} style="short" />
               </span>
             ) : null}
           </p>
@@ -1118,7 +1635,7 @@ export function TasksBody({ contact: c, upcoming, past, schedule }: { contact: C
         )}
       </Sec>
       <Sec title="Appointments & Inspections">
-        <div className={s.embed}>{schedule}</div>
+        <div className={EMBED}>{schedule}</div>
       </Sec>
     </>
   );
@@ -1126,7 +1643,19 @@ export function TasksBody({ contact: c, upcoming, past, schedule }: { contact: C
 
 // ── 08. Documents ──────────────────────────────────────────────────────────
 
-export function DocumentsBody({ total, ready, privateCount, fromEmail, children }: { total: number; ready: number; privateCount: number; fromEmail: number; children: ReactNode }) {
+export function DocumentsBody({
+  total,
+  ready,
+  privateCount,
+  fromEmail,
+  children,
+}: {
+  total: number;
+  ready: number;
+  privateCount: number;
+  fromEmail: number;
+  children: ReactNode;
+}) {
   return (
     <>
       <Tiles>
@@ -1136,10 +1665,8 @@ export function DocumentsBody({ total, ready, privateCount, fromEmail, children 
         <Tile label="From Email" value={fromEmail} tone="warn" />
       </Tiles>
       <Sec title="Contact & Transaction Document Vault">
-        <div className={s.embed}>{children}</div>
+        <div className={EMBED}>{children}</div>
       </Sec>
     </>
   );
 }
-
-

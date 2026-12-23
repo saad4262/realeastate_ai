@@ -179,3 +179,30 @@
 .inlineFields { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .minutes { width: 6rem; }
 @media (max-width: 560px) { .historyRow { grid-template-columns: 1fr; gap: 0.1rem; } }
+
+/*
+ * Inside the CRM workspace (ADR 0133, `crm-embed`) these panels sit in the design's own sections: no card of their own,
+ * and the design's sizes (body-sm text, label-sm labels, timeline rows without icons). Elsewhere they are unchanged.
+ */
+:global(.crm-embed) .card { border: 0; border-radius: 0; background: transparent; overflow: visible; }
+:global(.crm-embed) .profile { padding: 0; gap: 12px; }
+:global(.crm-embed) .section { padding: 12px 0 0; gap: 8px; }
+:global(.crm-embed) .sectionTitle { font-size: 11px; line-height: 14px; font-weight: 500; letter-spacing: 0.025em; }
+:global(.crm-embed) :is(.note, .sub, .check, .field, .facts, .pager) { font-size: 12px; line-height: 17px; }
+:global(.crm-embed) .form { padding: 0; gap: 12px; max-width: none; }
+:global(.crm-embed) .label { font-size: 11px; line-height: 14px; font-weight: 500; color: var(--text-muted); }
+:global(.crm-embed) .hint { font-size: 11px; line-height: 14px; }
+:global(.crm-embed) .empty { padding: 24px 12px; }
+:global(.crm-embed) .emptyTitle { font-size: 13px; line-height: 19px; font-weight: 500; }
+:global(.crm-embed) .emptyHint { font-size: 12px; line-height: 17px; }
+:global(.crm-embed) .table td { padding: 8px 10px; font-size: 12px; line-height: 17px; }
+:global(.crm-embed) .table th { padding: 8px 10px; }
+:global(.crm-embed) .event { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 10px 0; font-size: 12px; line-height: 17px; }
+:global(.crm-embed) .eventIcon { display: none; }
+:global(.crm-embed) .eventTitle { font-weight: 500; }
+:global(.crm-embed) .eventBody { margin-top: 0; color: var(--text-muted); }
+:global(.crm-embed) .eventMeta { font-size: 12px; }
+:global(.crm-embed) .back { font-size: 11px; line-height: 14px; color: #1d4ed8; }
+:global(.crm-embed) .stat { padding: 12px; border-radius: 12px; border-color: #e5e5e5; background: #f7f7f7; gap: 4px; }
+:global(.crm-embed) .statLabel { order: 1; font-size: 11px; line-height: 14px; font-weight: 500; letter-spacing: 0.2px; color: #777777; }
+:global(.crm-embed) .statNum { order: 2; font-family: var(--font-alata), 'Alata', sans-serif; font-size: 16px; line-height: 22px; font-weight: 400; }

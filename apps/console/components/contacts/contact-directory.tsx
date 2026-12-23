@@ -152,17 +152,9 @@ function FollowUpChip({ at, now }: { at: Date | null; now: Date }) {
 }
 
 function Roles({ row }: { row: ContactRow }) {
-  if (!row.roles.length && !row.tags.length) return <span className={s.muted}>—</span>;
-  return (
-    <span className={s.chips}>
-      {row.roles.length ? <span className={`${s.pill} ${ROLE_TONE[row.roles[0]!] ?? ''}`}>{row.roles.map((r) => CONTACT_ROLE_LABELS[r]).join(' + ')}</span> : null}
-      {row.tags.map((t) => (
-        <span key={t} className={`${s.pill} ${s.tWhite}`} title="Tag">
-          {t}
-        </span>
-      ))}
-    </span>
-  );
+  // The design's one role pill; tags stay on the Tag filter and the contact's page.
+  if (!row.roles.length) return <span className={s.muted}>—</span>;
+  return <span className={`${s.pill} ${ROLE_TONE[row.roles[0]!] ?? ''}`}>{row.roles.map((r) => CONTACT_ROLE_LABELS[r]).join(' + ')}</span>;
 }
 
 export function Stage({ stage }: { stage: string | null }) {
@@ -507,6 +499,12 @@ export function ContactDirectory({
                           <p className={s.mono}>
                             {contactCode(c.id)}
                             {c.archived ? ' · Archived' : ''}
+                            {c.missing.length ? (
+                              <span className={s.missingMark} title={`${c.missing.map((m) => m[0]!.toUpperCase() + m.slice(1)).join(', ')} missing`}>
+                                <Icon name="error" size={13} />
+                                <span className={s.srOnly}>{c.missing.join(', ')} missing</span>
+                              </span>
+                            ) : null}
                           </p>
                         </div>
                       </div>
@@ -532,20 +530,19 @@ export function ContactDirectory({
                           </a>
                         ) : null}
                         {!c.phone && !c.email ? <span className={s.muted}>—</span> : null}
-                        {c.missing.length ? (
-                          <span className={`${s.pill} ${s.tWarn}`} style={{ alignSelf: 'flex-start' }}>
-                            {c.missing.map((m) => m[0]!.toUpperCase() + m.slice(1)).join(', ')} missing
-                          </span>
-                        ) : null}
                       </div>
                     </td>
                     <td>
                       <Assignee name={c.assigneeName} />
                     </td>
-                    <td className={s.center}>
-                      <Link href={`${basePath}/${c.id}?tab=properties`} className={s.blueNum}>
-                        {c.properties}
-                      </Link>
+                    <td className={`${s.center} ${s.num}`}>
+                      {c.properties ? (
+                        <Link href={`${basePath}/${c.id}?tab=properties`} className={s.blueNum}>
+                          {c.properties}
+                        </Link>
+                      ) : (
+                        0
+                      )}
                     </td>
                     <td className={`${s.center} ${s.num}`}>{c.openLeads}</td>
                     <td>
@@ -554,7 +551,7 @@ export function ContactDirectory({
                     <td>
                       <FollowUpChip at={c.nextActionAt} now={now} />
                     </td>
-                    <td className={`${s.small} ${s.variant}`} style={{ whiteSpace: 'nowrap' }}>
+                    <td className={`${s.added} ${s.variant}`}>
                       {ADDED.format(c.createdAt)}
                     </td>
                     <td>
