@@ -52,6 +52,12 @@ export type LeadRow = {
   /** Whose job it is, or null while nobody's. */
   assignedTo: string | null;
   assigneeName: string | null;
+  /** Where it came in: `website`, `manual`… */
+  source: string;
+  /** The person it is from, once matched to a contact (ADR 0018). Opens their lead workspace (ADR 0133). */
+  contactId: string | null;
+  /** The ad's auction time, when it came through an auction listing (ADR 0133: an auction lead). */
+  auctionAt: Date | null;
   /**
    * Whether THIS actor may change the status — decided by can() here, with the
    * row's assignee as its owner, so the table never compares roles (#2).
@@ -225,6 +231,9 @@ export async function listAgencyLeads(
       threadId: mailThread.id,
       assignedTo: lead.assignedTo,
       assigneeName: assignee.name,
+      source: lead.source,
+      contactId: lead.contactId,
+      auctionAt: sql<Date | string | null>`(select l.auction_date from listing l where l.id = ${lead.listingId})`,
       assigneeEmail: assignee.email,
       unit: property.unit,
       streetNumber: property.streetNumber,
@@ -277,6 +286,10 @@ export async function listAgencyLeads(
       threadId: r.threadId ?? null,
       assignedTo: r.assignedTo,
       assigneeName: r.assignedTo ? r.assigneeName || r.assigneeEmail : null,
+      source: r.source,
+      contactId: r.contactId,
+      // A sub-select's timestamp arrives from the driver as a string.
+      auctionAt: r.auctionAt ? new Date(r.auctionAt) : null,
       mayUpdate: can(actor, 'lead:update', {
         type: 'lead',
         id: r.id,

@@ -138,6 +138,8 @@ export type MailThreadRow = {
   leadId: string | null;
   leadKind: LeadKind | null;
   leadStatus: LeadStatus | null;
+  /** The person, once matched (ADR 0018). Opens their lead workspace (ADR 0133). */
+  contactId: string | null;
   assigneeName: string | null;
   /** The newest message's opening, quoted history cut. */
   preview: string;
@@ -160,6 +162,8 @@ export type ListThreadsOptions = {
   offset?: number;
   /** One person's conversations, for their contact profile (ADR 0018). Still scoped. */
   contactId?: string;
+  /** ADR 0133: only mail no lead owns (the leads board draws a lead's thread as the lead). Still scoped. */
+  withoutLead?: boolean;
 };
 
 const FORBIDDEN = () => new MailError('forbidden', 'You do not have permission to view this inbox');
@@ -241,6 +245,8 @@ export async function listMailThreads(
   }
   if (folder === 'offers') filters.push(eq(lead.kind, 'offer'));
   if (folder === 'general') filters.push(isNull(mailThread.leadId));
+  // ADR 0133: the leads board shows a lead's own row, so its email is only the mail no lead owns — still in scope.
+  if (opts.withoutLead) filters.push(isNull(mailThread.leadId));
 
   const rows = await db
     .select({
@@ -248,6 +254,7 @@ export async function listMailThreads(
       subject: mailThread.subject,
       contactName: mailThread.contactName,
       contactEmail: mailThread.contactEmail,
+      contactId: mailThread.contactId,
       leadId: mailThread.leadId,
       leadKind: lead.kind,
       leadStatus: lead.status,
@@ -285,6 +292,7 @@ export async function listMailThreads(
       subject: r.subject,
       contactName: r.contactName,
       contactEmail: r.contactEmail,
+      contactId: r.contactId,
       leadId: r.leadId,
       leadKind: (r.leadKind as LeadKind | null) ?? null,
       leadStatus: (r.leadStatus as LeadStatus | null) ?? null,

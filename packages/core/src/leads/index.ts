@@ -42,3 +42,25 @@ export { LEAD_UNDERSTAND_FEATURE, LEAD_UNDERSTAND_SKILL, runLeadUnderstanding, U
 export { amountsIn, briefFrom, countsIn, FACT_FIELDS, LEAD_INTENTS, LEAD_URGENCIES, rawUnderstandingSchema, verifyUnderstanding, type KeptFact, type LeadIntent, type LeadUrgency, type RawUnderstanding, type Understanding } from './understand-facts';
 export { BRIEF_CARD_DAYS, proposeBriefCard, runSaveBuyerBrief, type SaveBriefArgs } from './brief-card';
 export type { LeadAiView } from './list-leads';
+export {
+  BOARD_PAGE_SIZE,
+  BOARD_ROLES,
+  BOARD_SINCE,
+  BOARD_SOURCE_LABELS,
+  BOARD_SOURCES,
+  BOARD_STAGE_LABELS,
+  BOARD_STAGES,
+  BOARD_TEMPS,
+  filterLeadBoard,
+  listLeadBoard,
+  toBoardRows,
+  type BoardFilters,
+  type BoardHome,
+  type BoardRole,
+  type BoardRow,
+  type BoardSince,
+  type BoardSource,
+  type BoardStage,
+  type BoardTemp,
+  type LeadBoard,
+} from './board';

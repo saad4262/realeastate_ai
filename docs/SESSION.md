@@ -1090,3 +1090,17 @@ passes ~10 entries, move the older ones to a new archive file.
 - Left unfinished (exact next step): a live chat send (the user's go); decide the overlap with the Automation Agent.
 - Risks / watch: dev DB = production DB; test agency only.
 
+
+## 2026-12-24 — Claude Code (Windows) — LEADS BOARD + WORKSPACE (ADR 0133)
+- Goal: the user's ask — build the Stitch "Remix of Leads and Opportunities" file as drawn; every inbound thing (email, text, call,
+  enquiry, inspection, auction, meeting) is a lead on the board; the lead popup becomes pages with Next and Back.
+- Done: mocks saved (`docs/mocks/leads/`); ADR 0133; core `leads/board.ts` (+ `source`, `contactId`, `auctionAt` on LeadRow;
+  `contactId` and `withoutLead` on mail threads); console `components/leads-board/` (board, workspace with eight tab pages, note box)
+  and routes `/leads[/<id>[/<tab>]]`, `/my-leads[/<id>[/<tab>]]` with loading.tsx; compose form takes a prefilled body; help lines.
+- Decisions: no migration (rows come from existing readers); no likelihood/score; Converted + Lost = Closed; Export CSV for Sync portals.
+- Checks: typecheck core + console, eslint, 10 unit tests + break-test, console build, e2e green on DEV (2 of the last 3 runs; the red one
+  was ERR_NETWORK_IO_SUSPENDED — the machine slept). Core vitest: 10 red, all Windows paths/CRLF, same on clean main.
+- Gotchas: `next dev/build` with NEXT_DIST_DIR rewrites tsconfig.json and next-env.d.ts (restored); a dev server restart mid-test shows
+  the error boundary ("This page didn’t load") — read the trace's console for ERR_CONNECTION_RESET before chasing code.
+- Left unfinished (exact next step): commit, push, merge — the user's go.
+- Risks / watch: dev DB = production DB; the spec writes only in the throwaway test agency.

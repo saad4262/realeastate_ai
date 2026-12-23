@@ -1,7 +1,21 @@
-# Status — 2026-12-23 (Claude Code, Windows; Automation Agent from Claude Code, Mac)
+# Status — 2026-12-24 (Claude Code, Windows; Automation Agent from Claude Code, Mac)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
+
+## LEADS BOARD + lead workspace (ADR 0133, 2026-12-24): on branch `feat/leads-board`, NOT committed, no migration
+- From the Stitch project "Remix of Leads and Opportunities" (3086961314573487264). Saved mocks: `docs/mocks/leads/`.
+- `/leads` and `/my-leads` are one board of every inbound thing: enquiries, inspections, appraisals, offers, auctions (an enquiry or
+  inspection on a listing with an auction date), emails no lead owns, texts, missed calls, meetings, social messages. Core
+  `leads/board.ts` merges the existing scoped readers (a refused source is simply absent); filters stage/type/temp/role/agent/since/q, 25 a page.
+- View opens the workspace as pages, not a popup: `/leads/<contactId>[/<tab>]` with eight tabs (Overview … Notes), Next/Back in the footer,
+  Close back to the board. Rows without a contact open where they live (inbox thread, texts, missed calls, calendar, social).
+- Left out of the mock on purpose: likelihood / lead score (the model never makes numbers — "Lead signal" facts instead), Converted and
+  Lost shown as one "Closed" stage, Sync portals (Export CSV instead), the checkbox column. Add lead → add customer.
+- Checks: core + console typecheck, eslint on new files, 10 board unit tests (break-test red), help test lines, console `next build`,
+  e2e `leads-board.spec.ts` green on DEV (console :3013 with `.env.dev`). Its red runs were all the dev server restarting or the
+  machine sleeping mid-run, never the page.
+- Next step: the user's go to commit, push and merge.
 
 ## AI AGENTS on both consoles (ADR 0132, 2026-12-23): merged to `main` (the user's go), no migration
 - From the Stitch project "Remix of AI Agents" (3394776648606265637, this account). Saved mocks: `docs/mocks/ai-agents/` (agents-directory,

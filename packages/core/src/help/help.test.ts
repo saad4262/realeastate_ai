@@ -103,6 +103,9 @@ describe('knowing the page', () => {
     expect(helpPageContext('/customers/new', 'agency', sidebar('agency'))!.pattern).toBe('/customers/new');
     expect(helpPageContext('/customers/2f0c-id', 'agency', sidebar('agency'))!.pattern).toBe('/customers/[id]');
     expect(helpPageContext('/my-skills/x/runs/y', 'agent', sidebar('agent'))!.pattern).toBe('/my-skills/[id]/runs/[runId]');
+    // ADR 0133: the lead workspace, on both consoles.
+    expect(helpPageContext('/leads/2f0c-id', 'agency', sidebar('agency'))!.pattern).toBe('/leads/[id]');
+    expect(helpPageContext('/my-leads/2f0c-id/journey', 'agent', sidebar('agent'))!.pattern).toBe('/my-leads/[id]/[tab]');
   });
 
   it('knows the tab on Skills, and only a tab that exists', () => {

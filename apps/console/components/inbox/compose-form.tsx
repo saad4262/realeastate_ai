@@ -13,12 +13,13 @@ import styles from './inbox.module.css';
  * checks everything again. On Send the conversation opens — sent, or marked
  * with a Retry when the provider refused it.
  */
-export function ComposeForm({ contactId, to, inboxPath }: { contactId: string; to: string; inboxPath: string }) {
+export function ComposeForm({ contactId, to, inboxPath, initialBody = '' }: { contactId: string; to: string; inboxPath: string; initialBody?: string }) {
   const router = useRouter();
   const { toast } = useToast();
   const [pending, startTransition] = useTransition();
   const [subject, setSubject] = useState('');
-  const [body, setBody] = useState('');
+  // ADR 0133: words typed in the lead workspace's reply box arrive here, still unsent.
+  const [body, setBody] = useState(initialBody.slice(0, MAX_REPLY_LENGTH));
   const [error, setError] = useState<string | null>(null);
 
   function submit() {
