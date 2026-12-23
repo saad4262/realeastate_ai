@@ -56,6 +56,35 @@
   outline-offset: 2px;
 }
 
+/* ── This module's own elements, reset (see .root) ───────── */
+.h1, .sub, .kpiLabel, .kpiValue, .kpiNote, .name, .mono, .emptyTitle, .emptyHint, .footLeft, .wsName, .wsStatLabel,
+.wsStatValue, .secTitle, .factLabel, .tileLabel, .tileValue, .body, .lineTitle, .lineSub, .railKicker, .alertsTitle,
+.menuNote, .small, .variant, .muted {
+  margin: 0;
+}
+.railList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.topTab, .btn, .btnBlue, .btnDark, .btnXs, .link, .seg, .ctl, .viewBtn, .resetLink, .menuItem, .name, .reachLine, .eye,
+.blueNum, .pg, .closeBtn, .wsTab, .wsMetaItem, .tile, .card, .rowTitle, .rowBox, .fchip, .railList a, .askBtn {
+  text-decoration: none;
+}
+.name, .reachLine, .wsMetaItem, .rowTitle, .rowBox, .card, .tile {
+  color: inherit;
+}
+.btn, .btnBlue, .btnDark, .btnXs, .ctl, .askBtn, .menu > summary {
+  cursor: pointer;
+}
+.askBtn {
+  border: 0;
+}
+.searchInput, .smallInput, .askInput, .askBtn, .filterSelect {
+  font-family: inherit;
+  color: var(--on-surface);
+}
+
 /* ── Top bar ─────────────────────────────────────────────── */
 .topbar {
   height: 48px;
@@ -216,6 +245,7 @@
 }
 .btnXsPanel {
   composes: btnXs;
+  padding: 4px 8px;
   background: var(--surface-panel);
 }
 .ic {
@@ -664,6 +694,45 @@
   color: var(--blue);
   font-weight: 500;
 }
+.table td.added {
+  font-size: 12px;
+  line-height: 17px;
+  white-space: nowrap;
+}
+.missingMark {
+  margin-left: 4px;
+  color: var(--warn);
+  vertical-align: -2px;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+/* The design's round row checkbox. */
+.table td input[type='checkbox'] {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
+  vertical-align: middle;
+}
+.table td input[type='checkbox']:checked {
+  border-color: var(--blue);
+  background: var(--blue);
+  box-shadow: inset 0 0 0 3px var(--surface);
+}
+.table td input[type='checkbox']:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 .num {
   font-weight: 500;
 }
@@ -812,16 +881,8 @@
 }
 
 /* ── Contact workspace (the design's modal, as a page) ───── */
-.wsPage {
-  padding: 20px;
-}
 .ws {
-  max-width: 1260px;
-  margin: 0 auto;
-  border: 1px solid var(--border);
-  border-radius: 16px;
   background: var(--surface);
-  overflow: hidden;
 }
 .wsHead {
   border-bottom: 1px solid var(--border);
@@ -830,12 +891,13 @@
 .wsTop {
   padding: 16px 24px 12px;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
 }
 .wsWho {
+  flex: 1 1 auto;
   display: flex;
   align-items: flex-start;
   gap: 14px;
@@ -993,11 +1055,12 @@
 .wsBody {
   padding: 24px;
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
   align-items: start;
 }
 .wsMain {
+  grid-column: span 2;
   display: flex;
   flex-direction: column;
   gap: var(--g-lg);
@@ -1239,7 +1302,7 @@ a.tile:hover {
   gap: 8px;
 }
 .rowBox {
-  padding: 10px 12px;
+  padding: 12px;
   border-radius: var(--r-sm);
   background: var(--surface-panel);
   border: 1px solid var(--border);
@@ -1265,8 +1328,8 @@ a.tile:hover {
   gap: 2px;
 }
 .rowTitle {
-  font-size: 13px;
-  line-height: 19px;
+  font-size: 12px;
+  line-height: 17px;
   font-weight: 500;
   overflow-wrap: anywhere;
 }
@@ -1299,7 +1362,7 @@ a.tile:hover {
   line-height: 17px;
 }
 .line {
-  padding: 10px 0;
+  padding: 8px 0;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -1309,12 +1372,18 @@ a.tile:hover {
   border-top: 1px solid var(--border);
 }
 .lineTitle {
-  font-size: 13px;
-  line-height: 19px;
+  font-size: 12px;
+  line-height: 17px;
   font-weight: 500;
 }
 .lineSub {
-  color: var(--variant);
+  color: var(--muted);
+}
+.oneLine {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .lineWhen {
   color: var(--muted);
@@ -1401,11 +1470,11 @@ a.tile:hover {
 .railKicker {
   font-size: 11px;
   line-height: 14px;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.025em;
   font-weight: 500;
   color: var(--muted);
   text-transform: uppercase;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 .railSplit {
   border-top: 1px solid var(--border);
@@ -1453,6 +1522,109 @@ a.tile:hover {
   flex: 1;
   justify-content: center;
 }
+/* The profile's existing panels and controls, set inside the design: their buttons and fields at the design's sizes
+   (label-sm buttons, body-sm fields). Colours stay theirs; a bare button gets the design's outline button. */
+.legacy {
+  display: contents;
+}
+:is(.embed, .legacy) button {
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 500;
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+:is(.embed, .legacy) button:not([class]) {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--on-surface);
+}
+:is(.embed, .legacy) button:not([class]):hover {
+  background: var(--container);
+}
+:is(.embed, .legacy) :is(textarea, select, input:not([type='checkbox'], [type='radio'], [type='hidden'])) {
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 17px;
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+}
+:is(.embed, .legacy) table {
+  font-size: 12px;
+  line-height: 17px;
+}
+:is(.embed, .legacy) th {
+  font-size: 11px;
+  line-height: 14px;
+}
+/* The design's small in-section table (3.1 Contact Roles). */
+.miniTable {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 12px;
+  line-height: 17px;
+}
+.miniTable th {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  line-height: 14px;
+  letter-spacing: 0.2px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.miniTable td {
+  padding: 8px 0;
+}
+.miniTable tr + tr td {
+  border-top: 1px solid var(--border);
+}
+.miniTable td:first-child {
+  font-weight: 500;
+}
+:is(.embed, .legacy) label {
+  font-size: 12px;
+  line-height: 17px;
+}
+
+/* Existing controls set inside the design (the assign select, the ADR 0083 summary button), at the design's sizes. */
+.inlineSelect select {
+  height: 26px;
+  max-width: 100%;
+  padding: 0 6px;
+  border-radius: var(--r-xs);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--on-surface);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 17px;
+  font-weight: 500;
+}
+.railSummary p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.625;
+  color: var(--on-surface);
+}
+.railSummary button {
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--on-surface);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.railSummary button:hover {
+  background: var(--container);
+}
 .askForm {
   display: flex;
   gap: 6px;
@@ -1494,11 +1666,17 @@ a.tile:hover {
   .wsBody {
     grid-template-columns: minmax(0, 1fr);
   }
+  .wsMain {
+    grid-column: auto;
+  }
   .wsRail {
     position: static;
   }
   .wsStats {
     display: none;
+  }
+  .wsTop {
+    flex-wrap: wrap;
   }
 }
 @media (max-width: 720px) {
@@ -1518,33 +1696,4 @@ a.tile:hover {
   .wsSearch {
     width: 100%;
   }
-}
-
-/* ── This module's own elements, reset (see .root) ───────── */
-.h1, .sub, .kpiLabel, .kpiValue, .kpiNote, .name, .mono, .emptyTitle, .emptyHint, .footLeft, .wsName, .wsStatLabel,
-.wsStatValue, .secTitle, .factLabel, .tileLabel, .tileValue, .body, .lineTitle, .lineSub, .railKicker, .alertsTitle,
-.menuNote, .small, .variant, .muted {
-  margin: 0;
-}
-.railList {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.topTab, .btn, .btnBlue, .btnDark, .btnXs, .link, .seg, .ctl, .viewBtn, .resetLink, .menuItem, .name, .reachLine, .eye,
-.blueNum, .pg, .closeBtn, .wsTab, .wsMetaItem, .tile, .card, .rowTitle, .rowBox, .fchip, .railList a, .askBtn {
-  text-decoration: none;
-}
-.name, .reachLine, .wsMetaItem, .rowTitle, .rowBox, .card, .tile {
-  color: inherit;
-}
-.btn, .btnBlue, .btnDark, .btnXs, .ctl, .askBtn, .menu > summary {
-  cursor: pointer;
-}
-.askBtn {
-  border: 0;
-}
-.searchInput, .smallInput, .askInput, .filterSelect {
-  font-family: inherit;
-  color: var(--on-surface);
 }

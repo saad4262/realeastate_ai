@@ -23,3 +23,8 @@ customer, see their detail — and the UI the same, no difference."
   embeds the profile's existing panels (notes, inbox, SMS, leads, documents, appointments) and their own classes must win.
 - **Not changed:** permissions (every read and action is the same `can()`-checked code), the sidebar label ("Customers" /
   "Contacts"), the admin's read-only customer pages. No migration.
+- **Amended 2026-12-24 (the user: "same to same, padding and margin"):** the workspace is the page itself, edge to edge (no
+  framed card in the middle), on the design's three-column grid; rows, lines, buttons and the rail at the design's sizes.
+  The profile's own panels are restyled only inside the workspace (`crm-embed` in contacts.module.css: no card of their own,
+  body-sm text, timeline rows without icons); the admin's pages that use them are unchanged. Directory rows carry the one
+  role pill; tags stay on the Tag filter and the contact's page, and ADR 0079's "missing" is a marked icon by the code.

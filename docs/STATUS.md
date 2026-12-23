@@ -19,7 +19,11 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
   machine sleeping mid-run, never the page.
 - Overlap to decide: the lead workspace and the CRM contact page (below) are both eight-tab pages on one person.
 
-## CRM & Contacts (ADR 0133, 2026-12-23, Claude Code Mac): LIVE on `main` b345cbe (2026-12-24), no migration
+## CRM & Contacts (ADR 0133, 2026-12-23, Claude Code Mac): LIVE on `main` (b345cbe, spacing fix 8cc5762, 2026-12-24), no migration
+- Spacing fix (the user: "same to same, padding and margin"; they checked it in the browser and gave the go): the workspace is
+  the page edge to edge, design sizes measured against the Stitch screens; the profile's panels restyled only inside it via
+  `crm-embed` (contacts.module.css); list rows one role pill, "missing" as a marked icon. TEST-PLAN DO9. Console tsc, lint,
+  `next build` exit 0 after merging main (leads board, ADR 0134); e2e ad-audiences, DA1/DA2/DA6, DA3/DA12 green on DEV.
 - Merged on the user's go after they passed TEST-PLAN DO1–DO8 in the browser. Fast-forward of `feat/crm-contacts`; console + web
   `next build` exit 0 before the push. Vercel: admin, agent, agencyy, users Ready; the five `*-console*` / `realestate-ai-web` fail as on
   every commit. CI `check`: typecheck, lint, test green; only `pnpm audit` fails, same as on 8a93eed. Not run: smoke, live AI summary, DA19.

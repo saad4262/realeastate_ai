@@ -40,7 +40,7 @@ import inboxStyles from '@/components/inbox/inbox.module.css';
 import { getConsoleDb } from '../../lib/db';
 import { loadListingActor } from '../../lib/load-actor';
 import { requireConsoleAccess } from '../../lib/require-console-access';
-import { CallsTab, LeadSummary, MessagesTab, SiteHistoryTab, SmsTab } from './contact-history';
+import { CallsTab, MessagesTab, SiteHistoryTab, SmsTab } from './contact-history';
 import { ContactForm, type ContactFormValues } from './contact-form';
 import { NotesTab, PropertiesTab, RequirementsTab, TimelineList, tabHref } from './contact-profile';
 import {
@@ -48,6 +48,8 @@ import {
   CommunicationsBody,
   DetailsBody,
   DocumentsBody,
+  EMBED,
+  LeadTiles,
   OverviewBody,
   parseTimelineKind,
   PropertiesBody,
@@ -189,7 +191,7 @@ export async function ContactPage({
           assignees={assignees}
           leads={
             <>
-              <LeadSummary summary={leadSummary} />
+              <LeadTiles summary={leadSummary} />
               <LeadTable
                 compact
                 basePath={surface === 'agency' ? '/leads' : '/my-leads'}
@@ -292,7 +294,9 @@ export async function ContactPage({
         const page = await listContactTimeline(db, actor, c.ref, { before: first(sp.before), types: COMMS_FEED });
         feed = (
           <>
-            <TimelineList items={page.items} basePath={basePath} contactId={c.id} />
+            <div className={EMBED}>
+              <TimelineList items={page.items} basePath={basePath} contactId={c.id} />
+            </div>
             {page.nextBefore ? (
               <Link href={tabHref(basePath, c.id, 'communications', { before: page.nextBefore })} className={s.btnXs} style={{ justifySelf: 'start' }}>
                 Older →
