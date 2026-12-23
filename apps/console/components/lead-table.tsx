@@ -257,7 +257,7 @@ export function LeadTable({
                     </span>
                   </td>
                   <td>
-                    <LeadStatusControl leadId={r.id} status={r.status} mayUpdate={r.mayUpdate} />
+                    <LeadStatusControl leadId={r.id} status={r.status} outcome={r.outcome} mayUpdate={r.mayUpdate} />
                   </td>
                   <td>
                     <LeadAssignControl

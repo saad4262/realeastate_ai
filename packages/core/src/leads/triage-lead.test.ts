@@ -92,6 +92,30 @@ describe('updateLeadStatus', () => {
     expect(sets[0]).toMatchObject({ status: 'contacted' });
   });
 
+  it('Converted and Lost close the lead and record which way (ADR 0134); the workflow still hears "closed"', async () => {
+    for (const choice of ['converted', 'lost'] as const) {
+      const { db, sets, events } = fakeDb({ reads: [[{ ...enquiry(), status: 'qualified' }]], returns: [[{ id: leadId, status: 'closed', assignedTo: null }]] });
+      await expect(updateLeadStatus(db, owner, leadId, choice)).resolves.toMatchObject({ status: 'closed', outcome: choice });
+      expect(sets[0]).toMatchObject({ status: 'closed', outcome: choice });
+      expect(events[0]).toMatchObject({ kind: 'lead.status_changed', data: { to: 'closed', outcome: choice } });
+    }
+  });
+
+  it('reopening a converted lead clears the outcome; an ordinary move never names the column', async () => {
+    const reopened = fakeDb({ reads: [[{ ...enquiry(), status: 'closed', outcome: 'converted' }]], returns: [[{ id: leadId, status: 'contacted', assignedTo: null }]] });
+    await updateLeadStatus(reopened.db, owner, leadId, 'contacted');
+    expect(reopened.sets[0]).toMatchObject({ status: 'contacted', outcome: null });
+    const plain = fakeDb({ reads: [[{ ...enquiry(), status: 'new', outcome: null }]], returns: [[{ id: leadId, status: 'contacted', assignedTo: null }]] });
+    await updateLeadStatus(plain.db, owner, leadId, 'contacted');
+    expect(plain.sets[0]).not.toHaveProperty('outcome');
+  });
+
+  it('on a database without migration 0126, Converted is refused in words, not a 500', async () => {
+    const { db } = fakeDb({ reads: [[enquiry()]] });
+    (db as unknown as { returning: () => Promise<never> }).returning = () => Promise.reject(Object.assign(new Error('column "outcome" does not exist'), { code: '42703' }));
+    expect(await code(updateLeadStatus(db, owner, leadId, 'converted'))).toBe('invalid');
+  });
+
   it("treats another agent's lead as not found, and writes nothing", async () => {
     // Not assigned to them and not from their listing: they cannot see it, so
     // they cannot learn it exists (ADR 0014).

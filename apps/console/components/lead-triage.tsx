@@ -2,7 +2,7 @@
 
 import { useOptimistic, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import type { LeadAssignee, LeadKind, LeadStatus } from '@repo/core/leads';
+import type { LeadAssignee, LeadKind, LeadOutcome, LeadStatus } from '@repo/core/leads';
 import { useToast } from '@/components/toast';
 import { assignLeadAction, setLeadStatusAction } from '@/lib/lead-actions';
 import styles from './lead-table.module.css';
@@ -15,7 +15,10 @@ export const STATUS_LABEL: Record<LeadStatus, string> = {
   closed: 'Closed',
 };
 
-const STATUSES = Object.keys(STATUS_LABEL) as LeadStatus[];
+/** What the control offers: the open statuses, then the two ways to close (ADR 0134). */
+type Choice = LeadStatus | LeadOutcome;
+const CHOICE_LABEL: Record<Choice, string> = { ...STATUS_LABEL, converted: 'Converted', lost: 'Lost' };
+const CHOICES: Choice[] = ['new', 'contacted', 'qualified', 'nurture', 'converted', 'lost'];
 
 /**
  * The status of one lead, as a control when this actor may change it.
@@ -31,20 +34,23 @@ const STATUSES = Object.keys(STATUS_LABEL) as LeadStatus[];
 export function LeadStatusControl({
   leadId,
   status,
+  outcome = null,
   mayUpdate,
 }: {
   leadId: string;
   status: LeadStatus;
+  /** How it ended, when closed as Converted or Lost. */
+  outcome?: LeadOutcome | null;
   mayUpdate: boolean;
 }) {
   const router = useRouter();
   const { toast } = useToast();
   const [pending, startTransition] = useTransition();
-  const [shown, setShown] = useOptimistic(status);
+  const [shown, setShown] = useOptimistic<Choice>(status === 'closed' && outcome ? outcome : status);
 
   const badge = (
     <span className={`${styles.badge} ${shown === 'new' ? styles.statusNew : styles.statusDone}`}>
-      {STATUS_LABEL[shown]}
+      {CHOICE_LABEL[shown]}
     </span>
   );
   if (!mayUpdate) return badge;
@@ -56,7 +62,7 @@ export function LeadStatusControl({
       disabled={pending}
       aria-label="Lead status"
       onChange={(event) => {
-        const next = event.target.value as LeadStatus;
+        const next = event.target.value as Choice;
         startTransition(async () => {
           setShown(next);
           const result = await setLeadStatusAction(leadId, next);
@@ -70,9 +76,10 @@ export function LeadStatusControl({
         });
       }}
     >
-      {STATUSES.map((s) => (
+      {/* A lead closed before outcomes were kept keeps its plain Closed until someone picks which way. */}
+      {(shown === 'closed' ? [...CHOICES, 'closed' as const] : CHOICES).map((s) => (
         <option key={s} value={s}>
-          {STATUS_LABEL[s]}
+          {CHOICE_LABEL[s]}
         </option>
       ))}
     </select>

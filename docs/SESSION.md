@@ -1127,3 +1127,18 @@ passes ~10 entries, move the older ones to a new archive file.
   typecheck + lint + leads/mail/contacts tests green after the merge, pushed, main fast-forwarded to c0448e9d.
 - Left unfinished (exact next step): decide the overlap — the lead workspace and the CRM contact page are both eight-tab pages on one person.
 - Risks / watch: dev DB = production DB; the spec writes only in the throwaway test agency.
+- Then (the user: "the UI is not exactly the same, compare and match it"): compared every screen with the Stitch mocks and closed
+  the gaps — Likelihood column + lead score (core `scoreLead`, a fixed rule, ADR 0134 amended), checkbox column, filters as drawn
+  (Lead type = role, Source, More filters with 80%/50% pills + Export CSV), Sync portals → Integrations, `#LD-` ids, one-line
+  scrolling tab strip, "AI lead assistant"/"AI insights", score card + bar, Requirements' five qualification rows, Instagram/
+  Facebook channel chips, Property activity from their leads, Journey as one flat six-step list (lead pills when several),
+  Notes | Documents side by side (Upload document opens the full panel). Checks: core + console + e2e typecheck, eslint,
+  13 board tests (break-test red), e2e green on DEV with screenshots. Not committed (needs the user's go).
+- Still different on purpose: Converted/Lost stay one "Closed" (the lead table has no outcome — needs a migration, the user's
+  call); "Lead score" not "AI lead score"; no "Insert AI draft" or "% match" on recommendations (nothing computes them).
+- Then (the user: "add converted and lost too, commit, push, merge"): migration 0126 `lead.outcome` + CHECK, applied on DEV
+  (verified: column there, CHECK refuses an outcome on an open lead). updateLeadStatus takes Converted/Lost (status closed +
+  outcome; reopening clears it; ordinary moves never write the column); LeadRow.outcome read via to_jsonb so production keeps
+  working before its migration (checked: a missing key reads null). Board: seven pills as drawn, Closed only when needed.
+  Checks: core/console/db/smoke/e2e typecheck, eslint, leads 95 tests + break-tests red, db 37, migration rules, e2e green on DEV
+  (closes a lead as Converted through the control). Production migration 0126: not run (no production credentials here).

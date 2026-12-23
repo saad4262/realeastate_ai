@@ -24,10 +24,10 @@ import {
   type Nudge,
   type TimelineItem,
 } from '@repo/core/contacts';
-import { listAgencyLeads, listLeadAssignees, type LeadAssignee, type LeadRow } from '@repo/core/leads';
+import { listAgencyLeads, listLeadAssignees, scoreLead, toBoardRows, type LeadAssignee, type LeadRow } from '@repo/core/leads';
 import { listAppointments, type AppointmentView } from '@repo/core/appointments';
 import { listContactSocialMessages, type SocialMessageRow } from '@repo/core/social';
-import { documentStorageConfigured, listDocuments, RECORD_KINDS } from '@repo/core/documents';
+import { DOCUMENT_KIND_LABELS, documentStorageConfigured, listDocuments, RECORD_KINDS } from '@repo/core/documents';
 import { ContactAssign } from '@/components/contacts/contact-assign';
 import { DocumentsPanel } from '@/components/documents/documents-panel';
 import { LeadAssignControl, LeadStatusControl } from '@/components/lead-triage';
@@ -35,9 +35,10 @@ import hub from '@/components/live-hub/live-hub.module.css';
 import { getConsoleDb } from '@/lib/db';
 import { loadListingActor } from '@/lib/load-actor';
 import { requireConsoleAccess } from '@/lib/require-console-access';
-import { initials } from './board-page';
+import { initials, SCORE_HELP, scoreFill } from './board-page';
 import s from './leads.module.css';
 import { NoteBox } from './note-box';
+import { TabStrip } from './tab-strip';
 import { parseWorkspaceTab, surfacePaths, tabPath, WORKSPACE_TABS, type LeadsSurface, type WorkspaceTab } from './paths';
 
 /**
@@ -56,6 +57,9 @@ const STAMP = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short',
 const ENGAGEMENT_TONE: Record<Engagement, string> = { hot: s.red!, warm: s.amber!, quiet: s.grey!, none: s.grey! };
 const LEAD_STATUS_LABEL: Record<LeadRow['status'], string> = { new: 'New', contacted: 'Contacted', qualified: 'Qualified', nurture: 'Active', closed: 'Closed' };
 const LEAD_STATUS_TONE: Record<LeadRow['status'], string> = { new: s.blue!, contacted: s.amber!, qualified: s.green!, nurture: s.blue!, closed: s.grey! };
+/** A lead's stage in words and colour: Converted or Lost once it closed that way (ADR 0134). */
+const stageLabel = (l: LeadRow) => (l.outcome === 'converted' ? 'Converted' : l.outcome === 'lost' ? 'Lost' : LEAD_STATUS_LABEL[l.status]);
+const stageTone = (l: LeadRow) => (l.outcome === 'converted' ? s.green! : LEAD_STATUS_TONE[l.status]);
 const KIND_LABEL: Record<LeadRow['kind'], string> = { enquiry: 'Enquiry', inspection: 'Inspection request', appraisal: 'Appraisal request', offer: 'Private offer' };
 const ROLE_LABEL: Record<string, string> = { buyer: 'Buyer', seller: 'Seller', landlord: 'Landlord', tenant: 'Tenant', investor: 'Investor', renter: 'Renter' };
 const SOURCE_LABEL: Record<string, string> = { website: 'Website enquiry', manual: 'Added by agent', portal: 'Portal', import: 'Import', enquiry: 'Website enquiry', offer: 'Private offer', email: 'Email' };
@@ -63,6 +67,7 @@ const FACT_LABEL: Record<string, string> = {
   price_from: 'Budget from', price_to: 'Budget up to', bedrooms: 'Bedrooms', bathrooms: 'Bathrooms', suburbs: 'Suburbs',
   property_type: 'Property type', timeline: 'Timeframe', own_address: 'Their own address', own_when: 'Selling when',
 };
+const ACTIVITY_LABEL: Record<LeadRow['kind'], string> = { enquiry: 'Enquired', inspection: 'Inspection requested', appraisal: 'Appraisal requested', offer: 'Offer made' };
 const AUD = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD', maximumFractionDigits: 0 });
 
 const ASIDE_SUBTITLE: Record<WorkspaceTab, string> = {
@@ -96,6 +101,39 @@ function Field({ label, children, mono = false }: { label: string; children: Rea
 }
 
 const dash = <span className={s.muted}>—</span>;
+const tagOf = (id: string) => id.replace(/-/g, '').slice(-6).toUpperCase();
+
+/** "2h ago", "Yesterday", "12 Dec": the mock's short time pills. */
+function shortAgo(at: Date, now = new Date()): string {
+  const mins = Math.max(0, Math.round((now.getTime() - at.getTime()) / 60_000));
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  if (hours < 48) return 'Yesterday';
+  return SHORT.format(at);
+}
+
+type Score = { score: number; why: string[] } | null;
+
+/** The board's lead score for this person: the best of their open leads, or, with none on record yet, the contact itself. */
+function contactScore(c: ContactView, leads: LeadRow[], now: Date): Score {
+  let best: Score = null;
+  for (const r of toBoardRows({ leads, emails: [], texts: [], calls: [], appointments: [], social: [] }, now)) {
+    const sc = scoreLead(r, now);
+    if (sc && (!best || sc.score > best.score)) best = sc;
+  }
+  if (best || leads.length) return best;
+  return scoreLead({ stage: 'new', temp: null, assigneeName: c.assigneeName, contactId: c.id, at: c.createdAt }, now);
+}
+
+function ScoreBar({ score, wide = false }: { score: number; wide?: boolean }) {
+  return (
+    <span className={wide ? s.barWide : s.bar}>
+      <span className={`${s.barFill} ${scoreFill(score)}`} style={{ width: `${score}%` }} />
+    </span>
+  );
+}
 
 function budgetOf(reqs: BuyerRequirementView[]): string | null {
   const active = reqs.find((r) => r.status === 'active') ?? reqs[0];
@@ -149,6 +187,7 @@ type Ctx = {
   requirements: BuyerRequirementView[];
   recent: TimelineItem[];
   signals: ContactSignals;
+  score: Score;
   webUrl: string;
   actor: Awaited<ReturnType<typeof requireConsoleAccess>>['actor'];
   sp: Params;
@@ -188,7 +227,8 @@ export async function LeadWorkspacePage({ surface, params, searchParams }: { sur
   ]);
   const signals = profileSignals(facts, new Date());
   const leads = leadPage?.rows ?? [];
-  const ctx: Ctx = { surface, p, c, leads, requirements, recent: recentPage.items, signals, webUrl: process.env.NEXT_PUBLIC_WEB_URL ?? 'http://web.lvh.me:3000', actor, sp };
+  const score = contactScore(c, leads, new Date());
+  const ctx: Ctx = { surface, p, c, leads, requirements, recent: recentPage.items, signals, score, webUrl: process.env.NEXT_PUBLIC_WEB_URL ?? 'http://web.lvh.me:3000', actor, sp };
 
   let body: React.ReactNode;
   switch (tab) {
@@ -224,14 +264,14 @@ export async function LeadWorkspacePage({ surface, params, searchParams }: { sur
               <div style={{ minWidth: 0 }}>
                 <div className={s.wsTitleRow}>
                   <h1 id="lead-title" className={s.wsName}>{c.name}</h1>
-                  <span className={s.tag}>Contact ID: CNT-{c.id.replace(/-/g, '').slice(-6).toUpperCase()}{role ? ` · ${role} lead` : ''}</span>
+                  <span className={s.tag}>{openLead ? `Lead ID: LD-${tagOf(openLead.id)}` : `Contact ID: CNT-${tagOf(c.id)}`}{role ? ` · ${role} lead` : ''}</span>
                 </div>
                 <div className={s.wsChips}>
                   <span className={`${s.badge} ${ENGAGEMENT_TONE[signals.engagement]}`} title={signals.why}>
                     <span className={s.dot} />
                     {signals.engagement === 'none' ? ENGAGEMENT_LABELS.none : `${ENGAGEMENT_LABELS[signals.engagement]} lead`}
                   </span>
-                  {openLead ? <span className={`${s.badge} ${LEAD_STATUS_TONE[openLead.status]}`}>{LEAD_STATUS_LABEL[openLead.status]}</span> : null}
+                  {openLead ? <span className={`${s.badge} ${stageTone(openLead)}`}>{stageLabel(openLead)}</span> : null}
                   <span className={`${s.badge} ${s.blue} ${s.chipBlueBorder}`}>
                     <Icon name="auto_awesome" size={15} />
                     Lead workspace{anyAi ? ' · AI assisted' : ''}
@@ -259,7 +299,7 @@ export async function LeadWorkspacePage({ surface, params, searchParams }: { sur
               ) : null}
               <Link href={panelOff ? here : `${here}?panel=off`} className={s.btnBlue} aria-pressed={!panelOff}>
                 <Icon name="smart_toy" size={15} className={s.btnIcon} />
-                Lead assistant
+                AI Assistant
               </Link>
               <Link href={p.board} className={s.square} aria-label="Close and go back to all leads">
                 <Icon name="close" size={18} />
@@ -284,9 +324,16 @@ export async function LeadWorkspacePage({ surface, params, searchParams }: { sur
                 <span className={s.statValue}>{c.assigneeName ?? 'Unassigned'}</span>
               )}
             </div>
-            <div className={s.stat} title={signals.why}>
-              <span className={s.statLabel}>Lead signal</span>
-              <span className={s.statValue}>{ENGAGEMENT_LABELS[signals.engagement]}</span>
+            <div className={s.stat} title={score ? `${SCORE_HELP} Here: ${score.why.join(', ')}.` : signals.why}>
+              <span className={s.statLabel}>Lead score</span>
+              {score ? (
+                <span className={s.statScore}>
+                  <span className={s.scoreNum}>{score.score}/100</span>
+                  <ScoreBar score={score.score} wide />
+                </span>
+              ) : (
+                <span className={s.statValue}>{leads.length ? 'Closed' : '—'}</span>
+              )}
             </div>
             <div className={s.stat}>
               <span className={s.statLabel}>Budget</span>
@@ -302,14 +349,14 @@ export async function LeadWorkspacePage({ surface, params, searchParams }: { sur
             </div>
           </div>
 
-          <nav className={s.wsTabs} aria-label="Lead workspace sections">
+          <TabStrip className={s.wsTabs}>
             {WORKSPACE_TABS.map((t) => (
               <Link key={t.key} href={tabPath(p.board, c.id, t.key) + (panelOff ? '?panel=off' : '')} className={t.key === tab ? s.wsTabOn : s.wsTab} aria-current={t.key === tab ? 'page' : undefined}>
                 <Icon name={t.icon} size={15} />
                 {t.label}
               </Link>
             ))}
-          </nav>
+          </TabStrip>
         </header>
 
         <div className={s.wsBody}>
@@ -354,11 +401,11 @@ function Assistant({ ctx, tab }: { ctx: Ctx; tab: WorkspaceTab }) {
       : { label: 'Nothing waiting', text: 'No reply owed and nothing overdue. Set a next action on the contact to keep it here.' };
   const insights = [signals.why, ...signals.nudges.map((n) => n.text)].filter((t, i, all) => all.indexOf(t) === i).slice(0, 4);
   return (
-    <aside className={s.aside} aria-label="Lead assistant">
+    <aside className={s.aside} aria-label="AI lead assistant">
       <div className={s.asideHead}>
         <span className={s.asideTitle}>
-          <Icon name="smart_toy" size={17} className={s.ok} />
-          Lead assistant
+          <Icon name="smart_toy" size={17} className={s.blueIcon} />
+          AI lead assistant
         </span>
         <span className={`${s.badge} ${s.green}`}>Active</span>
       </div>
@@ -370,7 +417,7 @@ function Assistant({ ctx, tab }: { ctx: Ctx; tab: WorkspaceTab }) {
         </div>
         <p className={s.small}>{action.text}</p>
       </div>
-      <p className={s.overline}>Insights</p>
+      <p className={s.overline}>AI insights</p>
       <ul className={s.insights}>
         {insights.map((text, i) => {
           const n = signals.nudges.find((x) => x.text === text);
@@ -401,7 +448,7 @@ function Assistant({ ctx, tab }: { ctx: Ctx; tab: WorkspaceTab }) {
 // ── 1. Overview ───────────────────────────────────────────
 
 async function OverviewTab(ctx: Ctx) {
-  const { c, leads, requirements, recent, signals, p, actor } = ctx;
+  const { c, leads, requirements, recent, signals, p, actor, score } = ctx;
   const db = getConsoleDb();
   const upcoming = await listAppointments(db, actor, { contact: c.ref, when: 'upcoming', limit: 1 }).then((r) => r.rows[0] ?? null, () => null);
   const latest = leads[0];
@@ -427,31 +474,32 @@ async function OverviewTab(ctx: Ctx) {
         <section className={`${s.card} ${s.span2}`}>
           <div className={s.cardHead}>
             <h2 className={s.h3}>Overview</h2>
-            {c.mayUpdate ? <Link href={`${p.contacts}/${c.id}?edit=1`} className={s.link}>Edit details</Link> : null}
+            {c.mayUpdate ? <span className={`${s.small} ${s.muted}`}>Click any highlighted value to edit</span> : null}
           </div>
           <div className={s.fields}>
-            <Field label="Lead type">{roleOf(c, leads) ?? dash}</Field>
-            <Field label="Lead source">{sourceText}</Field>
+            <Field label="Lead type">{c.mayUpdate ? <Link href={`${p.contacts}/${c.id}?edit=1`} className={s.editable}>{roleOf(c, leads) ?? 'Add'}</Link> : (roleOf(c, leads) ?? dash)}</Field>
+            <Field label="Lead source &amp; campaign">{sourceText}</Field>
             <Field label="Created">{FULL.format(latest?.createdAt ?? c.createdAt)}</Field>
-            <Field label="Assigned to">{c.assigneeName ?? 'Unassigned'}</Field>
-            <Field label="Budget" mono>{budgetOf(requirements) ?? dash}</Field>
+            <Field label="Assigned team">{c.assigneeName ?? 'Unassigned'}</Field>
+            <Field label="Budget" mono>{c.mayUpdate ? <Link href={tabPath(p.board, c.id, 'requirements')} className={s.editable}>{budgetOf(requirements) ?? 'Add'}</Link> : (budgetOf(requirements) ?? dash)}</Field>
             <Field label="Purchase timeframe">{timeframeOf(leads) ?? dash}</Field>
           </div>
         </section>
-        <section className={s.panelCard}>
+        <section className={s.panelCard} title={SCORE_HELP}>
           <div className={s.cardHead}>
-            <h2 className={s.h3}>Lead signal</h2>
-            <span className={`${s.h2} ${signals.engagement === 'hot' ? s.ok : ''}`} style={{ fontFamily: 'var(--f-mono)' }}>{ENGAGEMENT_LABELS[signals.engagement]}</span>
+            <h2 className={s.h3}>Lead score</h2>
+            <span className={s.scoreBig}>{score ? `${score.score}/100` : leads.length ? 'Closed' : '—'}</span>
           </div>
-          <p className={`${s.small} ${s.muted}`}>{signals.why}</p>
-          <span className={`${s.badge} ${s.grey}`} style={{ alignSelf: 'flex-start', border: '1px solid var(--border)', background: 'var(--surface)' }}>From activity</span>
+          {score ? <ScoreBar score={score.score} wide /> : null}
+          <p className={`${s.small} ${s.muted}`}>{score ? `${score.why.join(', ')}. ${signals.why}` : signals.why}</p>
+          <span className={`${s.badge} ${s.grey}`} style={{ alignSelf: 'flex-start', border: '1px solid var(--border)', background: 'var(--surface)' }}>Worked out from activity</span>
         </section>
       </div>
 
       <section className={s.card}>
         <div className={s.cardHead}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <h2 className={s.h3}>Lead journey</h2>
+            <h2 className={s.h3}>AI lead journey</h2>
             {latest ? <span className={`${s.badge} ${latest.status === 'new' ? s.amber : s.green}`}>{latest.status === 'new' ? 'Waiting' : 'On track'}</span> : null}
           </span>
           <Link href={tabPath(p.board, c.id, 'journey')} className={s.link}>Open full journey</Link>
@@ -463,13 +511,13 @@ async function OverviewTab(ctx: Ctx) {
         <section className={s.card}>
           <div className={s.cardHead}>
             <h2 className={s.h3}>Latest communication &amp; next follow-up</h2>
-            <Link href={tabPath(p.board, c.id, 'communication')} className={s.link}>View thread</Link>
+            <Link href={tabPath(p.board, c.id, 'communication')} className={`${s.link} ${s.nowrap}`}>View thread</Link>
           </div>
           {talk && lastTalk ? (
             <div className={s.item}>
               <div className={s.itemRow}>
                 <span className={`${s.small} ${s.muted}`}>{talk.channel}</span>
-                <span className={`${s.small} ${s.muted}`}>{agoWords(lastTalk.at, new Date())} ago</span>
+                <span className={`${s.small} ${s.muted} ${s.nowrap}`}>{shortAgo(lastTalk.at)}</span>
               </div>
               <p className={s.itemText}>{talk.text ? `“${talk.text}”` : talk.title}</p>
             </div>
@@ -493,7 +541,7 @@ async function OverviewTab(ctx: Ctx) {
               {recent.slice(0, 5).map((t) => (
                 <div key={`${t.type}:${t.id}`} className={s.line}>
                   <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{describe(t).title}</span>
-                  <span className={`${s.mono} ${s.chip} ${s.grey}`}>{agoWords(t.at, new Date())} ago</span>
+                  <span className={`${s.chip} ${s.grey} ${s.small}`}>{shortAgo(t.at)}</span>
                 </div>
               ))}
             </div>
@@ -518,7 +566,7 @@ function Steps({ lead }: { lead: LeadRow }) {
       : { title: '3. Assignment', text: 'Nobody owns it yet', state: 'wait', by: 'Awaiting an owner' },
     lead.status === 'new'
       ? { title: '4. Follow-up', text: 'No reply recorded yet', state: 'wait', by: 'Awaiting first contact' }
-      : { title: `4. ${LEAD_STATUS_LABEL[lead.status]}`, text: lead.status === 'closed' ? 'Lead closed' : 'In conversation', state: 'done', by: 'Agent completed' },
+      : { title: `4. ${stageLabel(lead)}`, text: lead.status === 'closed' ? (lead.outcome ? `Closed as ${stageLabel(lead).toLowerCase()}` : 'Lead closed') : 'In conversation', state: 'done', by: 'Agent completed' },
   ];
   return (
     <div className={s.steps}>
@@ -602,22 +650,32 @@ async function PersonalTab(ctx: Ctx) {
 
 // ── 3. Requirements & qualification ───────────────────────
 
-function RequirementsTab({ c, leads, requirements, p }: Ctx) {
+function RequirementsTab({ c, leads, requirements, p, signals }: Ctx) {
   const understood = leads.find((l) => l.ai);
   const roles = new Set<string>([...c.roles, ...c.inferredRoles]);
+  const openLead = leads.find((l) => l.status !== 'closed') ?? leads[0];
+  const brief = requirements.find((r) => r.status === 'active') ?? requirements[0];
+  const filled = brief ? [brief.suburbs.length, brief.priceMin ?? brief.priceMax, brief.propertyTypes.length, brief.minBedrooms, brief.minBathrooms].filter(Boolean).length : 0;
+  const qualification: [string, string][] = [
+    ['Motivation', understood?.ai?.urgency === 'high' ? 'High' : understood?.ai?.urgency ? 'Medium' : 'Not read'],
+    ['Timeframe', timeframeOf(leads) ?? 'Not said'],
+    ['Finance readiness', leads.some((l) => l.kind === 'offer') ? 'Offer made' : 'Not recorded'],
+    ['Requirements clarity', !brief ? 'No brief' : filled >= 4 ? 'High' : filled >= 2 ? 'Medium' : 'Low'],
+    ['Engagement', ENGAGEMENT_LABELS[signals.engagement]],
+  ];
   return (
     <>
       <div className={s.itemRow}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <span className={`${s.small} ${s.muted}`}>Lead type:</span>
+          <span className={`${s.small} ${s.muted}`}>Lead type template:</span>
           {(['buyer', 'seller', 'landlord', 'tenant', 'investor'] as const).map((r) => (
             <span key={r} className={roles.has(r) ? s.pillOn : s.pill}>{ROLE_LABEL[r]}</span>
           ))}
         </span>
         <span className={`${s.badge} ${s.grey}`} style={{ border: '1px solid var(--border)' }}>Agent entered{understood ? ' + AI read' : ''}</span>
       </div>
-      <div className={s.grid3}>
-        <section className={`${s.card} ${s.span2}`}>
+      <div className={s.grid21}>
+        <section className={s.card}>
           <div className={s.cardHead}>
             <h2 className={s.h3}>{roles.has('tenant') && !roles.has('buyer') ? 'Rental brief' : 'Buyer requirements'}</h2>
             {c.mayUpdate ? <Link href={`${p.contacts}/${c.id}?tab=requirements`} className={s.link}>{requirements.length ? 'Edit brief' : 'Add a brief'}</Link> : null}
@@ -641,14 +699,18 @@ function RequirementsTab({ c, leads, requirements, p }: Ctx) {
         <section className={s.panelCard}>
           <div className={s.cardHead}>
             <h2 className={s.h3}>Qualification assessment</h2>
-            {understood?.ai ? <span className={`${s.badge} ${s.green}`}>AI read</span> : null}
+            {openLead ? <span className={`${s.badge} ${stageTone(openLead)}`}>{stageLabel(openLead)}</span> : null}
           </div>
-          {understood?.ai ? (
+          <div className={s.qa}>
+            <div className={`${s.qaRow} ${s.qaHead}`}><span>Qualification</span><span>Result</span></div>
+            {qualification.map(([k, v]) => (
+              <div key={k} className={s.qaRow}><span>{k}</span><span className={s.strong}>{v}</span></div>
+            ))}
+          </div>
+          {understood?.ai && understood.ai.facts.some((f) => f.field !== 'timeline') ? (
             <div className={s.qa}>
-              <div className={`${s.qaRow} ${s.qaHead}`}><span>Qualification</span><span>Result</span></div>
-              <div className={s.qaRow}><span>Intent</span><span className={s.strong}>{ROLE_LABEL[understood.ai.intent] ?? understood.ai.intent.replace(/_/g, ' ')}</span></div>
-              <div className={s.qaRow}><span>Urgency</span><span className={s.strong}>{understood.ai.urgency === 'high' ? 'High' : understood.ai.urgency ? 'Normal' : '—'}</span></div>
-              {understood.ai.facts.map((f) => (
+              <div className={`${s.qaRow} ${s.qaHead}`}><span>Read from their message</span><span className={`${s.badge} ${s.blue}`}>AI generated</span></div>
+              {understood.ai.facts.filter((f) => f.field !== 'timeline').map((f) => (
                 <div key={f.field} className={s.qaRow} title={`“${f.quote}”`}>
                   <span>{FACT_LABEL[f.field] ?? f.field}</span>
                   <span className={s.strong}>{factValue(f)}</span>
@@ -657,7 +719,7 @@ function RequirementsTab({ c, leads, requirements, p }: Ctx) {
               {understood.ai.intentWhy ? <p className={`${s.small} ${s.muted}`} style={{ marginTop: 8 }}>{understood.ai.intentWhy}</p> : null}
             </div>
           ) : (
-            <p className={`${s.small} ${s.muted}`}>Not read yet. When the lead-understanding skill is on, each enquiry’s intent, urgency and details appear here, labelled as the AI’s.</p>
+            null
           )}
         </section>
       </div>
@@ -667,9 +729,9 @@ function RequirementsTab({ c, leads, requirements, p }: Ctx) {
 
 // ── 4. Communication ──────────────────────────────────────
 
-const CHANNELS = ['all', 'email', 'sms', 'call', 'social', 'website'] as const;
+const CHANNELS = ['all', 'email', 'sms', 'call', 'instagram', 'facebook', 'website'] as const;
 type Channel = (typeof CHANNELS)[number];
-const CHANNEL_LABEL: Record<Channel, string> = { all: 'All channels', email: 'Email', sms: 'SMS', call: 'Calls', social: 'Facebook & Instagram', website: 'Website' };
+const CHANNEL_LABEL: Record<Channel, string> = { all: 'All channels', email: 'Email', sms: 'SMS', call: 'Calls', instagram: 'Instagram', facebook: 'Facebook', website: 'Website' };
 
 async function CommunicationTab(ctx: Ctx) {
   const { c, p, actor, sp } = ctx;
@@ -688,7 +750,7 @@ async function CommunicationTab(ctx: Ctx) {
     else if (t.type === 'call') msgs.push({ key: `c${t.id}`, at: t.at, channel: 'call', chip: t.aiStatus ? 'AI call back' : 'Missed call', title: c.name, text: t.aiSummary, href: `${p.calls}?call=${t.id}`, tone: s.amber! });
     else if (t.type === 'lead') msgs.push({ key: `l${t.id}`, at: t.at, channel: 'website', chip: `Website · ${KIND_LABEL[t.kind]}`, title: t.address, text: t.message, href: t.threadId ? `${p.inbox}?thread=${t.threadId}` : null, tone: s.green! });
   }
-  for (const m of social) msgs.push({ key: `m${m.id}`, at: m.sentAt, channel: 'social', chip: `${m.platform === 'instagram' ? 'Instagram' : 'Facebook'} · ${m.kind === 'dm' ? 'Message' : 'Comment'}`, title: m.pageName, text: m.text, href: '/social', tone: s.blue! });
+  for (const m of social) msgs.push({ key: `m${m.id}`, at: m.sentAt, channel: m.platform === 'instagram' ? 'instagram' : 'facebook', chip: `${m.platform === 'instagram' ? 'Instagram' : 'Facebook'} · ${m.kind === 'dm' ? 'Message' : 'Comment'}`, title: m.pageName, text: m.text, href: '/social', tone: s.blue! });
   msgs.sort((a, b) => b.at.getTime() - a.at.getTime());
   const shown = channel === 'all' ? msgs : msgs.filter((m) => m.channel === channel);
   const here = tabPath(p.board, c.id, 'communication');
@@ -749,7 +811,7 @@ async function CommunicationTab(ctx: Ctx) {
 // ── 5. Properties & matching ──────────────────────────────
 
 async function PropertiesTab(ctx: Ctx) {
-  const { c, p, actor, webUrl } = ctx;
+  const { c, p, actor, webUrl, leads } = ctx;
   const db = getConsoleDb();
   const [properties, history, matches] = await Promise.all([
     listContactProperties(db, actor, c.ref),
@@ -780,22 +842,26 @@ async function PropertiesTab(ctx: Ctx) {
           )}
         </section>
         <section className={s.card}>
-          <div className={s.cardHead}>
-            <h2 className={s.h3}>Property activity</h2>
-            <span className={s.tag}>{history.views} views · {history.saved} saved · {history.searches} searches</span>
-          </div>
-          {history.rows.length ? (
-            <div className={s.list}>
-              {history.rows.slice(0, 6).map((h) => (
-                <div key={h.id} className={s.rowBox}>
-                  <span><strong>{h.kind === 'view' ? 'Viewed:' : h.kind === 'saved' ? 'Saved:' : 'Searched:'}</strong> {h.what}</span>
-                  <span className={`${s.small} ${s.muted} ${s.nowrap}`}>{SHORT.format(h.at)}</span>
-                </div>
-              ))}
+          <h2 className={s.h3}>Property activity</h2>
+          <div className={s.list}>
+            {leads.slice(0, 4).map((l) => (
+              <div key={l.id} className={s.rowBox}>
+                <span><strong>{ACTIVITY_LABEL[l.kind]}:</strong> {l.address}{l.offerAmount !== null ? ` — ${AUD.format(l.offerAmount)}` : ''}</span>
+                <span className={`${s.small} ${s.muted} ${s.nowrap}`}>{SHORT.format(l.createdAt)}</span>
+              </div>
+            ))}
+            <div className={s.rowBox}>
+              <span><strong>Offers made:</strong> {leads.some((l) => l.kind === 'offer') ? 'Through the website' : 'None yet'}</span>
+              <span className={`${s.mono} ${s.muted}`}>{leads.filter((l) => l.kind === 'offer').length}</span>
             </div>
-          ) : (
-            <p className={`${s.small} ${s.muted}`}>{history.tie === 'none' ? 'No website account tied to them, so no views or searches to show.' : 'No views, saves or searches yet.'}</p>
-          )}
+            {history.rows.slice(0, 4).map((h) => (
+              <div key={h.id} className={s.rowBox}>
+                <span><strong>{h.kind === 'view' ? 'Viewed online:' : h.kind === 'saved' ? 'Saved:' : 'Searched:'}</strong> {h.what}</span>
+                <span className={`${s.small} ${s.muted} ${s.nowrap}`}>{SHORT.format(h.at)}</span>
+              </div>
+            ))}
+            {history.tie === 'none' ? <p className={`${s.small} ${s.muted}`}>No website account tied to them, so no views or searches to show.</p> : null}
+          </div>
         </section>
       </div>
       <section className={s.card}>
@@ -829,76 +895,92 @@ async function PropertiesTab(ctx: Ctx) {
 // ── 6. Lead journey ───────────────────────────────────────
 
 async function JourneyTab(ctx: Ctx) {
-  const { c, leads, p, actor } = ctx;
+  const { c, leads, p, actor, sp, requirements } = ctx;
   const assignees = await listLeadAssignees(getConsoleDb(), actor).catch((): LeadAssignee[] => []);
-  const open = leads.filter((l) => l.status !== 'closed').length;
+  const wanted = first(sp.lead);
+  const lead = leads.find((l) => l.id === wanted) ?? leads.find((l) => l.status !== 'closed') ?? leads[0];
+  const here = tabPath(p.board, c.id, 'journey');
   return (
     <>
       <div className={s.journeyHead}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <h2 className={s.h3}>Lead journey</h2>
-          <span className={`${s.badge} ${open ? s.green : s.grey}`}>{open ? `${open} open` : 'Nothing open'}</span>
+          <h2 className={s.h3}>Lead automation journey</h2>
+          {lead ? <span className={`${s.badge} ${lead.status === 'closed' ? s.grey : s.green}`}>{lead.status === 'closed' ? 'Closed' : 'Active'}</span> : null}
         </span>
-        <span className={s.actions}>
-          <Link href={p.automations} className={s.btn}>Automations</Link>
+        <span className={`${s.actions} ${s.triage}`}>
+          {lead ? <LeadStatusControl leadId={lead.id} status={lead.status} outcome={lead.outcome} mayUpdate={lead.mayUpdate} /> : null}
+          {lead ? <LeadAssignControl leadId={lead.id} kind={lead.kind} assignedTo={lead.assignedTo} assigneeName={lead.assigneeName} assignees={assignees} /> : null}
+          <Link href={p.automations} className={s.btn}>Edit settings</Link>
           <Link href={tabPath(p.board, c.id, 'tasks')} className={s.btn}>View history</Link>
         </span>
       </div>
-      {leads.length === 0 ? (
-        <p className={`${s.small} ${s.muted}`}>No enquiries, inspections, appraisals or offers from them yet.</p>
+      {leads.length > 1 ? (
+        <nav className={s.pills} aria-label="Which lead">
+          {leads.map((l) => (
+            <Link key={l.id} href={`${here}?lead=${l.id}`} className={l.id === lead?.id ? s.pillOn : s.pill} aria-current={l.id === lead?.id ? 'true' : undefined}>
+              {KIND_LABEL[l.kind]} · {l.address} <span className={s.pillCount}>#LD-{tagOf(l.id)}</span>
+            </Link>
+          ))}
+        </nav>
+      ) : null}
+      {lead ? (
+        <JourneySteps lead={lead} inbox={p.inbox} hasBrief={requirements.length > 0} matchesHref={tabPath(p.board, c.id, 'properties')} briefHref={`${p.contacts}/${c.id}?tab=requirements`} />
       ) : (
-        leads.map((l) => (
-          <section key={l.id} className={s.card}>
-            <div className={s.cardHead}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <h3 className={s.h3}>{KIND_LABEL[l.kind]}: {l.address}</h3>
-                <span className={s.tag}>#{l.id.replace(/-/g, '').slice(-6).toUpperCase()} · {SHORT.format(l.createdAt)}</span>
-              </span>
-              <span className={`${s.actions} ${s.triage}`}>
-                <LeadStatusControl leadId={l.id} status={l.status} mayUpdate={l.mayUpdate} />
-                <LeadAssignControl leadId={l.id} kind={l.kind} assignedTo={l.assignedTo} assigneeName={l.assigneeName} assignees={assignees} />
-              </span>
-            </div>
-            <JourneySteps lead={l} inbox={p.inbox} />
-          </section>
-        ))
+        <p className={`${s.small} ${s.muted}`}>No enquiries, inspections, appraisals or offers from them yet: their journey starts with the first one.</p>
       )}
     </>
   );
 }
 
-function JourneySteps({ lead: l, inbox }: { lead: LeadRow; inbox: string }) {
-  type Step = { title: string; chip: string; tone: string; text: string; icon: string; wait?: boolean; action?: React.ReactNode };
+function JourneySteps({ lead: l, inbox, hasBrief, matchesHref, briefHref }: { lead: LeadRow; inbox: string; hasBrief: boolean; matchesHref: string; briefHref: string }) {
+  type Step = { title: string; chip: string; tone: string; text: string; icon: string; more?: string | null; wait?: boolean; ai?: boolean; action?: React.ReactNode };
   const steps: Step[] = [
-    { title: 'Lead captured', chip: 'Automatically completed', tone: s.green!, icon: 'check_circle', text: `${SOURCE_LABEL[l.source] ?? 'Website enquiry'} entered · ${STAMP.format(l.createdAt)}` },
+    { title: 'Lead captured', chip: 'Automatically completed', tone: s.green!, icon: 'check_circle', text: `${SOURCE_LABEL[l.source] ?? 'Website enquiry'} automatically entered into CRM · ${STAMP.format(l.createdAt)}`, more: l.message ? `“${l.message}”` : null },
     l.ai
-      ? { title: 'AI information extraction', chip: 'Automatically completed', tone: s.green!, icon: 'check_circle', text: l.ai.facts.length ? `Read: ${l.ai.facts.map((f) => (FACT_LABEL[f.field] ?? f.field).toLowerCase()).join(', ')}` : 'Read: no details to keep' }
+      ? { title: 'AI information extraction', chip: 'Automatically completed', tone: s.green!, icon: 'check_circle', text: l.ai.facts.length ? `AI extracted ${l.ai.facts.map((f) => (FACT_LABEL[f.field] ?? f.field).toLowerCase()).join(', ')}` : 'AI read it: no details to keep', more: l.ai.facts.map((f) => `${FACT_LABEL[f.field] ?? f.field}: ${factValue(f)} (“${f.quote}”)`).join(' · ') || null }
       : { title: 'AI information extraction', chip: 'Not run', tone: s.grey!, icon: 'radio_button_unchecked', text: l.aiStatus ? `Skipped: ${l.aiStatus.replace(/_/g, ' ')}` : 'Waiting, or the lead-understanding skill is off' },
     l.ai
-      ? { title: 'AI qualification', chip: 'Automatically completed', tone: s.green!, icon: 'check_circle', text: `${ROLE_LABEL[l.ai.intent] ?? l.ai.intent.replace(/_/g, ' ')}${l.ai.urgency === 'high' ? ', urgent' : ''}` }
+      ? { title: 'AI qualification', chip: 'Automatically completed', tone: s.green!, icon: 'check_circle', text: `Classified as ${(ROLE_LABEL[l.ai.intent] ?? l.ai.intent.replace(/_/g, ' ')).toLowerCase()}${l.ai.urgency === 'high' ? ', hot' : l.ai.urgency ? ', warm' : ''}`, more: [l.ai.intentWhy, l.ai.urgencyWhy].filter(Boolean).join(' ') || null }
       : { title: 'AI qualification', chip: 'Not run', tone: s.grey!, icon: 'radio_button_unchecked', text: 'Needs the extraction above' },
     l.assigneeName
       ? { title: 'Agent assignment', chip: 'Completed', tone: s.green!, icon: 'check_circle', text: `Assigned to ${l.assigneeName}` }
-      : { title: 'Agent assignment', chip: 'Awaiting', tone: s.amber!, icon: 'schedule', text: 'Nobody owns it yet', wait: true },
+      : { title: 'Agent assignment', chip: 'Awaiting', tone: s.amber!, icon: 'schedule', text: 'Nobody owns it yet: pick an agent above', wait: true },
     l.status === 'new'
       ? { title: 'Initial follow-up', chip: 'Awaiting reply', tone: s.amber!, icon: 'pending_actions', text: 'No reply recorded yet', wait: true, action: l.threadId ? <Link href={`${inbox}?thread=${l.threadId}`} className={s.btnDark}>Reply</Link> : null }
-      : { title: 'Initial follow-up', chip: 'Agent completed', tone: s.green!, icon: 'check_circle', text: `Now ${LEAD_STATUS_LABEL[l.status].toLowerCase()}` },
+      : { title: 'Initial follow-up', chip: 'Agent completed', tone: s.green!, icon: 'check_circle', text: `Now ${stageLabel(l).toLowerCase()}` },
+    hasBrief
+      ? { title: 'Property recommendations', chip: 'Scheduled', tone: s.grey!, icon: 'schedule', text: 'Every new listing is matched against their brief as it goes live', action: <Link href={matchesHref} className={s.btn}>View matches</Link> }
+      : { title: 'Property recommendations', chip: 'Needs a brief', tone: s.grey!, icon: 'schedule', text: 'Add a brief and new listings that fit it are matched for them', action: <Link href={briefHref} className={s.btn}>Add brief</Link> },
   ];
   return (
     <div className={s.list}>
-      {steps.map((st) => (
-        <div key={st.title} className={st.wait ? s.journeyStepWait : s.journeyStep}>
-          <Icon name={st.icon} size={18} className={st.tone === s.green ? s.ok : st.wait ? s.warn : s.journeyIcon} />
-          <div className={s.journeyBody}>
-            <div className={s.journeyTitle}>
-              {st.title}
-              <span className={`${s.badge} ${st.tone}`}>{st.chip}</span>
+      {steps.map((st) => {
+        const head = (
+          <>
+            <Icon name={st.icon} size={18} className={st.tone === s.green ? s.ok : st.wait ? s.warn : s.journeyIcon} />
+            <div className={s.journeyBody}>
+              <div className={s.journeyTitle}>
+                {st.title}
+                <span className={`${s.badge} ${st.tone}`}>{st.chip}</span>
+              </div>
+              <span className={`${s.small} ${s.muted}`}>{st.text}</span>
             </div>
-            <span className={`${s.small} ${s.muted}`}>{st.text}</span>
-          </div>
-          {st.action ?? null}
-        </div>
-      ))}
+            {st.action ?? null}
+          </>
+        );
+        // A step with more to say opens like the design's rows (the chevron); the rest are a plain row.
+        return st.more ? (
+          <details key={st.title} className={`${st.wait ? s.journeyStepWait : s.journeyStep} ${s.journeyDetails}`}>
+            <summary className={s.journeySummary}>
+              {head}
+              <Icon name="expand_more" size={18} className={`${s.muted} ${s.chevron}`} />
+            </summary>
+            <p className={`${s.small} ${s.muted} ${s.journeyMore}`}>{st.more}</p>
+          </details>
+        ) : (
+          <div key={st.title} className={st.wait ? s.journeyStepWait : s.journeyStep}>{head}</div>
+        );
+      })}
     </div>
   );
 }
@@ -950,7 +1032,7 @@ async function TasksTab(ctx: Ctx) {
               return (
                 <div key={`${t.type}:${t.id}`} className={s.rowBox}>
                   <span style={{ minWidth: 0 }}><strong>{d.title}</strong>{t.who ? <span className={s.muted}> · {t.who}</span> : null}</span>
-                  <span className={`${s.tag} ${s.nowrap}`}>{agoWords(t.at, new Date())} ago</span>
+                  <span className={`${s.tag} ${s.nowrap}`}>{shortAgo(t.at)}</span>
                 </div>
               );
             })}
@@ -967,9 +1049,11 @@ async function TasksTab(ctx: Ctx) {
 // ── 8. Notes & documents ──────────────────────────────────
 
 async function NotesTab(ctx: Ctx) {
-  const { c, leads, actor } = ctx;
+  const { c, leads, actor, p, sp } = ctx;
   const db = getConsoleDb();
   const target = { on: 'contact' as const, contactId: c.id };
+  const uploading = first(sp.upload) === '1';
+  const here = tabPath(p.board, c.id, 'notes');
   const [notes, documents, properties] = await Promise.all([
     listContactNotes(db, actor, c.ref),
     listDocuments(db, actor, target),
@@ -978,6 +1062,7 @@ async function NotesTab(ctx: Ctx) {
   const summary = leads.find((l) => l.ai?.summary)?.ai?.summary ?? null;
   return (
     <>
+      <div className={s.grid2}>
       <section className={s.card}>
         <div className={s.cardHead}>
           <h2 className={s.h3}>Notes</h2>
@@ -1004,7 +1089,33 @@ async function NotesTab(ctx: Ctx) {
         ))}
         {!summary && notes.length === 0 ? <p className={`${s.small} ${s.muted}`}>No notes yet.</p> : null}
       </section>
-      {/* The documents panel brings its own card and upload box; it needs the full width. */}
+      <section className={s.card}>
+        <div className={s.cardHead}>
+          <h2 className={s.h3}>Documents &amp; access controls</h2>
+          {c.mayNote ? <Link href={uploading ? here : `${here}?upload=1`} className={s.btn} aria-expanded={uploading}>{uploading ? 'Done' : 'Upload document'}</Link> : null}
+        </div>
+        {documents.length ? (
+          <div className={s.list}>
+            {documents.slice(0, 8).map((d) => (
+              <div key={d.id} className={s.item}>
+                <div className={s.itemRow}>
+                  <span style={{ minWidth: 0 }}>
+                    <span className={s.itemTitle} style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.title}</span>
+                    <span className={`${s.small} ${s.muted}`}>{DOCUMENT_KIND_LABELS[d.kind]} · {d.fromEmail ? 'Emailed in' : (d.uploaderName ?? 'Added')} {SHORT.format(d.createdAt)}</span>
+                  </span>
+                  <span className={`${s.badge} ${d.isPrivate ? s.red : s.green}`}>{d.isPrivate ? 'Restricted · Uploader & admins' : 'Team access'}</span>
+                </div>
+              </div>
+            ))}
+            {documents.length > 8 ? <Link href={`${here}?upload=1`} className={s.link}>All {documents.length} documents</Link> : null}
+          </div>
+        ) : (
+          <p className={`${s.small} ${s.muted}`}>No documents you can see. Contracts, reports, forms and photos added here, and files they email the agency, are kept with this person.</p>
+        )}
+      </section>
+      </div>
+      {/* Upload document opens the full panel (upload box, kinds, privacy, every file) under the two cards. */}
+      {uploading ? (
       <section aria-label="Documents" style={{ minWidth: 0 }}>
         <DocumentsPanel
           heading="Documents & access controls"
@@ -1021,6 +1132,7 @@ async function NotesTab(ctx: Ctx) {
           cannotUploadNote={c.mayNote ? undefined : 'You can view this lead but not add documents to it.'}
         />
       </section>
+      ) : null}
     </>
   );
 }

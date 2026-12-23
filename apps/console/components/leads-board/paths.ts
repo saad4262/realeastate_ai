@@ -30,6 +30,7 @@ export function surfacePaths(surface: LeadsSurface) {
     properties: agency ? '/properties' : '/my-properties',
     automations: agency ? '/automations' : '/my-automations',
     newContact: agency ? '/customers/new' : '/my-contacts/new',
+    integrations: agency ? '/settings/integrations' : '/my-integrations',
   };
 }
 

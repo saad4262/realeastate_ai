@@ -15,6 +15,7 @@ import {
 import { can, type Actor, type MembershipRole } from '../permissions';
 import { formatAddress } from '../listings/listing-schema';
 import type { StoredUnderstanding } from './understand';
+import { leadOutcomeSql, toOutcome, type LeadOutcome } from './outcome';
 
 /** Derived from the enums, never re-typed (#8). */
 export type LeadKind = (typeof leadKindEnum.enumValues)[number];
@@ -58,6 +59,8 @@ export type LeadRow = {
   contactId: string | null;
   /** The ad's auction time, when it came through an auction listing (ADR 0134: an auction lead). */
   auctionAt: Date | null;
+  /** How a closed lead ended, Converted or Lost (ADR 0134, migration 0126); null while open or when nobody said. */
+  outcome: LeadOutcome | null;
   /**
    * Whether THIS actor may change the status — decided by can() here, with the
    * row's assignee as its owner, so the table never compares roles (#2).
@@ -234,6 +237,7 @@ export async function listAgencyLeads(
       source: lead.source,
       contactId: lead.contactId,
       auctionAt: sql<Date | string | null>`(select l.auction_date from listing l where l.id = ${lead.listingId})`,
+      outcome: leadOutcomeSql,
       assigneeEmail: assignee.email,
       unit: property.unit,
       streetNumber: property.streetNumber,
@@ -290,6 +294,7 @@ export async function listAgencyLeads(
       contactId: r.contactId,
       // A sub-select's timestamp arrives from the driver as a string.
       auctionAt: r.auctionAt ? new Date(r.auctionAt) : null,
+      outcome: r.status === 'closed' ? toOutcome(r.outcome) : null,
       mayUpdate: can(actor, 'lead:update', {
         type: 'lead',
         id: r.id,

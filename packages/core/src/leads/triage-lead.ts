@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { lead, leadStatusEnum, membership, type DbOrTx } from '@repo/db';
 import { can, type Actor, type MembershipRole, type Resource } from '../permissions';
 import type { LeadStatus } from './list-leads';
+import { LEAD_OUTCOMES, leadOutcomeSql, toOutcome, type LeadOutcome } from './outcome';
 import { atomically, emitWorkflowEvent } from '../workflows/events';
 
 /**
@@ -21,6 +22,8 @@ import { atomically, emitWorkflowEvent } from '../workflows/events';
  */
 
 export const leadStatusSchema = z.enum(leadStatusEnum.enumValues);
+/** What a status control may ask for: a status, or a closing outcome (ADR 0134) — Converted and Lost close the lead. */
+const statusChoiceSchema = z.enum([...leadStatusEnum.enumValues, ...LEAD_OUTCOMES]);
 
 export type TriageErrorCode = 'forbidden' | 'not_found' | 'invalid' | 'conflict';
 
@@ -43,6 +46,7 @@ type Loaded = {
   contactId: string | null;
   assignedTo: string | null;
   listingId: string | null;
+  outcome?: string | null;
 };
 
 /** The lead, inside the actor's own agency or not at all. */
@@ -60,6 +64,7 @@ async function loadLead(db: DbOrTx, actor: Actor, leadId: string): Promise<Loade
       contactId: lead.contactId,
       assignedTo: lead.assignedTo,
       listingId: lead.listingId,
+      outcome: leadOutcomeSql,
     })
     .from(lead)
     .where(and(eq(lead.id, leadId), eq(lead.agencyId, actor.agencyId)))
@@ -99,6 +104,8 @@ export type TriagedLead = {
   id: string;
   status: LeadStatus;
   assignedTo: string | null;
+  /** Set by updateLeadStatus: how it ended, when it was closed as Converted or Lost. */
+  outcome?: LeadOutcome | null;
 };
 
 /**
@@ -125,8 +132,11 @@ export async function updateLeadStatus(
   leadId: string,
   status: unknown,
 ): Promise<TriagedLead> {
-  const parsed = leadStatusSchema.safeParse(status);
-  if (!parsed.success) throw new LeadTriageError('invalid', 'Choose a status from the list');
+  const choice = statusChoiceSchema.safeParse(status);
+  if (!choice.success) throw new LeadTriageError('invalid', 'Choose a status from the list');
+  // Converted and Lost close the lead and say which way; any other status clears a past outcome.
+  const outcome = toOutcome(choice.data);
+  const parsed = { data: (outcome ? 'closed' : choice.data) as LeadStatus };
 
   const row = await loadLead(db, actor, leadId);
   // A lead this actor may not see — another agent's, or an offer — is, to
@@ -139,10 +149,13 @@ export async function updateLeadStatus(
   }
 
   // The change and its workflow event (ADR 0041) together. An offer never triggers a workflow.
+  // The outcome is written only when there is one to set or to clear: an ordinary move between open statuses
+  // never names the column, so it works on a database that has not run migration 0126 yet.
+  const touchOutcome = outcome !== null || toOutcome(row.outcome) !== null;
   const updated = await atomically(db, async (tx) => {
   const [u] = await tx
     .update(lead)
-    .set({ status: parsed.data, updatedAt: sql`now()` })
+    .set({ status: parsed.data, ...(touchOutcome ? { outcome } : {}), updatedAt: sql`now()` })
     .where(
       and(
         eq(lead.id, row.id),
@@ -152,15 +165,21 @@ export async function updateLeadStatus(
     )
     .returning({ id: lead.id, status: lead.status, assignedTo: lead.assignedTo });
   if (u && row.status !== parsed.data && row.kind !== 'offer') {
-    await emitWorkflowEvent(tx, { agencyId: row.agencyId, kind: 'lead.status_changed', leadId: row.id, contactId: row.contactId, listingId: row.listingId, actor, data: { to: parsed.data } });
+    await emitWorkflowEvent(tx, { agencyId: row.agencyId, kind: 'lead.status_changed', leadId: row.id, contactId: row.contactId, listingId: row.listingId, actor, data: { to: parsed.data, ...(outcome ? { outcome } : {}) } });
   }
   return u;
+  }).catch((err: unknown) => {
+    // 42703: the column is not there yet — this database has not run migration 0126.
+    if (touchOutcome && (err as { code?: string }).code === '42703') {
+      throw new LeadTriageError('invalid', 'Converted and Lost need the latest database update (migration 0126). Close it as Closed for now.');
+    }
+    throw err;
   });
 
   if (!updated) {
     throw new LeadTriageError('conflict', 'This lead was reassigned a moment ago — refresh and try again');
   }
-  return { id: updated.id, status: updated.status as LeadStatus, assignedTo: updated.assignedTo };
+  return { id: updated.id, status: updated.status as LeadStatus, assignedTo: updated.assignedTo, outcome: parsed.data === 'closed' ? outcome : null };
 }
 
 /**

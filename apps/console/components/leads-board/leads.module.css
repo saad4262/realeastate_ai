@@ -447,7 +447,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 150px;
+  max-width: 110px;
 }
 .nameRow {
   display: flex;
@@ -467,7 +467,7 @@
   line-height: 17px;
   color: var(--variant);
   display: block;
-  max-width: 170px;
+  max-width: 150px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -489,7 +489,7 @@
   line-height: 19px;
   font-weight: 500;
   display: block;
-  max-width: 220px;
+  max-width: 140px;
 }
 .detail {
   font-family: var(--f-mono);
@@ -498,7 +498,7 @@
   font-weight: 500;
   color: var(--variant);
   display: block;
-  max-width: 220px;
+  max-width: 140px;
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
@@ -709,10 +709,19 @@
 }
 .wsTabs {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 4px;
   padding: 4px 0 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.wsTabs::-webkit-scrollbar {
+  display: none;
+}
+.wsTabs > a {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .wsTab,
 .wsTabOn {
@@ -1242,4 +1251,177 @@
   .ws {
     margin: 12px;
   }
+}
+
+/* Board: checkbox column, Likelihood bar, More filters panel (mock leads-list-1) */
+.checkCell {
+  width: 40px;
+  padding-right: 8px !important;
+}
+.checkCell input {
+  width: 16px;
+  height: 16px;
+  border-radius: 2px;
+  accent-color: var(--blue);
+  vertical-align: middle;
+}
+.likely {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.bar {
+  display: block;
+  width: 40px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--container);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.barFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+.fillGreen {
+  background: var(--ok);
+}
+.fillBlue {
+  background: var(--blue);
+}
+.fillAmber {
+  background: var(--warn);
+}
+.fillGrey {
+  background: var(--muted);
+}
+.morePanel {
+  padding-top: var(--g-sm);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--g-md);
+  flex-wrap: wrap;
+}
+.morePill,
+.morePillOn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 11px;
+  line-height: 14px;
+}
+.morePill:hover {
+  background: var(--container);
+}
+.morePillOn {
+  border-color: var(--blue-border);
+  background: var(--blue-bg);
+  color: var(--blue);
+  font-weight: 500;
+}
+.moreOpen {
+  border-color: var(--blue-border) !important;
+  background: var(--blue-bg) !important;
+  color: var(--blue);
+}
+
+/* Workspace: lead score, editable values, the journey's opening rows */
+.statScore .barWide {
+  flex: 1;
+  width: auto;
+}
+.statScore {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.scoreNum {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  line-height: 17px;
+  font-weight: 600;
+  color: var(--ok);
+  white-space: nowrap;
+}
+.scoreBig {
+  font-family: var(--f-mono);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--ok);
+  white-space: nowrap;
+}
+.barWide {
+  width: 100%;
+  flex: none;
+  min-width: 40px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--container);
+  overflow: hidden;
+  display: block;
+}
+.editable {
+  border-bottom: 1px dashed var(--blue-border);
+}
+.editable:hover {
+  color: var(--blue);
+}
+.journeyDetails {
+  display: block;
+}
+.journeySummary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.journeySummary::-webkit-details-marker {
+  display: none;
+}
+.journeyDetails[open] .chevron {
+  transform: rotate(180deg);
+}
+.journeyMore {
+  margin: 8px 0 0 30px;
+}
+
+.agentCell {
+  max-width: 96px;
+}
+.nameRow .tag {
+  white-space: normal;
+  word-break: break-all;
+  max-width: 56px;
+}
+
+/* Requirements: the brief and a qualification column wide enough for its values (mock ws-3) */
+.grid21 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(250px, 1fr);
+  gap: var(--g-lg);
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .grid21 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.qaRow > span:last-child {
+  text-align: right;
+}
+
+/* The mock's headers wrap ("Property / Interest", "Assigned / Agent"); the date's does not. */
+.table th {
+  white-space: normal;
+}
+.table th.thNowrap {
+  white-space: nowrap;
 }

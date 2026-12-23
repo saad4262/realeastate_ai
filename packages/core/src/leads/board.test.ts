@@ -5,7 +5,7 @@ import type { MailThreadRow } from '../mail/threads';
 import type { MissedCallRow } from '../phone/missed-calls';
 import type { SmsConversationRow } from '../phone/sms';
 import type { SocialMessageRow } from '../social/inbox';
-import { BOARD_PAGE_SIZE, filterLeadBoard, listLeadBoard, toBoardRows, type BoardSources } from './board';
+import { BOARD_PAGE_SIZE, filterLeadBoard, listLeadBoard, scoreLead, toBoardRows, type BoardSources } from './board';
 import type { LeadRow } from './list-leads';
 
 const now = new Date('2026-12-23T10:00:00Z');
@@ -33,6 +33,7 @@ const lead = (over: Partial<LeadRow> = {}): LeadRow => ({
   source: 'website',
   contactId: 'c1',
   auctionAt: null,
+  outcome: null,
   mayUpdate: true,
   ai: null,
   aiStatus: null,
@@ -108,6 +109,18 @@ describe('toBoardRows (ADR 0134: everything inbound is a lead)', () => {
     expect(toBoardRows({ ...none, appointments: [meeting({ endsAt: ago(1), startsAt: ago(1) })] }, now)[0]!.stage).toBe('closed');
   });
 
+  it('a lead closed as converted or lost shows as that; closed with no outcome stays Closed; none has a likelihood', () => {
+    const rows = toBoardRows({ ...none, leads: [lead({ status: 'closed', outcome: 'converted' }), lead({ id: 'x4', status: 'closed', outcome: 'lost' }), lead({ id: 'x5', status: 'closed' })] }, now);
+    expect(Object.fromEntries(rows.map((r) => [r.ref, [r.stage, r.score]]))).toEqual({
+      [`lead:${lead().id}`]: ['converted', null],
+      'lead:x4': ['lost', null],
+      'lead:x5': ['closed', null],
+    });
+    const b = filterLeadBoard(rows, { stage: 'converted' }, now);
+    expect(b.matching).toBe(1);
+    expect(b.counts.closed).toBe(1);
+  });
+
   it('a team meeting is nobody’s lead', () => {
     expect(toBoardRows({ ...none, appointments: [meeting({ kind: 'team', contactId: null })] }, now)).toEqual([]);
   });
@@ -115,6 +128,33 @@ describe('toBoardRows (ADR 0134: everything inbound is a lead)', () => {
   it('a row with no contact keeps where it lives, for the link', () => {
     const [t] = toBoardRows({ ...none, texts: [text()] }, now);
     expect(t).toMatchObject({ contactId: null, home: { type: 'texts', phoneNumberId: 'n1', counterpart: '+61400111222' } });
+  });
+});
+
+describe('scoreLead (the Likelihood column: a fixed rule, never a model)', () => {
+  const base = { stage: 'new' as const, temp: null, assigneeName: null, contactId: null, at: ago(1) };
+
+  it('stage is the base; temperature, an owner and a known person move it; and it says why', () => {
+    expect(scoreLead(base, now)).toEqual({ score: 40, why: ['New'] });
+    expect(scoreLead({ ...base, stage: 'qualified', temp: 'warm', assigneeName: 'Sarah', contactId: 'c1' }, now)).toEqual({
+      score: 90,
+      why: ['Qualified', 'warm', 'has an agent', 'a known contact'],
+    });
+    expect(scoreLead({ ...base, temp: 'cold' }, now)!.score).toBe(25);
+  });
+
+  it('age pulls it down, it stays within 1–99, and a closed row has none', () => {
+    expect(scoreLead({ ...base, at: ago(20) }, now)!.score).toBe(30);
+    expect(scoreLead({ ...base, at: ago(40), temp: 'cold' }, now)!.score).toBe(5);
+    expect(scoreLead({ ...base, stage: 'qualified', temp: 'hot', assigneeName: 'S', contactId: 'c' }, now)!.score).toBe(99);
+    expect(scoreLead({ ...base, stage: 'closed' }, now)).toBeNull();
+  });
+
+  it('every board row carries it, and More filters keeps the likely ones', () => {
+    const rows = toBoardRows({ ...none, leads: [lead({ status: 'qualified', assigneeName: 'Sarah' }), lead({ id: 'x3' })], appointments: [meeting({ endsAt: ago(1), startsAt: ago(1) })] }, now);
+    expect(Object.fromEntries(rows.map((r) => [r.ref, r.score]))).toEqual({ [`lead:${lead().id}`]: 85, "lead:x3": 45, "meeting:a1": null });
+    expect(filterLeadBoard(rows, { minScore: 80 }, now).matching).toBe(1);
+    expect(filterLeadBoard(rows, { q: `#LD-${rows.find((r) => r.ref === "lead:x3")!.shortId}` }, now).matching).toBe(1);
   });
 });
 
@@ -134,7 +174,7 @@ describe('filterLeadBoard', () => {
 
   it('counts the whole board, not the filtered page', () => {
     const b = filterLeadBoard(rows, { source: 'sms' }, now);
-    expect(b.counts).toEqual({ total: 6, week: 5, new: 5, unassigned: 3, qualified: 1, hot: 1 });
+    expect(b.counts).toEqual({ total: 6, week: 5, new: 5, unassigned: 3, qualified: 1, hot: 1, closed: 0 });
     expect(b.agents).toEqual(['John Smith', 'Mark Son']);
   });
 

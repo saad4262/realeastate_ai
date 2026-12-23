@@ -652,6 +652,12 @@ export const lead = pgTable(
     kind: leadKindEnum('kind').notNull().default('enquiry'),
     status: leadStatusEnum('status').notNull().default('new'),
     /**
+     * How a closed lead ended (ADR 0134, migration 0126): 'converted' or 'lost', or null — still open, or closed before
+     * outcomes were kept. Only set while status is 'closed' (lead_outcome_check). Status stays the open/closed truth,
+     * so every "is it open" rule and the workflows' `lead.status_changed` stay as they were.
+     */
+    outcome: varchar('outcome', { length: 9 }),
+    /**
      * Where it came from (ADR 0040): `website` (an enquiry or offer from the
      * public site — every lead before this column) or `manual` (recorded by a
      * member in the console or through the assistant).

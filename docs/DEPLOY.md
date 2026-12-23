@@ -599,6 +599,16 @@ Off until `AGENCY_HOST_BASE` is set. Order (each step is safe alone; nobody is r
 3. Nothing else is ours to set: each agency enters its own dataset id and Events Manager token under Settings → Ad
    audiences, and tests with a Test Events code before clearing it. Google: the agency downloads and uploads the file.
 
+## Lead outcomes — Converted and Lost (ADR 0134, migration 0126)
+
+1. Migration 0126: `lead.outcome` (nullable varchar) and `lead_outcome_check` (an outcome only on a closed lead). Additive,
+   metadata-only, every existing row passes. Applied on DEV 2026-12-24. **Production: not yet** — a fresh encrypted dump,
+   then `db:migrate` with `CONFIRM_PRODUCTION`.
+2. The code may deploy first: it reads the outcome through `to_jsonb(lead) ->> 'outcome'`, which is null on a database
+   without the column, and an ordinary status change never writes it. Until production has 0126, choosing Converted or
+   Lost there is refused with "Converted and Lost need the latest database update (migration 0126)".
+3. After production has it: `leadOutcomeSql` in `packages/core/src/leads/outcome.ts` can read `lead.outcome` directly.
+
 ## Migrations
 
 Vercel does not run them. Migrate first, then deploy the code that reads the change:

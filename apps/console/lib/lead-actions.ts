@@ -7,6 +7,7 @@ import {
   LeadTriageError,
   notifyLeadAssigned,
   updateLeadStatus,
+  type LeadOutcome,
   type LeadStatus,
   type TriageErrorCode,
 } from '@repo/core/leads';
@@ -60,7 +61,7 @@ async function run(
 /** Move a lead along: new, contacted, qualified, closed. */
 export async function setLeadStatusAction(
   leadId: string,
-  status: LeadStatus,
+  status: LeadStatus | LeadOutcome,
 ): Promise<TriageActionResult> {
   return run((actor) => updateLeadStatus(getConsoleDb(), actor, leadId, status));
 }

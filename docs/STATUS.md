@@ -10,8 +10,10 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
   `leads/board.ts` merges the existing scoped readers (a refused source is simply absent); filters stage/type/temp/role/agent/since/q, 25 a page.
 - View opens the workspace as pages, not a popup: `/leads/<contactId>[/<tab>]` with eight tabs (Overview … Notes), Next/Back in the footer,
   Close back to the board. Rows without a contact open where they live (inbox thread, texts, missed calls, calendar, social).
-- Left out of the mock on purpose: likelihood / lead score (the model never makes numbers — "Lead signal" facts instead), Converted and
-  Lost shown as one "Closed" stage, Sync portals (Export CSV instead), the checkbox column. Add lead → add customer.
+- 2026-12-24 second pass (merged to `main`): matched to the mocks screen by screen — Likelihood + lead score (core `scoreLead`, a fixed
+  rule, never AI), checkboxes, filters/More filters as drawn, Sync portals → Integrations, one-line tabs, flat journey, notes | documents.
+  Converted and Lost added (migration 0126 on DEV; **production migration still to do** — dump first, see DEPLOY.md
+  "Lead outcomes"; the code is safe before it). "Lead score", not "AI lead score".
 - Checks: core + console typecheck, eslint on new files, 10 board unit tests (break-test red), help test lines, console `next build`,
   e2e `leads-board.spec.ts` green on DEV (console :3013 with `.env.dev`). Its red runs were all the dev server restarting or the
   machine sleeping mid-run, never the page.

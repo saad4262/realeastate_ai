@@ -53,6 +53,7 @@ export {
   BOARD_TEMPS,
   filterLeadBoard,
   listLeadBoard,
+  scoreLead,
   toBoardRows,
   type BoardFilters,
   type BoardHome,
@@ -64,3 +65,4 @@ export {
   type BoardTemp,
   type LeadBoard,
 } from './board';
+export { LEAD_OUTCOMES, type LeadOutcome } from './outcome';
