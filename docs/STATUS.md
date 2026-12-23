@@ -15,7 +15,12 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
 - Checks: core + console typecheck, lint on the new files, 14 new unit/permission tests green, console `next build`. On DEV with a
   throwaway agency (removed after): every tab and dialog screenshotted next to the mocks; fixed what differed (reset specificity ate
   button padding, drawer under the Help button, select caret, cancelled/failed items, a scheduled card showing its approval time
-  instead of its run time). Save Draft and Dismiss tried for real. No e2e spec yet.
+  instead of its run time). Save Draft and Dismiss tried for real.
+- Sign-off (2026-12-23, branch `feat/live-hub`): e2e `packages/e2e/tests/live-hub.spec.ts` green on DEV in both modes. Default mode
+  (CI-safe) approves and postpones `add_note` cards only and checks a stale card's error; `E2E_MAIL_OFF=1`, only against a console
+  started with RESEND_API_KEY and EMAIL_DEV_ALLOWLIST empty, also approves the edited email: "Email is not set up", card failed, no
+  mail_message. Fixed: a reopened dialog could show the old draft until the refreshed list arrived (now applied locally on save).
+  `.mcp.json` (Stitch key) is in `.gitignore`. QA screenshots archived outside the repo (Desktop/live-hub-qa-shots-2026-12-23).
 - Known, not from this work: `isolation/entrypoints.test.ts` fails on Windows (backslash paths vs the allowlist).
 
 ## Detail pages, Build = land, agent and agency pages, reviews (DETAIL-PAGES-PLAN, ADR 0127, 0128, 2026-12-19): on `main`, migration 0124 on production

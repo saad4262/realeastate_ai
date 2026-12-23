@@ -1047,5 +1047,10 @@ passes ~10 entries, move the older ones to a new archive file.
   to Skills; "Ask the agent" types into the assistant's box; Reschedule only where the platform can (cancel a scheduled card or post).
 - Checks: typecheck core + console, eslint on new files, `src/live-hub/live-hub.test.ts` 14 green.
 - Then (the user: compare, fix, then push and merge): DEV screenshots vs mocks, five fixes, Save Draft and Dismiss tried; merged to main.
-- Left unfinished (exact next step): an e2e spec for /live-hub; Approve/Postpone not clicked on DEV (it would send).
+- Then (sign-off): e2e spec for every tab, dialogs, Edit → Save Draft, Approve and Postpone on note cards, a stale card's error,
+  Dismiss, timeline states and run time, Shortlist; `E2E_MAIL_OFF=1` adds the email Approve on a mail-off console (nothing queued).
+  Green in both modes, teardown clean; build, typecheck, lint, 14 unit tests again. Fixed: stale draft in a reopened dialog.
+  Gotchas: seeded proposed_action.args need their own `tool` key; a cold dev server needs ~60 s per hub page (spec allows 150 s);
+  this machine's DNS for supabase hosts flakes now and then (ENOTFOUND) — rerun.
+- Left unfinished (exact next step): push `feat/live-hub` and merge to main (the user's go); Stitch duplicate remix (the user).
 - Risks / watch: dev DB = production DB — the hub's Approve/Pause act on real rows; test agency only.

@@ -23,3 +23,6 @@ load/targets.json
 # Load runs: per-run results and the seeded agents' session cookies
 load/runs/
 load/sessions.json
+
+# Local MCP config (holds API keys)
+.mcp.json
