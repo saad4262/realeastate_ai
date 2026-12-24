@@ -58,13 +58,13 @@ for (const phone of PHONES) {
           expect.soft(await sideways(page), `${path} scrolls sideways`).toBeLessThanOrEqual(1);
         }
         // The sidebar is a drawer on a phone: the menu opens it, a link goes there and closes it.
-        const inbox = page.locator('#console-sidebar').getByRole('link', { name: 'Inbox' });
+        const inbox = page.locator('#console-sidebar').getByRole('link', { name: 'Team messages' });
         await expect(inbox).not.toBeInViewport();
         await page.getByRole('button', { name: 'Open the menu' }).click();
         await expect(inbox).toBeInViewport();
         if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/phone-drawer-${phone.engine.name()}.png` });
         await inbox.click();
-        await expect(page).toHaveURL(/\/my-inbox/);
+        await expect(page).toHaveURL(/\/my-messages/);
         await expect(inbox).not.toBeInViewport();
       });
     });

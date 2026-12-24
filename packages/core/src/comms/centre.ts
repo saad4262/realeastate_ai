@@ -3,7 +3,8 @@ import type { Db, DbOrTx } from '@repo/db';
 import { getContact, type ContactView } from '../contacts/get-contact';
 import { scoreLead } from '../leads/board';
 import { listAgencyLeads, type LeadRow } from '../leads/list-leads';
-import { getMailThread, listMailThreads, markThreadRead, type MailThreadRow } from '../mail/threads';
+import { stripQuotedReply } from '../mail/body';
+import { getMailThread, listMailThreads, markThreadRead, type MailThreadRow, type MailThreadView } from '../mail/threads';
 import { can, isAgencyAdminRole, type Actor } from '../permissions';
 import { getSmsConversation, listSmsConversations, type SmsConversationRow } from '../phone/sms';
 import { getSocialConversation, listSocialConversations, markSocialRead, type ReplyMode, type SocialConversationRow } from '../social/replies';
@@ -50,16 +51,22 @@ export type ConvoRow = {
   /** Hot: a person marked them Very likely, or the AI read their open lead as urgent (`hotByAi`). */
   hot: boolean;
   hotByAi: boolean;
+  /** "Assigned to me": the lead's or contact's agent is this person; a text, when it is their number. */
+  mine: boolean;
+  /** Email with no lead: mail to the agency's own address (the inbox's "Agency mailbox"). */
+  general: boolean;
 };
 
 /** What the people on the page hold, read once for every row. */
-export type PersonFacts = { assigneeName: string | null; likelihood: string | null; urgentLead: boolean };
+export type PersonFacts = { assigneeName: string | null; assigneeId?: string | null; likelihood: string | null; urgentLead: boolean };
 
 export type CommsSources = {
   emails: MailThreadRow[];
   texts: SmsConversationRow[];
   social: SocialConversationRow[];
   people: ReadonlyMap<string, PersonFacts>;
+  /** Who is looking, for "Assigned to me". */
+  me?: string | null;
 };
 
 const LEAD_TAG: Record<string, string> = { enquiry: 'Enquiry', inspection: 'Inspection', offer: 'Offer', appraisal: 'Appraisal' };
@@ -73,6 +80,8 @@ export function toConvoRows(s: CommsSources): ConvoRow[] {
     const marked = p?.likelihood === 'very_likely';
     return { hot: marked || Boolean(p?.urgentLead), hotByAi: !marked && Boolean(p?.urgentLead), person: p };
   };
+  const me = s.me ?? null;
+  const contactMine = (p: PersonFacts | undefined) => Boolean(me && p?.assigneeId === me);
   const rows: ConvoRow[] = [];
   for (const t of s.emails) {
     const h = hotOf(t.contactId);
@@ -90,6 +99,9 @@ export function toConvoRows(s: CommsSources): ConvoRow[] {
       tag: t.leadKind ? (LEAD_TAG[t.leadKind] ?? null) : null,
       hot: h.hot,
       hotByAi: h.hotByAi,
+      // The inbox's rule: the lead's agent; with no lead, the contact's.
+      mine: Boolean(me) && (t.leadId ? t.assignedTo === me : contactMine(h.person)),
+      general: !t.leadId,
     });
   }
   for (const t of s.texts) {
@@ -109,6 +121,8 @@ export function toConvoRows(s: CommsSources): ConvoRow[] {
       tag: null,
       hot: h.hot,
       hotByAi: h.hotByAi,
+      mine: Boolean(me) && t.agentId === me,
+      general: false,
     });
   }
   for (const m of s.social) {
@@ -127,6 +141,8 @@ export function toConvoRows(s: CommsSources): ConvoRow[] {
       tag: m.kind === 'comment' ? 'Comment' : null,
       hot: h.hot,
       hotByAi: h.hotByAi,
+      mine: contactMine(h.person),
+      general: false,
     });
   }
   return rows.sort((a, b) => b.at.getTime() - a.at.getTime() || a.key.localeCompare(b.key));
@@ -171,10 +187,18 @@ export function channelStates(rows: readonly ConvoRow[], connected: ReadonlySet<
   }));
 }
 
+/** The inbox's folders, now over every channel: Unread, Assigned to me, Offers, Agency mailbox. */
+export const COMMS_FOLDERS = ['unread', 'mine', 'offers', 'general'] as const;
+export type CommsFolder = (typeof COMMS_FOLDERS)[number];
+export const COMMS_FOLDER_LABELS: Record<CommsFolder, string> = { unread: 'Unread', mine: 'Assigned to me', offers: 'Offers', general: 'Agency mailbox' };
+
+const inFolder = (r: ConvoRow, f: CommsFolder | null | undefined) =>
+  !f || (f === 'unread' ? r.unread : f === 'mine' ? r.mine : f === 'offers' ? r.tag === 'Offer' : r.general);
+
 /** Search in memory over the loaded rows: name and last message. */
-export function filterConvos(rows: readonly ConvoRow[], f: { channel?: CommsChannel | null; q?: string | null }): ConvoRow[] {
+export function filterConvos(rows: readonly ConvoRow[], f: { channel?: CommsChannel | null; q?: string | null; folder?: CommsFolder | null }): ConvoRow[] {
   const q = f.q?.trim().toLowerCase();
-  return rows.filter((r) => (!f.channel || r.channel === f.channel) && (!q || r.name.toLowerCase().includes(q) || r.preview.toLowerCase().includes(q)));
+  return rows.filter((r) => (!f.channel || r.channel === f.channel) && inFolder(r, f.folder) && (!q || r.name.toLowerCase().includes(q) || r.preview.toLowerCase().includes(q)));
 }
 
 export type CommsCentre = {
@@ -183,6 +207,8 @@ export type CommsCentre = {
   channels: ChannelState[];
   /** Senders on the agency's Pages are owners' and admins' only: an agent's list says so rather than showing none. */
   socialVisible: boolean;
+  /** The folders this person may open, as the inbox decided them: Offers and Agency mailbox are can()'s. */
+  folders: CommsFolder[];
 };
 
 /**
@@ -190,23 +216,27 @@ export type CommsCentre = {
  * statement each, up to 100 rows), then one statement for the people on them and what is connected.
  */
 export async function listCommunication(db: Db, actor: Actor, now = new Date()): Promise<CommsCentre> {
-  if (!actor.agencyId || !actor.membershipRole) return { rows: [], stats: commsStats([], now), channels: channelStates([], new Set()), socialVisible: false };
+  if (!actor.agencyId || !actor.membershipRole) return { rows: [], stats: commsStats([], now), channels: channelStates([], new Set()), socialVisible: false, folders: ['unread', 'mine'] };
   const agencyId = actor.agencyId;
   const mayMail = can(actor, 'mail:read', { type: 'mail_thread', agencyId });
   const maySocial = can(actor, 'social:read', { type: 'social', agencyId });
-  const [mail, texts, social] = await Promise.all([
-    mayMail ? listMailThreads(db, actor, { limit: 100 }).then((p) => p.rows) : Promise.resolve([] as MailThreadRow[]),
+  const [mailPage, texts, social] = await Promise.all([
+    mayMail ? listMailThreads(db, actor, { limit: 100 }) : Promise.resolve(null),
     listSmsConversations(db, actor, 100),
     maySocial ? listSocialConversations(db, actor, 100) : Promise.resolve([] as SocialConversationRow[]),
   ]);
+  const mail: MailThreadRow[] = mailPage?.rows ?? [];
   const contactIds = [...new Set([...mail, ...texts, ...social].map((r) => r.contactId).filter((x): x is string => Boolean(x)))];
   const facts = await peopleAndConnections(db, actor, contactIds);
-  const rows = toConvoRows({ emails: mail, texts, social, people: facts.people });
+  const rows = toConvoRows({ emails: mail, texts, social, people: facts.people, me: actor.userId });
   const connected = new Set<CommsChannel>(mayMail ? ['email'] : []);
   if (facts.hasNumber || texts.length) connected.add('sms');
   if (maySocial && facts.facebook) connected.add('facebook');
   if (maySocial && facts.instagram) connected.add('instagram');
-  return { rows, stats: commsStats(rows, now), channels: channelStates(rows, connected), socialVisible: maySocial };
+  const folders: CommsFolder[] = ['unread', 'mine'];
+  if (mailPage?.folders.offers) folders.push('offers');
+  if (mailPage?.folders.general) folders.push('general');
+  return { rows, stats: commsStats(rows, now), channels: channelStates(rows, connected), socialVisible: maySocial, folders };
 }
 
 async function peopleAndConnections(db: DbOrTx, actor: Actor, contactIds: string[]) {
@@ -215,25 +245,34 @@ async function peopleAndConnections(db: DbOrTx, actor: Actor, contactIds: string
   // The AI's urgency counts only on leads this person may see: an agent's own, everyone's for those who read all.
   const readAll = can(actor, 'lead:read_all', { type: 'lead', agencyId });
   const ids = contactIds.length ? sql.join(contactIds.map((id) => sql`${id}::uuid`), sql`, `) : null;
-  const [row] = await db.execute<{ has_number: boolean; facebook: boolean; instagram: boolean; people: { id: string; likelihood: string | null; assignee: string | null; urgent: boolean }[] | null }>(sql`
+  const [row] = await db.execute<{ has_number: boolean; facebook: boolean; instagram: boolean; people: { id: string; likelihood: string | null; assignee: string | null; assignee_id: string | null; urgent: boolean }[] | null }>(sql`
     select
       exists (select 1 from phone_number pn where pn.agency_id = ${agencyId} and pn.status = 'active'${everyNumber ? sql`` : sql` and pn.user_id = ${actor.userId}`}) as has_number,
       exists (select 1 from social_page p where p.agency_id = ${agencyId} and p.owner_user_id is null and p.platform = 'facebook') as facebook,
       exists (select 1 from social_page p where p.agency_id = ${agencyId} and p.owner_user_id is null and p.platform = 'instagram') as instagram,
       ${ids
         ? sql`(select json_agg(json_build_object(
-            'id', c.id, 'likelihood', to_jsonb(c) ->> 'likelihood', 'assignee', coalesce(u.name, u.email),
+            'id', c.id, 'likelihood', to_jsonb(c) ->> 'likelihood', 'assignee', coalesce(u.name, u.email), 'assignee_id', c.assigned_to,
             'urgent', exists (select 1 from lead l where l.contact_id = c.id and l.status <> 'closed' and l.ai_urgency = 'high'${readAll ? sql`` : sql` and l.assigned_to = ${actor.userId}`})
           )) from contact c left join "user" u on u.id = c.assigned_to where c.agency_id = ${agencyId} and c.id in (${ids}))`
         : sql`null`} as people`);
   const people = new Map<string, PersonFacts>();
-  for (const p of row?.people ?? []) people.set(p.id, { assigneeName: p.assignee, likelihood: p.likelihood, urgentLead: Boolean(p.urgent) });
+  for (const p of row?.people ?? []) people.set(p.id, { assigneeName: p.assignee, assigneeId: p.assignee_id, likelihood: p.likelihood, urgentLead: Boolean(p.urgent) });
   return { hasNumber: Boolean(row?.has_number), facebook: Boolean(row?.facebook), instagram: Boolean(row?.instagram), people };
 }
 
 // ── One conversation ───────────────────────────────────────────────────────
 
-export type ConvoMessage = { id: string; direction: 'in' | 'out'; text: string; at: Date; byName: string | null; failed: string | null };
+export type ConvoMessage = {
+  id: string;
+  direction: 'in' | 'out';
+  text: string;
+  at: Date;
+  byName: string | null;
+  failed: string | null;
+  /** A line under it: how it went ("Sent from their Gmail"), where it came from, what the AI read it as. */
+  note: string | null;
+};
 
 export type ConvoView = {
   key: string;
@@ -248,6 +287,10 @@ export type ConvoView = {
   /** Email: the thread, for the reply and the AI draft. SMS: the number to text. */
   threadId: string | null;
   to: string | null;
+  /** Email: the whole thread as the inbox reads it — the lead's controls, the original formatting, files, retry. */
+  mail: MailThreadView | null;
+  /** Facebook/Instagram: what the AI read their newest message as (a label only). */
+  intent: string | null;
 };
 
 export type ConvoKey = { channel: 'email'; threadId: string } | { channel: 'sms'; phoneNumberId: string; counterpart: string } | { channel: 'social'; identityId: string };
@@ -275,10 +318,12 @@ export async function getConversation(db: Db, actor: Actor, key: ConvoKey, now =
       name: t.contactName || t.contactEmail,
       detail: t.subject,
       contactId: t.contactId,
-      messages: t.messages.map((m) => ({ id: m.id, direction: m.direction, text: m.text, at: m.createdAt, byName: m.direction === 'out' ? m.authorName : null, failed: m.status === 'failed' ? (m.error ?? 'Not sent') : null })),
-      reply: t.maySend ? { ok: true, kind: 'dm' } : { ok: false, why: 'You may read this conversation but not answer it.' },
+      messages: emailMessages(t),
+      reply: t.maySend ? { ok: true, kind: 'dm' } : { ok: false, why: 'You can read this conversation, but replying is up to whoever it is assigned to.' },
       threadId: t.id,
       to: t.contactEmail,
+      mail: t,
+      intent: null,
     };
   }
   if (key.channel === 'sms') {
@@ -294,10 +339,20 @@ export async function getConversation(db: Db, actor: Actor, key: ConvoKey, now =
       name: c.contact?.name ?? c.display,
       detail: `${c.display} · to ${c.agentName} (${c.numberDisplay})`,
       contactId: c.contact?.id ?? null,
-      messages: c.messages.map((m) => ({ id: m.id, direction: m.direction, text: m.body, at: m.at, byName: m.byName, failed: m.status === 'failed' ? (m.error ?? 'Not sent') : null })),
+      messages: c.messages.map((m) => ({
+        id: m.id,
+        direction: m.direction,
+        text: m.body,
+        at: m.at,
+        byName: m.kind === 'missed_call_text' ? 'Automatic missed-call text' : m.byName,
+        failed: m.status === 'failed' || m.status === 'undelivered' ? (m.error ?? 'Not delivered') : null,
+        note: null,
+      })),
       reply,
       threadId: null,
       to: c.counterpart,
+      mail: null,
+      intent: null,
     };
   }
   const s = await getSocialConversation(db, actor, key.identityId, now);
@@ -307,11 +362,37 @@ export async function getConversation(db: Db, actor: Actor, key: ConvoKey, now =
     name: s.contact?.name ?? s.senderName ?? (s.platform === 'facebook' ? 'Facebook user' : 'Instagram user'),
     detail: `${s.platform === 'facebook' ? 'Facebook' : 'Instagram'} · ${s.pageName}`,
     contactId: s.contact?.id ?? null,
-    messages: s.messages.map((m) => ({ id: m.id, direction: m.direction, text: m.kind === 'comment' && m.direction === 'in' ? `Comment: ${m.text}` : m.text, at: m.at, byName: m.byName, failed: m.status === 'failed' ? (m.error ?? 'Not sent') : null })),
+    messages: s.messages.map((m) => ({ id: m.id, direction: m.direction, text: m.kind === 'comment' && m.direction === 'in' ? `Comment: ${m.text}` : m.text, at: m.at, byName: m.byName, failed: m.status === 'failed' ? (m.error ?? 'Not sent') : null, note: m.intent && m.intent !== 'other' ? `AI read this as ${m.intent}` : null })),
     reply: s.reply,
     threadId: null,
     to: null,
+    mail: null,
+    intent: s.intent,
   };
+}
+
+/**
+ * An email thread as bubbles: the form message first (the lead's own words open the conversation), then each email —
+ * theirs with the quoted history cut, ours as written. Pure.
+ */
+export function emailMessages(t: Pick<MailThreadView, 'lead' | 'messages'>): ConvoMessage[] {
+  const out: ConvoMessage[] = [];
+  if (t.lead?.message) {
+    out.push({ id: `lead:${t.lead.id}`, direction: 'in', text: t.lead.message, at: t.lead.createdAt, byName: null, failed: null, note: `via the ${t.lead.kind === 'offer' ? 'offer' : 'enquiry'} form` });
+  }
+  for (const m of t.messages) {
+    const us = m.direction === 'out';
+    out.push({
+      id: m.id,
+      direction: m.direction,
+      text: us ? m.text : stripQuotedReply(m.text) || m.text,
+      at: m.createdAt,
+      byName: us ? m.authorName : null,
+      failed: m.status === 'failed' ? (m.error ?? 'Not delivered') : null,
+      note: us ? (m.status === 'queued' ? 'Sending…' : m.channel === 'email' ? 'replied by email' : m.sentVia) : m.channel === 'website' ? 'sent from the website' : m.error,
+    });
+  }
+  return out;
 }
 
 // ── The client panel ───────────────────────────────────────────────────────

@@ -4,7 +4,16 @@ Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`.
 passes ~10 entries, move the older ones to a new archive file.
 
 
-## 2026-12-24 (latest) — Claude Code (Mac) — Communication Centre (ADR 0135)
+## 2026-12-24 (latest) — Claude Code (Mac) — the inbox moved into Communication Centre
+- The user: "commit and merge to main" (done: d9c6d8d, Vercel green ×4; prod migration 0127 still waiting on their go), then:
+  everything from every platform comes and goes from Communication Centre; move the Inbox there; keep it the Stitch design.
+- Moved: folders, the lead's controls and form message, original formatting, retry, New email/New text, Tie/Untie, intent pill,
+  MailSync; old routes redirect; Inbox/Social inbox off the sidebar; dead InboxPage/InboxView/TextsScreen deleted.
+- Found while moving: the first version dropped the enquiry form's own message from the conversation, and did not pull inbound
+  mail (MailSync) — both fixed. SMS "undelivered" now shows as not sent.
+- Not pushed: shipping before migration 0127 on prod would take the inbox away there.
+
+## 2026-12-24 — Claude Code (Mac) — Communication Centre (ADR 0135)
 - The user: connect the Stitch "Communication Centre", make it the same, and make the logic right: every platform attached and
   plain messages arrive there, and the reply goes from there.
 - Built in `../realestate_ai-comms` (`feat/communication-centre`, uncommitted): the page on both consoles, core `comms`, social

@@ -140,6 +140,8 @@ export type MailThreadRow = {
   leadStatus: LeadStatus | null;
   /** The person, once matched (ADR 0018). Opens their lead workspace (ADR 0133). */
   contactId: string | null;
+  /** The lead's agent (the "Assigned to me" folder's test); null with no lead. */
+  assignedTo: string | null;
   assigneeName: string | null;
   /** The newest message's opening, quoted history cut. */
   preview: string;
@@ -259,6 +261,7 @@ export async function listMailThreads(
       leadKind: lead.kind,
       leadStatus: lead.status,
       leadMessage: lead.message,
+      assignedTo: lead.assignedTo,
       assigneeName: assignee.name,
       assigneeEmail: assignee.email,
       lastMessageAt: mailThread.lastMessageAt,
@@ -296,6 +299,7 @@ export async function listMailThreads(
       leadId: r.leadId,
       leadKind: (r.leadKind as LeadKind | null) ?? null,
       leadStatus: (r.leadStatus as LeadStatus | null) ?? null,
+      assignedTo: r.assignedTo ?? null,
       assigneeName: r.assigneeName || r.assigneeEmail || null,
       // No messages yet: the lead's own words are the conversation so far.
       preview: snippet(r.lastText ?? r.leadMessage ?? ''),

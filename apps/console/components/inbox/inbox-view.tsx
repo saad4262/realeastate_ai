@@ -6,19 +6,18 @@ import {
   sandboxedEmailDocument,
   snippet,
   stripQuotedReply,
-  type MailFolder,
   type MailMessageView,
-  type MailThreadPage,
   type MailThreadRow,
   type MailThreadView,
 } from '@repo/core/mail';
 import { LeadAssignControl, LeadStatusControl } from '../lead-triage';
 import { Composer } from './composer';
-import { LinkPending, MailSync, MarkRead, RetrySend } from './islands';
+import { LinkPending, MarkRead, RetrySend } from './islands';
 import styles from './inbox.module.css';
 
 /**
- * The console inbox (docs/adr/0016), laid out like a mail client rather than a
+ * The mail-client pieces of the old console inbox (docs/adr/0016) — its page moved into Communication Centre (ADR 0135);
+ * the contact profile's Emails tab and the admin's read-only inbox still read a thread this way. Laid out like a mail client rather than a
  * chat: a full-width list of conversations; opening one replaces the list with
  * the conversation, each message a full-width card — sender, recipient, date,
  * then the body — with older messages folded to one line. A Server Component;
@@ -43,138 +42,8 @@ function initial(name: string): string {
   return (name.trim().charAt(0) || '?').toUpperCase();
 }
 
-export type InboxViewProps = {
-  basePath: string;
-  folder: MailFolder;
-  page: MailThreadPage;
-  /** The open conversation, a refusal to show it, or nothing chosen. */
-  thread: { ok: true; view: MailThreadView; unread: boolean } | { ok: false; error: string } | null;
-  assignees: LeadAssignee[];
-  /** The agency's own address when inbound is set up; null when it is not. */
-  agencyAddress: string | null;
-  inboundOn: boolean;
-  /** The consumer site's origin, for the property link. */
-  webUrl: string;
-  /** May write a new email to a contact of their own (`mail:compose`, ADR 0035) — draws "New email". */
-  mayCompose?: boolean;
-  /** ADR 0062: the composer's assistant (summary + reply draft); absent when not offered at all. */
-  assist?: ReplyAssistState;
-};
-
 /** Whether the composer's assistant is on for this person, and if not, the switch's own words. */
 export type ReplyAssistState = { on: boolean; offMessage: string | null };
-
-function hrefFor(basePath: string, folder: MailFolder, threadId?: string): string {
-  const params = new URLSearchParams();
-  if (folder !== 'all') params.set('folder', folder);
-  if (threadId) params.set('thread', threadId);
-  const query = params.toString();
-  return query ? `${basePath}?${query}` : basePath;
-}
-
-export function InboxView(props: InboxViewProps) {
-  const { basePath, folder, page, thread } = props;
-
-  const folders: { key: MailFolder; label: string }[] = [
-    { key: 'all', label: 'Inbox' },
-    { key: 'unread', label: 'Unread' },
-    { key: 'mine', label: 'Assigned to me' },
-    // Drawn only when can() said yes: an empty "Offers" folder shown to someone
-    // who may not read one would announce that offers exist.
-    ...(page.folders.offers ? [{ key: 'offers' as const, label: 'Offers' }] : []),
-    ...(page.folders.general ? [{ key: 'general' as const, label: 'Agency mailbox' }] : []),
-  ];
-
-  return (
-    <div className={styles.wrap}>
-      <MailSync />
-      <div className={styles.head}>
-        <div>
-          <h1 className={styles.title}>Inbox</h1>
-          <p className={styles.sub}>
-            Every email with the people who have contacted you. Replies sent from Gmail or any
-            other mail app land here too.
-          </p>
-        </div>
-        <div style={{ display: 'grid', justifyItems: 'end', gap: '0.4rem' }}>
-          {props.mayCompose ? (
-            <Link href={`${basePath}/new`} className={styles.newButton}>
-              New email
-            </Link>
-          ) : null}
-          {props.agencyAddress ? (
-            <p className={styles.sub}>
-              Your agency address: <span className={styles.address}>{props.agencyAddress}</span>
-            </p>
-          ) : null}
-        </div>
-      </div>
-
-      {!props.inboundOn ? (
-        <p className={styles.banner} role="note">
-          Replies from buyers are not coming back into this inbox yet — inbound mail is not set up
-          on this server, so they go to the agent&apos;s own email instead. Setup: docs/DEPLOY.md →
-          “Email conversations”.
-        </p>
-      ) : null}
-
-      <nav className={styles.folders} aria-label="Folders">
-        {folders.map((f) => (
-          <Link
-            key={f.key}
-            href={hrefFor(basePath, f.key)}
-            className={`${styles.folder} ${folder === f.key ? styles.folderOn : ''}`}
-            aria-current={folder === f.key ? 'page' : undefined}
-          >
-            {f.label}
-            {folder === f.key && page.counts.unread > 0 ? (
-              <span className={styles.count} aria-label={`${page.counts.unread} unread`}>
-                {page.counts.unread}
-              </span>
-            ) : null}
-            <LinkPending />
-          </Link>
-        ))}
-      </nav>
-
-      <section className={styles.card} aria-label={thread ? 'Conversation' : 'Conversations'}>
-        {thread === null ? (
-          <ThreadList
-            rows={page.rows}
-            threadHref={(id) => hrefFor(basePath, folder, id)}
-            emptyTitle={folder === 'unread' ? 'All caught up' : 'No conversations here'}
-            emptyHint={
-              folder === 'general'
-                ? 'Email sent straight to your agency address lands here.'
-                : 'Every enquiry starts a conversation, and replies to it collect here.'
-            }
-          />
-        ) : !thread.ok ? (
-          <>
-            <div className={styles.toolbar}>
-              <Link href={hrefFor(basePath, folder)} className={styles.back}>
-                ← Inbox
-              </Link>
-            </div>
-            <p className={styles.alert} role="alert">
-              {thread.error}
-            </p>
-          </>
-        ) : (
-          <ThreadReader
-            view={thread.view}
-            unread={thread.unread}
-            backHref={hrefFor(basePath, folder)}
-            assignees={props.assignees}
-            inboundOn={props.inboundOn}
-            webUrl={props.webUrl}
-            {...(props.assist ? { assist: props.assist } : {})}
-          />
-        )}
-      </section>
-    </div>
-  );
-}
 
 /**
  * The list of conversations. Exported for the contact profile's Emails tab

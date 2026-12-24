@@ -9,7 +9,7 @@ import { ComposeForm } from './compose-form';
 import styles from './inbox.module.css';
 
 /**
- * "New email" (ADR 0035 §1), shared by `/inbox/new` and `/my-inbox/new`.
+ * "New email" (ADR 0035 §1), shared by `/communication/new` and `/my-communication/new` (ADR 0135: the inbox moved there).
  *
  * Without `?contact=`: pick the person — a search over the contacts this
  * actor may email (everyone's for an owner/admin, their own for an agent;
@@ -29,7 +29,7 @@ export async function ComposePage({
   const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim() || '';
   const contactId = first(params.contact);
   const q = first(params.q).slice(0, 120);
-  const inboxPath = surface === 'agency' ? '/inbox' : '/my-inbox';
+  const inboxPath = surface === 'agency' ? '/communication' : '/my-communication';
   const newPath = `${inboxPath}/new`;
   const db = getConsoleDb();
   const actor = (await loadListingActor(session.actor.userId)) ?? session.actor;
@@ -38,7 +38,7 @@ export async function ComposePage({
     <div className={styles.head}>
       <div>
         <h1 className={styles.title}>New email</h1>
-        <p className={styles.sub}>Write to one of your contacts. Their reply comes back to the inbox, and they can read it on the website too.</p>
+        <p className={styles.sub}>Write to one of your contacts. Their reply comes back to Communication Centre, and they can read it on the website too.</p>
       </div>
     </div>
   );
@@ -111,7 +111,7 @@ export async function ComposePage({
       <section className={styles.card} aria-label="Choose a contact">
         <div className={styles.toolbar}>
           <Link href={inboxPath} className={styles.back}>
-            ← Inbox
+            ← Communication Centre
           </Link>
         </div>
         <form className={styles.searchRow} action={newPath} method="get" role="search">

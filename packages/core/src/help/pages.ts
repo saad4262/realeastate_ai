@@ -44,10 +44,7 @@ export const HELP_PAGES: Readonly<Record<string, string>> = Object.freeze({
   '/assistant': `The home page: chat with the assistant. ${FOLLOW_UPS}`,
   '/leads': 'Every lead in one table: enquiries, inspections, auctions, offers, emails, texts, missed calls, meetings and social messages. Filter by stage, type, temperature, agent or date; View opens the lead’s workspace.',
   '/my-leads': 'Your leads in one table: enquiries on your listings and the ones assigned to you, with your texts, missed calls and meetings. View opens the lead’s workspace.',
-  '/inbox': 'Email conversations with buyers, sellers and enquirers. Texts are one link away, at the top of the page.',
-  '/my-inbox': 'Your email conversations with buyers, sellers and enquirers. Texts are one link away, at the top of the page.',
   '/missed-calls': 'Every agent’s missed calls. Open one to see it and follow up.',
-  '/social': 'Messages and comments people send the agency’s own Facebook Page and Instagram, each read by AI as selling, buying or renting. Tie a sender to a contact by their email. Owners and admins connect Pages here.',
   '/my-missed-calls': 'Your missed calls. Open one to see it and follow up.',
   '/calendar': 'Appointments for the agency.',
   '/my-calendar': 'Your appointments.',
@@ -81,9 +78,9 @@ export const HELP_PAGES: Readonly<Record<string, string>> = Object.freeze({
   '/assistant?chat=automation': AUTOMATION_AGENT,
   '/automations': AUTOMATIONS,
   '/communication':
-    'Communication Centre: every conversation in one place — email, texts and the agency’s Facebook and Instagram — with who has it and how hot they are. Reply from here and it goes back the way it came; Edit sets their client type and how likely they are to act.',
+    'Communication Centre: the inbox — every conversation in one place: email, texts and the agency’s Facebook and Instagram, with who has it and how hot they are. Folders: Unread, Assigned to me, Offers, Agency mailbox. Reply from here and it goes back the way it came; New email and New text start one; a lead’s status and agent change in the conversation; Edit sets their client type and how likely they are to act.',
   '/my-communication':
-    'Communication Centre: your email and texts in one place. Reply from here and it goes back the way it came; Edit sets their client type and how likely they are to act.',
+    'Communication Centre: your inbox — your email and texts in one place, with Unread and Assigned to me. Reply from here and it goes back the way it came; New email and New text start one; Edit sets their client type and how likely they are to act.',
   '/live-hub':
     'Live Hub: work the AI finished and is waiting for your approval, its recommendations, your shortlisted dashboards, your AI workforce and a timeline of what it did and will do.',
   '/ai-agents': AI_AGENTS,
@@ -135,7 +132,6 @@ function sharedDetails(p: Paths): HelpDetail[] {
     { pattern: `${p.sms}/templates/new`, name: 'New SMS template', what: 'Write a template for bulk SMS.' },
     { pattern: `${p.sms}/templates/[templateId]`, name: 'An SMS template', what: 'Change or retire one template.' },
     { pattern: `${p.inbox}/new`, name: 'New email', what: 'Write an email to a contact.' },
-    { pattern: `${p.inbox}/texts`, name: 'Texts', what: 'Text conversations.' },
     { pattern: `${p.projects}/[id]`, name: 'A dashboard', what: 'One dashboard, opened from Projects.' },
     { pattern: `${p.automations}/[view]`, name: 'Automations', what: AUTOMATIONS },
     { pattern: `${p.aiAgents}/[slug]`, name: 'An AI agent', what: 'Chat with one agent, and see its Upcoming events, Scheduled work, Reminders and Routines on the right; each opens a popup.' },
@@ -151,12 +147,13 @@ const ONBOARDING = 'A step in bringing a new agent into the agency.';
 
 const HELP_DETAILS: Readonly<Record<HelpSurface, readonly HelpDetail[]>> = Object.freeze({
   agency: [
-    ...sharedDetails({ leads: '/leads', people: '/customers', listing: '/live-listings', email: '/bulk-email', sms: '/bulk-sms', inbox: '/inbox', projects: '/projects', property: '/properties', skills: '/skills', socialPosts: '/social-posts', automations: '/automations', aiAgents: '/ai-agents' }),
+    ...sharedDetails({ leads: '/leads', people: '/customers', listing: '/live-listings', email: '/bulk-email', sms: '/bulk-sms', inbox: '/communication', projects: '/projects', property: '/properties', skills: '/skills', socialPosts: '/social-posts', automations: '/automations', aiAgents: '/ai-agents' }),
     { pattern: '/live-hub/approvals', name: 'AI Approval', what: 'Every card waiting for your click, then the ones you decided last. Nothing is sent until you approve it.' },
     { pattern: '/live-hub/recommendations', name: 'AI Recommendation', what: 'What the assistant noticed in your contacts, emails and sales, high priority first.' },
     { pattern: '/live-hub/dashboards', name: 'Custom Dashboard', what: 'Every dashboard you may open; pick the ones shown on the Live Hub home.' },
     { pattern: '/live-hub/workforce', name: 'Your AI Workforce', what: 'Each AI agent’s work today, with Pause and its chat.' },
     { pattern: '/live-hub/schedule', name: 'Scheduled Timeline', what: 'Everything the AI did, is doing and will do, by day, week or month.' },
+    { pattern: '/social', name: 'Facebook & Instagram Pages', what: 'Connect the agency’s Facebook Pages and Instagram, and see every message and comment with what the AI read it as. Answer them in Communication Centre (Manage Pages there opens this).' },
     { pattern: '/missed-calls/settings', name: 'Missed call settings', what: 'The greeting, the text and the daily limits.' },
     { pattern: '/settings/profile', name: 'Agency profile', what: 'The agency’s office address, shown on the agency card of every live listing. Owners and admins change it.' },
     { pattern: '/settings/reviews', name: 'Google reviews', what: 'The agency’s public Google rating and reviews, shown on live listings’ pages.' },
@@ -176,7 +173,7 @@ const HELP_DETAILS: Readonly<Record<HelpSurface, readonly HelpDetail[]>> = Objec
   ],
   agent: [
     { pattern: '/assistant', name: 'Home', what: 'The home page: chat with the assistant.' },
-    ...sharedDetails({ leads: '/my-leads', people: '/my-contacts', listing: '/listings', email: '/my-bulk-email', sms: '/my-bulk-sms', inbox: '/my-inbox', projects: '/my-projects', property: '/my-properties', skills: '/my-skills', socialPosts: '/my-social-posts', automations: '/my-automations', aiAgents: '/my-ai-agents' }),
+    ...sharedDetails({ leads: '/my-leads', people: '/my-contacts', listing: '/listings', email: '/my-bulk-email', sms: '/my-bulk-sms', inbox: '/my-communication', projects: '/my-projects', property: '/my-properties', skills: '/my-skills', socialPosts: '/my-social-posts', automations: '/my-automations', aiAgents: '/my-ai-agents' }),
   ],
 });
 

@@ -67,6 +67,8 @@ export type SmsConversationRow = {
   display: string;
   contactId: string | null;
   contactName: string | null;
+  /** The number's agent: a text conversation is theirs. */
+  agentId: string;
   agentName: string;
   lastBody: string;
   lastDirection: 'in' | 'out';
@@ -86,6 +88,7 @@ export async function listSmsConversations(db: DbOrTx, actor: Actor, limit = 100
     counterpart: string;
     contact_id: string | null;
     contact_name: string | null;
+    agent_id: string;
     agent_name: string;
     body: string;
     direction: 'in' | 'out';
@@ -97,6 +100,7 @@ export async function listSmsConversations(db: DbOrTx, actor: Actor, limit = 100
       select distinct on (m.phone_number_id, m.counterpart)
         m.phone_number_id, m.counterpart, m.body, m.direction, m.created_at,
         coalesce(m.contact_id, (select x.contact_id from sms_message x where x.phone_number_id = m.phone_number_id and x.counterpart = m.counterpart and x.contact_id is not null order by x.created_at desc limit 1)) as contact_id,
+        pn.user_id as agent_id,
         coalesce(u.name, u.email) as agent_name,
         (select max(i.created_at) from sms_message i where i.phone_number_id = m.phone_number_id and i.counterpart = m.counterpart and i.direction = 'in') as last_in,
         r.last_read_at
@@ -120,6 +124,7 @@ export async function listSmsConversations(db: DbOrTx, actor: Actor, limit = 100
       display: displayAu(r.counterpart),
       contactId: r.contact_id,
       contactName: r.contact_name,
+      agentId: r.agent_id,
       agentName: r.agent_name,
       lastBody: r.body.slice(0, 160),
       lastDirection: r.direction,

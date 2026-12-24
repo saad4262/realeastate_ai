@@ -1,4 +1,4 @@
-// ADR 0135: the Communication Centre. Email and a Facebook DM in one list; a reply to the Facebook sender goes out through
+// ADR 0135: the Communication Centre, the inbox moved in. Email and a Facebook DM in one list; a reply to the Facebook sender goes out through
 // the agency's Page (a `stub-` Page token, so nothing reaches Meta) and is recorded; the client panel and the role and
 // likelihood modal; Mark all read; an agent sees only their own and not the agency's Pages. Every row lives in agency A and
 // goes with the world at teardown. Nothing here sends an email or a text, or calls a model.
@@ -69,6 +69,22 @@ test('COMMS: every channel in one list, a Facebook reply sent from here, role an
     // Cora: the client panel from her contact, the AI's urgency labelled, the lead score.
     await list.filter({ hasText: cora }).click();
     await expect(page.getByText(`Could we inspect on Saturday? ${w.tag}`)).toBeVisible();
+    // The inbox, moved in: her form message opens the conversation; the lead's status and agent change here.
+    await expect(page.locator('[aria-live="polite"]').getByText('Is it still available?')).toBeVisible();
+    await expect(page.getByText('via the enquiry form').first()).toBeVisible();
+    await expect(page.getByLabel('Lead status')).toBeVisible();
+    await expect(page.getByLabel('Assigned to')).toBeVisible();
+    // The inbox's folders: an owner has Offers and Agency mailbox; Cora's lead is the agent's, so not "Assigned to me".
+    const folders = page.getByRole('navigation', { name: 'Folders' });
+    await expect(folders.getByRole('link', { name: 'Agency mailbox' })).toBeVisible();
+    await folders.getByRole('link', { name: 'Assigned to me' }).click();
+    await expect(list.filter({ hasText: cora })).toHaveCount(0);
+    await folders.getByRole('link', { name: 'All', exact: true }).click();
+    await expect(list.filter({ hasText: cora })).toHaveCount(1);
+    // An old inbox link (an email to an agent, a bookmark) lands on the same conversation here.
+    await page.goto(`${urls.agency}/inbox?thread=${t!.id}`);
+    await expect(page).toHaveURL(new RegExp(`/communication\\?c=email%3A${t!.id}`));
+    await expect(page.locator('[aria-live="polite"]').getByText(`Could we inspect on Saturday? ${w.tag}`)).toBeVisible();
     const panel = page.getByRole('complementary', { name: 'Client information' });
     await expect(panel.getByText('Hot lead')).toBeVisible();
     await expect(panel.getByText(/Lead score \d+/)).toBeVisible();
@@ -100,6 +116,16 @@ test('COMMS: every channel in one list, a Facebook reply sent from here, role an
     await expect(page.getByRole('navigation', { name: 'Channels' }).locator('..').getByText('0 unread')).toBeVisible();
     await shot(page, '4-read');
 
+    // Social inbox, moved in: tie Fay to a contact by email; her conversation then shows that contact; untie her again.
+    const [who2] = await sql`select name, email from contact where id = ${w.a.contactId}`;
+    await list.filter({ hasText: fay }).click();
+    await page.getByRole('textbox', { name: `Tie ${fay} to the contact with this email` }).fill(String(who2!.email));
+    await page.getByRole('button', { name: 'Tie', exact: true }).click();
+    await expect(panel.getByText(`tied to ${who2!.name}`)).toBeVisible();
+    await panel.getByRole('button', { name: 'Untie' }).click();
+    await expect(panel.getByText(/Not tied to a contact yet/)).toBeVisible();
+    await expect.poll(async () => (await sql`select contact_id from social_identity where id = ${who!.id}`)[0]!.contact_id).toBeNull();
+
     // ── The agent: their own email; the agency's Pages are owners' and admins' ──
     const ctx = await browser.newContext();
     const ap = await ctx.newPage();
@@ -109,6 +135,14 @@ test('COMMS: every channel in one list, a Facebook reply sent from here, role an
     await expect(ap.locator('a[href*="c="]').filter({ hasText: cora })).toHaveCount(1);
     await expect(ap.locator('a[href*="c="]').filter({ hasText: fay })).toHaveCount(0);
     await expect(ap.getByRole('navigation', { name: 'Channels' }).getByText('Admins').first()).toBeVisible();
+    // Her lead is this agent's: "Assigned to me" holds it; no Agency mailbox for an agent.
+    await ap.getByRole('navigation', { name: 'Folders' }).getByRole('link', { name: 'Assigned to me' }).click();
+    await expect(ap.locator('a[href*="c="]').filter({ hasText: cora })).toHaveCount(1);
+    await expect(ap.getByRole('navigation', { name: 'Folders' }).getByRole('link', { name: 'Agency mailbox' })).toHaveCount(0);
+    // New email starts here; the old /my-inbox/new link comes here too.
+    await ap.goto(`${urls.agent}/my-inbox/new`);
+    await expect(ap).toHaveURL(/\/my-communication\/new/);
+    await expect(ap.getByRole('heading', { name: 'New email' })).toBeVisible();
     if (SHOTS) await ap.screenshot({ path: `${SHOTS}/comms-5-agent.png`, fullPage: true });
     await ctx.close();
   } finally {

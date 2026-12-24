@@ -39,3 +39,29 @@ from here. Same UI, and the logic right."
 
 Not done: WhatsApp / TikTok / X receiving or sending; Facebook comment replies; message tags beyond the 24-hour window;
 attachments from the composer.
+
+## Amended 2026-12-24: the inbox moved in
+
+The user: everything comes and goes from here — email, every platform connected later, simple messages. So the Inbox,
+its Texts and New email live in Communication Centre, and the old routes redirect.
+
+- **Sidebar**: Inbox (both consoles) and Social inbox are gone; Communication Centre carries the unread-mail count.
+- **Redirects** (`apps/console/lib/to-centre.ts`): `/inbox?thread=&folder=` → `?c=email:<id>&f=`; `/inbox/texts?n=&with=`
+  → `?c=sms:<n>:<with>` (`?new=1` → `?new=sms`); `/inbox/new?contact=&q=&body=` → `/communication/new`. Every old link
+  (emails to agents, leads board, dashboards, bookmarks) lands on the same conversation. Same for `/my-inbox`.
+- **Folders** `?f=`: the inbox's Unread, Assigned to me, Offers, Agency mailbox, now over every channel. "Mine" keeps the
+  inbox's rule — the lead's agent; with no lead, the contact's; a text, the number's agent. Offers and Agency mailbox are
+  offered only where `listMailThreads` says this person may open them (can()).
+- **In the conversation** (email): the lead's form message opens it; their quoted history is cut (`stripQuotedReply`);
+  Status and Assigned to are the inbox's own controls (`lead-triage`); "View original formatting" is the same sandboxed
+  frame; attachments listed; a failed send offers Send again (and from the platform address after a Gmail failure); the
+  "Sent from" line. `MailSync` runs here, so inbound mail is pulled while the page is open, as the inbox did.
+- **Header**: New email (`mail:compose`) → `/communication/new`; New text (only with an own number) → `?new=sms`; the
+  agency's own address beside the subtitle on the agency console; the "inbound not set up" notice.
+- **Facebook / Instagram**: what the AI read their message as is a labelled pill (AI); Tie a sender to a contact by email,
+  and Untie, in the client panel (`linkSocialIdentity`, can()). `/social` stays for connecting Pages (Manage Pages).
+- Deleted: `InboxPage`, `InboxView`, `TextsScreen`. Kept: `ThreadList`/`ThreadReader` (contact profile, admin's read-only
+  inbox), the compose page (moved).
+
+Production order: migration 0127 must be applied BEFORE this ships — without it the centre's list errors, and the
+inbox would now redirect into it.

@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { markAllConversationsRead } from '@repo/core/comms';
 import { ContactError, setContactClassification } from '@repo/core/contacts';
 import { tokenKeysFromEnv } from '@repo/core/integrations';
-import { sendSocialReply, SocialError } from '@repo/core/social';
+import { linkSocialIdentity, sendSocialReply, SocialError } from '@repo/core/social';
 import { getConsoleDb } from './db';
 import { loadListingActor } from './load-actor';
 import { requireActionUserId } from './auth-account';
@@ -70,6 +70,20 @@ export async function setClassificationAction(formData: FormData): Promise<void>
     });
   } catch (err) {
     if (err instanceof ContactError) redirect(withParam(back, 'error', err.message));
+    throw err;
+  }
+  refresh();
+  redirect(back);
+}
+
+/** Tie a Facebook or Instagram sender to the contact with this email, or untie them (an empty email). Core checks can(). */
+export async function tieSenderAction(formData: FormData): Promise<void> {
+  const back = backOf(formData);
+  try {
+    const email = String(formData.get('email') ?? '').trim().slice(0, 300);
+    await linkSocialIdentity(getConsoleDb(), await actor(), String(formData.get('identityId') ?? ''), email || null);
+  } catch (err) {
+    if (err instanceof SocialError) redirect(withParam(back, 'error', err.message));
     throw err;
   }
   refresh();

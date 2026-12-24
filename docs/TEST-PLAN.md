@@ -2787,3 +2787,9 @@ Facebook reply goes nowhere.
 | DP7 | Mark all read | Every unread count goes to 0; other people's unread stays theirs |
 | DP8 | As an agent (`agents.` → Communication Centre) | Only their email and their own texts; Facebook and Instagram say Admins; no other agent's conversations |
 | DP9 | Leave the page open and send the agency an email, a text, a Page message | Each appears by itself within a few seconds (Live Sync) |
+| DP10 | Sidebar (both consoles) | No Inbox, no Social inbox; Communication Centre shows the unread-mail count |
+| DP11 | Open an old link: `/inbox?thread=<id>`, `/inbox/texts?n=<n>&with=<+61…>`, `/inbox/new?contact=<id>`, and the same on `/my-inbox` | Each lands on that conversation / New email in Communication Centre |
+| DP12 | Folders: Unread, Assigned to me, Offers, Agency mailbox | Same rows the old inbox folders held (plus texts and social where they fit); an agent has no Offers/Agency mailbox unless can() allows |
+| DP13 | Open an enquiry's email | The form message first ("via the enquiry form"); Status and Assigned to change the lead; View original formatting; a failed send has Send again |
+| DP14 | New email, New text (agent with a number) | New email opens the contact picker and, sent, opens the conversation here; New text sends from their number |
+| DP15 | A Facebook sender with no contact → Tie with a contact's email; then Untie | The panel shows that contact, then "Not tied" again |

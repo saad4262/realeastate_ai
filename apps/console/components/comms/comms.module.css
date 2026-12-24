@@ -816,3 +816,129 @@ a.channel:hover {
   gap: 6px;
   min-width: 0;
 }
+
+/* ── The inbox, moved in (ADR 0135 amended) ─────────────────────────────── */
+.banner {
+  margin: 0 0 var(--g-md);
+  padding: var(--g-sm) var(--g-md);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 12px;
+  line-height: 17px;
+}
+.manage {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: var(--g-sm);
+  color: var(--variant);
+}
+.manage:hover {
+  color: var(--blue);
+}
+.folders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.folder {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--variant);
+  white-space: nowrap;
+}
+.folder:hover {
+  background: var(--container);
+}
+.folderOn {
+  border-color: var(--primary);
+  color: var(--on-surface, inherit);
+}
+.newText {
+  padding: var(--panel-gap);
+  overflow-y: auto;
+}
+.leadBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--g-sm) var(--g-lg);
+  padding: var(--g-sm) var(--panel-gap);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  line-height: 17px;
+  min-width: 0;
+}
+.leadBar .link {
+  font-size: 12px;
+  max-width: 100%;
+}
+.control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--variant);
+}
+.sendFrom {
+  padding: var(--g-sm) var(--panel-gap) 0;
+  border-top: 1px solid var(--border);
+}
+.sendFrom + .composeArea {
+  border-top: 0;
+}
+.original {
+  margin-top: var(--g-sm);
+  font-size: 12px;
+}
+.original summary {
+  cursor: pointer;
+  color: var(--blue);
+}
+.frame {
+  display: block;
+  width: 100%;
+  min-height: 320px;
+  margin-top: var(--g-sm);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: #fff;
+}
+.files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: var(--g-sm);
+}
+.tie {
+  display: flex;
+  gap: var(--g-sm);
+}
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  font-size: 12px;
+}
+.untie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px;
+}
+.untie button {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}

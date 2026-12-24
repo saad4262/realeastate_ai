@@ -137,7 +137,9 @@ export type SocialConversationView = {
   senderName: string | null;
   pageName: string;
   contact: { id: string; name: string } | null;
-  messages: { id: string; direction: 'in' | 'out'; kind: 'dm' | 'comment'; text: string; at: Date; byName: string | null; status: string | null; error: string | null }[];
+  messages: { id: string; direction: 'in' | 'out'; kind: 'dm' | 'comment'; text: string; at: Date; byName: string | null; status: string | null; error: string | null; intent: string | null }[];
+  /** What the AI read their newest message as (selling, buying, renting, other): a label, never an action. */
+  intent: string | null;
   /** Decided here by can() and Meta's rules; the action asks again. */
   reply: ReplyMode;
 };
@@ -169,7 +171,7 @@ export async function getSocialConversation(db: Db, actor: Actor, identityId: st
   const who = await loadIdentity(db, agencyId, identityId);
   const [ins, outs] = await Promise.all([
     db
-      .select({ id: socialMessage.id, kind: socialMessage.kind, text: socialMessage.text, at: socialMessage.sentAt, pageName: socialPage.name })
+      .select({ id: socialMessage.id, kind: socialMessage.kind, text: socialMessage.text, at: socialMessage.sentAt, intent: socialMessage.intent, pageName: socialPage.name })
       .from(socialMessage)
       .innerJoin(socialPage, eq(socialPage.id, socialMessage.socialPageId))
       .where(eq(socialMessage.identityId, who.id))
@@ -189,8 +191,8 @@ export async function getSocialConversation(db: Db, actor: Actor, identityId: st
     .onConflictDoUpdate({ target: [socialRead.identityId, socialRead.userId], set: { lastReadAt: sql`now()` } });
   const newest = ins[0];
   const messages = [
-    ...ins.map((m) => ({ id: m.id, direction: 'in' as const, kind: m.kind as 'dm' | 'comment', text: m.text, at: m.at, byName: null, status: null, error: null })),
-    ...outs.map((m) => ({ id: m.id, direction: 'out' as const, kind: m.kind as 'dm' | 'comment', text: m.text, at: m.at, byName: m.byName, status: m.status, error: m.error })),
+    ...ins.map((m) => ({ id: m.id, direction: 'in' as const, kind: m.kind as 'dm' | 'comment', text: m.text, at: m.at, byName: null, status: null, error: null, intent: m.intent ?? null })),
+    ...outs.map((m) => ({ id: m.id, direction: 'out' as const, kind: m.kind as 'dm' | 'comment', text: m.text, at: m.at, byName: m.byName, status: m.status, error: m.error, intent: null })),
   ].sort((a, b) => a.at.getTime() - b.at.getTime());
   const reply = can(actor, 'social:reply', { type: 'social', agencyId })
     ? replyMode(newest ? { platform: who.platform, kind: newest.kind, sentAt: newest.at } : null, now)
@@ -202,6 +204,7 @@ export async function getSocialConversation(db: Db, actor: Actor, identityId: st
     pageName: newest?.pageName ?? '',
     contact: who.contactId && who.contactName ? { id: who.contactId, name: who.contactName } : null,
     messages,
+    intent: newest?.intent ?? null,
     reply,
   };
 }

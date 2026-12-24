@@ -42,12 +42,12 @@ const lead = (over: Partial<LeadRow> = {}): LeadRow => ({
 
 const email = (over: Partial<MailThreadRow> = {}): MailThreadRow => ({
   id: 'e1', subject: 'Selling my home', contactName: 'Elena Rostova', contactEmail: 'elena@example.com', contactId: 'c2',
-  leadId: null, leadKind: null, leadStatus: null, assigneeName: null, preview: 'Hi there', lastFromUs: false, lastMessageAt: ago(2), unread: true,
+  leadId: null, leadKind: null, leadStatus: null, assignedTo: null, assigneeName: null, preview: 'Hi there', lastFromUs: false, lastMessageAt: ago(2), unread: true,
   ...over,
 });
 
 const text = (over: Partial<SmsConversationRow> = {}): SmsConversationRow => ({
-  phoneNumberId: 'n1', counterpart: '+61400111222', display: '0400 111 222', contactId: null, contactName: null, agentName: 'Mark Son',
+  phoneNumberId: 'n1', counterpart: '+61400111222', display: '0400 111 222', contactId: null, contactName: null, agentId: 'u-mark', agentName: 'Mark Son',
   lastBody: 'Can I see it Saturday?', lastDirection: 'in', lastAt: ago(3), unread: true,
   ...over,
 });

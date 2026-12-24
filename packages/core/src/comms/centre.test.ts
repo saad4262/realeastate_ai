@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { MailThreadRow } from '../mail/threads';
 import type { SmsConversationRow } from '../phone/sms';
 import type { SocialConversationRow } from '../social/replies';
-import { channelStates, commsStats, filterConvos, parseConvoKey, toConvoRows, WAITING_MS, type PersonFacts } from './centre';
+import { channelStates, commsStats, emailMessages, filterConvos, parseConvoKey, toConvoRows, WAITING_MS, type PersonFacts } from './centre';
 
 /** ADR 0135: the Communication Centre's list, cards and channel counts from plain rows. */
 
@@ -14,10 +14,10 @@ const C = '44444444-4444-4444-8444-444444444444';
 
 const email = (over: Partial<MailThreadRow> = {}): MailThreadRow => ({
   id: T, subject: 'Enquiry: 24 Park Ave', contactName: 'Sarah Williams', contactEmail: 'sarah@example.com', leadId: 'l1', leadKind: 'inspection', leadStatus: 'new',
-  contactId: C, assigneeName: null, preview: 'Is it still available?', lastFromUs: false, lastMessageAt: new Date(now.getTime() - 20 * 60_000), unread: true, ...over,
+  contactId: C, assignedTo: null, assigneeName: null, preview: 'Is it still available?', lastFromUs: false, lastMessageAt: new Date(now.getTime() - 20 * 60_000), unread: true, ...over,
 });
 const text = (over: Partial<SmsConversationRow> = {}): SmsConversationRow => ({
-  phoneNumberId: N, counterpart: '+61412345678', display: '0412 345 678', contactId: null, contactName: null, agentName: 'Daniel Smith',
+  phoneNumberId: N, counterpart: '+61412345678', display: '0412 345 678', contactId: null, contactName: null, agentId: 'u-daniel', agentName: 'Daniel Smith',
   lastBody: 'Thanks', lastDirection: 'out', lastAt: new Date(now.getTime() - 60 * 60_000), unread: false, ...over,
 });
 const social = (over: Partial<SocialConversationRow> = {}): SocialConversationRow => ({
@@ -81,6 +81,60 @@ describe('commsStats and channels', () => {
     expect(filterConvos(rows, { channel: 'sms' })).toHaveLength(2);
     expect(filterConvos(rows, { q: 'VIEWING' }).map((r) => r.channel)).toEqual(['instagram']);
     expect(filterConvos(rows, { q: 'sarah' }).map((r) => r.channel)).toEqual(['email']);
+  });
+});
+
+describe('the inbox folders over every channel', () => {
+  const ME = 'u-me';
+  const p = people({ [C]: { assigneeName: 'Me', assigneeId: ME, likelihood: null, urgentLead: false } });
+  const rows = toConvoRows({
+    me: ME,
+    emails: [
+      email({ id: 'e-lead-mine', assignedTo: ME }),
+      email({ id: 'e-lead-other', assignedTo: 'u-other', contactId: C }),
+      email({ id: 'e-offer', leadKind: 'offer', assignedTo: 'u-other', unread: false }),
+      email({ id: 'e-mailbox', leadId: null, leadKind: null, contactId: C, unread: false }),
+    ],
+    texts: [text({ agentId: ME, counterpart: '+61400000001' }), text({ agentId: 'u-other', counterpart: '+61400000002' })],
+    social: [social({ contactId: C })],
+    people: p,
+  });
+  const ids = (f: Parameters<typeof filterConvos>[1]['folder']) => filterConvos(rows, { folder: f }).map((r) => r.key).sort();
+
+  it('Assigned to me: the lead’s agent decides (not the contact’s), mail with no lead goes by the contact, a text by its number', () => {
+    expect(ids('mine')).toEqual(['email:e-lead-mine', 'email:e-mailbox', `sms:${N}:+61400000001`, `social:${S}`].sort());
+  });
+  it('Offers, Agency mailbox and Unread', () => {
+    expect(ids('offers')).toEqual(['email:e-offer']);
+    expect(ids('general')).toEqual(['email:e-mailbox']);
+    expect(ids('unread')).toEqual(['email:e-lead-mine', 'email:e-lead-other', `social:${S}`].sort());
+  });
+  it('nobody looking: nothing is "mine"', () => {
+    expect(toConvoRows({ emails: [email({ assignedTo: ME })], texts: [], social: [], people: p }).some((r) => r.mine)).toBe(false);
+  });
+});
+
+describe('emailMessages', () => {
+  const lead = { id: 'l1', kind: 'enquiry' as const, status: 'new' as const, assignedTo: null, assigneeName: null, listingId: null, propertyId: 'p1', address: '1 Park Ave', phone: null, message: 'Is it still available?', createdAt: new Date('2026-12-01T00:00:00Z') };
+  const msg = (over: Record<string, unknown>) => ({ id: 'm1', direction: 'in', channel: null, status: 'received', fromEmail: 'a@b.c', fromName: null, toEmails: [], text: '', html: null, authorName: null, attachments: [], error: null, sentVia: null, failedViaGmail: false, createdAt: new Date('2026-12-02T00:00:00Z'), ...over }) as never;
+
+  it('the form message opens the conversation; their quoted history is cut; our failure and how ours went are kept', () => {
+    const out = emailMessages({
+      lead,
+      messages: [
+        msg({ id: 'm1', text: 'Saturday works.\n\nOn Mon, 1 Dec 2026, Agent wrote:\n> Would Saturday suit?' }),
+        msg({ id: 'm2', direction: 'out', status: 'failed', error: 'Mailbox full', text: 'See you then', authorName: 'Dan' }),
+        msg({ id: 'm3', direction: 'out', status: 'sent', sentVia: 'Sent from their Gmail', text: 'Confirmed', authorName: 'Dan' }),
+      ],
+    });
+    expect(out.map((m) => m.id)).toEqual(['lead:l1', 'm1', 'm2', 'm3']);
+    expect(out[0]).toMatchObject({ direction: 'in', text: 'Is it still available?', note: 'via the enquiry form' });
+    expect(out[1]!.text).toBe('Saturday works.');
+    expect(out[2]).toMatchObject({ failed: 'Mailbox full', byName: 'Dan' });
+    expect(out[3]!.note).toBe('Sent from their Gmail');
+  });
+  it('no lead (the agency mailbox): just the emails', () => {
+    expect(emailMessages({ lead: null, messages: [msg({ text: 'Hello' })] }).map((m) => m.text)).toEqual(['Hello']);
   });
 });
 

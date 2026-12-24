@@ -77,7 +77,8 @@ function routesOn(group: string): string[] {
   return (readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith('page.tsx')).map((f) => `/${dirname(f)}`);
 }
 
-const REDIRECTS = new Set(['/workflows', '/dashboards', '/my-workflows', '/my-dashboards']);
+// ADR 0135: the inbox, its texts and New email moved into Communication Centre; the old routes redirect there.
+const REDIRECTS = new Set(['/workflows', '/dashboards', '/my-workflows', '/my-dashboards', '/inbox', '/inbox/texts', '/inbox/new', '/my-inbox', '/my-inbox/texts', '/my-inbox/new']);
 
 describe('knowing the page', () => {
   it('knows the agent’s home, which is in no sidebar', () => {

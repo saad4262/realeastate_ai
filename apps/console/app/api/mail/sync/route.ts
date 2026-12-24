@@ -6,7 +6,7 @@ import { actionUserId } from '../../../../lib/auth-account';
 import { apiError } from '@repo/core/http/api-error';
 
 /**
- * Pull new mail from Resend (core `pullReceivedMail`). The inbox calls this
+ * Pull new mail from Resend (core `pullReceivedMail`). Communication Centre (the inbox, ADR 0135) calls this
  * while it is open, so a buyer's Gmail reply shows up without a webhook — which
  * is what makes inbound work on localhost and before DNS is set up.
  *
@@ -34,8 +34,8 @@ export async function POST() {
   if (!result.ok) return NextResponse.json({ stored: 0, configured: result.reason !== 'not_configured' });
   if (result.followUp) after(result.followUp);
   if (result.stored > 0) {
-    revalidatePath('/inbox');
-    revalidatePath('/my-inbox');
+    revalidatePath('/communication');
+    revalidatePath('/my-communication');
   }
   return NextResponse.json({ stored: result.stored, configured: true });
 }

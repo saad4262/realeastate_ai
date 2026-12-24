@@ -1,10 +1,6 @@
-import { ComposePage } from '@/components/inbox/compose-page';
+import { toCentre } from '@/lib/to-centre';
 
-/** A new email to a contact, from the agency console (ADR 0035 §1). */
-export default function AgencyNewEmailPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  return <ComposePage surface="agency" searchParams={searchParams} />;
+/** Moved into Communication Centre (ADR 0135). */
+export default function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  return toCentre('agency', 'new', searchParams);
 }

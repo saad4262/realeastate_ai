@@ -40,8 +40,8 @@ function mailDeps(): MailDeps | null {
 }
 
 function refresh() {
-  revalidatePath('/inbox');
-  revalidatePath('/my-inbox');
+  revalidatePath('/communication');
+  revalidatePath('/my-communication');
 }
 
 function failure(err: unknown, fallback: string): MailActionResult {

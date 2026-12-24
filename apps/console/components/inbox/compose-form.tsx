@@ -41,7 +41,7 @@ export function ComposeForm({ contactId, to, inboxPath, initialBody = '' }: { co
       } else {
         toast({ variant: 'warning', title: 'Saved, but not sent', description: result.error ?? 'It is marked in the conversation with a retry.' });
       }
-      router.push(`${inboxPath}?thread=${result.threadId}`);
+      router.push(`${inboxPath}?c=email:${result.threadId}`);
     });
   }
 
@@ -101,7 +101,7 @@ export function ComposeForm({ contactId, to, inboxPath, initialBody = '' }: { co
           <button type="submit" className={styles.send} disabled={pending}>
             {pending ? 'Sending…' : 'Send'}
           </button>
-          <span className={styles.note}>Signed with your name and the agency’s. Their reply comes back to this inbox.</span>
+          <span className={styles.note}>Signed with your name and the agency’s. Their reply comes back to Communication Centre.</span>
         </div>
       </div>
     </form>

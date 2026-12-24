@@ -83,8 +83,8 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
       {
         items: [
           { href: '/live-hub', label: 'Live Hub', icon: 'sensors' },
-          // ADR 0135: every channel's conversations in one place, answered from there.
-          { href: '/communication', label: 'Communication Centre', icon: 'forum' },
+          // ADR 0135: every channel's conversations in one place, answered from there — the inbox, texts and social inbox moved in.
+          { href: '/communication', label: 'Communication Centre', icon: 'forum', count: 'unreadMail', countLabel: 'unread' },
           // ADR 0132: every skill as its own AI agent; the hearted ones follow as "My Agents".
           { href: '/ai-agents', label: 'AI Agents', icon: 'smart_toy', myAgents: true },
           { href: '/overview', label: 'Overview', icon: 'home' },
@@ -94,9 +94,7 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
         label: 'Daily work',
         items: [
           { href: '/leads', label: 'Leads', icon: 'filter_alt', count: 'newOffers' },
-          { href: '/inbox', label: 'Inbox', icon: 'mail', count: 'unreadMail', countLabel: 'unread' },
           { href: '/missed-calls', label: 'Missed calls', icon: 'phone_missed' },
-          { href: '/social', label: 'Social inbox', icon: 'chat' },
           { href: '/calendar', label: 'Calendar', icon: 'calendar_today' },
           { href: '/messages', label: 'Team messages', icon: 'forum', count: 'unreadTeam', countLabel: 'unread' },
         ],
@@ -178,12 +176,11 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
     groups: [
       // ADR 0132: every skill as its own AI agent; the hearted ones follow as "My Agents".
       // ADR 0135: their email and texts in one place, answered from there.
-      { items: [{ href: '/my-communication', label: 'Communication Centre', icon: 'forum' }, { href: '/my-ai-agents', label: 'AI Agents', icon: 'smart_toy', myAgents: true }] },
+      { items: [{ href: '/my-communication', label: 'Communication Centre', icon: 'forum', count: 'unreadMail', countLabel: 'unread' }, { href: '/my-ai-agents', label: 'AI Agents', icon: 'smart_toy', myAgents: true }] },
       {
         label: 'Daily work',
         items: [
           { href: '/my-leads', label: 'Leads', icon: 'person_search' },
-          { href: '/my-inbox', label: 'Inbox', icon: 'mail', count: 'unreadMail', countLabel: 'unread' },
           { href: '/my-missed-calls', label: 'Missed calls', icon: 'phone_missed' },
           { href: '/my-calendar', label: 'Calendar', icon: 'event' },
           { href: '/my-messages', label: 'Team messages', icon: 'forum', count: 'unreadTeam', countLabel: 'unread' },

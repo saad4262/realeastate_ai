@@ -1,6 +1,6 @@
-import { TextsScreen } from '@/components/phone/texts-screen';
+import { toCentre } from '@/lib/to-centre';
 
-/** Inbox → Texts (docs/adr/0070): every agent's text conversations, to read. */
+/** Moved into Communication Centre (ADR 0135). */
 export default function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  return <TextsScreen surface="agency" searchParams={searchParams} />;
+  return toCentre('agency', 'texts', searchParams);
 }

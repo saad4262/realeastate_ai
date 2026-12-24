@@ -3,7 +3,16 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
-## COMMUNICATION CENTRE (ADR 0135, 2026-12-24, Claude Code Mac): built on `feat/communication-centre` in `../realestate_ai-comms`, NOT committed, migration 0127 on DEV only
+## COMMUNICATION CENTRE (ADR 0135, 2026-12-24, Claude Code Mac): first part on `main` (d9c6d8d, live on Vercel); the inbox move is on `feat/communication-centre` in `../realestate_ai-comms`, uncommitted. Migration 0127 on DEV only
+- **Do not ship the inbox move before migration 0127 is on production**: without it the centre's list errors, and /inbox now
+  redirects into it. Order: dump → `db:migrate` (CONFIRM_PRODUCTION) → push. Prod `/communication` errors today for the same reason.
+- Inbox moved in (ADR 0135 amended): Inbox and Social inbox gone from the sidebar; `/inbox`, `/inbox/texts`, `/inbox/new` (and
+  `/my-inbox…`) redirect to the same conversation (`lib/to-centre.ts`); folders `?f=` Unread / Assigned to me / Offers / Agency
+  mailbox over every channel; the lead's form message, Status + Assigned to, original formatting, attachments, Send again,
+  "Sent from"; New email (`/communication/new`), New text (`?new=sms`); Tie/Untie a Facebook/Instagram sender; the AI's intent
+  pill; `MailSync` pulls inbound mail while the page is open. `/social` stays for connecting Pages (Manage Pages link).
+  Checks: core 3009 (same 2 of main's failing), 5 new tests (break-tests red ×2), e2e extended and green on DEV (redirect
+  break-test red), console `next build` exit 0. DP10–DP15 added to TEST-PLAN.
 - From the Stitch project "Remix of Communication Centre" (9681368144395797908). Mocks: `docs/mocks/communication-centre/`.
 - `/communication` (sidebar under Live Hub) and `/my-communication` (agent, top): Messages, four cards, channels, the list, the
   open conversation with a reply box, Client information, and the "Client Role & Action Likelihood" modal (`?edit=1`, no JS).
