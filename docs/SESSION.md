@@ -4,7 +4,14 @@ Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`.
 passes ~10 entries, move the older ones to a new archive file.
 
 
-## 2026-12-24 (latest) — Claude Code (Mac) — the inbox moved into Communication Centre
+## 2026-12-24 (latest, 2) — Claude Code (Mac) — prod page empty before 0127; channels isolated
+- The user pushed d5327ad before the prod migration; prod `/communication` showed `relation "social_reply" does not exist` and no
+  rows (25 unread emails behind it). They run the migration themselves (backup.sh, then `db:migrate` with CONFIRM_PRODUCTION).
+- Checked 0125/0126/0127 for them: additive only; the two CHECKs scan `lead`/`contact` once under a short exclusive lock;
+  `lock_timeout 1s` makes a busy table fail the whole run cleanly rather than queue.
+- Isolated each source in `listCommunication` (allSettled + `failed` notice), test + break-test, build green; pushed to `main`.
+
+## 2026-12-24 — Claude Code (Mac) — the inbox moved into Communication Centre
 - The user: "commit and merge to main" (done: d9c6d8d, Vercel green ×4; prod migration 0127 still waiting on their go), then:
   everything from every platform comes and goes from Communication Centre; move the Inbox there; keep it the Stitch design.
 - Moved: folders, the lead's controls and form message, original formatting, retry, New email/New text, Tie/Untie, intent pill,

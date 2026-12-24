@@ -3,9 +3,13 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
-## COMMUNICATION CENTRE (ADR 0135, 2026-12-24, Claude Code Mac): first part on `main` (d9c6d8d, live on Vercel); the inbox move is on `feat/communication-centre` in `../realestate_ai-comms`, uncommitted. Migration 0127 on DEV only
-- **Do not ship the inbox move before migration 0127 is on production**: without it the centre's list errors, and /inbox now
-  redirects into it. Order: dump → `db:migrate` (CONFIRM_PRODUCTION) → push. Prod `/communication` errors today for the same reason.
+## COMMUNICATION CENTRE (ADR 0135, 2026-12-24, Claude Code Mac): on `main` (d9c6d8d, d5327ad, then the channel isolation), live on Vercel. Migration 0127 on DEV; **production: the user runs it themselves** (0125?/0126/0127 pending there)
+- Production `/communication` (and `/inbox`, which redirects there) showed `relation "social_reply" does not exist` until 0127 is
+  applied. The user runs backup.sh + `db:migrate` (CONFIRM_PRODUCTION) in their own terminal so DIRECT_URL stays out of chats;
+  check it with `select created_at from drizzle.__drizzle_migrations order by created_at desc limit 1` = 1798100627219.
+- Channel isolation: `listCommunication` loads Email, Texts, Facebook & Instagram with `Promise.allSettled`; a failing source is
+  empty and named in `failed` (a notice on the page, the error in the server log); client details failing degrades too.
+  2 tests (break-test red), console `next build` exit 0.
 - Inbox moved in (ADR 0135 amended): Inbox and Social inbox gone from the sidebar; `/inbox`, `/inbox/texts`, `/inbox/new` (and
   `/my-inbox…`) redirect to the same conversation (`lib/to-centre.ts`); folders `?f=` Unread / Assigned to me / Offers / Agency
   mailbox over every channel; the lead's form message, Status + Assigned to, original formatting, attachments, Send again,

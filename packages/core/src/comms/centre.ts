@@ -209,6 +209,8 @@ export type CommsCentre = {
   socialVisible: boolean;
   /** The folders this person may open, as the inbox decided them: Offers and Agency mailbox are can()'s. */
   folders: CommsFolder[];
+  /** Sources that failed to load this time ("Facebook & Instagram"); the others are still listed. */
+  failed: string[];
 };
 
 /**
@@ -216,18 +218,33 @@ export type CommsCentre = {
  * statement each, up to 100 rows), then one statement for the people on them and what is connected.
  */
 export async function listCommunication(db: Db, actor: Actor, now = new Date()): Promise<CommsCentre> {
-  if (!actor.agencyId || !actor.membershipRole) return { rows: [], stats: commsStats([], now), channels: channelStates([], new Set()), socialVisible: false, folders: ['unread', 'mine'] };
+  if (!actor.agencyId || !actor.membershipRole) return { rows: [], stats: commsStats([], now), channels: channelStates([], new Set()), socialVisible: false, folders: ['unread', 'mine'], failed: [] };
   const agencyId = actor.agencyId;
   const mayMail = can(actor, 'mail:read', { type: 'mail_thread', agencyId });
   const maySocial = can(actor, 'social:read', { type: 'social', agencyId });
-  const [mailPage, texts, social] = await Promise.all([
+  // Each source on its own: one failing (a missing table, a timeout) leaves the others listed, with a notice.
+  const failed: string[] = [];
+  const settled = <T>(r: PromiseSettledResult<T>, label: string, empty: T): T => {
+    if (r.status === 'fulfilled') return r.value;
+    console.error(`[comms] ${label} could not be loaded`, r.reason);
+    failed.push(label);
+    return empty;
+  };
+  const [mailR, textsR, socialR] = await Promise.allSettled([
     mayMail ? listMailThreads(db, actor, { limit: 100 }) : Promise.resolve(null),
     listSmsConversations(db, actor, 100),
     maySocial ? listSocialConversations(db, actor, 100) : Promise.resolve([] as SocialConversationRow[]),
   ]);
+  const mailPage = settled(mailR, 'Email', null);
+  const texts = settled(textsR, 'Texts', [] as SmsConversationRow[]);
+  const social = settled(socialR, 'Facebook & Instagram', [] as SocialConversationRow[]);
   const mail: MailThreadRow[] = mailPage?.rows ?? [];
   const contactIds = [...new Set([...mail, ...texts, ...social].map((r) => r.contactId).filter((x): x is string => Boolean(x)))];
-  const facts = await peopleAndConnections(db, actor, contactIds);
+  const facts = await peopleAndConnections(db, actor, contactIds).catch((err: unknown) => {
+    console.error('[comms] client details could not be loaded', err);
+    failed.push('Client details');
+    return { hasNumber: false, facebook: false, instagram: false, people: new Map<string, PersonFacts>() };
+  });
   const rows = toConvoRows({ emails: mail, texts, social, people: facts.people, me: actor.userId });
   const connected = new Set<CommsChannel>(mayMail ? ['email'] : []);
   if (facts.hasNumber || texts.length) connected.add('sms');
@@ -236,7 +253,7 @@ export async function listCommunication(db: Db, actor: Actor, now = new Date()):
   const folders: CommsFolder[] = ['unread', 'mine'];
   if (mailPage?.folders.offers) folders.push('offers');
   if (mailPage?.folders.general) folders.push('general');
-  return { rows, stats: commsStats(rows, now), channels: channelStates(rows, connected), socialVisible: maySocial, folders };
+  return { rows, stats: commsStats(rows, now), channels: channelStates(rows, connected), socialVisible: maySocial, folders, failed };
 }
 
 async function peopleAndConnections(db: DbOrTx, actor: Actor, contactIds: string[]) {

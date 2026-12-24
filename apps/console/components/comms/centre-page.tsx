@@ -373,6 +373,12 @@ export async function CommunicationCentrePage({
             {loadError}
           </p>
         ) : null}
+        {centre?.failed.length ? (
+          <p role="status" className={s.banner}>
+            {centre.failed.join(', ')} could not be loaded just now; everything else is listed
+            below. Try refreshing in a minute.
+          </p>
+        ) : null}
 
         <section aria-label="Message communication hub" className={s.hubGrid}>
           {/* 1. Channels */}

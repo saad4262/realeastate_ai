@@ -1,8 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { MailThreadRow } from '../mail/threads';
 import type { SmsConversationRow } from '../phone/sms';
 import type { SocialConversationRow } from '../social/replies';
-import { channelStates, commsStats, emailMessages, filterConvos, parseConvoKey, toConvoRows, WAITING_MS, type PersonFacts } from './centre';
+import type { Db } from '@repo/db';
+import { listMailThreads } from '../mail/threads';
+import { listSmsConversations } from '../phone/sms';
+import { listSocialConversations } from '../social/replies';
+import { channelStates, commsStats, emailMessages, filterConvos, listCommunication, parseConvoKey, toConvoRows, WAITING_MS, type PersonFacts } from './centre';
+
+vi.mock('../mail/threads', async (orig) => ({ ...(await orig<typeof import('../mail/threads')>()), listMailThreads: vi.fn() }));
+vi.mock('../phone/sms', async (orig) => ({ ...(await orig<typeof import('../phone/sms')>()), listSmsConversations: vi.fn() }));
+vi.mock('../social/replies', async (orig) => ({ ...(await orig<typeof import('../social/replies')>()), listSocialConversations: vi.fn() }));
 
 /** ADR 0135: the Communication Centre's list, cards and channel counts from plain rows. */
 
@@ -144,5 +152,30 @@ describe('parseConvoKey', () => {
     expect(parseConvoKey(`social:${S}`)).toEqual({ channel: 'social', identityId: S });
     expect(parseConvoKey(`sms:${N}:+61412345678`)).toEqual({ channel: 'sms', phoneNumberId: N, counterpart: '+61412345678' });
     for (const bad of ['', 'email:nope', `sms:${N}:abc`, `email:${T}:x`, `fax:${T}`, null]) expect(parseConvoKey(bad)).toBeNull();
+  });
+});
+
+describe('listCommunication: one source failing leaves the others', () => {
+  const owner = { userId: 'u-owner', agencyId: 'a1', membershipRole: 'owner' as const };
+  const db = { execute: vi.fn(async () => [{ has_number: false, facebook: true, instagram: false, people: null }]) } as unknown as Db;
+
+  it('lists the email when the social reader throws (production before migration 0127), and names what failed', async () => {
+    vi.mocked(listMailThreads).mockResolvedValue({ rows: [email()], folders: { offers: true, general: true } } as unknown as Awaited<ReturnType<typeof listMailThreads>>);
+    vi.mocked(listSmsConversations).mockResolvedValue([text()]);
+    vi.mocked(listSocialConversations).mockRejectedValue(new Error('relation "social_reply" does not exist'));
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const c = await listCommunication(db, owner, now);
+    expect(c.rows.map((r) => r.channel).sort()).toEqual(['email', 'sms']);
+    expect(c.failed).toEqual(['Facebook & Instagram']);
+    expect(c.stats.unread).toBe(1);
+    expect(err).toHaveBeenCalled();
+    err.mockRestore();
+  });
+
+  it('fails nothing when every source loads', async () => {
+    vi.mocked(listSocialConversations).mockResolvedValue([social()]);
+    const c = await listCommunication(db, owner, now);
+    expect(c.failed).toEqual([]);
+    expect(c.rows).toHaveLength(3);
   });
 });
