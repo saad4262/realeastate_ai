@@ -20,6 +20,8 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
 - Overlap to decide: the lead workspace and the CRM contact page (below) are both eight-tab pages on one person.
 
 ## CRM & Contacts (ADR 0133, 2026-12-23, Claude Code Mac): LIVE on `main` (b345cbe, spacing fix 8cc5762, 2026-12-24), no migration
+- Sidebar entry renamed "CRM & Contacts" on both consoles (was Customers / Contacts); the help guide says the same (help.test.ts
+  goes red on the old name). Routes unchanged; admin pages keep "Customers". The user checked it and gave the go.
 - Spacing fix (the user: "same to same, padding and margin"; they checked it in the browser and gave the go): the workspace is
   the page edge to edge, design sizes measured against the Stitch screens; the profile's panels restyled only inside it via
   `crm-embed` (contacts.module.css); list rows one role pill, "missing" as a marked icon. TEST-PLAN DO9. Console tsc, lint,

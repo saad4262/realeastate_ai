@@ -141,8 +141,8 @@ describe('what the guide teaches', () => {
   });
 
   it('uses each console’s own names', () => {
-    expect(agency).toContain('Customers');
-    expect(desk).toContain('Contacts');
+    expect(agency).toContain('on CRM & Contacts');
+    expect(desk).toContain('on CRM & Contacts');
     expect(agency).toContain('Publish');
     expect(desk).toContain('Submit for approval');
   });

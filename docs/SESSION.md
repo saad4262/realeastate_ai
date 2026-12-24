@@ -4,6 +4,10 @@ Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`.
 passes ~10 entries, move the older ones to a new archive file.
 
 
+## 2026-12-24 (latest) — Claude Code (Mac) — sidebar says "CRM & Contacts"
+- The user: name the sidebar entry like the design. Both consoles' People → "CRM & Contacts"; help guide text and its test
+  follow; ADR 0133 amended. Core help tests 46/46, core + console tsc, lint green. Pushed to main on the user's go.
+
 ## 2026-12-24 (later) — Claude Code (Mac) — CRM workspace spacing, same as the design
 - The user: the contact page was "pushed into the middle"; match padding and margins. Measured design vs ours element by
   element (scratch script); the framed card is gone, the design's 3-column grid, header on one row, reset no longer wipes

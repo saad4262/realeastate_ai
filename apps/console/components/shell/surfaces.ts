@@ -102,7 +102,7 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
       {
         label: 'People',
         items: [
-          { href: '/customers', label: 'Customers', icon: 'contacts' },
+          { href: '/customers', label: 'CRM & Contacts', icon: 'contacts' },
           { href: '/team', label: 'Agents & Team', icon: 'groups' },
           // ADR 0083: who looked at the agency's own listings.
           { href: '/listing-activity', label: 'Listing activity', icon: 'visibility' },
@@ -189,7 +189,7 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
       {
         label: 'People',
         items: [
-          { href: '/my-contacts', label: 'Contacts', icon: 'contacts' },
+          { href: '/my-contacts', label: 'CRM & Contacts', icon: 'contacts' },
           // ADR 0083: who looked at the listings this agent is named on.
           { href: '/my-listing-activity', label: 'Listing activity', icon: 'visibility' },
         ],

@@ -49,7 +49,7 @@ const levelWords = (s: PlatformSkill) => (s.level === 'auto' ? 'works by itself 
 
 /** The guide's skills section for one console. Same text every time: it is part of the cached prefix. */
 export function skillsGuide(surface: SkillHelpSurface): string {
-  const n = notes(surface === 'agency' ? 'Customers' : 'Contacts');
+  const n = notes('CRM & Contacts');
   const skills = skillsForHolder(surface === 'agency' ? 'agency' : 'personal');
   const lines = SKILL_GROUPS.flatMap((group) => {
     const inGroup = skills.filter((s) => s.group === group);

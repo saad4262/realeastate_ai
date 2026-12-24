@@ -191,7 +191,7 @@ function aroundEveryPage(): string {
 }
 
 function commonJobs(surface: HelpSurface): string {
-  const people = surface === 'agency' ? 'Customers' : 'Contacts';
+  const people = 'CRM & Contacts';
   const listing =
     surface === 'agency'
       ? '- Publish a listing: Properties → Listings → Add listing, fill it in, then Publish. Agents’ listings waiting for approval are on the same page. Under offer, Mark sold and Withdraw are on the listing.'
