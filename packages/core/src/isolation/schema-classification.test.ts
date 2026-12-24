@@ -45,6 +45,9 @@ const OWN_AGENCY = [
   'social_page',
   'social_identity',
   'social_message',
+  // ADR 0135: what the agency answered a sender, and who read which sender's conversation.
+  'social_reply',
+  'social_read',
   // ADR 0117: the agency's and its people's social posts, and where each went.
   'social_post',
   'social_post_target',

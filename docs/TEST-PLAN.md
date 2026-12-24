@@ -2768,3 +2768,22 @@ the database with the mock); e2e `social-posting.spec.ts` (DEV, INTEGRATIONS_STU
 | DO7 | Rail: **Write a summary**; type a question in **Ask** and press Ask | The summary is labelled AI and not saved; Ask opens the assistant with the question typed in, not sent |
 | DO8 | As an agent (`agents.` → Contacts) | Only their people; no Edit contact on someone else's; header says "Access: View + notes"; every count matches what their Leads and Inbox show |
 | DO9 | Open a contact at a laptop width, then each tab | The page fills the space edge to edge (no box in the middle); all eight tabs show without scrolling; notes, requirements form, leads table and timeline are the design's small sizes, with no box inside a box. A contact with no address shows a small amber mark by its code (hover: "Address missing") |
+
+## DP — Communication Centre (ADR 0135)
+
+Automated: `packages/e2e/tests/communication-centre.spec.ts` (DP1–DP4, DP6 on DEV). It needs the console started with an
+`INTEGRATION_TOKEN_KEY` and `E2E_STUB_PAGE` = `{"id","enc"}` — a Page row id and the token `stub-page-e2e` encrypted for it
+under that key (`encryptToken(token, { rowId: id, column: 'page_token' }, keys)` from `@repo/core/integrations`), so the
+Facebook reply goes nowhere.
+
+| # | Do | Expect |
+|---|----|--------|
+| DP1 | Agency → Communication Centre (under Live Hub) | The design's page: Messages, four cards (Conversations + today, Unread + >15m, Unassigned + unread, Priority), Inbox with channels, Recent messages, the open conversation, Client information. Email, texts and the Pages' messages in one list, newest first |
+| DP2 | Click a channel, then type in Search and Enter | The list narrows; the URL holds `ch` and `q`; All clears the channel. WhatsApp, TikTok and X say Soon; SMS / Facebook / Instagram say Connect while not connected and link to their setup |
+| DP3 | Open a Facebook or Instagram DM written in the last 24 hours, write a reply, Send | "Sent"; the reply shows under theirs and arrives in Messenger / Instagram. Older than 24 hours: no box, Meta's rule said instead. A Facebook comment: "Reply to Facebook comments on Facebook". An Instagram comment: the reply goes under the comment |
+| DP4 | Open an email conversation; with AI email drafts on, press Use draft | The draft fills the box labelled as the AI's; nothing is sent until Send. Switched off: the bar says so |
+| DP5 | Open a text conversation as the agent whose number it is, reply | It sends from their number. As an owner on another agent's texts: read only, says whose number it is |
+| DP6 | Client information → Edit; tick Investor, choose Likely, Save changes | The modal closes; the panel shows Investor and Likely; the contact's timeline says "Changed: likelihood" and "role added" |
+| DP7 | Mark all read | Every unread count goes to 0; other people's unread stays theirs |
+| DP8 | As an agent (`agents.` → Communication Centre) | Only their email and their own texts; Facebook and Instagram say Admins; no other agent's conversations |
+| DP9 | Leave the page open and send the agency an email, a text, a Page message | Each appears by itself within a few seconds (Live Sync) |

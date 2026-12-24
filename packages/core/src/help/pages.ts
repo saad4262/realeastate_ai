@@ -80,6 +80,10 @@ export const HELP_PAGES: Readonly<Record<string, string>> = Object.freeze({
   '/overview?chat=automation': AUTOMATION_AGENT,
   '/assistant?chat=automation': AUTOMATION_AGENT,
   '/automations': AUTOMATIONS,
+  '/communication':
+    'Communication Centre: every conversation in one place — email, texts and the agency’s Facebook and Instagram — with who has it and how hot they are. Reply from here and it goes back the way it came; Edit sets their client type and how likely they are to act.',
+  '/my-communication':
+    'Communication Centre: your email and texts in one place. Reply from here and it goes back the way it came; Edit sets their client type and how likely they are to act.',
   '/live-hub':
     'Live Hub: work the AI finished and is waiting for your approval, its recommendations, your shortlisted dashboards, your AI workforce and a timeline of what it did and will do.',
   '/ai-agents': AI_AGENTS,

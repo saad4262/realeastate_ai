@@ -2,7 +2,7 @@ import { and, eq, isNull, ne, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { contact, user, type Db, type DbOrTx } from '@repo/db';
 import { can, type Actor } from '../permissions';
-import { missingDetails, type ContactRoleKind, type ContactSource, type MissingDetail } from './contact-schema';
+import { CONTACT_LIKELIHOODS, missingDetails, type ContactLikelihood, type ContactRoleKind, type ContactSource, type MissingDetail } from './contact-schema';
 import { CONTACT_NOT_FOUND, roleArray } from './list-contacts';
 import {
   contactAccessColumns,
@@ -49,6 +49,8 @@ export async function loadContactHead(db: DbOrTx, actor: Actor, contactId: strin
       archivedAt: contact.archivedAt,
       mergedIntoId: contact.mergedIntoId,
       tags: contact.tags,
+      // ADR 0135: read through to_jsonb, null on a database without migration 0127, so this deploys before it.
+      likelihood: sql<string | null>`to_jsonb(${contact}) ->> 'likelihood'`,
       createdAt: contact.createdAt,
       updatedAt: contact.updatedAt,
       roles: sql<unknown>`(
@@ -110,6 +112,8 @@ export type ContactView = {
   tags: string[];
   /** Tags read off what the person did, not chosen by anyone — shown as such. */
   inferredRoles: ContactRoleKind[];
+  /** ADR 0135: how likely they are to act, as a person judged it; null = nobody said. */
+  likelihood: ContactLikelihood | null;
   assignedTo: string | null;
   assigneeName: string | null;
   nextAction: string | null;
@@ -188,6 +192,7 @@ export async function getContact(
     roles: roleArray(row.roles),
     tags: row.tags ?? [],
     inferredRoles: roleArray(row.inferredRoles),
+    likelihood: (CONTACT_LIKELIHOODS as readonly string[]).includes(row.likelihood ?? '') ? (row.likelihood as ContactLikelihood) : null,
     assignedTo: row.assignedTo,
     assigneeName: row.assignedTo ? row.assigneeName || row.assigneeEmail || null : null,
     nextAction: row.nextAction,

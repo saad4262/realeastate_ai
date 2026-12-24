@@ -609,6 +609,17 @@ Off until `AGENCY_HOST_BASE` is set. Order (each step is safe alone; nobody is r
    Lost there is refused with "Converted and Lost need the latest database update (migration 0126)".
 3. After production has it: `leadOutcomeSql` in `packages/core/src/leads/outcome.ts` can read `lead.outcome` directly.
 
+## Communication Centre (ADR 0135, migration 0127)
+
+1. Migration 0127: tables `social_reply` and `social_read` (RLS on, no grants) and `contact.likelihood` (nullable varchar
+   with `contact_likelihood_check`). Additive, metadata-only, every existing row passes. Applied on DEV 2026-12-24.
+   **Production: not yet** — a fresh encrypted dump, then `db:migrate` with `CONFIRM_PRODUCTION`.
+2. The code may deploy first: contacts read `likelihood` through `to_jsonb(contact) ->> 'likelihood'` (null without the
+   column), and the live stamp reads only `social_message`. Until production has 0127, the Communication Centre page and
+   saving a likelihood fail there; nothing else does.
+3. Replying to Facebook and Instagram uses `pages_messaging` and `instagram_business_manage_messages` / `_comments`, which
+   the apps already ask for (ADR 0115/0118) — Meta's App Review must have granted them for real Pages.
+
 ## Migrations
 
 Vercel does not run them. Migrate first, then deploy the code that reads the change:

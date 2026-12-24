@@ -83,6 +83,8 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
       {
         items: [
           { href: '/live-hub', label: 'Live Hub', icon: 'sensors' },
+          // ADR 0135: every channel's conversations in one place, answered from there.
+          { href: '/communication', label: 'Communication Centre', icon: 'forum' },
           // ADR 0132: every skill as its own AI agent; the hearted ones follow as "My Agents".
           { href: '/ai-agents', label: 'AI Agents', icon: 'smart_toy', myAgents: true },
           { href: '/overview', label: 'Overview', icon: 'home' },
@@ -175,7 +177,8 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
     // nothing, and offers are worked in Leads (ADR 0057).
     groups: [
       // ADR 0132: every skill as its own AI agent; the hearted ones follow as "My Agents".
-      { items: [{ href: '/my-ai-agents', label: 'AI Agents', icon: 'smart_toy', myAgents: true }] },
+      // ADR 0135: their email and texts in one place, answered from there.
+      { items: [{ href: '/my-communication', label: 'Communication Centre', icon: 'forum' }, { href: '/my-ai-agents', label: 'AI Agents', icon: 'smart_toy', myAgents: true }] },
       {
         label: 'Daily work',
         items: [

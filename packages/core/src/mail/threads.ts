@@ -342,6 +342,8 @@ export type MailThreadView = {
   subject: string;
   contactName: string | null;
   contactEmail: string;
+  /** The person, once matched (ADR 0018) — the Communication Centre's client panel (ADR 0135). */
+  contactId: string | null;
   lead: {
     id: string;
     kind: LeadKind;
@@ -465,6 +467,7 @@ export async function getMailThread(db: Db, actor: Actor, threadId: string): Pro
     subject: row.subject,
     contactName: row.contactName,
     contactEmail: row.contactEmail,
+    contactId: row.contactId,
     lead:
       row.leadId && row.leadKind && row.leadStatus && row.propertyId && row.suburb
         ? {

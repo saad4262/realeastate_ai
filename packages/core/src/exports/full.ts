@@ -516,6 +516,8 @@ export const NOT_IN_MEMBER_EXPORT: Record<string, string> = {
   social_page: 'Page tokens (secrets)',
   social_identity: 'senders to the agency’s Pages; the messages stay in Facebook/Instagram',
   social_message: 'messages to the agency’s Pages; the originals stay in Facebook/Instagram',
+  // ADR 0135: the agency's answers sit in the same Facebook/Instagram conversations as the messages above.
+  social_reply: 'answers to the agency’s Pages’ senders; they stay in Facebook/Instagram',
   // ADR 0117. shortcut: posts are not in the CSV yet — each one is on the platforms it went to; add social_posts.csv
   // when an agency asks for it.
   social_post: 'social posts; each one is on the platforms it went to',
@@ -535,7 +537,7 @@ export const NOT_IN_MEMBER_EXPORT: Record<string, string> = {
   workflow: 'automation settings', workflow_event: 'automation internals', workflow_run: 'automation internals',
   automation: 'automation settings', automation_run: 'automation internals',
   listing_import: 'import logs; the listings themselves are in listings.csv', listing_import_row: 'import logs',
-  notification: 'the bell', sms_read: 'read receipts', mail_read: 'read receipts',
+  notification: 'the bell', sms_read: 'read receipts', mail_read: 'read receipts', social_read: 'read receipts',
   job: 'platform', export_job: 'platform', export_code: 'platform', platform_view_log: 'platform', platform_action: 'platform', platform_email: 'platform',
   platform_email_recipient: 'platform',
   site_activity: 'listing viewers (ADR 0083: not until the privacy policy covers it)',

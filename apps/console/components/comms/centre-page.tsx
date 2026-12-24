@@ -1,0 +1,644 @@
+import Link from 'next/link';
+import {
+  COMMS_CHANNEL_LABELS,
+  COMMS_CHANNELS,
+  filterConvos,
+  getClientCard,
+  getConversation,
+  listCommunication,
+  parseConvoKey,
+  type ClientCard,
+  type CommsChannel,
+  type CommsCentre,
+  type ConvoKey,
+  type ConvoRow,
+  type ConvoView,
+} from '@repo/core/comms';
+import { CLIENT_TYPE_ROLES, CONTACT_LIKELIHOOD_LABELS, CONTACT_LIKELIHOODS, CONTACT_ROLE_LABELS, type ContactLikelihood } from '@repo/core/contacts';
+import { mediaUrl } from '@repo/core/media';
+import { holderOf, isSkillOn, skillOffMessage } from '@repo/core/skill-switches';
+import { SMS_MAX_LENGTH } from '@repo/core/phone';
+import { MAX_REPLY_LENGTH } from '@repo/core/mail/schema';
+import { MAX_SOCIAL_REPLY_BYTES } from '@repo/core/social';
+import hub from '@/components/live-hub/live-hub.module.css';
+import lb from '@/components/leads-board/leads.module.css';
+import { homeHref, surfacePaths, tabPath, type LeadsSurface } from '@/components/leads-board/paths';
+import { markAllReadAction, setClassificationAction } from '@/lib/comms-actions';
+import { getConsoleDb } from '@/lib/db';
+import { loadListingActor } from '@/lib/load-actor';
+import { requireConsoleAccess } from '@/lib/require-console-access';
+import { Composer, type ReplyTarget } from './composer';
+import s from './comms.module.css';
+
+/**
+ * The Communication Centre (ADR 0135; mocks docs/mocks/communication-centre/): every channel's conversations in one
+ * place — channels, the list, the open conversation with its reply box, and the client. What is open, the channel and
+ * the search live in the URL (`?ch=`, `?q=`, `?c=`), so Back works and a conversation can be linked; the role and
+ * likelihood modal is `?edit=1`. Every read is the channel's own scoped reader in core.
+ */
+
+type Params = Record<string, string | string[] | undefined>;
+const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim() || undefined;
+
+const CHANNEL_ICON: Record<CommsChannel, string> = { email: 'mail', sms: 'sms', whatsapp: 'chat', instagram: 'photo_camera', facebook: 'public', tiktok: 'videocam', x: 'tag' };
+const TYPE_ICON: Record<(typeof CLIENT_TYPE_ROLES)[number], string> = { buyer: 'home', seller: 'sell', tenant: 'key', landlord: 'apartment', investor: 'trending_up' };
+const TYPE_LABEL: Record<(typeof CLIENT_TYPE_ROLES)[number], string> = { buyer: 'Buyer', seller: 'Seller', tenant: 'Renter', landlord: 'Landlord', investor: 'Investor' };
+const LIKELY_WHY: Record<ContactLikelihood, [string, string, string]> = {
+  very_likely: ['Ready to inspect, make an offer, or list immediately', 'Now', s.pillBlue!],
+  likely: ['Actively comparing options in the next 1–3 months', '1–3 mo', s.pillGreen!],
+  moderate: ['Exploring the market within 3–6 months', '3–6 mo', s.pillAmber!],
+  low: ['Early browsing or long-term nurture only', '6+ mo', s.pillGrey!],
+};
+
+const TIME = new Intl.DateTimeFormat('en-AU', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Australia/Sydney' });
+const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Sydney', year: 'numeric', month: '2-digit', day: '2-digit' });
+const SHORT = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', timeZone: 'Australia/Sydney' });
+
+function when(d: Date, now: Date): string {
+  const day = DAY.format(d);
+  if (day === DAY.format(now)) return TIME.format(d);
+  if (day === DAY.format(new Date(now.getTime() - 86_400_000))) return 'Yesterday';
+  return SHORT.format(d);
+}
+
+function initials(name: string): string {
+  const parts = name.replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? '?') + (parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? '') : '')).toUpperCase();
+}
+
+function Icon({ name, size = 16, className = '' }: { name: string; size?: 15 | 16 | 17 | 18 | 20; className?: string }) {
+  return <span className={`${hub.i} ${hub[`i${size}`]} ${className}`} aria-hidden="true">{name}</span>;
+}
+
+type View = { ch?: CommsChannel; q?: string; c?: string; edit?: 1 };
+function href(base: string, v: View): string {
+  const qs = new URLSearchParams();
+  if (v.ch) qs.set('ch', v.ch);
+  if (v.q) qs.set('q', v.q);
+  if (v.c) qs.set('c', v.c);
+  if (v.edit) qs.set('edit', '1');
+  const str = qs.toString();
+  return str ? `${base}?${str}` : base;
+}
+
+export async function CommunicationCentrePage({ surface, searchParams }: { surface: LeadsSurface; searchParams: Promise<Params> }) {
+  const session = await requireConsoleAccess(surface);
+  const sp = await searchParams;
+  const base = surface === 'agency' ? '/communication' : '/my-communication';
+  const paths = surfacePaths(surface);
+  const rawCh = first(sp.ch);
+  const ch = (COMMS_CHANNELS as readonly string[]).includes(rawCh ?? '') ? (rawCh as CommsChannel) : undefined;
+  const q = first(sp.q)?.slice(0, 120);
+  const editing = first(sp.edit) === '1';
+  const formError = first(sp.error)?.slice(0, 300);
+  // With listing links: an agent sees the email that came through a listing they are named on (the inbox's scope).
+  const actor = (await loadListingActor(session.actor.userId)) ?? session.actor;
+  const db = getConsoleDb();
+  const now = new Date();
+
+  let centre: CommsCentre | null = null;
+  let loadError: string | null = null;
+  try {
+    centre = await listCommunication(db, actor, now);
+  } catch (err) {
+    loadError = err instanceof Error ? err.message : 'Could not load conversations';
+  }
+  const rows = centre ? filterConvos(centre.rows, { channel: ch ?? null, q: q ?? null }) : [];
+  const key: ConvoKey | null = parseConvoKey(first(sp.c)) ?? parseConvoKey(rows[0]?.key);
+  const keyStr = key ? (key.channel === 'email' ? `email:${key.threadId}` : key.channel === 'sms' ? `sms:${key.phoneNumberId}:${key.counterpart}` : `social:${key.identityId}`) : undefined;
+  const selectedRow = centre?.rows.find((r) => r.key === keyStr) ?? null;
+
+  // The conversation and its client together when the list already names the contact; otherwise one after the other.
+  const convoP: Promise<{ ok: true; view: ConvoView } | { ok: false; error: string } | null> = key
+    ? getConversation(db, actor, key, now).then(
+        (view) => ({ ok: true as const, view }),
+        (err: unknown) => ({ ok: false as const, error: err instanceof Error ? err.message : 'That conversation could not be opened' }),
+      )
+    : Promise.resolve(null);
+  const cardOf = (id: string | null) => (id ? getClientCard(db, actor, id, now).catch(() => null) : Promise.resolve(null));
+  const [convo, earlyCard] = await Promise.all([convoP, cardOf(selectedRow?.contactId ?? null)]);
+  const view = convo?.ok ? convo.view : null;
+  const card: ClientCard | null = earlyCard ?? (view?.contactId && view.contactId !== selectedRow?.contactId ? await cardOf(view.contactId) : null);
+
+  // ADR 0062: the AI draft over an email reply — offered when this server has a model, drawn off when the person
+  // switched AI email drafts off.
+  const assist =
+    view?.channel === 'email' && view.reply.ok && process.env.ANTHROPIC_API_KEY?.trim() && process.env.INBOX_AI?.trim().toLowerCase() !== 'off'
+      ? (await isSkillOn(db, actor, 'ai_email_drafts'))
+        ? { on: true, offMessage: null }
+        : { on: false, offMessage: skillOffMessage('ai_email_drafts', holderOf(actor.membershipRole)) }
+      : null;
+
+  const stats = centre?.stats;
+  const here: View = { ch, q, c: keyStr };
+  const back = href(base, here);
+  const totalUnread = centre?.channels.reduce((n, c) => n + c.unread, 0) ?? 0;
+
+  return (
+    <>
+      <header className={lb.topbar}>
+        <nav aria-label="Workspace views" className={s.inline} style={{ height: "100%" }}>
+          <Link href={base} aria-current="page" className={lb.topTab}>
+            <Icon name="forum" />
+            <span>Messages</span>
+          </Link>
+        </nav>
+        <span className={lb.livePill} title="This page refreshes by itself when a message arrives">
+          <span className={lb.dot} />
+          <span>Live Sync</span>
+        </span>
+      </header>
+
+      <div className={lb.page}>
+        <div className={lb.headRow}>
+          <div>
+            <h1 className={lb.h1}>Messages</h1>
+            <p className={lb.sub}>{surface === 'agency' ? 'Unified agency communication centre' : 'Your conversations, every channel, in one place'}</p>
+          </div>
+          <form action={markAllReadAction} className={lb.actions}>
+            <input type="hidden" name="back" value={back} />
+            <button type="submit" className={lb.btn} disabled={!totalUnread}>
+              <Icon name="done_all" className={lb.btnIcon} />
+              <span>Mark all read</span>
+            </button>
+          </form>
+        </div>
+
+        <section aria-label="Message metrics" className={lb.kpis}>
+          <Kpi n={stats?.conversations ?? 0} label="Conversations" chip={`+${stats?.today ?? 0} today`} tone={lb.grey!} />
+          <Kpi n={stats?.unread ?? 0} label="Unread" chip={`${stats?.waiting ?? 0} >15m`} tone={lb.blue!} title="Unread and waiting more than 15 minutes for a reply" />
+          <Kpi n={stats?.unassigned ?? 0} label="Unassigned" chip={`${stats?.unassignedUnread ?? 0} unread`} tone={lb.amber!} />
+          <Kpi n={stats?.priority ?? 0} label="Priority" chip="Hot leads" tone={lb.green!} title="Marked Very likely, or the AI read their open enquiry as urgent" />
+        </section>
+
+        {loadError ? (
+          <p role="alert" className={s.error}>
+            {loadError}
+          </p>
+        ) : null}
+
+        <section aria-label="Message communication hub" className={s.hubGrid}>
+          {/* 1. Channels */}
+          <div className={s.channels}>
+            <div className={s.rowBetween}>
+              <h2 className={s.title}>Inbox</h2>
+              <span className={`${s.mono} ${s.muted}`}>{totalUnread} unread</span>
+            </div>
+            <form action={base} className={s.search} role="search">
+              {ch ? <input type="hidden" name="ch" value={ch} /> : null}
+              <Icon name="search" className={s.searchIcon} />
+              <input type="search" name="q" defaultValue={q ?? ''} placeholder="Search..." aria-label="Search conversations" maxLength={120} />
+            </form>
+            <Link href={href(base, { q })} className={`${s.allPill} ${!ch ? s.allPillOn : ''}`} aria-current={!ch ? 'true' : undefined}>
+              <span>All</span>
+              <span className={`${s.mono} ${s.variant}`}>{totalUnread}</span>
+            </Link>
+            <nav aria-label="Channels" className={s.channelList}>
+              {(centre?.channels ?? []).map((c) => {
+                const on = ch === c.channel;
+                const inner = (
+                  <>
+                    <span className={s.channelLeft}>
+                      <Icon name={CHANNEL_ICON[c.channel]} size={17} className={s.channelIcon} />
+                      <span className={`${s.channelName} ${s.truncate}`}>{c.label}</span>
+                    </span>
+                    {c.connected ? <span className={`${s.mono} ${s.count} ${on ? s.countOn : ''}`}>{c.unread}</span> : <span className={`${s.mono} ${s.muted}`}>{notConnectedWord(c.channel, centre!.socialVisible)}</span>}
+                  </>
+                );
+                if (c.connected) {
+                  return (
+                    <Link key={c.channel} href={href(base, { ch: c.channel, q })} className={`${s.channel} ${on ? s.channelOn : ''}`} aria-current={on ? 'true' : undefined}>
+                      {inner}
+                    </Link>
+                  );
+                }
+                const connect = connectHref(c.channel, surface, centre!.socialVisible);
+                return connect ? (
+                  <Link key={c.channel} href={connect} className={`${s.channel} ${s.channelOff}`} title={`Connect ${c.label}`}>
+                    {inner}
+                  </Link>
+                ) : (
+                  <span key={c.channel} className={`${s.channel} ${s.channelOff}`} title={`${c.label} is not connected to the platform yet`}>
+                    {inner}
+                  </span>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* 2. Conversations */}
+          <div className={s.list}>
+            <div className={s.listHead}>
+              <div className={s.rowBetween}>
+                <h2 className={s.title}>Recent messages</h2>
+                <span className={`${s.mono} ${s.muted}`}>{rows.length} active</span>
+              </div>
+              <p className={s.listSub}>
+                {ch ? COMMS_CHANNEL_LABELS[ch] : 'All channels'} · {q ? `matching “${q}”` : 'Latest conversations'}
+              </p>
+            </div>
+            <div className={s.convos}>
+              {rows.length ? (
+                rows.map((r) => <ConvoItem key={r.key} r={r} on={r.key === keyStr} href={href(base, { ch, q, c: r.key })} now={now} />)
+              ) : (
+                <p className={s.empty}>{q || ch ? 'Nothing matches. Clear the search or pick All.' : 'No conversations yet. Email, texts and your connected Pages’ messages arrive here.'}</p>
+              )}
+            </div>
+          </div>
+
+          {/* 3. The thread */}
+          <div className={s.thread}>
+            {view ? (
+              <Thread view={view} surface={surface} now={now} card={card} assist={assist} paths={paths} />
+            ) : (
+              <div className={s.blank}>{convo && !convo.ok ? convo.error : 'Pick a conversation to read it and reply.'}</div>
+            )}
+          </div>
+
+          {/* 4. The client */}
+          <aside aria-label="Client information" className={s.client}>
+            <ClientPanel card={card} view={view} editHref={href(base, { ...here, edit: 1 })} paths={paths} />
+          </aside>
+        </section>
+      </div>
+
+      {editing && card?.contact.mayUpdate ? <ClassifyModal card={card} back={back} error={formError} /> : null}
+    </>
+  );
+}
+
+function Kpi({ n, label, chip, tone, title }: { n: number; label: string; chip: string; tone: string; title?: string }) {
+  return (
+    <div className={lb.kpi} title={title}>
+      <div>
+        <span className={lb.kpiNum}>{n}</span>
+        <span className={lb.kpiLabel}>{label}</span>
+      </div>
+      <span className={`${lb.mono} ${lb.chip} ${tone}`}>{chip}</span>
+    </div>
+  );
+}
+
+function notConnectedWord(c: CommsChannel, socialVisible: boolean): string {
+  if ((c === 'facebook' || c === 'instagram') && !socialVisible) return 'Admins';
+  if (c === 'facebook' || c === 'instagram' || c === 'sms') return 'Connect';
+  return 'Soon';
+}
+
+function connectHref(c: CommsChannel, surface: LeadsSurface, socialVisible: boolean): string | null {
+  if ((c === 'facebook' || c === 'instagram') && socialVisible) return '/social';
+  if (c === 'sms') return surface === 'agency' ? '/settings/phone' : '/my-phone';
+  return null;
+}
+
+function ConvoItem({ r, on, href: to, now }: { r: ConvoRow; on: boolean; href: string; now: Date }) {
+  return (
+    <Link href={to} className={`${s.convo} ${on ? s.convoOn : ''}`} aria-current={on ? 'true' : undefined}>
+      <span className={s.avatar}>{initials(r.name)}</span>
+      <span className={s.convoBody}>
+        <span className={s.rowBetween}>
+          <span className={`${s.title} ${s.truncate}`}>{r.name}</span>
+          <span className={`${s.mono} ${s.muted}`}>{when(r.at, now)}</span>
+        </span>
+        <span className={`${s.preview} ${s.truncate}`}>
+          {r.lastFromUs ? 'You: ' : ''}
+          {r.preview}
+        </span>
+        <span className={s.rowBetween}>
+          <span className={s.inline}>
+            {r.unread ? <span className={`${s.pill} ${s.pillBlue}`}>New</span> : null}
+            {r.tag && !r.hot ? <span className={`${s.pill} ${s.pillAmber}`}>{r.tag}</span> : null}
+            {!r.unread && !r.tag ? <span className={`${s.mono} ${s.muted}`}>{COMMS_CHANNEL_LABELS[r.channel]}</span> : null}
+          </span>
+          {r.hot ? (
+            <span className={`${s.mono} ${s.textGreen} ${s.nowrap}`} title={r.hotByAi ? 'The AI read their open enquiry as urgent' : 'Marked Very likely'}>
+              Hot lead
+              {r.hotByAi ? <span className={s.ai}>AI</span> : null}
+            </span>
+          ) : (
+            <span className={`${s.mono} ${s.muted} ${s.truncate}`}>{r.assigneeName ?? 'Unassigned'}</span>
+          )}
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+function Thread({
+  view,
+  surface,
+  now,
+  card,
+  assist,
+  paths,
+}: {
+  view: ConvoView;
+  surface: LeadsSurface;
+  now: Date;
+  card: ClientCard | null;
+  assist: { on: boolean; offMessage: string | null } | null;
+  paths: ReturnType<typeof surfacePaths>;
+}) {
+  const awaiting = view.messages.length > 0 && view.messages[view.messages.length - 1]!.direction === 'in';
+  const own =
+    view.channel === 'email'
+      ? homeHref({ type: 'thread', id: view.threadId! }, surface)
+      : view.channel === 'sms'
+        ? homeHref({ type: 'texts', phoneNumberId: view.key.split(':')[1]!, counterpart: view.to! }, surface)
+        : '/social';
+  const target: ReplyTarget =
+    view.channel === 'email' ? { channel: 'email', threadId: view.threadId! } : view.channel === 'sms' ? { channel: 'sms', to: view.to! } : { channel: 'social', identityId: view.key.slice('social:'.length) };
+  const maxLength = view.channel === 'email' ? MAX_REPLY_LENGTH : view.channel === 'sms' ? SMS_MAX_LENGTH : MAX_SOCIAL_REPLY_BYTES;
+  const profile = view.contactId ? `${paths.contacts}/${view.contactId}` : null;
+
+  let lastDay = '';
+  return (
+    <>
+      <div className={s.threadHead}>
+        <div className={s.threadWho}>
+          <span className={s.avatar}>{initials(view.name)}</span>
+          <span className={s.threadWhoText}>
+            <h2 className={`${s.title} ${s.truncate}`}>{view.name}</h2>
+            <span className={`${s.listSub} ${s.truncate}`}>
+              {COMMS_CHANNEL_LABELS[view.channel]} conversation · {card?.lead?.address ?? view.detail}
+            </span>
+          </span>
+        </div>
+        <div className={s.headTools}>
+          <span className={`${s.pill} ${awaiting ? s.pillGreen : s.pillGrey}`}>{awaiting ? 'Open' : 'Replied'}</span>
+          {card ? (
+            <Link href={tabPath(paths.board, card.contact.id, 'tasks')} className={s.square} aria-label={`Add a follow-up task for ${view.name}`} title="Follow up later">
+              <Icon name="schedule" size={17} />
+            </Link>
+          ) : null}
+          <Link href={own} className={s.square} aria-label={`Open this conversation in its own ${view.channel === 'email' ? 'inbox' : view.channel === 'sms' ? 'texts' : 'social inbox'}`} title="Open where it lives">
+            <Icon name="open_in_new" size={17} />
+          </Link>
+        </div>
+      </div>
+
+      <div className={s.stream} aria-live="polite">
+        {view.messages.map((m) => {
+          const day = DAY.format(m.at);
+          const sep = day !== lastDay ? (lastDay = day) : null;
+          const today = day === DAY.format(now);
+          return (
+            <div key={m.id} style={{ display: 'contents' }}>
+              {sep ? <span className={`${s.mono} ${s.day}`}>{today ? `Today · ${TIME.format(m.at)}` : SHORT.format(m.at)}</span> : null}
+              <div className={m.direction === 'in' ? s.msgIn : s.msgOut}>
+                <div className={`${s.bubble} ${m.failed ? s.bubbleFailed : ''}`}>{m.text || '(no text)'}</div>
+                <div className={s.meta}>
+                  <span className={`${s.mono} ${s.muted}`}>
+                    {m.direction === 'in' ? view.name : (m.byName ?? 'You')} · {TIME.format(m.at)}
+                  </span>
+                  {m.direction === 'out' ? m.failed ? <span className={`${s.mono} ${s.failed}`}>Not sent: {m.failed}</span> : <Icon name="done_all" size={15} className={s.textGreen} /> : null}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+        {!view.messages.length ? <p className={s.empty}>No messages yet.</p> : null}
+      </div>
+
+      {view.reply.ok ? (
+        <Composer key={view.key} target={target} name={view.name} maxLength={maxLength} assist={assist} calendarHref={paths.calendar} profileHref={profile} />
+      ) : (
+        <div className={s.composeArea}>
+          <p className={s.note}>{view.reply.why}</p>
+        </div>
+      )}
+    </>
+  );
+}
+
+function ClientPanel({ card, view, editHref, paths }: { card: ClientCard | null; view: ConvoView | null; editHref: string; paths: ReturnType<typeof surfacePaths> }) {
+  if (!view) {
+    return <h2 className={s.title}>Client information</h2>;
+  }
+  if (!card) {
+    return (
+      <>
+        <h2 className={s.title}>Client information</h2>
+        <div className={s.profile}>
+          <div className={s.threadWho}>
+            <span className={`${s.avatar} ${s.avatarSoft} ${s.avatarLg}`}>{initials(view.name)}</span>
+            <span className={s.threadWhoText}>
+              <span className={`${s.title} ${s.truncate}`}>{view.name}</span>
+              <span className={`${s.listSub} ${s.truncate}`}>{view.detail}</span>
+            </span>
+          </div>
+        </div>
+        <p className={s.note}>
+          {view.contactId
+            ? 'You cannot open this person’s contact.'
+            : view.key.startsWith('social:')
+              ? 'Not tied to a contact yet. Tie them by their email in Social inbox to see their details here.'
+              : 'Not a contact yet.'}
+        </p>
+        {!view.contactId ? (
+          <div className={s.quick}>
+            <Link href={view.key.startsWith('social:') ? '/social' : paths.newContact} className={s.quickBtn}>
+              <span className={s.quickLeft}>
+                <Icon name="person_add" className={s.variant} />
+                <span>{view.key.startsWith('social:') ? 'Tie to a contact' : 'Add as a contact'}</span>
+              </span>
+              <Icon name="chevron_right" size={15} className={s.muted} />
+            </Link>
+          </div>
+        ) : null}
+      </>
+    );
+  }
+  const c = card.contact;
+  const types = CLIENT_TYPE_ROLES.filter((r) => c.roles.includes(r));
+  const otherRoles = c.roles.filter((r) => !(CLIENT_TYPE_ROLES as readonly string[]).includes(r));
+  const photo = mediaUrl(card.listing?.photoKey);
+  const ai = card.lead?.ai;
+  const hot = c.likelihood === 'very_likely' || ai?.urgency === 'high';
+  const profile = `${paths.contacts}/${c.id}`;
+  const facts = card.listing ? [card.listing.priceDisplay, card.listing.bedrooms != null ? `${card.listing.bedrooms} Bed` : null, card.listing.bathrooms != null ? `${card.listing.bathrooms} Bath` : null].filter(Boolean).join(' · ') : null;
+
+  return (
+    <>
+      <div className={s.rowBetween}>
+        <h2 className={s.title}>Client information</h2>
+        <Link href={profile} className={s.square} aria-label={`Open ${c.name}’s full profile`} style={{ border: 0, width: 28, height: 28 }}>
+          <Icon name="more_horiz" size={17} />
+        </Link>
+      </div>
+
+      <div className={s.profile}>
+        <div className={s.rowBetween} style={{ alignItems: 'flex-start' }}>
+          <div className={s.threadWho}>
+            <span className={`${s.avatar} ${s.avatarSoft} ${s.avatarLg}`}>{initials(c.name)}</span>
+            <span className={s.threadWhoText}>
+              <span className={`${s.title} ${s.truncate}`}>{c.name}</span>
+              <span className={`${s.listSub} ${s.truncate}`}>{c.email ?? c.phone ?? ''}</span>
+            </span>
+          </div>
+          {c.mayUpdate ? (
+            <Link href={editHref} className={s.editBtn} scroll={false}>
+              <Icon name="tune" size={15} className={s.variant} />
+              <span>Edit</span>
+            </Link>
+          ) : null}
+        </div>
+        <div className={s.badges}>
+          {types.map((r) => (
+            <span key={r} className={`${s.pill} ${s.pillGreen}`}>
+              {TYPE_LABEL[r]}
+            </span>
+          ))}
+          {otherRoles.map((r) => (
+            <span key={r} className={`${s.pill} ${s.pillGrey}`}>
+              {CONTACT_ROLE_LABELS[r]}
+            </span>
+          ))}
+          {c.likelihood ? <span className={`${s.pill} ${s.pillBlue}`}>{CONTACT_LIKELIHOOD_LABELS[c.likelihood]}</span> : null}
+          {c.email && c.phone ? <span className={`${s.mono} ${s.muted}`}>{c.phone}</span> : null}
+        </div>
+      </div>
+
+      <div className={s.field}>
+        <span className={s.label}>Assigned agent</span>
+        <div className={s.agentBox}>
+          <span className={s.agentName}>
+            {c.assigneeName ? <span className={`${s.avatar} ${s.avatarSm}`}>{initials(c.assigneeName)}</span> : <Icon name="person_off" className={s.muted} />}
+            <span className={s.truncate}>{c.assigneeName ?? 'Unassigned'}</span>
+          </span>
+          {c.mayAssign ? (
+            <Link href={profile} className={s.link}>
+              Change
+            </Link>
+          ) : null}
+        </div>
+      </div>
+
+      {card.lead ? (
+        <div className={s.field}>
+          <span className={s.label}>Interested property</span>
+          <div className={s.property}>
+            {photo ? (
+              // eslint-disable-next-line @next/next/no-img-element -- a storage URL at card size; next/image adds nothing here
+              <img src={photo} alt={card.lead.address} loading="lazy" />
+            ) : null}
+            <div className={s.propertyBody}>
+              <span className={s.title}>{card.lead.address}</span>
+              {facts ? <span className={s.listSub}>{facts}</span> : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {card.lead ? (
+        <div className={s.field}>
+          <span className={s.label}>AI insights</span>
+          <div className={s.insight}>
+            <div className={s.rowBetween}>
+              {hot ? <span className={`${s.pill} ${s.pillGreen}`}>Hot lead</span> : <span className={`${s.pill} ${s.pillGrey}`}>{card.lead.kind === 'offer' ? 'Offer' : 'Open enquiry'}</span>}
+              {card.score ? (
+                <span className={`${s.mono} ${s.variant}`} title={`Lead score, a fixed rule: ${card.score.why.join(', ')}`}>
+                  Lead score {card.score.score}
+                </span>
+              ) : null}
+            </div>
+            {ai?.summary ? (
+              <>
+                <p>{ai.summary}</p>
+                <span className={`${s.mono} ${s.muted}`}>AI generated · from their enquiry</span>
+              </>
+            ) : (
+              <p>No AI reading of their enquiry yet.</p>
+            )}
+          </div>
+        </div>
+      ) : null}
+
+      <div className={s.quick}>
+        <span className={s.label}>Quick actions</span>
+        <QuickLink href={profile} icon="person" label="View client profile" />
+        <QuickLink href={tabPath(paths.board, c.id, 'tasks')} icon="add_task" label="Create task" />
+        <QuickLink href={paths.calendar} icon="event" label="Schedule inspection" />
+      </div>
+    </>
+  );
+}
+
+function QuickLink({ href: to, icon, label }: { href: string; icon: string; label: string }) {
+  return (
+    <Link href={to} className={s.quickBtn}>
+      <span className={s.quickLeft}>
+        <Icon name={icon} className={s.variant} />
+        <span>{label}</span>
+      </span>
+      <Icon name="chevron_right" size={15} className={s.muted} />
+    </Link>
+  );
+}
+
+/** `?edit=1`: a server-drawn modal; its form posts to `setClassificationAction` and comes back here. No JavaScript. */
+function ClassifyModal({ card, back, error }: { card: ClientCard; back: string; error: string | undefined }) {
+  const c = card.contact;
+  return (
+    <div className={`${hub.hub} ${s.scrim}`} role="dialog" aria-modal="true" aria-labelledby="classify-title">
+      <Link href={back} className={s.scrimClose} aria-label="Close" scroll={false} tabIndex={-1} />
+      <form action={setClassificationAction} className={s.modal}>
+        <input type="hidden" name="contactId" value={c.id} />
+        <input type="hidden" name="back" value={back} />
+        <div className={s.modalHead}>
+          <div>
+            <h2 id="classify-title" className={s.title}>
+              Client Role &amp; Action Likelihood
+            </h2>
+            <p className={s.listSub}>Update role and buying or selling readiness for {c.name}.</p>
+          </div>
+          <Link href={back} className={s.tool} aria-label="Close" scroll={false}>
+            <Icon name="close" size={18} />
+          </Link>
+        </div>
+        <div className={s.modalBody}>
+          <fieldset className={s.group}>
+            <legend className={s.groupLabel}>Client type</legend>
+            <div className={s.types} style={{ marginTop: 8 }}>
+              {CLIENT_TYPE_ROLES.map((r) => (
+                <label key={r} className={`${s.type} ${s.choice}`}>
+                  <input type="checkbox" name="type" value={r} defaultChecked={c.roles.includes(r)} />
+                  <Icon name={TYPE_ICON[r]} />
+                  <span>{TYPE_LABEL[r]}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className={s.group}>
+            <legend className={s.groupLabel}>Likelihood to take action</legend>
+            <div className={s.likelyList} style={{ marginTop: 8 }}>
+              {CONTACT_LIKELIHOODS.map((l) => (
+                <label key={l} className={`${s.likely} ${s.choice}`}>
+                  <input type="radio" name="likelihood" value={l} defaultChecked={c.likelihood === l} />
+                  <span>
+                    <span className={s.likelyName}>{CONTACT_LIKELIHOOD_LABELS[l]}</span>
+                    <span className={s.likelyWhy}>{LIKELY_WHY[l][0]}</span>
+                  </span>
+                  <span className={`${s.mono} ${s.pill} ${LIKELY_WHY[l][2]}`}>{LIKELY_WHY[l][1]}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {error ? (
+            <p className={s.error} role="alert">
+              {error}
+            </p>
+          ) : null}
+        </div>
+        <div className={s.modalFoot}>
+          <Link href={back} className={lb.btn} scroll={false}>
+            Cancel
+          </Link>
+          <button type="submit" className={lb.btnDark}>
+            Save changes
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

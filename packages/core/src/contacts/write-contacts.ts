@@ -14,6 +14,8 @@ import {
 } from '@repo/db';
 import { can, type Actor, type MembershipRole } from '../permissions';
 import {
+  CLIENT_TYPE_ROLES,
+  CONTACT_LIKELIHOODS,
   CONTACT_ROLES,
   addCustomerSchema,
   contactFieldsSchema,
@@ -30,6 +32,7 @@ import {
   type CreateContactInput,
   type UpdateContactInput,
   type ContactRoleKind,
+  type ContactLikelihood,
   CONTACT_TAG_LIMITS,
   tidyTag,
 } from './contact-schema';
@@ -886,6 +889,55 @@ export async function editContactDetails(
     throw err;
   }
   return { changed: [...changed, ...(added.length || removed.length ? (['roles'] as const) : [])] };
+}
+
+const classificationSchema = z
+  .object({
+    clientTypes: z.array(z.enum(CLIENT_TYPE_ROLES)).max(CLIENT_TYPE_ROLES.length),
+    likelihood: z.enum(CONTACT_LIKELIHOODS).nullable(),
+  })
+  .strict();
+
+/**
+ * ADR 0135, the Communication Centre's "Client role & action likelihood": set which client types they are (buyer,
+ * seller, renter = tenant, landlord, investor — their other roles are kept) and how likely they are to act. One
+ * transaction with the timeline entries. Whoever may edit the contact may.
+ */
+export async function setContactClassification(
+  db: Db,
+  actor: Actor,
+  contactId: string,
+  input: { clientTypes: readonly string[]; likelihood: string | null },
+): Promise<{ changed: boolean }> {
+  const head = await editableHead(db, actor, contactId, 'change it');
+  const parsed = classificationSchema.safeParse({ clientTypes: [...new Set(input.clientTypes)], likelihood: input.likelihood || null });
+  if (!parsed.success) throw new ContactError('invalid', firstIssue(parsed.error));
+  const { row } = head;
+  const now = roleArray(row.roles) as ContactRoleKind[];
+  const clientTypes: readonly ContactRoleKind[] = CLIENT_TYPE_ROLES;
+  const want = parsed.data.clientTypes as ContactRoleKind[];
+  const added = want.filter((r) => !now.includes(r));
+  const removed = now.filter((r) => clientTypes.includes(r) && !want.includes(r));
+  const likelihood: ContactLikelihood | null = parsed.data.likelihood;
+  const likelihoodChanged = (row.likelihood ?? null) !== likelihood;
+  if (!added.length && !removed.length && !likelihoodChanged) return { changed: false };
+
+  await db.transaction(async (tx) => {
+    if (likelihoodChanged) {
+      await tx.update(contact).set({ likelihood, updatedAt: sql`now()` }).where(and(eq(contact.id, row.id), eq(contact.agencyId, row.agencyId)));
+      await recordActivity(tx, actor, row.agencyId, row.id, 'contact_updated', { fields: ['likelihood'], from: row.likelihood ?? null, to: likelihood });
+    }
+    if (removed.length) await tx.delete(contactRole).where(and(eq(contactRole.contactId, row.id), inArray(contactRole.role, removed)));
+    if (added.length) {
+      await tx
+        .insert(contactRole)
+        .values(added.map((role) => ({ contactId: row.id, role, source: 'manual' as const, createdBy: actor.userId })))
+        .onConflictDoNothing();
+    }
+    for (const role of added) await recordActivity(tx, actor, row.agencyId, row.id, 'role_added', { role });
+    for (const role of removed) await recordActivity(tx, actor, row.agencyId, row.id, 'role_removed', { role });
+  });
+  return { changed: true };
 }
 
 /**

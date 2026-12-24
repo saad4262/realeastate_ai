@@ -23,7 +23,7 @@ import { LINKEDIN_VERSION } from './publishers';
  */
 
 export class SocialError extends Error {
-  constructor(readonly code: 'forbidden' | 'not_connected' | 'not_found' | 'taken' | 'unavailable', message: string) {
+  constructor(readonly code: 'forbidden' | 'invalid' | 'not_connected' | 'not_found' | 'taken' | 'unavailable', message: string) {
     super(message);
     this.name = 'SocialError';
   }
@@ -59,7 +59,7 @@ const SOURCE_LABEL: Record<PageProvider, string> = { meta_pages: 'Facebook', ins
 const LINKEDIN_POSTING_ROLES = new Set(['ADMINISTRATOR', 'CONTENT_ADMINISTRATOR', 'CONTENT_ADMIN', 'DIRECT_SPONSORED_CONTENT_POSTER']);
 const MAX_ORGS = 20;
 
-function metaClient(d: SocialDeps): MetaClient {
+export function metaClient(d: SocialDeps): MetaClient {
   const client = d.client === undefined ? metaClientFromEnv(d.env) : d.client;
   if (!client) throw new SocialError('unavailable', 'Facebook is not set up on this server (META_APP_ID, META_APP_SECRET)');
   return client;

@@ -106,7 +106,7 @@ export const PROVIDERS: Record<IntegrationProvider, ProviderInfo> = {
       { scope: 'pages_show_list', why: 'To list the Pages you manage, so you choose which to connect.' },
       { scope: 'pages_manage_metadata', why: 'To turn on notifications from the agency Pages you choose.' },
       { scope: 'pages_read_engagement', why: 'To read comments people leave on the agency Pages’ posts.' },
-      { scope: 'pages_messaging', why: 'To receive the messages people send the agency Pages. Replying stays in Facebook for now.' },
+      { scope: 'pages_messaging', why: 'To receive the messages people send the agency Pages, and to send the replies you write in Communication Centre — only when you press Send.' },
       // ADR 0117 (checked 2026-12-15): posting. Nothing is posted until a person presses Publish or Schedule here.
       { scope: 'pages_manage_posts', why: 'To post to your Pages the posts you approve here — never anything you did not press Publish or Schedule for.' },
     ],
@@ -120,8 +120,8 @@ export const PROVIDERS: Record<IntegrationProvider, ProviderInfo> = {
     scopes: [
       { scope: 'instagram_business_basic', why: 'To show which Instagram account is connected.' },
       { scope: 'instagram_business_content_publish', why: 'To post the photos and videos you approve here. Nothing is posted until you press Publish or Schedule.' },
-      { scope: 'instagram_business_manage_messages', why: 'To receive the agency account’s direct messages in Social inbox. Replying stays in Instagram for now.' },
-      { scope: 'instagram_business_manage_comments', why: 'To read comments on the agency account’s posts in Social inbox.' },
+      { scope: 'instagram_business_manage_messages', why: 'To receive the agency account’s direct messages, and to send the replies you write in Communication Centre — only when you press Send.' },
+      { scope: 'instagram_business_manage_comments', why: 'To read comments on the agency account’s posts, and to post the replies you write in Communication Centre under them.' },
     ],
   },
   // ADR 0117 (learn.microsoft.com, 2026-12-15): "Sign In with LinkedIn using OpenID Connect" for who the member is,

@@ -1,0 +1,1061 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Property AI — Messages Hub</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#202124',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#F1F0F4',
+        'on-primary-container': '#202124',
+        'secondary': '#5F5E5F',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#EBE7E7',
+        'on-secondary-container': '#202124',
+        'background': '#FFFFFF',
+        'on-background': '#202124',
+        'surface': '#FFFFFF',
+        'on-surface': '#202124',
+        'surface-panel': '#F7F7F7',
+        'on-surface-panel': '#202124',
+        'surface-container-low': '#F7F7F7',
+        'surface-container': '#F1F0F4',
+        'surface-container-high': '#EBE7E7',
+        'on-surface-variant': '#5F5E5E',
+        'muted-text': '#777777',
+        'border-subtle': '#E5E5E5',
+        'outline': '#777777',
+        'outline-variant': '#E5E5E5',
+        'action-blue': '#1D4ED8',
+        'action-blue-bg': '#EFF6FF',
+        'action-blue-border': '#BFDBFE',
+        'status-confirmed-bg': '#EEF6F0',
+        'status-confirmed-text': '#1E5631',
+        'status-tentative-bg': '#FFF7ED',
+        'status-tentative-text': '#B45309',
+        'status-urgent-bg': '#FCE8E6',
+        'status-urgent-text': '#A50E0E',
+        'status-paused-bg': '#F1F0F4',
+        'status-paused-text': '#5F5E5E',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'xs': '6px',
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'panel-gap': '20px',
+        'section-gap': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '400' }],
+        'headline-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Newsreader:opsz,wght@6..72,600&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; font-variation-settings: 'wght' 350; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-screen w-full flex bg-surface">
+
+    <!-- LEFT SIDEBAR (Shared Property AI App Shell) -->
+    <aside id="manus-sidebar" class="w-[232px] shrink-0 bg-surface-panel border-r border-border-subtle flex flex-col justify-between min-h-screen select-none">
+
+      <div class="flex flex-col px-gutter-sm pt-gutter-md pb-gutter-md gap-gutter-md">
+
+        <!-- Brand Header Row -->
+        <div class="flex items-center justify-between px-gutter-sm py-1">
+          <a href="../property-ai-home-variant-3/PropertyAiHomeVariant3-copy-b2f052.html" class="flex items-center gap-gutter-sm text-on-surface">
+            <svg class="w-5 h-5 text-on-surface" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v0"></path>
+              <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"></path>
+              <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"></path>
+              <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+            </svg>
+            <span class="text-headline-md font-semibold tracking-tight" style="font-family: 'Newsreader', serif;" data-design-text-token="headline-md">Property AI</span>
+          </a>
+          <div class="flex items-center gap-gutter-xs text-on-surface-variant">
+            <button id="collapse-sidebar-btn" type="button" aria-label="Toggle sidebar" class="w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Primary Actions -->
+        <nav aria-label="Primary navigation" class="flex flex-col gap-0.5">
+          <a href="../property-ai-home-variant-3/PropertyAiHomeVariant3-copy-b2f052.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface" aria-hidden="true">sensors</span>
+            <span data-design-text-token="body-md">LIVE HUB</span>
+          </a>
+          <a href="MessagesHub.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">forum</span>
+            <span data-design-text-token="body-md">Communication Centre</span>
+          </a>
+          <a href="../property-front-page-variant-2.7-1/PropertyFrontPageVariant271.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">edit_square</span>
+            <span data-design-text-token="body-md">New Task</span>
+          </a>
+          <a href="../scheduled-timeline/ScheduledTimeline-copy-f4b288.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">hub</span>
+            <span data-design-text-token="body-md">Schedule Tasks</span>
+          </a>
+          <a href="../your-ai-workforce/YourAiWorkforce-copy-d1f883.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">smart_toy</span>
+            <span data-design-text-token="body-md">AI Agents</span>
+          </a>
+        </nav>
+
+        <!-- My Agents -->
+        <div class="flex flex-col gap-0.5">
+          <span class="px-gutter-sm pb-0.5 text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">My Agents</span>
+          <a href="../property-comparison-ai/PropertyComparisonAi.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">apps</span>
+            <span data-design-text-token="body-md">Comparison AI</span>
+          </a>
+          <a href="../property-property-monitor-variant-1/PropertyPropertyMonitorVariant1.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">newsstand</span>
+            <span data-design-text-token="body-md">Property Monitor</span>
+          </a>
+          <a href="../property-make-an-offer-ai-variant-1/PropertyMakeAnOfferAiVariant1.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">desktop_windows</span>
+            <span data-design-text-token="body-md">Make an Offer AI</span>
+          </a>
+        </div>
+
+        <!-- Searches -->
+        <div class="flex flex-col gap-0.5">
+          <span class="px-gutter-sm pb-0.5 text-label-sm font-label text-on-surface-variant" data-design-text-token="label-sm">Searches</span>
+          <a href="#" class="px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change truncate" data-design-text-token="body-md">
+            Comprehensive Alphabet stock analysis
+          </a>
+          <a href="#" class="px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors duration-state-change truncate" data-design-text-token="body-md">
+            Find real estate agents in Pakenham
+          </a>
+        </div>
+
+      </div>
+
+      <!-- Bottom User Footer -->
+      <div class="px-gutter-md py-gutter-md border-t border-border-subtle flex items-center justify-between">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <div class="w-7 h-7 rounded-full bg-error text-on-error text-label-md font-semibold flex items-center justify-center shrink-0" data-design-text-token="label-md">W</div>
+          <span class="text-body-md font-medium text-on-surface truncate" data-design-text-token="body-md">Wahid Najibi</span>
+        </div>
+        <div class="flex items-center gap-gutter-xs text-on-surface-variant shrink-0">
+          <button type="button" aria-label="Connected devices" class="w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">devices</span>
+          </button>
+          <button type="button" aria-label="Notifications" class="relative w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">notifications</span>
+            <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-error"></span>
+          </button>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="flex-1 min-w-0 flex flex-col min-h-screen bg-surface">
+
+      <!-- Top Workspace Tabs Bar -->
+      <header class="w-full border-b border-border-subtle px-page-margin h-12 flex items-center justify-between bg-surface shrink-0">
+        <div class="flex items-center gap-gutter-md h-full min-w-0">
+          <button id="expand-sidebar-btn" type="button" aria-label="Expand sidebar" hidden class="w-8 h-8 rounded-sm border border-border-subtle hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
+          </button>
+          <nav aria-label="Workspace views" class="flex items-center gap-panel-gap h-full overflow-x-auto">
+            <a href="MessagesHub.html" aria-current="page" class="h-full inline-flex items-center gap-gutter-xs text-label-lg font-label text-action-blue border-b-2 border-action-blue whitespace-nowrap shrink-0 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">forum</span>
+              <span data-design-text-token="label-lg">Messages</span>
+            </a>
+            
+            
+            
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <span class="px-2.5 py-1 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-label inline-flex items-center gap-1.5" data-design-text-token="label-sm">
+            <span class="w-1.5 h-1.5 rounded-full bg-status-confirmed-text"></span>
+            <span>Live Sync</span>
+          </span>
+        </div>
+      </header>
+
+      <!-- Page Content Container -->
+      <div class="flex-1 flex flex-col px-page-margin pt-panel-gap pb-panel-gap gap-gutter-lg max-w-[1280px] w-full mx-auto">
+
+        <!-- Page Header & KPI Strip -->
+        <div class="flex flex-col gap-gutter-lg">
+          <div class="flex items-end justify-between gap-gutter-lg">
+            <div class="flex flex-col gap-0.5">
+              <h1 class="font-display text-display-md text-on-surface text-balance" data-design-text-token="display-md">Messages</h1>
+              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Unified agency communication centre</p>
+            </div>
+            <div class="flex items-center gap-gutter-sm shrink-0">
+              <button type="button" class="px-3 py-1.5 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">done_all</span>
+                <span data-design-text-token="label-md">Mark all read</span>
+              </button>
+              
+            </div>
+          </div>
+
+          <!-- 4-Column KPI Row -->
+          <section aria-label="Message metrics" class="grid grid-cols-4 gap-gutter-md">
+            <div class="border border-border-subtle rounded-md bg-surface px-gutter-lg py-gutter-md flex items-center justify-between">
+              <div class="flex flex-col gap-0.5">
+                <span class="font-display text-display-md text-on-surface tabular-nums" data-design-text-token="display-md">128</span>
+                <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Messages</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">+14 today</span>
+            </div>
+            <div class="border border-border-subtle rounded-md bg-surface px-gutter-lg py-gutter-md flex items-center justify-between">
+              <div class="flex flex-col gap-0.5">
+                <span class="font-display text-display-md text-on-surface tabular-nums" data-design-text-token="display-md">18</span>
+                <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Unread</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">5 &gt;15m</span>
+            </div>
+            <div class="border border-border-subtle rounded-md bg-surface px-gutter-lg py-gutter-md flex items-center justify-between">
+              <div class="flex flex-col gap-0.5">
+                <span class="font-display text-display-md text-on-surface tabular-nums" data-design-text-token="display-md">7</span>
+                <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Unassigned</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-status-tentative-bg text-status-tentative-text font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">2 urgent</span>
+            </div>
+            <div class="border border-border-subtle rounded-md bg-surface px-gutter-lg py-gutter-md flex items-center justify-between">
+              <div class="flex flex-col gap-0.5">
+                <span class="font-display text-display-md text-on-surface tabular-nums" data-design-text-token="display-md">4</span>
+                <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Priority</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">Hot leads</span>
+            </div>
+          </section>
+        </div>
+
+        <!-- 4-COLUMN COMMUNICATION HUB -->
+        <section aria-label="Message communication hub" class="flex-1 grid grid-cols-[196px_268px_minmax(0,1fr)_272px] border border-border-subtle rounded-lg bg-surface overflow-hidden min-h-[680px]">
+
+          <!-- COLUMN 1: INBOX CHANNELS -->
+          <div class="border-r border-border-subtle bg-surface-panel flex flex-col p-gutter-md gap-gutter-md">
+            <div class="flex items-center justify-between px-1">
+              <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Inbox</h2>
+              <span class="font-mono text-mono-sm text-muted-text tabular-nums" data-design-text-token="mono-sm">53 unread</span>
+            </div>
+
+            <!-- Search Input -->
+            <div class="relative">
+              <span class="material-symbols-outlined text-[16px] text-muted-text absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+              <input id="hub-search-input" type="search" placeholder="Search..." aria-label="Search conversations" class="w-full pl-8 pr-2.5 py-1.5 rounded-xs border border-border-subtle bg-surface text-body-sm text-on-surface placeholder:text-muted-text focus:outline-none focus:border-primary">
+            </div>
+
+            <!-- All Channels Pill -->
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-channel="all" class="channel-btn px-3 py-1 rounded-full border border-border-subtle bg-surface text-on-surface hover:bg-surface-container font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change">
+                <span data-design-text-token="label-md">All</span>
+                <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">53</span>
+              </button>
+            </div>
+
+            <!-- Channel List -->
+            <nav aria-label="Channels" class="flex flex-col gap-0.5">
+              <button type="button" data-channel="email" class="channel-btn w-full flex items-center justify-between px-gutter-sm py-2 rounded-sm text-left hover:bg-surface-container transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm min-w-0">
+                  <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">mail</span>
+                  <span class="font-body text-body-md font-medium text-on-surface truncate" data-design-text-token="body-md">Email</span>
+                </span>
+                <span class="px-1.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">12</span>
+              </button>
+
+              <button type="button" data-channel="sms" class="channel-btn w-full flex items-center justify-between px-gutter-sm py-2 rounded-sm text-left hover:bg-surface-container transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm min-w-0">
+                  <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">sms</span>
+                  <span class="font-body text-body-md font-medium text-on-surface truncate" data-design-text-token="body-md">SMS</span>
+                </span>
+                <span class="px-1.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">4</span>
+              </button>
+
+              <button type="button" data-channel="whatsapp" aria-pressed="true" class="channel-btn w-full flex items-center justify-between px-gutter-sm py-2 rounded-sm text-left bg-surface border border-border-subtle transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm min-w-0">
+                  <span class="material-symbols-outlined text-[17px] text-status-confirmed-text" aria-hidden="true">chat</span>
+                  <span class="font-body text-body-md font-semibold text-on-surface truncate" data-design-text-token="body-md">WhatsApp</span>
+                </span>
+                <span class="px-1.5 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">18</span>
+              </button>
+
+              <button type="button" data-channel="instagram" class="channel-btn w-full flex items-center justify-between px-gutter-sm py-2 rounded-sm text-left hover:bg-surface-container transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm min-w-0">
+                  <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">photo_camera</span>
+                  <span class="font-body text-body-md font-medium text-on-surface truncate" data-design-text-token="body-md">Instagram</span>
+                </span>
+                <span class="px-1.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">8</span>
+              </button>
+
+              <button type="button" data-channel="facebook" class="channel-btn w-full flex items-center justify-between px-gutter-sm py-2 rounded-sm text-left hover:bg-surface-container transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm min-w-0">
+                  <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">public</span>
+                  <span class="font-body text-body-md font-medium text-on-surface truncate" data-design-text-token="body-md">Facebook</span>
+                </span>
+                <span class="px-1.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">6</span>
+              </button>
+
+              <button type="button" data-channel="tiktok" class="channel-btn w-full flex items-center justify-between px-gutter-sm py-2 rounded-sm text-left hover:bg-surface-container transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm min-w-0">
+                  <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">videocam</span>
+                  <span class="font-body text-body-md font-medium text-on-surface truncate" data-design-text-token="body-md">TikTok</span>
+                </span>
+                <span class="px-1.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">3</span>
+              </button>
+
+              <button type="button" data-channel="twitter" class="channel-btn w-full flex items-center justify-between px-gutter-sm py-2 rounded-sm text-left hover:bg-surface-container transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm min-w-0">
+                  <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">tag</span>
+                  <span class="font-body text-body-md font-medium text-on-surface truncate" data-design-text-token="body-md">Twitter</span>
+                </span>
+                <span class="px-1.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">2</span>
+              </button>
+            </nav>
+
+            <!-- SLA Health Footer -->
+            
+          </div>
+
+          <!-- COLUMN 2: RECENT MESSAGES -->
+          <div class="border-r border-border-subtle bg-surface flex flex-col min-w-0">
+            <div class="px-gutter-lg py-gutter-md border-b border-border-subtle flex flex-col gap-0.5">
+              <div class="flex items-center justify-between">
+                <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Recent messages</h2>
+                <span id="thread-count-label" class="font-mono text-mono-sm text-muted-text tabular-nums" data-design-text-token="mono-sm">5 active</span>
+              </div>
+              <p id="channel-subtitle" class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">WhatsApp · Latest conversations</p>
+            </div>
+
+            <!-- Conversation List -->
+            <div id="conversation-list" class="flex-1 flex flex-col divide-y divide-border-subtle overflow-y-auto">
+
+              <!-- Sarah Williams (Active) -->
+              <button type="button" data-convo-id="sarah" class="convo-item w-full text-left px-gutter-lg py-gutter-md bg-surface-container-low hover:bg-surface-container-low transition-colors duration-state-change flex items-start gap-gutter-md">
+                <div class="w-9 h-9 rounded-full bg-primary text-on-primary font-label text-label-md flex items-center justify-center shrink-0">SW</div>
+                <div class="flex-1 min-w-0 flex flex-col gap-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-title text-title-sm text-on-surface truncate" data-design-text-token="title-sm">Sarah Williams</span>
+                    <span class="font-mono text-mono-sm text-muted-text tabular-nums shrink-0" data-design-text-token="mono-sm">09:42</span>
+                  </div>
+                  <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Is the property still available?</p>
+                  <div class="flex items-center justify-between gap-2 pt-0.5">
+                    <span class="px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue font-label text-label-sm" data-design-text-token="label-sm">New</span>
+                    <span class="font-mono text-mono-sm text-status-confirmed-text" data-design-text-token="mono-sm">Hot lead</span>
+                  </div>
+                </div>
+              </button>
+
+              <!-- James Anderson -->
+              <button type="button" data-convo-id="james" class="convo-item w-full text-left px-gutter-lg py-gutter-md bg-surface hover:bg-surface-container-low transition-colors duration-state-change flex items-start gap-gutter-md">
+                <div class="w-9 h-9 rounded-full bg-surface-container text-on-surface font-label text-label-md flex items-center justify-center shrink-0 border border-border-subtle">JA</div>
+                <div class="flex-1 min-w-0 flex flex-col gap-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-title text-title-sm text-on-surface truncate" data-design-text-token="title-sm">James Anderson</span>
+                    <span class="font-mono text-mono-sm text-muted-text tabular-nums shrink-0" data-design-text-token="mono-sm">09:30</span>
+                  </div>
+                  <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Thanks for the details.</p>
+                  <div class="flex items-center justify-between gap-2 pt-0.5">
+                    <span class="font-label text-label-sm text-muted-text" data-design-text-token="label-sm">18 Barkly St</span>
+                  </div>
+                </div>
+              </button>
+
+              <!-- Emma Thompson -->
+              <button type="button" data-convo-id="emma" class="convo-item w-full text-left px-gutter-lg py-gutter-md bg-surface hover:bg-surface-container-low transition-colors duration-state-change flex items-start gap-gutter-md">
+                <div class="w-9 h-9 rounded-full bg-surface-container text-on-surface font-label text-label-md flex items-center justify-center shrink-0 border border-border-subtle">ET</div>
+                <div class="flex-1 min-w-0 flex flex-col gap-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-title text-title-sm text-on-surface truncate" data-design-text-token="title-sm">Emma Thompson</span>
+                    <span class="font-mono text-mono-sm text-muted-text tabular-nums shrink-0" data-design-text-token="mono-sm">09:15</span>
+                  </div>
+                  <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Can I book a viewing?</p>
+                  <div class="flex items-center justify-between gap-2 pt-0.5">
+                    <span class="px-2 py-0.5 rounded-full bg-status-tentative-bg text-status-tentative-text font-label text-label-sm" data-design-text-token="label-sm">Viewing</span>
+                  </div>
+                </div>
+              </button>
+
+              <!-- Michael Brown -->
+              <button type="button" data-convo-id="michael" class="convo-item w-full text-left px-gutter-lg py-gutter-md bg-surface hover:bg-surface-container-low transition-colors duration-state-change flex items-start gap-gutter-md">
+                <div class="w-9 h-9 rounded-full bg-surface-container text-on-surface font-label text-label-md flex items-center justify-center shrink-0 border border-border-subtle">MB</div>
+                <div class="flex-1 min-w-0 flex flex-col gap-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-title text-title-sm text-on-surface truncate" data-design-text-token="title-sm">Michael Brown</span>
+                    <span class="font-mono text-mono-sm text-muted-text tabular-nums shrink-0" data-design-text-token="mono-sm">Yesterday</span>
+                  </div>
+                  <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Interested in your listing.</p>
+                  <div class="flex items-center justify-between gap-2 pt-0.5">
+                    <span class="font-label text-label-sm text-muted-text" data-design-text-token="label-sm">Unassigned</span>
+                  </div>
+                </div>
+              </button>
+
+              <!-- David Wilson -->
+              <button type="button" data-convo-id="david" class="convo-item w-full text-left px-gutter-lg py-gutter-md bg-surface hover:bg-surface-container-low transition-colors duration-state-change flex items-start gap-gutter-md">
+                <div class="w-9 h-9 rounded-full bg-surface-container text-on-surface font-label text-label-md flex items-center justify-center shrink-0 border border-border-subtle">DW</div>
+                <div class="flex-1 min-w-0 flex flex-col gap-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-title text-title-sm text-on-surface truncate" data-design-text-token="title-sm">David Wilson</span>
+                    <span class="font-mono text-mono-sm text-muted-text tabular-nums shrink-0" data-design-text-token="mono-sm">Yesterday</span>
+                  </div>
+                  <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Please send the brochure.</p>
+                  <div class="flex items-center justify-between gap-2 pt-0.5">
+                    <span class="font-label text-label-sm text-muted-text" data-design-text-token="label-sm">Brochure</span>
+                  </div>
+                </div>
+              </button>
+
+            </div>
+          </div>
+
+          <!-- COLUMN 3: ACTIVE CONVERSATION THREAD -->
+          <div class="border-r border-border-subtle bg-surface flex flex-col min-w-0">
+
+            <!-- Thread Header -->
+            <div class="px-panel-gap py-gutter-md border-b border-border-subtle flex items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-md min-w-0">
+                <div id="thread-avatar" class="w-9 h-9 rounded-full bg-primary text-on-primary font-label text-label-md flex items-center justify-center shrink-0">SW</div>
+                <div class="flex flex-col min-w-0">
+                  <h2 id="thread-name" class="font-title text-title-sm text-on-surface truncate" data-design-text-token="title-sm">Sarah Williams</h2>
+                  <span id="thread-channel" class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">WhatsApp conversation · 24 Park Avenue</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-gutter-sm shrink-0">
+                <span id="thread-status" class="px-2.5 py-1 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-label text-label-sm" data-design-text-token="label-sm">Open</span>
+                <button type="button" aria-label="Snooze conversation" class="w-8 h-8 rounded-xs border border-border-subtle hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[17px]" aria-hidden="true">schedule</span>
+                </button>
+                <button type="button" aria-label="Resolve conversation" class="w-8 h-8 rounded-xs border border-border-subtle hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[17px]" aria-hidden="true">check_circle</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Message Stream -->
+            <div id="message-stream" class="flex-1 px-panel-gap py-gutter-lg flex flex-col gap-gutter-md overflow-y-auto bg-surface">
+
+              <!-- Date Separator -->
+              <div class="flex items-center justify-center">
+                <span class="px-2.5 py-0.5 rounded-full bg-surface-container-low border border-border-subtle font-mono text-mono-sm text-muted-text" data-design-text-token="mono-sm">Today · 09:42</span>
+              </div>
+
+              <!-- Incoming Message -->
+              <div class="flex flex-col items-start gap-1 max-w-[82%]">
+                <div class="px-gutter-lg py-gutter-md rounded-md bg-surface-container-low border border-border-subtle text-on-surface">
+                  <p class="font-body text-body-md text-pretty" data-design-text-token="body-md">Hi, I'm interested in the property at 24 Park Avenue. Is it still available?</p>
+                </div>
+                <span class="font-mono text-mono-sm text-muted-text px-1 tabular-nums" data-design-text-token="mono-sm">Sarah Williams · 09:42</span>
+              </div>
+
+              <!-- Outgoing Message -->
+              <div class="flex flex-col items-end gap-1 max-w-[82%] self-end">
+                <div class="px-gutter-lg py-gutter-md rounded-md bg-status-confirmed-bg border border-border-subtle text-on-surface">
+                  <p class="font-body text-body-md text-pretty" data-design-text-token="body-md">Thanks Sarah! I'll check the latest availability for you.</p>
+                </div>
+                <div class="flex items-center gap-1 px-1">
+                  <span class="font-mono text-mono-sm text-muted-text tabular-nums" data-design-text-token="mono-sm">Daniel Smith · 09:44</span>
+                  <span class="material-symbols-outlined text-[14px] text-status-confirmed-text" aria-hidden="true">done_all</span>
+                </div>
+              </div>
+
+              <!-- Incoming Follow-up -->
+              <div class="flex flex-col items-start gap-1 max-w-[82%]">
+                <div class="px-gutter-lg py-gutter-md rounded-md bg-surface-container-low border border-border-subtle text-on-surface">
+                  <p class="font-body text-body-md text-pretty" data-design-text-token="body-md">Could we arrange a private inspection this Saturday morning if it's still on the market?</p>
+                </div>
+                <span class="font-mono text-mono-sm text-muted-text px-1 tabular-nums" data-design-text-token="mono-sm">Sarah Williams · 09:46</span>
+              </div>
+
+            </div>
+
+            <!-- AI Suggested Reply Bar + Composer -->
+            <div class="px-panel-gap pb-gutter-lg pt-gutter-sm bg-surface flex flex-col gap-gutter-sm border-t border-border-subtle">
+
+              <!-- AI Draft Suggestion -->
+              <div class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded-sm bg-surface-panel border border-border-subtle">
+                <div class="flex items-center gap-gutter-sm min-w-0">
+                  <span class="material-symbols-outlined text-[16px] text-action-blue shrink-0" aria-hidden="true">auto_awesome</span>
+                  <span class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">AI Suggestion: 24 Park Ave is available — offer Saturday 10:30 AM private viewing.</span>
+                </div>
+                <button id="use-ai-draft-btn" type="button" class="px-2.5 py-1 rounded-xs border border-action-blue-border bg-action-blue-bg text-action-blue font-label text-label-sm shrink-0 hover:bg-surface transition-colors duration-state-change" data-design-text-token="label-sm">Use draft</button>
+              </div>
+
+              <!-- Composer Box -->
+              <div class="border border-border-subtle rounded-md bg-surface p-gutter-md flex flex-col gap-gutter-sm focus-within:border-primary transition-colors duration-state-change">
+                <textarea id="composer-input" rows="2" placeholder="Write a message..." aria-label="Write a message" class="w-full resize-none border-0 p-0 bg-transparent font-body text-body-md text-on-surface placeholder:text-muted-text focus:ring-0 focus:outline-none"></textarea>
+                <div class="flex items-center justify-between pt-1">
+                  <div class="flex items-center gap-1 text-on-surface-variant">
+                    <button type="button" aria-label="Attach file" class="w-7 h-7 rounded-xs hover:bg-surface-container inline-flex items-center justify-center transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">attach_file</span>
+                    </button>
+                    <button type="button" aria-label="Insert inspection slot" class="w-7 h-7 rounded-xs hover:bg-surface-container inline-flex items-center justify-center transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">calendar_today</span>
+                    </button>
+                    <button type="button" aria-label="Insert property brochure" class="w-7 h-7 rounded-xs hover:bg-surface-container inline-flex items-center justify-center transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">description</span>
+                    </button>
+                  </div>
+                  <button id="send-message-btn" type="button" class="px-3.5 py-1.5 rounded-xs bg-primary hover:bg-secondary text-on-primary font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change">
+                    <span data-design-text-token="label-md">Send</span>
+                    <span class="material-symbols-outlined text-[15px]" aria-hidden="true">send</span>
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- COLUMN 4: CLIENT INFORMATION -->
+          <aside aria-label="Client information" class="bg-surface p-gutter-lg flex flex-col gap-gutter-lg overflow-y-auto">
+            <div class="flex items-center justify-between">
+              <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Client information</h2>
+              <button type="button" aria-label="More client options" class="w-7 h-7 rounded-xs hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant">
+                <span class="material-symbols-outlined text-[17px]" aria-hidden="true">more_horiz</span>
+              </button>
+            </div>
+
+            <!-- Profile Card -->
+            <div class="flex flex-col gap-gutter-sm pb-gutter-md border-b border-border-subtle">
+              <div class="flex items-start justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <div id="client-avatar" class="w-10 h-10 rounded-full bg-surface-container border border-border-subtle text-on-surface font-label text-label-lg flex items-center justify-center shrink-0">SW</div>
+                  <div class="flex flex-col min-w-0">
+                    <span id="client-name" class="font-title text-title-sm text-on-surface truncate" data-design-text-token="title-sm">Sarah Williams</span>
+                    <span id="client-email" class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">sarah@email.com</span>
+                  </div>
+                </div>
+                <button id="open-client-classify-btn" type="button" class="px-2 py-1 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-sm inline-flex items-center gap-1 shrink-0 transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[14px] text-on-surface-variant" aria-hidden="true">tune</span>
+                  <span data-design-text-token="label-sm">Edit</span>
+                </button>
+              </div>
+              <div class="flex items-center flex-wrap gap-1.5 pt-1">
+                <span id="client-badge" class="px-2.5 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-label text-label-sm" data-design-text-token="label-sm">Buyer</span>
+                <span id="client-likelihood-badge" class="px-2.5 py-0.5 rounded-full bg-action-blue-bg text-action-blue font-label text-label-sm" data-design-text-token="label-sm">Very likely</span>
+                <span class="font-mono text-mono-sm text-muted-text tabular-nums" data-design-text-token="mono-sm">+61 412 884 219</span>
+              </div>
+            </div>
+
+            <!-- Assigned Agent -->
+            <div class="flex flex-col gap-1.5">
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Assigned agent</span>
+              <div class="flex items-center justify-between px-gutter-md py-gutter-sm rounded-sm border border-border-subtle bg-surface-panel">
+                <div class="flex items-center gap-gutter-sm">
+                  <div class="w-6 h-6 rounded-full bg-primary text-on-primary font-label text-label-sm flex items-center justify-center shrink-0">DS</div>
+                  <span id="assigned-agent" class="font-body text-body-md font-medium text-on-surface" data-design-text-token="body-md">Daniel Smith</span>
+                </div>
+                <span class="font-label text-label-sm text-action-blue" data-design-text-token="label-sm">Change</span>
+              </div>
+            </div>
+
+            <!-- Interested Property -->
+            <div class="flex flex-col gap-1.5">
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Interested property</span>
+              <div class="border border-border-subtle rounded-sm overflow-hidden bg-surface">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrDB-kkmrlOV46nFvnDOStuUwz2mAgTOCghp6G1zVHuLtuN4b81Gwp5ck1u7hhJaP28iZPu7S5BJl7gGu-Zhqn-YvQyU9Of8xgxuW9VnksgoFwXUeBegQn8nvBGa1ky4alhS_JN2xe7aXo6IVuvlaawJ8XWQZFqyVVNpbLoIvYi-jyzQYzTgKPSlQHB0vN3twkHDok1c85IIZmmBNXK-CNNmX112r20USrierGalS7bZ2V4-ty7BXSRYtqOunFSFqw" alt="24 Park Avenue exterior" class="w-full h-28 object-cover">
+                <div class="p-gutter-md flex flex-col gap-0.5">
+                  <span id="property-title" class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">24 Park Avenue</span>
+                  <span id="property-meta" class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">$2.45M · 4 Bed · 3 Bath</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- AI Insights -->
+            <div class="flex flex-col gap-1.5">
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">AI insights</span>
+              <div class="p-gutter-md rounded-sm border border-border-subtle bg-surface-panel flex flex-col gap-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="ai-intent-badge" class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-label text-label-sm" data-design-text-token="label-sm">Hot lead</span>
+                  <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">94% match</span>
+                </div>
+                <p id="ai-insight-copy" class="font-body text-body-sm text-on-surface-variant text-pretty" data-design-text-token="body-sm">Interested in arranging an inspection. Pre-approval verified for $2.6M.</p>
+              </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="flex flex-col gap-1.5 mt-auto">
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Quick actions</span>
+              <div class="flex flex-col gap-1.5">
+                <button type="button" class="w-full px-gutter-md py-2 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center justify-between transition-colors duration-state-change">
+                  <span class="inline-flex items-center gap-gutter-sm">
+                    <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">person</span>
+                    <span data-design-text-token="label-md">View client profile</span>
+                  </span>
+                  <span class="material-symbols-outlined text-[15px] text-muted-text" aria-hidden="true">chevron_right</span>
+                </button>
+                <button type="button" class="w-full px-gutter-md py-2 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center justify-between transition-colors duration-state-change">
+                  <span class="inline-flex items-center gap-gutter-sm">
+                    <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">add_task</span>
+                    <span data-design-text-token="label-md">Create task</span>
+                  </span>
+                  <span class="material-symbols-outlined text-[15px] text-muted-text" aria-hidden="true">chevron_right</span>
+                </button>
+                <button type="button" class="w-full px-gutter-md py-2 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center justify-between transition-colors duration-state-change">
+                  <span class="inline-flex items-center gap-gutter-sm">
+                    <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">event</span>
+                    <span data-design-text-token="label-md">Schedule inspection</span>
+                  </span>
+                  <span class="material-symbols-outlined text-[15px] text-muted-text" aria-hidden="true">chevron_right</span>
+                </button>
+              </div>
+            </div>
+
+          </aside>
+
+        </section>
+
+      </div>
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      var sidebar = document.getElementById('manus-sidebar');
+      var collapseBtn = document.getElementById('collapse-sidebar-btn');
+      var expandBtn = document.getElementById('expand-sidebar-btn');
+
+      if (collapseBtn && expandBtn && sidebar) {
+        collapseBtn.addEventListener('click', function () {
+          sidebar.setAttribute('hidden', '');
+          expandBtn.removeAttribute('hidden');
+        });
+        expandBtn.addEventListener('click', function () {
+          sidebar.removeAttribute('hidden');
+          expandBtn.setAttribute('hidden', '');
+        });
+      }
+
+      var conversations = {
+        sarah: {
+          initials: 'SW',
+          name: 'Sarah Williams',
+          channel: 'WhatsApp conversation · 24 Park Avenue',
+          status: 'Open',
+          email: 'sarah@email.com',
+          badge: 'Buyer',
+          likelihood: 'Very likely',
+          agent: 'Daniel Smith',
+          property: '24 Park Avenue',
+          propertyMeta: '$2.45M · 4 Bed · 3 Bath',
+          intent: 'Hot lead',
+          insight: 'Interested in arranging an inspection. Pre-approval verified for $2.6M.',
+          aiDraft: 'Hi Sarah, 24 Park Avenue is still available. Would Saturday at 10:30 AM work for a private inspection?',
+          messages: [
+            { from: 'client', text: "Hi, I'm interested in the property at 24 Park Avenue. Is it still available?", time: 'Sarah Williams · 09:42' },
+            { from: 'agent', text: "Thanks Sarah! I'll check the latest availability for you.", time: 'Daniel Smith · 09:44' },
+            { from: 'client', text: "Could we arrange a private inspection this Saturday morning if it's still on the market?", time: 'Sarah Williams · 09:46' }
+          ]
+        },
+        james: {
+          initials: 'JA',
+          name: 'James Anderson',
+          channel: 'WhatsApp conversation · 18 Barkly St',
+          status: 'Open',
+          email: 'james.anderson@email.com',
+          badge: 'Buyer',
+          likelihood: 'Likely',
+          agent: 'Daniel Smith',
+          property: '18 Barkly Street',
+          propertyMeta: '$1.32M · 3 Bed · 2 Bath',
+          intent: 'Warm lead',
+          insight: 'Reviewed contract of sale and requested strata fee breakdown.',
+          aiDraft: 'You are welcome, James! Let me know if you would like a second walkthrough before auction.',
+          messages: [
+            { from: 'agent', text: 'Hi James, I have sent over the Section 32 and recent comparable sales for 18 Barkly St.', time: 'Daniel Smith · 09:18' },
+            { from: 'client', text: 'Thanks for the details.', time: 'James Anderson · 09:30' }
+          ]
+        },
+        emma: {
+          initials: 'ET',
+          name: 'Emma Thompson',
+          channel: 'WhatsApp conversation · 24 Park Avenue',
+          status: 'Open',
+          email: 'emma.t@email.com',
+          badge: 'Buyer',
+          likelihood: 'Very likely',
+          agent: 'Daniel Smith',
+          property: '24 Park Avenue',
+          propertyMeta: '$2.45M · 4 Bed · 3 Bath',
+          intent: 'Hot lead',
+          insight: 'Asking for weekend inspection slots. Cash buyer.',
+          aiDraft: 'Hi Emma, we have private viewing slots open on Saturday at 11:15 AM or 2:00 PM. Which suits you best?',
+          messages: [
+            { from: 'client', text: 'Can I book a viewing?', time: 'Emma Thompson · 09:15' }
+          ]
+        },
+        michael: {
+          initials: 'MB',
+          name: 'Michael Brown',
+          channel: 'WhatsApp conversation · 76 Barkly St',
+          status: 'Unassigned',
+          email: 'm.brown@email.com',
+          badge: 'Renter',
+          likelihood: 'Moderate',
+          agent: 'Unassigned',
+          property: '201/76 Barkly Street',
+          propertyMeta: '$745K · 2 Bed · 1 Bath',
+          intent: 'New lead',
+          insight: 'First-time enquiry from portal. Assign to a St Kilda specialist.',
+          aiDraft: 'Hi Michael, thanks for reaching out about 201/76 Barkly Street! Happy to share the floorplan and inspection times.',
+          messages: [
+            { from: 'client', text: 'Interested in your listing.', time: 'Michael Brown · Yesterday' }
+          ]
+        },
+        david: {
+          initials: 'DW',
+          name: 'David Wilson',
+          channel: 'WhatsApp conversation · 24 Park Avenue',
+          status: 'Open',
+          email: 'david.wilson@email.com',
+          badge: 'Investor',
+          likelihood: 'Likely',
+          agent: 'Daniel Smith',
+          property: '24 Park Avenue',
+          propertyMeta: '$2.45M · 4 Bed · 3 Bath',
+          intent: 'Brochure request',
+          insight: 'Requested digital brochure and rental yield estimate.',
+          aiDraft: 'Hi David, here is the 24 Park Avenue brochure along with our current rental appraisal summary.',
+          messages: [
+            { from: 'client', text: 'Please send the brochure.', time: 'David Wilson · Yesterday' }
+          ]
+        }
+      };
+
+      var activeConvoId = 'sarah';
+      var convoItems = document.querySelectorAll('.convo-item');
+      var channelBtns = document.querySelectorAll('.channel-btn');
+      var composerInput = document.getElementById('composer-input');
+      var sendBtn = document.getElementById('send-message-btn');
+      var useAiBtn = document.getElementById('use-ai-draft-btn');
+      var messageStream = document.getElementById('message-stream');
+
+      var likelihoodStyles = {
+        'Very likely': 'px-2.5 py-0.5 rounded-full bg-action-blue-bg text-action-blue font-label text-label-sm',
+        'Likely': 'px-2.5 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-label text-label-sm',
+        'Moderate': 'px-2.5 py-0.5 rounded-full bg-status-tentative-bg text-status-tentative-text font-label text-label-sm',
+        'Low': 'px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm'
+      };
+
+      function updateClientBadges(data) {
+        var roleEl = document.getElementById('client-badge');
+        var likeEl = document.getElementById('client-likelihood-badge');
+        if (roleEl) roleEl.textContent = data.badge;
+        if (likeEl) {
+          likeEl.textContent = data.likelihood;
+          likeEl.className = likelihoodStyles[data.likelihood] || likelihoodStyles['Very likely'];
+        }
+      }
+
+      function renderThread(id) {
+        var data = conversations[id];
+        if (!data) return;
+        activeConvoId = id;
+
+        document.getElementById('thread-avatar').textContent = data.initials;
+        document.getElementById('thread-name').textContent = data.name;
+        document.getElementById('thread-channel').textContent = data.channel;
+        document.getElementById('thread-status').textContent = data.status;
+
+        document.getElementById('client-avatar').textContent = data.initials;
+        document.getElementById('client-name').textContent = data.name;
+        document.getElementById('client-email').textContent = data.email;
+        updateClientBadges(data);
+        document.getElementById('assigned-agent').textContent = data.agent;
+        document.getElementById('property-title').textContent = data.property;
+        document.getElementById('property-meta').textContent = data.propertyMeta;
+        document.getElementById('ai-intent-badge').textContent = data.intent;
+        document.getElementById('ai-insight-copy').textContent = data.insight;
+
+        var html = '<div class="flex items-center justify-center"><span class="px-2.5 py-0.5 rounded-full bg-surface-container-low border border-border-subtle font-mono text-mono-sm text-muted-text">Today</span></div>';
+        data.messages.forEach(function (m) {
+          if (m.from === 'client') {
+            html += '<div class="flex flex-col items-start gap-1 max-w-[82%]"><div class="px-gutter-lg py-gutter-md rounded-md bg-surface-container-low border border-border-subtle text-on-surface"><p class="font-body text-body-md text-pretty">' + m.text + '</p></div><span class="font-mono text-mono-sm text-muted-text px-1 tabular-nums">' + m.time + '</span></div>';
+          } else {
+            html += '<div class="flex flex-col items-end gap-1 max-w-[82%] self-end"><div class="px-gutter-lg py-gutter-md rounded-md bg-status-confirmed-bg border border-border-subtle text-on-surface"><p class="font-body text-body-md text-pretty">' + m.text + '</p></div><div class="flex items-center gap-1 px-1"><span class="font-mono text-mono-sm text-muted-text tabular-nums">' + m.time + '</span><span class="material-symbols-outlined text-[14px] text-status-confirmed-text" aria-hidden="true">done_all</span></div></div>';
+          }
+        });
+        messageStream.innerHTML = html;
+      }
+
+      convoItems.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          convoItems.forEach(function (el) {
+            el.classList.remove('bg-surface-container-low');
+            el.classList.add('bg-surface');
+          });
+          btn.classList.remove('bg-surface');
+          btn.classList.add('bg-surface-container-low');
+          renderThread(btn.getAttribute('data-convo-id'));
+        });
+      });
+
+      channelBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var ch = btn.getAttribute('data-channel');
+          var label = btn.textContent.trim().replace(/\d+$/, '').trim();
+          var sub = document.getElementById('channel-subtitle');
+          if (sub) sub.textContent = (ch === 'all' ? 'All channels' : label) + ' · Latest conversations';
+        });
+      });
+
+      if (useAiBtn && composerInput) {
+        useAiBtn.addEventListener('click', function () {
+          var data = conversations[activeConvoId];
+          if (data) composerInput.value = data.aiDraft;
+          composerInput.focus();
+        });
+      }
+
+      if (sendBtn && composerInput) {
+        sendBtn.addEventListener('click', function () {
+          var val = composerInput.value.trim();
+          if (!val) return;
+          conversations[activeConvoId].messages.push({
+            from: 'agent',
+            text: val,
+            time: 'Daniel Smith · Just now'
+          });
+          composerInput.value = '';
+          renderThread(activeConvoId);
+        });
+      }
+
+      // Client Role & Action Likelihood Modal
+      var modal = document.getElementById('client-classification-modal');
+      var openModalBtn = document.getElementById('open-client-classify-btn');
+      var closeModalBtn = document.getElementById('close-classify-modal-btn');
+      var cancelModalBtn = document.getElementById('cancel-classify-modal-btn');
+      var saveModalBtn = document.getElementById('save-classify-modal-btn');
+      var roleBtns = document.querySelectorAll('.classify-role-btn');
+      var likelihoodBtns = document.querySelectorAll('.classify-likelihood-btn');
+      var modalSubtitle = document.getElementById('classify-modal-subtitle');
+
+      var draftRole = 'Buyer';
+      var draftLikelihood = 'Very likely';
+
+      function syncModalSelection() {
+        roleBtns.forEach(function (btn) {
+          var active = btn.getAttribute('data-role') === draftRole;
+          if (active) {
+            btn.className = 'classify-role-btn px-3 py-2 rounded-xs border border-primary bg-primary text-on-primary font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change';
+          } else {
+            btn.className = 'classify-role-btn px-3 py-2 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change';
+          }
+        });
+        likelihoodBtns.forEach(function (btn) {
+          var active = btn.getAttribute('data-likelihood') === draftLikelihood;
+          if (active) {
+            btn.className = 'classify-likelihood-btn w-full text-left px-gutter-md py-gutter-sm rounded-sm border border-primary bg-surface-container-low flex items-center justify-between gap-gutter-md transition-colors duration-state-change';
+          } else {
+            btn.className = 'classify-likelihood-btn w-full text-left px-gutter-md py-gutter-sm rounded-sm border border-border-subtle bg-surface hover:bg-surface-panel flex items-center justify-between gap-gutter-md transition-colors duration-state-change';
+          }
+        });
+      }
+
+      function openClassifyModal() {
+        var data = conversations[activeConvoId];
+        if (!data || !modal) return;
+        draftRole = data.badge || 'Buyer';
+        draftLikelihood = data.likelihood || 'Very likely';
+        if (modalSubtitle) {
+          modalSubtitle.textContent = 'Update role and buying or selling readiness for ' + data.name + '.';
+        }
+        syncModalSelection();
+        modal.removeAttribute('hidden');
+      }
+
+      function closeClassifyModal() {
+        if (modal) modal.setAttribute('hidden', '');
+      }
+
+      if (openModalBtn) openModalBtn.addEventListener('click', openClassifyModal);
+      if (closeModalBtn) closeModalBtn.addEventListener('click', closeClassifyModal);
+      if (cancelModalBtn) cancelModalBtn.addEventListener('click', closeClassifyModal);
+      if (modal) {
+        modal.addEventListener('click', function (e) {
+          if (e.target === modal) closeClassifyModal();
+        });
+      }
+
+      roleBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          draftRole = btn.getAttribute('data-role');
+          syncModalSelection();
+        });
+      });
+
+      likelihoodBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          draftLikelihood = btn.getAttribute('data-likelihood');
+          syncModalSelection();
+        });
+      });
+
+      if (saveModalBtn) {
+        saveModalBtn.addEventListener('click', function () {
+          var data = conversations[activeConvoId];
+          if (data) {
+            data.badge = draftRole;
+            data.likelihood = draftLikelihood;
+            updateClientBadges(data);
+          }
+          closeClassifyModal();
+        });
+      }
+    })();
+  </script>
+
+  <!-- CLIENT ROLE & ACTION LIKELIHOOD POPUP MODAL -->
+  <div id="client-classification-modal" role="dialog" aria-modal="true" aria-labelledby="classify-modal-title" class="fixed inset-0 z-50 flex items-center justify-center bg-primary/30 p-gutter-lg">
+    <div class="w-full max-w-[440px] bg-surface border border-border-subtle rounded-lg overflow-hidden flex flex-col">
+
+      <!-- Modal Header -->
+      <div class="px-panel-gap py-gutter-lg border-b border-border-subtle flex items-start justify-between gap-gutter-md">
+        <div class="flex flex-col gap-0.5">
+          <h2 id="classify-modal-title" class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Client Role &amp; Action Likelihood</h2>
+          <p id="classify-modal-subtitle" class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Update role and buying or selling readiness for Sarah Williams.</p>
+        </div>
+        <button id="close-classify-modal-btn" type="button" aria-label="Close modal" class="w-7 h-7 rounded-xs hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant shrink-0 transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-panel-gap flex flex-col gap-panel-gap">
+
+        <!-- Client Role Selector -->
+        <div class="flex flex-col gap-gutter-sm">
+          <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Client type</span>
+          <div class="flex flex-wrap gap-gutter-sm">
+            <button type="button" data-role="Buyer" class="classify-role-btn px-3 py-2 rounded-xs border border-primary bg-primary text-on-primary font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">home</span>
+              <span data-design-text-token="label-md">Buyer</span>
+            </button>
+            <button type="button" data-role="Seller" class="classify-role-btn px-3 py-2 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">sell</span>
+              <span data-design-text-token="label-md">Seller</span>
+            </button>
+            <button type="button" data-role="Renter" class="classify-role-btn px-3 py-2 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">key</span>
+              <span data-design-text-token="label-md">Renter</span>
+            </button>
+            <button type="button" data-role="Landlord" class="classify-role-btn px-3 py-2 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">apartment</span>
+              <span data-design-text-token="label-md">Landlord</span>
+            </button>
+            <button type="button" data-role="Investor" class="classify-role-btn px-3 py-2 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md inline-flex items-center gap-1.5 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">trending_up</span>
+              <span data-design-text-token="label-md">Investor</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Likelihood to Take Action -->
+        <div class="flex flex-col gap-gutter-sm">
+          <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Likelihood to take action</span>
+          <div class="flex flex-col gap-1.5">
+            <button type="button" data-likelihood="Very likely" class="classify-likelihood-btn w-full text-left px-gutter-md py-gutter-sm rounded-sm border border-primary bg-surface-container-low flex items-center justify-between gap-gutter-md transition-colors duration-state-change">
+              <div class="flex flex-col gap-0.5">
+                <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Very likely</span>
+                <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Ready to inspect, make an offer, or list immediately</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue font-mono text-mono-sm shrink-0" data-design-text-token="mono-sm">Now</span>
+            </button>
+
+            <button type="button" data-likelihood="Likely" class="classify-likelihood-btn w-full text-left px-gutter-md py-gutter-sm rounded-sm border border-border-subtle bg-surface hover:bg-surface-panel flex items-center justify-between gap-gutter-md transition-colors duration-state-change">
+              <div class="flex flex-col gap-0.5">
+                <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Likely</span>
+                <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Actively comparing options in the next 1–3 months</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text font-mono text-mono-sm shrink-0" data-design-text-token="mono-sm">1–3 mo</span>
+            </button>
+
+            <button type="button" data-likelihood="Moderate" class="classify-likelihood-btn w-full text-left px-gutter-md py-gutter-sm rounded-sm border border-border-subtle bg-surface hover:bg-surface-panel flex items-center justify-between gap-gutter-md transition-colors duration-state-change">
+              <div class="flex flex-col gap-0.5">
+                <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Moderate</span>
+                <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Exploring the market within 3–6 months</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-status-tentative-bg text-status-tentative-text font-mono text-mono-sm shrink-0" data-design-text-token="mono-sm">3–6 mo</span>
+            </button>
+
+            <button type="button" data-likelihood="Low" class="classify-likelihood-btn w-full text-left px-gutter-md py-gutter-sm rounded-sm border border-border-subtle bg-surface hover:bg-surface-panel flex items-center justify-between gap-gutter-md transition-colors duration-state-change">
+              <div class="flex flex-col gap-0.5">
+                <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Low</span>
+                <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Early browsing or long-term nurture only</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-mono text-mono-sm shrink-0" data-design-text-token="mono-sm">6+ mo</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-panel-gap py-gutter-md border-t border-border-subtle bg-surface-panel flex items-center justify-end gap-gutter-sm">
+        <button id="cancel-classify-modal-btn" type="button" class="px-3.5 py-1.5 rounded-xs border border-border-subtle bg-surface hover:bg-surface-container text-on-surface font-label text-label-md transition-colors duration-state-change" data-design-text-token="label-md">Cancel</button>
+        <button id="save-classify-modal-btn" type="button" class="px-3.5 py-1.5 rounded-xs bg-primary hover:bg-secondary text-on-primary font-label text-label-md transition-colors duration-state-change" data-design-text-token="label-md">Save changes</button>
+      </div>
+
+    </div>
+  </div>
+
+
+</body></html>

@@ -18,6 +18,13 @@ import { AU_STATES, PROPERTY_TYPES, propertyDraftSchema, type PropertyType } fro
 export const CONTACT_ROLES = ['seller', 'buyer', 'landlord', 'tenant', 'investor', 'prospect', 'past_client', 'referral_partner'] as const;
 export type ContactRoleKind = (typeof CONTACT_ROLES)[number];
 
+/** ADR 0135: how likely they are to act — a person's judgement on the contact, never a model's (a CHECK in the database). */
+export const CONTACT_LIKELIHOODS = ['very_likely', 'likely', 'moderate', 'low'] as const;
+export type ContactLikelihood = (typeof CONTACT_LIKELIHOODS)[number];
+export const CONTACT_LIKELIHOOD_LABELS: Record<ContactLikelihood, string> = { very_likely: 'Very likely', likely: 'Likely', moderate: 'Moderate', low: 'Low' };
+/** The client types the Communication Centre's modal sets (Renter = tenant). Other roles on the contact are left alone. */
+export const CLIENT_TYPE_ROLES = ['buyer', 'seller', 'tenant', 'landlord', 'investor'] as const satisfies readonly ContactRoleKind[];
+
 export const CONTACT_SOURCES = ['enquiry', 'offer', 'email', 'manual', 'import'] as const;
 export type ContactSource = (typeof CONTACT_SOURCES)[number];
 

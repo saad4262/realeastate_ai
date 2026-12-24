@@ -10,3 +10,5 @@ export { parseSignedRequest, deleteMetaUserData } from './data-deletion';
 export { signSocialUpload, socialStorageConfigured, SocialStorageError } from './storage';
 export { tiktokCreatorInfo, type TikTokCreatorInfo } from './tiktok-info';
 export { signSocialRead, describeSocialObject } from './storage';
+// ADR 0135: conversations and replies, for the Communication Centre.
+export { listSocialConversations, getSocialConversation, sendSocialReply, markSocialRead, replyMode, SOCIAL_REPLY_WINDOW_MS, MAX_SOCIAL_REPLY_BYTES, type SocialConversationRow, type SocialConversationView, type ReplyMode } from './replies';

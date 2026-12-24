@@ -31,6 +31,7 @@ export {
   tagContact,
   untagContact,
   editContactDetails,
+  setContactClassification,
   UNSUBSCRIBED_REASON,
   type ContactAssignee,
   type ContactDetails,

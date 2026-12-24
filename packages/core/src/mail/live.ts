@@ -1,6 +1,6 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { lead, mailThread, type DbOrTx } from '@repo/db';
-import { can, type Actor } from '../permissions';
+import { can, isAgencyAdminRole, type Actor } from '../permissions';
 import { threadScopeFilters } from './threads';
 
 /**
@@ -13,7 +13,7 @@ import { threadScopeFilters } from './threads';
  *
  * A stamp, not data: the newest activity on the conversations this person may
  * see (the inbox's own scope, `threadScopeFilters`), on the team conversations
- * they are on, and in their bell. It changes when any of them does; the
+ * they are on, in their bell, and on their texts and the agency's Pages (ADR 0135). It changes when any of them does; the
  * browser compares it with the last one and refreshes. It says nothing a
  * screen would not — no ids, no text. One statement.
  */
@@ -29,10 +29,20 @@ export async function consoleLiveStamp(db: DbOrTx, actor: Actor): Promise<string
     select max(n.created_at)::text from notification n
     where n.user_id = ${actor.userId} and n.agency_id = ${agencyId}
   )`;
+  // ADR 0135: texts and the agency's Page messages, so the Communication Centre refreshes as they arrive. Each in the
+  // reader's own scope: every number for an owner or admin, else their own; Pages only for those who read them.
+  const everyNumber = isAgencyAdminRole(actor.membershipRole) && can(actor, 'sms:read', { type: 'sms', agencyId });
+  const texts = sql`(select max(m.created_at)::text from sms_message m where m.agency_id = ${agencyId}${
+    everyNumber ? sql`` : sql` and m.phone_number_id in (select pn.id from phone_number pn where pn.agency_id = ${agencyId} and pn.user_id = ${actor.userId})`
+  })`;
+  const pages = can(actor, 'social:read', { type: 'social', agencyId })
+    ? sql`(select max(m.sent_at)::text from social_message m where m.agency_id = ${agencyId})`
+    : sql`null`;
+  const chats = sql<string | null>`concat_ws(',', ${texts}, ${pages})`;
 
   if (!can(actor, 'mail:read', { type: 'mail_thread', agencyId })) {
-    const [row] = await db.execute<{ team: string | null; bell: string | null }>(sql`select ${team} as team, ${bell} as bell`);
-    return `-|${row?.team ?? ''}|${row?.bell ?? ''}`;
+    const [row] = await db.execute<{ team: string | null; bell: string | null; chats: string | null }>(sql`select ${team} as team, ${bell} as bell, ${chats} as chats`);
+    return `-|${row?.team ?? ''}|${row?.bell ?? ''}|${row?.chats ?? ''}`;
   }
   const [row] = await db
     .select({
@@ -40,9 +50,10 @@ export async function consoleLiveStamp(db: DbOrTx, actor: Actor): Promise<string
       threads: sql<number>`count(*)::int`,
       team,
       bell,
+      chats,
     })
     .from(mailThread)
     .leftJoin(lead, eq(lead.id, mailThread.leadId))
     .where(and(...threadScopeFilters(db, actor)));
-  return `${row?.mail ?? ''}:${row?.threads ?? 0}|${row?.team ?? ''}|${row?.bell ?? ''}`;
+  return `${row?.mail ?? ''}:${row?.threads ?? 0}|${row?.team ?? ''}|${row?.bell ?? ''}|${row?.chats ?? ''}`;
 }

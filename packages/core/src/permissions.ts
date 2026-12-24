@@ -216,6 +216,11 @@ export type Action =
   /** Connect or disconnect the agency's Pages (ADR 0115): owners and admins, like the agency's other accounts. */
   | 'social:manage'
   /**
+   * ADR 0135: answer a sender on the agency's own Page from the Communication Centre — whoever reads that inbox (owners
+   * and admins). A message goes out in the agency's name, so it is asked separately from reading.
+   */
+  | 'social:reply'
+  /**
    * ADR 0116: the agency's ad audiences — set its Meta Conversions API, download its Google Customer Match file of
    * consenting contacts (hashed). Owners and admins: it sends people's details, hashed, to an ad platform.
    */
@@ -782,6 +787,7 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
 
     case 'social:read':
     case 'social:manage':
+    case 'social:reply':
     case 'adtech:manage':
       return sameAgency(actor, resource) && isAgencyAdmin(actor);
 

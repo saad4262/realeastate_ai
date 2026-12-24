@@ -4,7 +4,17 @@ Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`.
 passes ~10 entries, move the older ones to a new archive file.
 
 
-## 2026-12-24 (latest) — Claude Code (Mac) — sidebar says "CRM & Contacts"
+## 2026-12-24 (latest) — Claude Code (Mac) — Communication Centre (ADR 0135)
+- The user: connect the Stitch "Communication Centre", make it the same, and make the logic right: every platform attached and
+  plain messages arrive there, and the reply goes from there.
+- Built in `../realestate_ai-comms` (`feat/communication-centre`, uncommitted): the page on both consoles, core `comms`, social
+  replies to Meta (`social:reply`), the role/likelihood modal, migration 0127 (DEV). Contacts read `likelihood` via `to_jsonb`
+  so the code can deploy before the migration; the live stamp also watches texts and Page messages.
+- Found: `.env.local` has no `INTEGRATION_TOKEN_KEY`, so connector features need one given to the dev server process; a lead's
+  insert trigger opens its mail thread (a second insert is a unique violation).
+- NOT done: a real Meta send, production migration, commit/merge — the user's go.
+
+## 2026-12-24 — Claude Code (Mac) — sidebar says "CRM & Contacts"
 - The user: name the sidebar entry like the design. Both consoles' People → "CRM & Contacts"; help guide text and its test
   follow; ADR 0133 amended. Core help tests 46/46, core + console tsc, lint green. Pushed to main on the user's go.
 

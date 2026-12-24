@@ -1106,6 +1106,8 @@ export const contact = pgTable(
     createdBy: uuid('created_by').references(() => user.id, { onDelete: 'set null' }),
     /** ADR 0107: free words on a person ("Cold", "VIP"), by hand or by a workflow; at most 20, each once whatever its case. */
     tags: text('tags').array().notNull().default(sql`'{}'::text[]`),
+    /** ADR 0135: how likely they are to act, a person's judgement — `very_likely | likely | moderate | low` (a CHECK); null = not said. */
+    likelihood: varchar('likelihood', { length: 11 }),
     ...timestamps,
   },
   (t) => [
@@ -4210,6 +4212,52 @@ export const socialMessage = pgTable(
     index('social_message_identity_idx').on(t.identityId, desc(t.sentAt)),
     index('social_message_pending_idx').on(t.createdAt).where(sql`${t.intentStatus} is null`),
   ],
+);
+
+/**
+ * ADR 0135: what the agency answered a sender from the Communication Centre — kept apart from `social_message`, which means
+ * "what the person wrote" to the intent job, the leads board and the morning brief. Written `queued` before the call to
+ * Meta, then `sent` with Meta's id or `failed` with why (the SMS pattern).
+ */
+export const socialReply = pgTable(
+  'social_reply',
+  {
+    id: uuid('id').primaryKey().default(sql`uuid_v7()`),
+    agencyId: uuid('agency_id').notNull().references(() => agency.id, { onDelete: 'cascade' }),
+    socialPageId: uuid('social_page_id').notNull().references(() => socialPage.id, { onDelete: 'cascade' }),
+    identityId: uuid('identity_id').notNull().references(() => socialIdentity.id, { onDelete: 'cascade' }),
+    /** The comment answered, for a comment reply; null for a DM. */
+    inReplyTo: uuid('in_reply_to').references(() => socialMessage.id, { onDelete: 'set null' }),
+    /** `dm` or `comment` (a CHECK). */
+    kind: varchar('kind', { length: 8 }).notNull(),
+    text: text('text').notNull(),
+    /** `queued` | `sent` | `failed` (a CHECK). */
+    status: varchar('status', { length: 8 }).notNull().default('queued'),
+    error: text('error'),
+    /** Meta's message or comment id, once sent. */
+    externalId: text('external_id'),
+    sentBy: uuid('sent_by').references(() => user.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('social_reply_identity_idx').on(t.identityId, desc(t.createdAt)),
+    index('social_reply_agency_idx').on(t.agencyId, desc(t.createdAt)),
+    index('social_reply_page_idx').on(t.socialPageId),
+    index('social_reply_sent_by_idx').on(t.sentBy),
+  ],
+);
+
+/** ADR 0135: when this person last opened a sender's conversation — unread is per person, as `mail_read` and `sms_read`. */
+export const socialRead = pgTable(
+  'social_read',
+  {
+    identityId: uuid('identity_id').notNull().references(() => socialIdentity.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+    agencyId: uuid('agency_id').notNull().references(() => agency.id, { onDelete: 'cascade' }),
+    lastReadAt: timestamp('last_read_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.identityId, t.userId] }), index('social_read_user_idx').on(t.userId), index('social_read_agency_idx').on(t.agencyId)],
 );
 
 /**

@@ -11,6 +11,7 @@
     "./agency": "./src/agency/index.ts",
     "./intent": "./src/intent/index.ts",
     "./social": "./src/social/index.ts",
+    "./comms": "./src/comms/index.ts",
     "./adtech": "./src/adtech/index.ts",
     "./identity": "./src/identity/index.ts",
     "./team/schema": "./src/team/invite-schema.ts",

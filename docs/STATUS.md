@@ -1,7 +1,23 @@
-# Status — 2026-12-24 (Claude Code, Windows; Automation Agent from Claude Code, Mac)
+# Status — 2026-12-24 (Claude Code, Mac: Communication Centre; Windows: leads; Mac: Automation Agent)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
+
+## COMMUNICATION CENTRE (ADR 0135, 2026-12-24, Claude Code Mac): built on `feat/communication-centre` in `../realestate_ai-comms`, NOT committed, migration 0127 on DEV only
+- From the Stitch project "Remix of Communication Centre" (9681368144395797908). Mocks: `docs/mocks/communication-centre/`.
+- `/communication` (sidebar under Live Hub) and `/my-communication` (agent, top): Messages, four cards, channels, the list, the
+  open conversation with a reply box, Client information, and the "Client Role & Action Likelihood" modal (`?edit=1`, no JS).
+- Core `@repo/core/comms`: merges each channel's own scoped reader (mail threads, SMS conversations, the agency Pages' senders),
+  cards, channel states, `getConversation`, `getClientCard`, `markAllConversationsRead`. Replies go back the way they came:
+  email `sendReplyAction`, SMS `sendSmsAction` (own number), Facebook / Instagram DM and Instagram comment `sendSocialReply`
+  (new, `social:reply`, Meta v27.0, 24-hour window; a Facebook comment opens on Facebook). WhatsApp / TikTok / X: drawn "Soon".
+- Migration 0127 (DEV applied 2026-12-24): `social_reply`, `social_read`, `contact.likelihood`. **Production not yet** (DEPLOY.md
+  "Communication Centre"); the code is safe before it except the new page itself and saving a likelihood.
+- Checks: core 3004 (2 failing are main's own: card-updates, due-diligence), ai 646, db/ui/auth/web green; core + console + e2e
+  typecheck, eslint, console `next build` exit 0; 15 new unit tests (break-test red ×4); e2e `communication-centre.spec.ts` green
+  on DEV (console :3017 with a throwaway `INTEGRATION_TOKEN_KEY`, stub Page token), break-test red at the agent check.
+- Not done: a real Facebook/Instagram send (needs Meta App Review + a real Page), an email or SMS sent from the page (same actions as
+  Inbox/Texts), DP5/DP9 by hand, smoke. The modal has no Esc/focus trap (it is a link-driven page state).
 
 ## LEADS BOARD + lead workspace (ADR 0134, 2026-12-24): merged to `main` (the user's go), no migration
 - From the Stitch project "Remix of Leads and Opportunities" (3086961314573487264). Saved mocks: `docs/mocks/leads/`.

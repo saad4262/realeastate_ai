@@ -51,7 +51,7 @@ export async function SocialInbox({ session, searchParams }: { session: ConsoleS
           <h1 className={styles.title}>Social inbox</h1>
           <p className={styles.sub}>
             Messages and comments people send the agency’s own Facebook Page and Instagram account. The AI reads each one for selling,
-            buying or renting — a label only; nothing is sent back. Reply in Facebook or Instagram.
+            buying or renting — a label only; the AI sends nothing. Reply from Communication Centre, or in Facebook or Instagram.
           </p>
         </div>
       </div>
