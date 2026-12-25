@@ -12,6 +12,8 @@ import { signIn } from './helpers';
 
 const SHOTS = process.env.E2E_SHOTS;
 const expect = base.configure({ timeout: 150_000 });
+// A click inside the page shows its answer within this, not at the next 60 s poll (the React lost-ping stall, patches/next@15.5.28.patch).
+const CLICK_MS = 20_000;
 test.setTimeout(900_000);
 
 async function shot(page: Page, name: string) {
@@ -57,18 +59,18 @@ test('COMMS: every channel in one list, a Facebook reply sent from here, role an
 
     // The Facebook sender: read, answered from here, recorded as sent (the stub token reaches nobody).
     await list.filter({ hasText: fay }).click();
-    await expect(page.getByText(`Is the open home on Saturday? ${w.tag}`)).toBeVisible();
+    await expect(page.getByText(`Is the open home on Saturday? ${w.tag}`)).toBeVisible({ timeout: CLICK_MS });
     await expect(page.getByText(/Not tied to a contact yet/)).toBeVisible();
     await page.getByRole('textbox', { name: `Write a message to ${fay}` }).fill(`Yes, 10am to 10:30. ${w.tag}`);
     await page.getByRole('button', { name: 'Send' }).click();
     // In the thread itself once the page refreshes, not only in the box it was typed in.
-    await expect(page.locator('[aria-live="polite"]').getByText(`Yes, 10am to 10:30. ${w.tag}`)).toBeVisible();
+    await expect(page.locator('[aria-live="polite"]').getByText(`Yes, 10am to 10:30. ${w.tag}`)).toBeVisible({ timeout: CLICK_MS });
     await expect.poll(async () => (await sql`select status, external_id from social_reply where identity_id = ${who!.id}`).map((r) => `${r.status}:${String(r.external_id).slice(0, 5)}`)).toEqual(['sent:stub-']);
     await shot(page, '2-facebook-reply');
 
     // Cora: the client panel from her contact, the AI's urgency labelled, the lead score.
     await list.filter({ hasText: cora }).click();
-    await expect(page.getByText(`Could we inspect on Saturday? ${w.tag}`)).toBeVisible();
+    await expect(page.getByText(`Could we inspect on Saturday? ${w.tag}`)).toBeVisible({ timeout: CLICK_MS });
     // The inbox, moved in: her form message opens the conversation; the lead's status and agent change here.
     await expect(page.locator('[aria-live="polite"]').getByText('Is it still available?')).toBeVisible();
     await expect(page.getByText('via the enquiry form').first()).toBeVisible();
@@ -78,9 +80,9 @@ test('COMMS: every channel in one list, a Facebook reply sent from here, role an
     const folders = page.getByRole('navigation', { name: 'Folders' });
     await expect(folders.getByRole('link', { name: 'Agency mailbox' })).toBeVisible();
     await folders.getByRole('link', { name: 'Assigned to me' }).click();
-    await expect(list.filter({ hasText: cora })).toHaveCount(0);
+    await expect(list.filter({ hasText: cora })).toHaveCount(0, { timeout: CLICK_MS });
     await folders.getByRole('link', { name: 'All', exact: true }).click();
-    await expect(list.filter({ hasText: cora })).toHaveCount(1);
+    await expect(list.filter({ hasText: cora })).toHaveCount(1, { timeout: CLICK_MS });
     // An old inbox link (an email to an agent, a bookmark) lands on the same conversation here.
     await page.goto(`${urls.agency}/inbox?thread=${t!.id}`);
     await expect(page).toHaveURL(new RegExp(`/communication\\?c=email%3A${t!.id}`));
