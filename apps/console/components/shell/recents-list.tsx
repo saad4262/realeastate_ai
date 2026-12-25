@@ -1,17 +1,14 @@
 'use client';
 
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
 import { chatAssistantName, type ChatScope } from '@repo/core/assistant/chat-scopes';
 import { HomeLink } from './home-link';
 import styles from './console-shell.module.css';
 
-const SHOWN = 6;
-
 /**
  * The sidebar's Recents. A client island for two reasons only: the open
  * conversation is `?c=` on the home page, which a layout cannot see on the
- * server (§ usePathname), and "Show all" is this list's own ephemeral state.
+ * server (§ usePathname). Every row is listed; the list scrolls (the user, 2026-12-25).
  *
  * Not prefetched. This list is on every agency page, up to twenty links long,
  * and each prefetch is a request through middleware's auth check — for a page
@@ -21,8 +18,6 @@ const SHOWN = 6;
 export function RecentsList({ home, rows }: { home: string; rows: { id: string; title: string; chatScope: ChatScope | null }[] }) {
   const pathname = usePathname();
   const open = useSearchParams().get('c');
-  const [all, setAll] = useState(false);
-  const shown = all ? rows : rows.slice(0, SHOWN);
 
   return (
     <div className={styles.recents}>
@@ -30,8 +25,8 @@ export function RecentsList({ home, rows }: { home: string; rows: { id: string; 
       {rows.length === 0 ? (
         <p className={styles.recentsEmpty}>Your conversations with the assistant show here.</p>
       ) : (
-        <ul className={`${styles.recentList} ${all ? styles.recentListAll : ''}`}>
-          {shown.map((r) => {
+        <ul className={styles.recentList}>
+          {rows.map((r) => {
             const active = pathname === home && open === r.id;
             return (
               <li key={r.id}>
@@ -51,11 +46,6 @@ export function RecentsList({ home, rows }: { home: string; rows: { id: string; 
           })}
         </ul>
       )}
-      {rows.length > SHOWN ? (
-        <button type="button" className={styles.recentsToggle} onClick={() => setAll((v) => !v)}>
-          {all ? 'Show less' : `Show all (${rows.length})`}
-        </button>
-      ) : null}
     </div>
   );
 }

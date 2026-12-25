@@ -247,7 +247,7 @@ function BrandFallback() {
  */
 async function Recents({ userId, home }: { userId: string; home: string }) {
   const rows = await loadActor(userId)
-    .then((actor) => (actor ? listAssistantConversations(getConsoleDb(), actor) : []))
+    .then((actor) => (actor ? listAssistantConversations(getConsoleDb(), actor, new Date(), 50) : []))
     .catch(() => []);
   return <RecentsList home={home} rows={rows.map((r) => ({ id: r.id, title: r.title, chatScope: r.chatScope }))} />;
 }
