@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { signInAction } from '../actions';
-import { SubmitButton } from '../submit-button';
+import { LoginForm } from '../forms';
 import styles from '../auth.module.css';
 
 export const metadata: Metadata = {
@@ -69,60 +68,10 @@ export default async function LoginPage({
         </p>
       ) : null}
 
-      <form action={signInAction} className={styles.form}>
-        <input type="hidden" name="next" value={next} />
-
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor="email">
-            Email address
-          </label>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            autoFocus
-            defaultValue={params.email ?? ''}
-            placeholder="you@example.com"
-            className={styles.input}
-          />
-        </div>
-
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor="password">
-            Password
-          </label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            placeholder="••••••••"
-            className={styles.input}
-          />
-        </div>
-
-        <SubmitButton pendingLabel="Signing in…">Sign in</SubmitButton>
-      </form>
-
-      <div className={styles.meta}>
-        <div className={styles.metaRow}>
-          <span>
-            New here?{' '}
-            <Link href={`/signup?next=${encodeURIComponent(next)}`} className={styles.link}>
-              Create an account
-            </Link>
-          </span>
-          <Link href="/forgot" className={styles.link}>
-            Forgot password?
-          </Link>
-        </div>
-      </div>
+      <LoginForm next={next} email={params.email} />
 
       <p className={styles.below}>
-        <Link href="/chat" className={styles.link}>
+        <Link href="/search" className={styles.link}>
           Keep browsing without an account
         </Link>
       </p>

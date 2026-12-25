@@ -1,8 +1,8 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { pressHeart, useSavedHomes } from '../lib/saved-homes';
+import { openSignIn } from './sign-in-dialog';
 import styles from './shortlist-heart.module.css';
 
 /**
@@ -27,7 +27,6 @@ export function ShortlistHeart({
   address?: string;
 }) {
   const { loaded, signedIn, ids, busy } = useSavedHomes();
-  const router = useRouter();
   const [pop, setPop] = useState(0);
 
   const saved = ids.has(listingId);
@@ -37,7 +36,7 @@ export function ShortlistHeart({
   async function press() {
     if (!saved) setPop((n) => n + 1);
     const next = await pressHeart(listingId);
-    if (next) router.push(next);
+    if (next) openSignIn(next);
   }
 
   const heart = (

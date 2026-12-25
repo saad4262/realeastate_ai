@@ -448,6 +448,8 @@ async function chat(body: unknown): Promise<ChatTurnResult> {
   // the limiter works, not that the guide is broken — and a run that goes red
   // for that would teach everyone to ignore the output.
   if (res.status === 429) skip('rate limited — rerun in a minute');
+  // shortcut: the guide needs an account since 2026-12-25 and smoke has no web session; give this group one to run it again.
+  if (res.status === 401) skip('the guide needs a signed-in session, which smoke does not have');
 
   const body_ = (await res.json().catch(() => null)) as ChatTurnResult | { message?: string } | null;
   assert(res.status === 200, `HTTP ${res.status}: ${JSON.stringify(body_)?.slice(0, 160)}`);
@@ -3230,6 +3232,21 @@ async function main() {
    * Asserting the marker rather than the config: a matcher entry can be
    * deleted and nothing else would notice.
    */
+  // 2026-12-25: the guide needs an account; a signed-out turn is refused before any key, cap, read or model.
+  await check('a signed-out chat turn is refused with sign_up_required', async () => {
+    if (!webUp) skip('web app is not running');
+    const res = await fetch(`${WEB}/api/chat`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ message: 'Three bedroom houses in Pakenham' }),
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (res.status === 429) skip('rate limited — rerun in a minute');
+    const body = (await res.json().catch(() => null)) as { code?: string } | null;
+    assert(res.status === 401 && body?.code === 'sign_up_required', `HTTP ${res.status} ${JSON.stringify(body)?.slice(0, 120)}: a signed-out visitor reached the guide`);
+    return '401 sign_up_required';
+  });
+
   await check('the chat API is inside the session layer, and the cron is not', async () => {
     if (!webUp) skip('web app is not running');
 

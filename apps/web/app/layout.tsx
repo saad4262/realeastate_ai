@@ -6,6 +6,7 @@ import '@repo/ui/styles.css';
 import './tailwind.css';
 import { THEME_SCRIPT } from '../lib/theme';
 import { FONT_SET, siteFonts } from './site-fonts';
+import { SignInDialog } from '../components/sign-in-dialog';
 
 /**
  * Self-hosted, so the critical path holds no third-party round trip.
@@ -52,7 +53,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         diff on this one element only — children are still checked normally, so
         a real mismatch inside the app still surfaces.
       */}
-      <body suppressHydrationWarning>{children}</body>
+      <body suppressHydrationWarning>
+        {children}
+        <SignInDialog />
+      </body>
     </html>
   );
 }

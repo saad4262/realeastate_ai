@@ -119,7 +119,7 @@ What you did before signing up on that browser, including your chats with the gu
             summary: 'Email and password, from the foot of the menu.',
             body: `Press **Sign in** at the foot of the menu, or open [Sign in](/login), and enter your email and password.
 
-Signed out, you can still search and ask the guide a few questions. After five questions the guide asks you to sign in or create a free account.`,
+Signed out, you can still search and browse. Chatting with the guide needs an account: press Send and a sign-in box opens, where you can sign in or create a free account.`,
           },
           {
             slug: 'forgot-password',
@@ -490,7 +490,7 @@ Replies are in [Messages](/account/messages).`,
             slug: 'signed-out-cookie',
             title: 'What happens when I am not signed in?',
             summary: 'A random visitor number in a cookie.',
-            body: `Signed out, a cookie holds a random visitor number, not your name or email. Your searches and chats are kept against it, so they are there when you come back on the same browser. Sign in on that browser and they join your account. Signing out removes the cookie.`,
+            body: `Signed out, a cookie holds a random visitor number, not your name or email. Your searches, and any chats from before the guide needed an account, are kept against it, so they are there when you come back on the same browser. Sign in on that browser and they join your account. Signing out removes the cookie.`,
           },
           {
             slug: 'terms',

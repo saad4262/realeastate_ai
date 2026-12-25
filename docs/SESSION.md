@@ -10,6 +10,9 @@ passes ~10 entries, move the older ones to a new archive file.
 - NOT run: `next build`, a browser, the e2e spec (its text updated). Not pushed: waits on the user's go.
 - Then, from a chat screenshot: the "Your search" brief at the top of the chat's right sidebar is removed; Matches and the map stay
   (the chat still keeps the slots for its searches). Same branch, own commit.
+- Then: "signed out, anything that needs an account opens a sign-in popup at once; no chatting with the AI before sign-in". Built one
+  client popup (no request to open), reusing the pages' forms, plus a server refusal in /api/chat. Visitor free questions (ADR 0111) end.
+  A same-page sign-in remounts the tree, so no reload was needed (tested: the heart pressed before sign-in is saved after it).
 
 ## 2026-12-25 (later) — Claude Code (Mac) — sidebar reorder on both consoles
 - The user, from a screenshot: Live Hub, Communication Centre, Leads & Opportunities, Overview renamed New Task, Automation

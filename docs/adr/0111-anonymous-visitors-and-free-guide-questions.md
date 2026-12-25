@@ -34,3 +34,12 @@ nudge (no saving on the model). Storing anonymous chat text (not wanted).
 Clearing cookies resets the five questions; the per-IP rate and the AI budget still cap a script. A sign-in through
 the emailed link (auth/callback) does not claim the browser; the next password sign-in there does. Admin credits are
 spent only on a paid plan; a trial runs on the daily limits.
+
+## Amended 2026-12-25 (the user): no free questions; one sign-in popup
+- The guide needs an account. `/api/chat` answers a signed-out turn `401 sign_up_required` before any key, cap, read or model,
+  and the chat's Send opens the sign-in popup at once (the words stay in the box). `takeGuideQuestion` and
+  `GUIDE_FREE_QUESTIONS` are no longer called by the chat; visitor counting, activity and old visitor chats (ADR 0112) are unchanged.
+- One popup for every sign-in on the public site (`components/sign-in-dialog.tsx`, mounted in the root layout): any same-site
+  link to `/login` or `/signup` opens it instead of the page, and code calls `openSignIn()`. The forms are the pages' own
+  (`app/(auth)/forms.tsx`), posting to the same actions; an error lands on the page, which says it.
+- Not gated: the Help window, search, listing pages.

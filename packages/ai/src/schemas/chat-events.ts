@@ -205,7 +205,7 @@ export type ChatErrorCode =
   | 'refusal'
   /** The buyer switched the guide off in their Skills, or the platform paused it (ADR 0080). */
   | 'skill_off'
-  /** Signed out and the free questions are used up (ADR 0111). */
+  /** Signed out: the guide needs an account (ADR 0111, amended 2026-12-25). */
   | 'sign_up_required';
 
 export type ErrorEvent = { type: 'error'; code: ChatErrorCode; message: string };

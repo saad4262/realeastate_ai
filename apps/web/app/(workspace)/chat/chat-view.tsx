@@ -18,6 +18,7 @@ import type {
   StateEvent,
 } from '@repo/ai/chat-events';
 import { readChatStream } from './chat-stream';
+import { openSignIn } from '../../../components/sign-in-dialog';
 import { ResultsPanel } from './results-panel';
 import { DeliveredRun } from './delivered-run';
 import { ChatToolbar } from './chat-toolbar';
@@ -343,7 +344,7 @@ export function ChatView({
   const [turns, setTurns] = useState<Turn[]>(initialTurns);
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // ADR 0111: signed out and the free questions are used up — the error line offers sign-up and sign-in.
+  // ADR 0111 (amended): signed out — the popup opens, and the error line offers sign-up and sign-in too.
   const [needsAccount, setNeedsAccount] = useState(false);
   const [slots, setSlots] = useState<Slots | null>(initialSlots);
   const [results, setResults] = useState<ResultsEvent | null>(initialResults);
@@ -462,6 +463,11 @@ export function ChatView({
     async (message: string) => {
       const text = message.trim();
       if (!text || streaming) return;
+      // The guide needs an account (2026-12-25): the popup opens at once, and the server refuses a signed-out turn too.
+      if (!signedIn) {
+        openSignIn();
+        return;
+      }
 
       setError(null);
       setStreaming(true);
@@ -528,7 +534,10 @@ export function ChatView({
          */
         if (!response.ok) {
           const payload = (await response.json().catch(() => null)) as ChatEvent | null;
-          setNeedsAccount(payload?.type === 'error' && payload.code === 'sign_up_required');
+          const signUp = payload?.type === 'error' && payload.code === 'sign_up_required';
+          setNeedsAccount(signUp);
+          // The session ran out while the page was open: the same popup as a signed-out Send.
+          if (signUp) openSignIn();
           setError(
             payload && payload.type === 'error'
               ? payload.message
@@ -714,7 +723,7 @@ export function ChatView({
         inputRef.current?.focus();
       }
     },
-    [agent, task, results, slots, streaming, turns],
+    [agent, task, results, slots, streaming, turns, signedIn],
   );
 
   /**
@@ -880,6 +889,7 @@ export function ChatView({
       placeholder={agent && empty ? (agent.scheduler ? 'Say what you want done, and when' : `Ask ${agent.name} anything`) : undefined}
       onSend={send}
       onStop={onStop}
+      signedOut={!signedIn}
     />
   );
 

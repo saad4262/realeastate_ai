@@ -41,6 +41,8 @@ export type ComposerProps = {
   /** Must be stable — wrap it in useCallback, or memo here buys nothing. */
   onSend: (message: string) => void;
   onStop: () => void;
+  /** Signed out: Send keeps the words in the box, since the parent opens sign-in instead of sending. */
+  signedOut?: boolean;
 };
 
 type MenuItem = { key: string; label: string; hint: string; insert: string };
@@ -50,7 +52,7 @@ const EMOJIS = ['😀', '😊', '😍', '🤔', '😅', '🙏', '👍', '👎', 
 
 export const Composer = memo(
   forwardRef<HTMLTextAreaElement, ComposerProps>(function Composer(
-    { empty, streaming, agents, next, placeholder, onSend, onStop },
+    { empty, streaming, agents, next, placeholder, onSend, onStop, signedOut },
     ref,
   ) {
     const [draft, setDraft] = useState('');
@@ -110,7 +112,7 @@ export const Composer = memo(
       mic.cancel();
       // Cleared here rather than by the parent: the parent no longer knows
       // what is in the box, which is the whole point.
-      setDraft('');
+      if (!signedOut) setDraft('');
       onSend(message);
     }
 

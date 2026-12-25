@@ -6,7 +6,17 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
 ## RESERVE PRICE (the user, 2026-12-25, Claude Code Mac): branch `feat/auction-reserve-price`, NOT merged or pushed
 - Two prices on a sale: the free price text (the card's title) and the **reserve price** (the seller's minimum, public). ADR 0124 amended:
   the existing `auction_estimate` number is relabelled "Reserve price ($)" on the form and "Property reserve price: $X" on the search card
-  (with an info tooltip), the listing page and the buyer's Auctions hub. No migration. Checks: core tests, both typechecks, lint. NOT run: `next build`, browser, e2e.
+  (with an info tooltip), the listing page and the buyer's Auctions hub. No migration.
+- Same branch: the chat's right sidebar lost its "Your search" brief (Matches and the map stay).
+- Same branch: **the guide needs an account** (ADR 0111 amended). `/api/chat` answers signed out `401 sign_up_required` before any
+  key/cap/read/model; one **sign-in popup** (`apps/web/components/sign-in-dialog.tsx`, in the root layout) opens instantly on the chat's
+  Send, a heart, and every same-site link to /login or /signup; the forms are the pages' own (`app/(auth)/forms.tsx`). Help, search and
+  listing pages are not gated. e2e DH5 rewritten; new smoke check "a signed-out chat turn is refused"; smoke's live-AI `chat()` now
+  skips on 401 (`shortcut:` — smoke has no web session).
+- Checks: core + web unit tests (2 unrelated core failures: card-updates date, due-diligence), typechecks (web, console, smoke, e2e),
+  lint, `next build` of web, and a headless Chromium run on `next start` (DEV): popup in ~90 ms with no /api/chat request, sign-up switch,
+  Esc, links, heart, a wrong password lands on /login with its error, a real sign-in from the popup saves the pressed heart.
+  NOT run: smoke (new check not broken-on-purpose), the e2e specs, the console in a browser.
 
 ## SIDEBAR REORDER (the user, 2026-12-25, Claude Code Mac): e9abc48 + help fix 98aecac on `main`, both pushed on the user's go
 - Both consoles, top of the sidebar in the user's order: Live Hub · Communication Centre · Leads & Opportunities (was Leads) ·

@@ -1,4 +1,4 @@
-// ADR 0111 (TEST-PLAN DH): a signed-out visitor is counted, refused at the sixth guide question and joined to the
+// ADR 0111 (TEST-PLAN DH): a signed-out visitor is counted, refused the guide before sign-in (amended 2026-12-25; was: at the sixth question) and joined to the
 // account they sign in to; the admin sees visitors, gives AI credits, replays failed work and reads the access log.
 // No model is called: the five free questions are spent in SQL and the sixth is refused before any model runs.
 import { expect, test } from '@playwright/test';
@@ -25,16 +25,16 @@ test('visitors, the sixth question, sign-in joining, admin credits, failed work 
     const [cookie] = (await web.cookies()).filter((c) => c.name === 'lah_vid');
     expect(cookie!.httpOnly).toBe(true);
 
-    // DH5: the free questions used up, the next one is refused with a way to sign up.
-    await sql`update site_visitor set guide_questions = 5 where id = ${visitor}`;
+    // DH5 (amended 2026-12-25): signed out, Send opens the sign-in popup at once, keeps the words and asks nothing of /api/chat.
     await page.goto(`${urls.web}/chat`);
-    const refused = page.waitForResponse((r) => r.url().includes('/api/chat') && r.request().method() === 'POST');
-    await page.getByLabel('Message the property guide').fill('Three bedroom houses in Bondi');
+    let asked = false;
+    page.on('request', (r) => { if (r.url().includes('/api/chat') && r.method() === 'POST') asked = true; });
+    const box = page.getByLabel('Message the property guide');
+    await box.fill('Three bedroom houses in Bondi');
     await page.getByRole('button', { name: 'Send' }).click();
-    expect((await refused).status()).toBe(403);
-    await expect(page.getByRole('link', { name: 'Create a free account' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Sign in' }).last()).toBeVisible();
-    expect((await sql`select guide_questions from site_visitor where id = ${visitor}`)[0]!.guide_questions).toBe(5);
+    await expect(page.getByRole('dialog', { name: 'Sign in to continue' })).toBeVisible();
+    await expect(box).toHaveValue('Three bedroom houses in Bondi');
+    expect(asked).toBe(false);
 
     // DH9: a password sign-in on this browser joins the visitor and its activity to the account.
     const buyer = await person(sql, `${w.tag}-buyer@e2e.test`);

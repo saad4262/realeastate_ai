@@ -28,9 +28,7 @@ import {
 import { aiBudgetAllows } from '@repo/core/ai-budget';
 import { nearbyPlacesFinder } from '@repo/core/geo';
 import { publicListingAddresses } from '@repo/core/listings';
-import { GUIDE_FREE_QUESTIONS, takeGuideQuestion } from '@repo/core/activity';
 import { getWebDb } from '../../../lib/db';
-import { requestVisitor, visitorCookie, type RequestVisitor } from '../../../lib/visitor';
 import { ensureConsumerAccount } from '../../../lib/account';
 import { currentWebUser } from '../../../lib/session';
 import {
@@ -322,8 +320,6 @@ function toolContext(userId: string | null, skillBlocks: ReadonlyMap<ConsumerSki
  */
 async function persistTurn(input: {
   userId: string | null;
-  /** Signed out: the visitor's cookie id (ADR 0112), whose row `takeGuideQuestion` already made. */
-  visitorId: string | null;
   threadId: string | null;
   agentKey: ConsumerSkillKey | null;
   /** The task it is about, already read as this person's. */
@@ -336,7 +332,7 @@ async function persistTurn(input: {
   deepLink: string | null;
   pageLinks: { href: string; label: string }[];
 }): Promise<string | null> {
-  const owner: ChatOwner | null = input.userId ? { userId: input.userId } : input.visitorId ? { visitorId: input.visitorId } : null;
+  const owner: ChatOwner | null = input.userId ? { userId: input.userId } : null;
   if (!owner) return null;
   if (!input.threadId && !input.answer.trim()) return null;
 
@@ -409,6 +405,24 @@ export async function POST(request: NextRequest) {
   }
 
   /**
+   * Read once, here, and passed down.
+   *
+   * The scheduling tools and the transcript writer both need it, and
+   * `currentWebUser` is a header read with no I/O — but calling it twice
+   * would make it look like two different questions were being asked.
+   */
+  const sessionUser = await currentWebUser();
+  const sessionUserId = sessionUser?.id ?? null;
+
+  // The guide needs an account (2026-12-25, amends ADR 0111): refused before any key, cap, read or model.
+  if (!sessionUserId) {
+    return errorResponse(
+      { type: 'error', code: 'sign_up_required', message: 'Sign in or create a free account to chat with the property guide.' },
+      401,
+    );
+  }
+
+  /**
    * The key and the cap come AFTER validation, cheaply.
    *
    * Validation is pure CPU on a body of at most a thousand characters, and
@@ -456,15 +470,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  /**
-   * Read once, here, and passed down.
-   *
-   * The scheduling tools and the transcript writer both need it, and
-   * `currentWebUser` is a header read with no I/O — but calling it twice
-   * would make it look like two different questions were being asked.
-   */
-  const sessionUser = await currentWebUser();
-  const sessionUserId = sessionUser?.id ?? null;
 
   let catalogue: { suburbs: string[]; propertyTypes: string[] };
   let tools: ToolContext;
@@ -486,7 +491,7 @@ export async function POST(request: NextRequest) {
 
   /**
    * Buyer AI is the guide itself: switched off or paused, the turn ends here, before a model is paid for.
-   * Not `needs_account` — the guide works signed out.
+   * Reached signed in only: a signed-out turn was refused above.
    */
   const guideBlock = tools.skillBlocks.get('buyer_assistant');
   if (guideBlock === 'switched_off' || guideBlock === 'paused') {
@@ -495,22 +500,6 @@ export async function POST(request: NextRequest) {
 
   const db = tools.db;
 
-  // ADR 0111: signed out, the guide answers GUIDE_FREE_QUESTIONS times, then asks them to sign up — before a model is paid for.
-  let visitor: RequestVisitor | null = null;
-  if (!sessionUserId) {
-    visitor = requestVisitor(request);
-    const taken = await takeGuideQuestion(db, visitor).catch(() => null);
-    if (!taken) {
-      return errorResponse({ type: 'error', code: 'upstream', message: 'The property database could not be reached. Please try again shortly.' }, 503);
-    }
-    if (!taken.allowed) {
-      return errorResponse(
-        { type: 'error', code: 'sign_up_required', message: `You have used your ${GUIDE_FREE_QUESTIONS} free questions. Create a free account, or sign in, to keep asking.` },
-        403,
-      );
-    }
-  }
-  const setCookie = visitorCookie(visitor);
 
   /**
    * The thread to append to, as a header rather than a body field.
@@ -524,7 +513,7 @@ export async function POST(request: NextRequest) {
 
   // ADR 0120, 0121: the agent this chat is with and the task it is about. The browser names them once, on the first message; after that the stored thread says.
   const asked = request.headers.get('x-chat-agent');
-  const owner: ChatOwner | null = sessionUserId ? { userId: sessionUserId } : visitor?.id ? { visitorId: visitor.id } : null;
+  const owner: ChatOwner = { userId: sessionUserId };
   const origin = threadId && owner ? await threadOrigin(db, owner, threadId).catch(() => null) : null;
   const agentKey = threadId ? (origin?.agentKey ?? null) : isConsumerSkillKey(asked) && asked !== 'buyer_assistant' ? asked : null;
   // Read through the owner check, and its rows from the database: the browser can only name the task. A failed read costs the block, never the turn.
@@ -623,7 +612,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    return NextResponse.json(collected, { headers: { 'cache-control': 'no-store', ...(setCookie ? { 'set-cookie': setCookie } : {}) } });
+    return NextResponse.json(collected, { headers: { 'cache-control': 'no-store' } });
   }
 
   const encoder = new TextEncoder();
@@ -632,8 +621,7 @@ export async function POST(request: NextRequest) {
       /**
        * Collected as the stream goes out, and written once at the end.
        *
-       * For an account, or signed out for the browser's visitor cookie
-       * (ADR 0112) — see persistTurn.
+       * For the signed-in account — see persistTurn.
        */
       let answer = '';
       const citations: { query: unknown; matched: number; shown: number }[] = [];
@@ -669,7 +657,6 @@ export async function POST(request: NextRequest) {
 
         const savedId = await persistTurn({
           userId: sessionUserId,
-          visitorId: visitor?.id ?? null,
           threadId,
           agentKey,
           scheduleId: about?.task.id ?? null,
@@ -719,7 +706,6 @@ export async function POST(request: NextRequest) {
       // buffering the whole body and handing the browser a fake stream.
       'cache-control': 'no-store, no-transform',
       'x-accel-buffering': 'no',
-      ...(setCookie ? { 'set-cookie': setCookie } : {}),
     },
   });
 }
