@@ -124,7 +124,7 @@ function ResultsPanelImpl({
   results: ResultsEvent | null;
   /** Legacy mobile hide — prefer the sidebar's own mobile class when embedded. */
   hidden?: boolean;
-  /** Nested under the search brief in the redesigned sidebar. */
+  /** The whole of the chat's sidebar (the search brief above it was removed 2026-12-25). */
   embedded?: boolean;
   /**
    * Completed sales, when the guide looked them up.

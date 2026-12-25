@@ -106,72 +106,6 @@ type Slots = StateEvent['slots'];
 // A stable default, so the memoised Composer is not handed a new array on every render.
 const NO_AGENTS: SidebarAgent[] = [];
 
-/** Sidebar brief rows — empty until the guide fills a slot. */
-const BRIEF_FIELDS: { id: string; label: string; format: (slots: Slots) => string | null }[] = [
-  {
-    id: 'channel',
-    label: 'Buy or rent',
-    format: (s) =>
-      s.channel === 'sale' ? 'Buying' : s.channel === 'rent' ? 'Renting' : null,
-  },
-  {
-    id: 'suburb',
-    label: 'Suburb',
-    format: (s) => {
-      if (!s.suburb) return null;
-      return [s.suburb, s.state, s.postcode].filter(Boolean).join(', ');
-    },
-  },
-  {
-    id: 'radius',
-    label: 'Radius',
-    format: (s) => (s.radiusKm != null ? `${s.radiusKm} km` : null),
-  },
-  {
-    id: 'bedrooms',
-    label: 'Bedrooms',
-    format: (s) => (s.bedrooms != null ? `${s.bedrooms}+` : null),
-  },
-  {
-    id: 'bathrooms',
-    label: 'Bathrooms',
-    format: (s) => (s.bathrooms != null ? `${s.bathrooms}+` : null),
-  },
-  {
-    id: 'cars',
-    label: 'Car spaces',
-    format: (s) => (s.carSpaces != null ? `${s.carSpaces}+` : null),
-  },
-  {
-    id: 'type',
-    label: 'Property type',
-    format: (s) => s.propertyType ?? null,
-  },
-  {
-    id: 'budget',
-    label: 'Budget',
-    format: (s) => {
-      const rental = s.channel === 'rent';
-      const money = (n: number) =>
-        rental
-          ? `$${n.toLocaleString('en-AU')} pw`
-          : `$${n.toLocaleString('en-AU')}`;
-      if (s.priceFrom != null && s.priceTo != null) {
-        return `${money(s.priceFrom)} – ${money(s.priceTo)}`;
-      }
-      if (s.priceTo != null) return `under ${money(s.priceTo)}`;
-      if (s.priceFrom != null) return `from ${money(s.priceFrom)}`;
-      return null;
-    },
-  },
-  {
-    id: 'keywords',
-    label: 'Keywords',
-    format: (s) => s.keywords ?? null,
-  },
-];
-
-
 /**
  * The screen you asked for, before the server has it.
  *
@@ -887,11 +821,10 @@ export function ChatView({
       : null;
 
   /*
-    The brief and the map belong to the conversation on screen, and during a
+    The map and matches belong to the conversation on screen, and during a
     navigation there isn't one. Handing the sidebar the OLD search while the
     transcript beside it is a skeleton is the stale-screen bug in miniature.
   */
-  const shownSlots = openingView ? null : slots;
   const shownResults = openingView ? null : results;
   const shownSales = openingView ? null : sales;
   // An agent's panel sits beside its chat until a search comes back; then the search panel has the room, and the agent's is a drawer.
@@ -953,45 +886,8 @@ export function ChatView({
   const sidebar = (
     <aside
       className={`${styles.sidebar} ${tab === 'chat' ? styles.hiddenMobile : ''}`}
-      aria-label="Your search"
+      aria-label="Matches"
     >
-      <div className={styles.brief}>
-        <h2 className={styles.briefTitle}>Your search</h2>
-        <p className={styles.briefSub}>
-          We&apos;ll track what you&apos;re after here as we go.
-        </p>
-        <ul className={styles.briefList}>
-          {BRIEF_FIELDS.map((field) => {
-            const value = shownSlots ? field.format(shownSlots) : null;
-            return (
-              <li
-                key={field.id}
-                className={`${styles.briefItem} ${value ? styles.briefFilled : ''}`}
-              >
-                <span className={styles.briefDot} aria-hidden />
-                <span className={styles.briefLabel}>{field.label}</span>
-                {value ? <span className={styles.briefValue}>{value}</span> : null}
-              </li>
-            );
-          })}
-        </ul>
-        <p className={styles.briefFoot}>
-          Listing prices and match counts come from the live search — never from the model.
-        </p>
-
-        {/*
-          There is no save button here any more.
-
-          Scheduling is something the visitor ASKS for — "send me this
-          daily", "every two hours" — and the guide answers with a
-          confirmation card in the conversation. A button in the sidebar
-          offered one frequency, in one place, with no way to say anything
-          else about it; the tool can take any of them and shows what it
-          understood before anything is saved. See draft_schedule in
-          packages/ai/src/tools/schedule-tools.ts.
-        */}
-      </div>
-
       <ResultsPanel results={shownResults} sales={shownSales} embedded />
     </aside>
   );

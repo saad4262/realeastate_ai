@@ -8,6 +8,8 @@ passes ~10 entries, move the older ones to a new archive file.
 - The user, from a card screenshot: the title text is free; the reserve price (the minimum) is set separately and shown. Chose to relabel
   ADR 0124's estimate as the reserve; no new column. ADR 0124 amended. Branch `feat/auction-reserve-price`, worktree `realestate_ai-reserve`.
 - NOT run: `next build`, a browser, the e2e spec (its text updated). Not pushed: waits on the user's go.
+- Then, from a chat screenshot: the "Your search" brief at the top of the chat's right sidebar is removed; Matches and the map stay
+  (the chat still keeps the slots for its searches). Same branch, own commit.
 
 ## 2026-12-25 (later) — Claude Code (Mac) — sidebar reorder on both consoles
 - The user, from a screenshot: Live Hub, Communication Centre, Leads & Opportunities, Overview renamed New Task, Automation

@@ -813,91 +813,6 @@
   overflow: hidden;
 }
 
-.brief {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 1.25rem 1.15rem 0.85rem;
-  flex-shrink: 0;
-}
-
-.briefTitle {
-  margin: 0;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--color-fg, #1a1a1a) 72%, transparent);
-}
-
-.briefSub {
-  margin: 0;
-  font-size: 0.8125rem;
-  line-height: 1.45;
-  color: var(--chat-muted);
-}
-
-.briefList {
-  list-style: none;
-  margin: 0.35rem 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-}
-
-.briefItem {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: baseline;
-  gap: 0.55rem;
-  font-size: 0.875rem;
-  color: var(--color-ink-faint);
-}
-
-.briefFilled {
-  color: var(--color-fg, #1a1a1a);
-}
-
-.briefDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background: currentColor;
-  opacity: 0.55;
-  align-self: center;
-}
-
-.briefFilled .briefDot {
-  background: var(--chat-forest);
-  opacity: 1;
-}
-
-.briefLabel {
-  font-weight: 500;
-}
-
-.briefValue {
-  font-variant-numeric: tabular-nums;
-  color: var(--color-brand-text);
-  font-weight: 600;
-  font-size: 0.8125rem;
-  text-align: right;
-  max-width: 9rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.briefFoot {
-  margin: 0.75rem 0 0;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--chat-border);
-  font-size: 0.6875rem;
-  line-height: 1.45;
-  color: var(--chat-muted);
-}
-
 /* ---------- results (embedded in sidebar) ---------- */
 
 .panel,
@@ -910,7 +825,6 @@
 
 .resultsEmbed {
   flex: 1;
-  border-top: 1px solid var(--chat-border);
   background: transparent;
 }
 
