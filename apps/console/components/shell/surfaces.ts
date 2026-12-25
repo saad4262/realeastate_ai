@@ -50,6 +50,8 @@ const SECURITY: NavItem = { href: '/security', label: 'Security', icon: 'shield_
 export type NavGroup = {
   label?: string;
   items: NavItem[];
+  /** Kept out of the sidebar for now (the user, 2026-12-25); its pages and the help guide still know it. Drop the flag to bring it back. */
+  hidden?: true;
 };
 
 export type ShellConfig = {
@@ -85,15 +87,22 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
           { href: '/live-hub', label: 'Live Hub', icon: 'sensors' },
           // ADR 0135: every channel's conversations in one place, answered from there — the inbox, texts and social inbox moved in.
           { href: '/communication', label: 'Communication Centre', icon: 'forum', count: 'unreadMail', countLabel: 'unread' },
+          { href: '/leads', label: 'Leads & Opportunities', icon: 'filter_alt', count: 'newOffers' },
+          { href: '/overview', label: 'New Task', icon: 'edit_square' },
+          // ADR 0131: the chat that schedules with every skill, and its pages.
+          { href: '/overview?chat=automation', label: 'Automation Agent', icon: 'autorenew' },
           // ADR 0132: every skill as its own AI agent; the hearted ones follow as "My Agents".
           { href: '/ai-agents', label: 'AI Agents', icon: 'smart_toy', myAgents: true },
-          { href: '/overview', label: 'Overview', icon: 'home' },
+          { href: '/live-listings', label: 'Listings', icon: 'real_estate_agent' },
+          // ADR 0065: every address the agency has a record of, with everything on it.
+          { href: '/properties', label: 'Properties', icon: 'location_city' },
+          { href: '/team', label: 'Agents & Team', icon: 'groups' },
         ],
       },
       {
         label: 'Daily work',
+        hidden: true,
         items: [
-          { href: '/leads', label: 'Leads', icon: 'filter_alt', count: 'newOffers' },
           { href: '/missed-calls', label: 'Missed calls', icon: 'phone_missed' },
           { href: '/calendar', label: 'Calendar', icon: 'calendar_today' },
           { href: '/messages', label: 'Team messages', icon: 'forum', count: 'unreadTeam', countLabel: 'unread' },
@@ -101,25 +110,24 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
       },
       {
         label: 'People',
+        hidden: true,
         items: [
           { href: '/customers', label: 'CRM & Contacts', icon: 'contacts' },
-          { href: '/team', label: 'Agents & Team', icon: 'groups' },
           // ADR 0083: who looked at the agency's own listings.
           { href: '/listing-activity', label: 'Listing activity', icon: 'visibility' },
         ],
       },
       {
         label: 'Properties',
+        hidden: true,
         items: [
-          // ADR 0065: every address the agency has a record of, with everything on it.
-          { href: '/properties', label: 'Properties', icon: 'location_city' },
-          { href: '/live-listings', label: 'Listings', icon: 'real_estate_agent' },
           // ADR 0063: every sale from appraisal to settlement.
           { href: '/pipeline', label: 'Pipeline', icon: 'view_kanban' },
         ],
       },
       {
         label: 'Marketing',
+        hidden: true,
         items: [
           { href: '/bulk-email', label: 'Bulk email', icon: 'forward_to_inbox' },
           { href: '/bulk-sms', label: 'Bulk SMS', icon: 'sms' },
@@ -132,9 +140,8 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
       // Workflows are the Automations tab of Skills (ADR 0058).
       {
         label: 'Automation',
+        hidden: true,
         items: [
-          // ADR 0131: the chat that schedules with every skill, and its pages.
-          { href: '/overview?chat=automation', label: 'Automation Agent', icon: 'autorenew' },
           { href: '/automations', label: 'Automations', icon: 'event_repeat' },
           { href: '/control-centre', label: 'Control Centre', icon: 'monitoring' },
           { href: '/skills', label: 'Skills', icon: 'auto_awesome' },
@@ -142,6 +149,7 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
       },
       {
         label: 'Knowledge & insights',
+        hidden: true,
         items: [
           { href: '/knowledge', label: 'Knowledge base', icon: 'menu_book' },
           { href: '/projects', label: 'Projects', icon: 'folder_open' },
@@ -150,7 +158,7 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
         ],
       },
       // ADR 0064: commission earned and expected; trust accounting stays in the agency's trust software.
-      { label: 'Money', items: [{ href: '/finance', label: 'Finance', icon: 'account_balance' }] },
+      { label: 'Money', hidden: true, items: [{ href: '/finance', label: 'Finance', icon: 'account_balance' }] },
       {
         label: 'Settings',
         items: [
@@ -176,11 +184,22 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
     groups: [
       // ADR 0132: every skill as its own AI agent; the hearted ones follow as "My Agents".
       // ADR 0135: their email and texts in one place, answered from there.
-      { items: [{ href: '/my-communication', label: 'Communication Centre', icon: 'forum', count: 'unreadMail', countLabel: 'unread' }, { href: '/my-ai-agents', label: 'AI Agents', icon: 'smart_toy', myAgents: true }] },
+      {
+        items: [
+          { href: '/my-communication', label: 'Communication Centre', icon: 'forum', count: 'unreadMail', countLabel: 'unread' },
+          { href: '/my-leads', label: 'Leads & Opportunities', icon: 'person_search' },
+          { href: '/assistant', label: 'New Task', icon: 'edit_square' },
+          // ADR 0131: the chat that schedules with every skill, and its pages.
+          { href: '/assistant?chat=automation', label: 'Automation Agent', icon: 'autorenew' },
+          { href: '/my-ai-agents', label: 'AI Agents', icon: 'smart_toy', myAgents: true },
+          { href: '/listings', label: 'Listings', icon: 'home_work' },
+          { href: '/my-properties', label: 'Properties', icon: 'location_city' },
+        ],
+      },
       {
         label: 'Daily work',
+        hidden: true,
         items: [
-          { href: '/my-leads', label: 'Leads', icon: 'person_search' },
           { href: '/my-missed-calls', label: 'Missed calls', icon: 'phone_missed' },
           { href: '/my-calendar', label: 'Calendar', icon: 'event' },
           { href: '/my-messages', label: 'Team messages', icon: 'forum', count: 'unreadTeam', countLabel: 'unread' },
@@ -188,6 +207,7 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
       },
       {
         label: 'People',
+        hidden: true,
         items: [
           { href: '/my-contacts', label: 'CRM & Contacts', icon: 'contacts' },
           // ADR 0083: who looked at the listings this agent is named on.
@@ -196,14 +216,14 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
       },
       {
         label: 'Properties',
+        hidden: true,
         items: [
-          { href: '/my-properties', label: 'Properties', icon: 'location_city' },
-          { href: '/listings', label: 'My Listings', icon: 'home_work' },
           { href: '/my-pipeline', label: 'Pipeline', icon: 'view_kanban' },
         ],
       },
       {
         label: 'Marketing',
+        hidden: true,
         items: [
           { href: '/my-bulk-email', label: 'Bulk email', icon: 'forward_to_inbox' },
           { href: '/my-bulk-sms', label: 'Bulk SMS', icon: 'sms' },
@@ -213,9 +233,8 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
       },
       {
         label: 'Automation',
+        hidden: true,
         items: [
-          // ADR 0131: the chat that schedules with every skill, and its pages.
-          { href: '/assistant?chat=automation', label: 'Automation Agent', icon: 'autorenew' },
           { href: '/my-automations', label: 'Automations', icon: 'event_repeat' },
           { href: '/my-control-centre', label: 'Control Centre', icon: 'monitoring' },
           { href: '/my-skills', label: 'Skills', icon: 'auto_awesome' },
@@ -223,12 +242,13 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
       },
       {
         label: 'Knowledge & insights',
+        hidden: true,
         items: [
           { href: '/my-knowledge', label: 'Knowledge base', icon: 'menu_book' },
           { href: '/my-projects', label: 'Projects', icon: 'folder_open' },
         ],
       },
-      { label: 'Money', items: [{ href: '/my-commission', label: 'My commission', icon: 'account_balance' }] },
+      { label: 'Money', hidden: true, items: [{ href: '/my-commission', label: 'My commission', icon: 'account_balance' }] },
       { label: 'Settings', items: [{ href: '/my-integrations', label: 'Connectors', icon: 'hub' }, { href: '/my-data', label: 'My data', icon: 'download' }, SECURITY, SIGN_OUT] },
     ],
     openByDefault: 'Daily work',

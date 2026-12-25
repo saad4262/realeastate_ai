@@ -93,15 +93,6 @@ export function ConsoleShell({ surface, children, userLabel, userId, chrome }: C
           </div>
 
           {/*
-            The assistant's conversations, first: the home page is the
-            assistant, and these are the way back into one. They stream in
-            behind the shell like the brand and the badges do.
-          */}
-          <Suspense fallback={<RecentsFallback />}>
-            <Recents userId={userId} home={shell.home} />
-          </Suspense>
-
-          {/*
             The nav paints immediately with no badge, and the badge streams in
             behind it — the same Suspense shape Brand and Ticker use. Waiting on
             the database to draw the sidebar would undo the whole reason the
@@ -109,6 +100,11 @@ export function ConsoleShell({ surface, children, userLabel, userId, chrome }: C
           */}
           <Suspense fallback={<NavList surface={surface} />}>
             <NavWithCounts surface={surface} chrome={chrome} userId={userId} />
+          </Suspense>
+
+          {/* The assistant's conversations, under the nav (the user, 2026-12-25); they stream in like the badges. */}
+          <Suspense fallback={<RecentsFallback />}>
+            <Recents userId={userId} home={shell.home} />
           </Suspense>
         </div>
 
@@ -195,7 +191,7 @@ export function ConsoleShell({ surface, children, userLabel, userId, chrome }: C
       {/* New mail, team messages and the bell show up without a reload (ADR 0035). */}
       <LiveRefresh />
       <AssistantRoute home={shell.home} />
-      {surface !== 'admin' ? <HelpWidget surface={surface} groups={shell.groups} /> : null}
+      {surface !== 'admin' ? <HelpWidget surface={surface} groups={shell.groups.filter((g) => !g.hidden)} /> : null}
     </div>
   );
 }

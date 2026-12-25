@@ -2,7 +2,7 @@
 
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { MY_AGENTS_SHOWN } from '@repo/core/ai-agents/catalog';
 import { SignOutButton } from '@/components/sign-out-button';
 import { SHELLS, type MyAgentLink, type NavCount, type NavItem, type ShellSurface } from './surfaces';
@@ -131,26 +131,31 @@ export function NavList({
 
   return (
     <nav className={styles.nav} aria-label={navLabel}>
-      {groups.map(({ label, items }, i) => {
-        if (items.length === 0) return null;
+      {groups.map(({ label, items, hidden }, i) => {
+        if (items.length === 0 || hidden) return null;
         // Unlabelled: always shown, no heading (the agency's top pair, the admin's whole nav).
         if (!label) {
           return (
             <div key={i} className={styles.navGroupItems}>
-              {items.map(link)}
-              {items.some((item) => item.myAgents) && myAgents.length ? (
-                <div className={styles.myAgents} aria-labelledby="console-my-agents">
-                  <div id="console-my-agents" className={styles.sectionLabel}>
-                    My Agents
-                  </div>
-                  {(allAgents ? myAgents : myAgents.slice(0, MY_AGENTS_SHOWN)).map((a) => link({ href: a.href, label: a.name, icon: a.icon }))}
-                  {myAgents.length > MY_AGENTS_SHOWN ? (
-                    <button type="button" className={styles.navMore} aria-expanded={allAgents} onClick={() => setAllAgents((was) => !was)}>
-                      {allAgents ? 'Show less' : `Show more (${myAgents.length - MY_AGENTS_SHOWN})`}
-                    </button>
+              {items.map((item) => (
+                // The hearted agents sit right under AI Agents, not at the end of the group.
+                <Fragment key={item.label}>
+                  {link(item)}
+                  {item.myAgents && myAgents.length ? (
+                    <div className={styles.myAgents} aria-labelledby="console-my-agents">
+                      <div id="console-my-agents" className={styles.sectionLabel}>
+                        My Agents
+                      </div>
+                      {(allAgents ? myAgents : myAgents.slice(0, MY_AGENTS_SHOWN)).map((a) => link({ href: a.href, label: a.name, icon: a.icon }))}
+                      {myAgents.length > MY_AGENTS_SHOWN ? (
+                        <button type="button" className={styles.navMore} aria-expanded={allAgents} onClick={() => setAllAgents((was) => !was)}>
+                          {allAgents ? 'Show less' : `Show more (${myAgents.length - MY_AGENTS_SHOWN})`}
+                        </button>
+                      ) : null}
+                    </div>
                   ) : null}
-                </div>
-              ) : null}
+                </Fragment>
+              ))}
             </div>
           );
         }
