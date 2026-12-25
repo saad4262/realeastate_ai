@@ -41,13 +41,13 @@ test('the estimate shows beside an auction still to come, and not once it has pa
     }, { timeout: 120_000, intervals: [5_000] }).toMatch(want);
   try {
     await sql`update listing set auction_date = now() + interval '3 days', auction_estimate = 650000 where id = ${w.a.liveListingId}`;
-    await shown(`${search}&view=auctions`, /Estimated auction price: \$650,000/);
+    await shown(`${search}&view=auctions`, /Property reserve price: \$650,000/);
 
     // Past: the List card shows neither the auction nor the estimate.
     await sql`update listing set auction_date = now() - interval '3 days' where id = ${w.a.liveListingId}`;
     await expect.poll(async () => {
       await page.goto(search);
-      return (await card.count()) ? /Estimated auction price|Auction /.test(await card.innerText()) : null;
+      return (await card.count()) ? /Property reserve price|Auction /.test(await card.innerText()) : null;
     }, { timeout: 120_000, intervals: [5_000] }).toBe(false);
   } finally {
     await sql.end();

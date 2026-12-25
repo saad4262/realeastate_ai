@@ -779,7 +779,7 @@ export function ListingForm({
                 <Err name="priceTo" />
               </div>
               <div className={styles.field}>
-                <label htmlFor="auctionEstimate">Estimated auction price ($)</label>
+                <label htmlFor="auctionEstimate">Reserve price ($)</label>
                 <input
                   id="auctionEstimate"
                   name="auctionEstimate"
@@ -791,7 +791,7 @@ export function ListingForm({
                   defaultValue={initial?.listing.auctionEstimate ?? ''}
                 />
                 <p id="auctionEstimateHint" className={styles.sectionHint}>
-                  Going to auction? Shown beside the auction time in search. Set the time on the Inspections &amp; auction tab.
+                  Going to auction? The minimum price the seller will accept, shown to buyers beside the auction time. The price text above is separate: write it however you like. Set the time on the Inspections &amp; auction tab.
                 </p>
                 <Err name="auctionEstimate" />
               </div>

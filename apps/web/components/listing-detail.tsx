@@ -76,8 +76,8 @@ export function PriceBlock({ listing, look, timeZone, now }: { listing: ListingP
       chips.push(chip(listing.availableFrom > now ? `Available from ${longDate(listing.availableFrom, timeZone)}` : 'Available now'));
     }
   } else if (listing.auctionAt && listing.auctionEstimate !== null) {
-    // ADR 0124: the agency's estimate, never a reserve (the seller's private number).
-    chips.push(chip(<>Estimated auction price: <strong className="ml-1 font-semibold text-ink">{dollars(listing.auctionEstimate)}</strong></>));
+    // ADR 0124 (amended): the reserve price the agency set, the seller's minimum.
+    chips.push(chip(<>Property reserve price: <strong className="ml-1 font-semibold text-ink">{dollars(listing.auctionEstimate)}</strong></>));
   }
   return (
     <div className="mt-4">

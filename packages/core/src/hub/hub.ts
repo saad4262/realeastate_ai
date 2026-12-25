@@ -122,7 +122,7 @@ export type HubAuctionHome = HubHome & { savedAt: Date; auctionAt: Date; upcomin
 
 /**
  * Saved homes going to auction: upcoming soonest first, then the last 90 days' most recent first. One statement.
- * The estimate is the agency's own published figure (ADR 0124), never the reserve.
+ * The reserve price is the agency's own published figure (ADR 0124, amended).
  */
 export async function hubAuctions(db: DbOrTx, actor: Actor): Promise<HubAuctionHome[]> {
   require(actor, 'shortlist:read');

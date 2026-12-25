@@ -125,7 +125,7 @@ describe('a sale listing needs a price', () => {
   });
 });
 
-describe('estimated auction price (ADR 0124)', () => {
+describe('reserve price (ADR 0124)', () => {
   it.each([[undefined], [null], ['715000'], [715_000]])('accepts %j', (auctionEstimate) => {
     expect(draft({ auctionEstimate }).success).toBe(true);
   });

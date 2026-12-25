@@ -35,7 +35,7 @@ const AUD = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD',
 
 /**
  * Auctions (ADR 0126): the buyer's saved homes going to auction, not every auction in a search. Upcoming soonest
- * first, then the last 90 days. The estimate is the agency's published figure (ADR 0124), never a reserve. One read.
+ * first, then the last 90 days. The reserve price is the figure the agency set (ADR 0124, amended). One read.
  */
 export default async function HubAuctionsPage({ searchParams }: { searchParams: Promise<{ day?: string }> }) {
   await requireWebUser('/account/hub/auctions');
@@ -50,7 +50,7 @@ export default async function HubAuctionsPage({ searchParams }: { searchParams: 
       <HubEmpty
         icon="gavel"
         title="No auctions among your saved homes"
-        text="Save a home that is going to auction and its date, time and the agency's estimate show here, with a countdown."
+        text="Save a home that is going to auction and its date, time and reserve price show here, with a countdown."
         action={
           <Link href="/search?view=auctions" className={BTN_DARK}>
             Browse auctions
@@ -136,7 +136,7 @@ function AuctionCard({ home, now }: { home: HubAuctionHome; now: Date }) {
             <Specs home={home} />
             {home.auctionEstimate ? (
               <span className="text-body-sm text-ink-soft">
-                <span className="font-semibold text-ink">Estimated auction price:</span> {AUD.format(home.auctionEstimate)}
+                <span className="font-semibold text-ink">Property reserve price:</span> {AUD.format(home.auctionEstimate)}
               </span>
             ) : null}
           </div>

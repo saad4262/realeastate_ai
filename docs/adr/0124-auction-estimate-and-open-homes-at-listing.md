@@ -12,3 +12,8 @@
 - **A card shows an auction only while it is ahead.** `auction_date` is re-synced only when an open home is written, so a past date stays
   in the column; the summary reads `case when auction_date > now()`. Smoke: "a result card never shows an auction that has passed".
 - Bidding and who runs the auction are still undecided (ADR 0123).
+
+**Amended 2026-12-25 (the user):** the figure is the **reserve price**, the seller's minimum, which the agency sets and buyers see.
+A listing has two prices: the free price text (the card's title, worded however the agency likes) and this number. Labels now say
+"Reserve price ($)" on the form and "Property reserve price: $X" on the search card, the listing page and the buyer's Auctions hub.
+The column stays `auction_estimate`: a rename gains nothing.

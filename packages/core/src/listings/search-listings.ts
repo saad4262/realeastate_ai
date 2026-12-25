@@ -57,7 +57,7 @@ export type PublicListingSummary = {
   nextOpenAt: Date | null;
   /** ADR 0123: the auction still to come, kept in step with the listing's auction open home (open-homes.ts); null once it is past. */
   auctionAt: Date | null;
-  /** ADR 0124: the agency's estimated auction price, as it entered it. */
+  /** ADR 0124 (amended): the reserve price, the seller's minimum, as the agency entered it. */
   auctionEstimate: number | null;
 };
 

@@ -17,7 +17,7 @@ import { mediaUrl } from '@repo/core/media/url';
 import { stateTimeZone } from '@repo/core/inspections/plan';
 import { PhotoCarousel } from './photo-carousel';
 import { SlideMedia, slidesOf } from './photo-slides';
-import { Icon, type IconName } from './icons';
+import { Glyph, Icon, type IconName } from './icons';
 import { ShortlistHeart } from './shortlist-heart';
 
 /**
@@ -104,11 +104,15 @@ function Times({ listing }: { listing: PublicListingSummary }) {
           Auction {when(listing.auctionAt, listing.state)}
         </span>
       ) : null}
-      {/* ADR 0124: the agency's own figure, from the column; only beside an auction still to come. */}
+      {/* ADR 0124 (amended): the reserve the agency set, from the column; only beside an auction still to come. */}
       {listing.auctionAt && listing.auctionEstimate ? (
         <span className="w-full">
-          <span className="inline-block rounded-full bg-sunken px-sm py-0.5 text-body-sm text-ink-soft">
-            Estimated auction price: <b className="font-semibold text-ink">{priceBoundLabel(listing.auctionEstimate, false)}</b>
+          <span
+            title="The minimum price the seller will accept, set by the agency"
+            className="inline-flex items-center gap-1 rounded-full bg-sunken px-sm py-0.5 text-body-sm text-ink-soft"
+          >
+            Property reserve price: <b className="font-semibold text-ink">{priceBoundLabel(listing.auctionEstimate, false)}</b>
+            <Glyph name="info" className="size-3.5" />
           </span>
         </span>
       ) : null}

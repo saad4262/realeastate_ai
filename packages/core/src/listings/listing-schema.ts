@@ -249,8 +249,8 @@ export const listingDraftSchema = z
     rentPw: z.coerce.number().min(0).max(1_000_000).optional(),
     availableFrom: z.coerce.date().optional(),
     auctionDate: z.coerce.date().optional(),
-    /** ADR 0124: the estimated auction price. Omitted = left as it is (the assistant and imports never send it); null clears it. */
-    auctionEstimate: z.coerce.number().min(1, 'Enter the estimate in dollars, or leave it empty').max(1_000_000_000).nullable().optional(),
+    /** ADR 0124 (amended): the reserve price, the seller's minimum. Omitted = left as it is (the assistant and imports never send it); null clears it. */
+    auctionEstimate: z.coerce.number().min(1, 'Enter the reserve price in dollars, or leave it empty').max(1_000_000_000).nullable().optional(),
     /** ADR 0099: a new home, house-and-land or off the plan. Omitted = left as it is. */
     isNewBuild: z.boolean().optional(),
     /** ADR 0129: the agency's highlights, written by a person. Omitted = left as it is; null or [] clears them. */

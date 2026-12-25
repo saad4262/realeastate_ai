@@ -184,7 +184,7 @@ It removes your account, favourites, notes, alerts and chats. It cannot be undon
 - **List**: the homes as cards.
 - **Map**: the homes as pins. Click a pin to see the home.
 - **Inspections**: homes with an open home coming up, by day.
-- **Auctions**: homes going to auction, with the agent's estimated auction price where they set one.
+- **Auctions**: homes going to auction, with the property reserve price (the seller's minimum) where the agent set one.
 
 Rent has every view but Auctions. [Sold homes](/sold) has List and Map.`,
           },

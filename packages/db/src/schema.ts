@@ -465,7 +465,7 @@ export const listing = pgTable(
     /** Flagged by an offboarding (ADR 0030 §5): its person left and it waits in the "Needs an owner" queue. */
     needsOwnerAt: timestamp('needs_owner_at', { withTimezone: true }),
     auctionDate: timestamp('auction_date', { withTimezone: true }),
-    /** ADR 0124: the agency's estimated auction price, whole dollars, shown on auction cards. A figure the agency states, never derived. */
+    /** ADR 0124 (amended 2026-12-25): the reserve price, the seller's minimum, whole dollars, shown on auction cards. A figure the agency states, never derived. Named before the amendment; a rename would gain nothing. */
     auctionEstimate: numeric('auction_estimate', { precision: 14, scale: 2 }),
     /** ADR 0129: up to three highlights the agency writes for the public page (a title and one line each). Null: none. */
     highlights: jsonb('highlights').$type<{ title: string; detail: string }[]>(),

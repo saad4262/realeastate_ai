@@ -4,6 +4,11 @@ Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`.
 passes ~10 entries, move the older ones to a new archive file.
 
 
+## 2026-12-25 (latest) — Claude Code (Mac) — reserve price on auction listings
+- The user, from a card screenshot: the title text is free; the reserve price (the minimum) is set separately and shown. Chose to relabel
+  ADR 0124's estimate as the reserve; no new column. ADR 0124 amended. Branch `feat/auction-reserve-price`, worktree `realestate_ai-reserve`.
+- NOT run: `next build`, a browser, the e2e spec (its text updated). Not pushed: waits on the user's go.
+
 ## 2026-12-25 (later) — Claude Code (Mac) — sidebar reorder on both consoles
 - The user, from a screenshot: Live Hub, Communication Centre, Leads & Opportunities, Overview renamed New Task, Automation
   Agent, AI Agents, Listings, Properties (asked to split them after a first combined item), Agents & Team, chat history below.

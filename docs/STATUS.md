@@ -3,6 +3,11 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
+## RESERVE PRICE (the user, 2026-12-25, Claude Code Mac): branch `feat/auction-reserve-price`, NOT merged or pushed
+- Two prices on a sale: the free price text (the card's title) and the **reserve price** (the seller's minimum, public). ADR 0124 amended:
+  the existing `auction_estimate` number is relabelled "Reserve price ($)" on the form and "Property reserve price: $X" on the search card
+  (with an info tooltip), the listing page and the buyer's Auctions hub. No migration. Checks: core tests, both typechecks, lint. NOT run: `next build`, browser, e2e.
+
 ## SIDEBAR REORDER (the user, 2026-12-25, Claude Code Mac): e9abc48 + help fix 98aecac on `main`, both pushed on the user's go
 - Both consoles, top of the sidebar in the user's order: Live Hub · Communication Centre · Leads & Opportunities (was Leads) ·
   New Task (was Overview; agent: `/assistant`) · Automation Agent · AI Agents (My Agents right under it) · Listings · Properties ·
