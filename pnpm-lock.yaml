@@ -5,6 +5,9 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
+  next@15.5.28:
+    hash: r52ti4cqtq6yycppqknqjeh7wm
+    path: patches/next@15.5.28.patch
   postgres@3.4.9:
     hash: hxpyerqpbvr6zucnyjmkas4cmm
     path: patches/postgres@3.4.9.patch
@@ -45,7 +48,7 @@ importers:
         version: link:../../packages/ui
       '@sentry/nextjs':
         specifier: 11.9.0
-        version: 11.9.0(next@15.5.28(@opentelemetry/api@1.10.0)(@playwright/test@1.64.1)(@types/node@22.20.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)
+        version: 11.9.0(next@15.5.28(patch_hash=r52ti4cqtq6yycppqknqjeh7wm)(@opentelemetry/api@1.10.0)(@playwright/test@1.64.1)(@types/node@22.20.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@5.4.21(@types/node@22.20.4)(lightningcss@1.32.0))
       '@supabase/ssr':
         specifier: ^0.12.7
         version: 0.12.7(@supabase/supabase-js@2.116.0(@opentelemetry/api@1.10.0))
@@ -60,7 +63,7 @@ importers:
         version: 18.1.5
       next:
         specifier: 15.5.28
-        version: 15.5.28(@opentelemetry/api@1.10.0)(@playwright/test@1.64.1)(@types/node@22.20.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+        version: 15.5.28(patch_hash=r52ti4cqtq6yycppqknqjeh7wm)(@opentelemetry/api@1.10.0)(@playwright/test@1.64.1)(@types/node@22.20.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react:
         specifier: ^19.0.0
         version: 19.3.0
@@ -112,7 +115,7 @@ importers:
         version: link:../../packages/ui
       '@sentry/nextjs':
         specifier: 11.9.0
-        version: 11.9.0(next@15.5.28(@opentelemetry/api@1.10.0)(@playwright/test@1.64.1)(@types/node@22.20.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)
+        version: 11.9.0(next@15.5.28(patch_hash=r52ti4cqtq6yycppqknqjeh7wm)(@opentelemetry/api@1.10.0)(@playwright/test@1.64.1)(@types/node@22.20.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@5.4.21(@types/node@22.20.4)(lightningcss@1.32.0))
       drizzle-orm:
         specifier: ^0.38.3
         version: 0.38.4(@opentelemetry/api@1.10.0)(@types/react@19.3.0)(postgres@3.4.9(patch_hash=hxpyerqpbvr6zucnyjmkas4cmm))(react@19.3.0)
@@ -121,7 +124,7 @@ importers:
         version: 18.1.5
       next:
         specifier: 15.5.28
-        version: 15.5.28(@opentelemetry/api@1.10.0)(@playwright/test@1.64.1)(@types/node@22.20.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+        version: 15.5.28(patch_hash=r52ti4cqtq6yycppqknqjeh7wm)(@opentelemetry/api@1.10.0)(@playwright/test@1.64.1)(@types/node@22.20.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react:
         specifier: ^19.0.0
         version: 19.3.0
@@ -220,7 +223,7 @@ importers:
         version: 22.20.4
       next:
         specifier: 15.5.28
-        version: 15.5.28(@opentelemetry/api@1.10.0)(@playwright/test@1.64.1)(@types/node@22.20.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+        version: 15.5.28(patch_hash=r52ti4cqtq6yycppqknqjeh7wm)(@opentelemetry/api@1.10.0)(@playwright/test@1.64.1)(@types/node@22.20.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       typescript:
         specifier: ^5.7.2
         version: 5.9.3
@@ -4550,7 +4553,7 @@ snapshots:
     optionalDependencies:
       rollup: 4.63.4
 
-  '@sentry/cloudflare@11.9.0':
+  '@sentry/cloudflare@11.9.0(vite@5.4.21(@types/node@22.20.4)(lightningcss@1.32.0))':
     dependencies:
       '@opentelemetry/api': 1.10.0
       '@sentry/conventions': 0.27.0
@@ -4558,6 +4561,8 @@ snapshots:
       '@sentry/opentelemetry': 11.9.0(@opentelemetry/api@1.10.0)
       '@sentry/server-utils': 11.9.0
       magic-string: 0.30.21
+    optionalDependencies:
+      vite: 5.4.21(@types/node@22.20.4)(lightningcss@1.32.0)
 
   '@sentry/conventions@0.27.0': {}
 
@@ -4569,13 +4574,13 @@ snapshots:
     dependencies:
       '@sentry/core': 11.9.0
 
-  '@sentry/nextjs@11.9.0(next@15.5.28(@opentelemetry/api@1.10.0)(@playwright/test@1.64.1)(@types/node@22.20.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)':
+  '@sentry/nextjs@11.9.0(next@15.5.28(patch_hash=r52ti4cqtq6yycppqknqjeh7wm)(@opentelemetry/api@1.10.0)(@playwright/test@1.64.1)(@types/node@22.20.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(vite@5.4.21(@types/node@22.20.4)(lightningcss@1.32.0))':
     dependencies:
       '@opentelemetry/api': 1.10.0
       '@rollup/plugin-commonjs': 28.0.1(rollup@4.63.4)
       '@sentry/browser-utils': 11.9.0
       '@sentry/bundler-plugins': 11.9.0(rollup@4.63.4)
-      '@sentry/cloudflare': 11.9.0
+      '@sentry/cloudflare': 11.9.0(vite@5.4.21(@types/node@22.20.4)(lightningcss@1.32.0))
       '@sentry/conventions': 0.27.0
       '@sentry/core': 11.9.0
       '@sentry/node': 11.9.0(rollup@4.63.4)
@@ -4584,7 +4589,7 @@ snapshots:
       '@sentry/server-runtime-injection': 11.9.0
       '@sentry/server-utils': 11.9.0
       '@sentry/vercel-edge': 11.9.0
-      next: 15.5.28(@opentelemetry/api@1.10.0)(@playwright/test@1.64.1)(@types/node@22.20.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      next: 15.5.28(patch_hash=r52ti4cqtq6yycppqknqjeh7wm)(@opentelemetry/api@1.10.0)(@playwright/test@1.64.1)(@types/node@22.20.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       rollup: 4.63.4
       stacktrace-parser: 0.1.11
     transitivePeerDependencies:
@@ -6218,7 +6223,7 @@ snapshots:
 
   natural-compare@1.4.0: {}
 
-  next@15.5.28(@opentelemetry/api@1.10.0)(@playwright/test@1.64.1)(@types/node@22.20.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0):
+  next@15.5.28(patch_hash=r52ti4cqtq6yycppqknqjeh7wm)(@opentelemetry/api@1.10.0)(@playwright/test@1.64.1)(@types/node@22.20.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0):
     dependencies:
       '@next/env': 15.5.28
       '@swc/helpers': 0.5.15
