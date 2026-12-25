@@ -8,9 +8,10 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
   both consoles (`components/live-hub/pages.tsx`); links mapped per console by `hubHref` (`components/live-hub/paths.ts`).
 - Fixed on the way: `mayPause` was always false for an agent (core `mayPauseHubAgents`); AI Agents' Reminders "Open" led an
   agent to agency pages.
-- Checks: core live-hub 23 (new test, break-test red), core 3014 (same 2 of main's failing: card-updates, due-diligence),
+- Checks: core live-hub 23 (new test, break-test red), core (main's own failing: card-updates, due-diligence, and since the
+  sidebar reorder e9abc48 help.test "agent's home, which is in no sidebar" — /assistant is now the sidebar's New Task),
   core + console typecheck, eslint, console `next build` exit 0; e2e `live-hub.spec.ts` both tests green on DEV (agency + new
-  agent test; break-tests red ×2: a `/customers` link, the shortlist cookie path). Needs `next dev` for e2e: a `next start`
+  agent test; break-tests red ×2: a `/customers` link, the shortlist cookie path), and again after merging main; ai-agents e2e green. Needs `next dev` for e2e: a `next start`
   build over http drops the Secure pins cookie, so Shortlist fails there (both tests, not a code bug).
 
 ## COMMUNICATION CENTRE (ADR 0135, 2026-12-24, Claude Code Mac): on `main` (d9c6d8d, d5327ad, then the channel isolation), live on Vercel. Migration 0127 on DEV; **production: the user runs it themselves** (0125?/0126/0127 pending there)
