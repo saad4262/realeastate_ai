@@ -226,7 +226,7 @@ export async function listCommunication(db: Db, actor: Actor, now = new Date()):
   const failed: string[] = [];
   const settled = <T>(r: PromiseSettledResult<T>, label: string, empty: T): T => {
     if (r.status === 'fulfilled') return r.value;
-    console.error(`[comms] ${label} could not be loaded`, r.reason);
+    console.error(`[comms] ${label} could not be loaded:`, r.reason instanceof Error ? r.reason.message : String(r.reason));
     failed.push(label);
     return empty;
   };
@@ -241,7 +241,7 @@ export async function listCommunication(db: Db, actor: Actor, now = new Date()):
   const mail: MailThreadRow[] = mailPage?.rows ?? [];
   const contactIds = [...new Set([...mail, ...texts, ...social].map((r) => r.contactId).filter((x): x is string => Boolean(x)))];
   const facts = await peopleAndConnections(db, actor, contactIds).catch((err: unknown) => {
-    console.error('[comms] client details could not be loaded', err);
+    console.error('[comms] client details could not be loaded:', err instanceof Error ? err.message : String(err));
     failed.push('Client details');
     return { hasNumber: false, facebook: false, instagram: false, people: new Map<string, PersonFacts>() };
   });

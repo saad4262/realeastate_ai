@@ -172,6 +172,35 @@ describe('listCommunication: one source failing leaves the others', () => {
     err.mockRestore();
   });
 
+  it('lists texts and social when the email reader throws, and email and social when texts throw', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(listSocialConversations).mockResolvedValue([social()]);
+    vi.mocked(listSmsConversations).mockResolvedValue([text({ unread: true })]);
+    vi.mocked(listMailThreads).mockRejectedValue(new Error('timeout'));
+    let c = await listCommunication(db, owner, now);
+    expect(c.rows.map((r) => r.channel).sort()).toEqual(['instagram', 'sms']);
+    expect(c.failed).toEqual(['Email']);
+    expect(c.stats.unread).toBe(2);
+    expect(c.folders).toEqual(['unread', 'mine']);
+    vi.mocked(listMailThreads).mockResolvedValue({ rows: [email()], folders: { offers: true, general: true } } as unknown as Awaited<ReturnType<typeof listMailThreads>>);
+    vi.mocked(listSmsConversations).mockRejectedValue(new Error('timeout'));
+    c = await listCommunication(db, owner, now);
+    expect(c.rows.map((r) => r.channel).sort()).toEqual(['email', 'instagram']);
+    expect(c.failed).toEqual(['Texts']);
+    expect(c.channels.find((x) => x.channel === 'email')?.unread).toBe(1);
+    err.mockRestore();
+  });
+
+  it('keeps the list when the client-details query fails', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(listSmsConversations).mockResolvedValue([text()]);
+    const broken = { execute: vi.fn(async () => { throw new Error('boom'); }) } as unknown as Db;
+    const c = await listCommunication(broken, owner, now);
+    expect(c.rows).toHaveLength(3);
+    expect(c.failed).toEqual(['Client details']);
+    err.mockRestore();
+  });
+
   it('fails nothing when every source loads', async () => {
     vi.mocked(listSocialConversations).mockResolvedValue([social()]);
     const c = await listCommunication(db, owner, now);
