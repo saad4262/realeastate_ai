@@ -3,7 +3,7 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
-## SIDEBAR REORDER (the user, 2026-12-25, Claude Code Mac): e9abc48 on `main` (7c2fd62, pushed on the user's go); help fix on `docs/handoff-sidebar`, NOT pushed
+## SIDEBAR REORDER (the user, 2026-12-25, Claude Code Mac): e9abc48 + help fix 98aecac on `main`, both pushed on the user's go
 - Both consoles, top of the sidebar in the user's order: Live Hub · Communication Centre · Leads & Opportunities (was Leads) ·
   New Task (was Overview; agent: `/assistant`) · Automation Agent · AI Agents (My Agents right under it) · Listings · Properties ·
   Agents & Team (agency only). Recents (chat history) moved under the nav. Only `components/shell/` changed: no page, route or logic.
@@ -11,10 +11,8 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
   Knowledge & insights, Money): off the sidebar, pages still open by URL. Remove the flag to bring a group back (the user: "may
   add some back later; don't delete them"). Settings stays visible because Sign out lives only there.
 - My first version handed the help bot only the visible groups. That left it not knowing which page it was on for any hidden
-  page (e.g. `/bulk-email`) on production, and broke core help.test (`/assistant` is now "New Task"). Fixed on
-  `docs/handoff-sidebar`: all groups go to help again, `HelpNavGroup.hidden` makes the guide say "not in the sidebar for now,
+  page (e.g. `/bulk-email`) on production, and broke core help.test (`/assistant` is now "New Task"). Fixed in 98aecac: all groups go to help again, `HelpNavGroup.hidden` makes the guide say "not in the sidebar for now,
   opened by its link", and stale steps were corrected (Recents position, Listings, Agents & Team). New test, break-test red.
-  **Until that branch is pushed, production help is blind on hidden pages.**
 - Checks: core help 47 (break-test red), core 3015/3017 (only main's own card-updates and due-diligence fail), core typecheck,
   console `next build` exit 0. NOT done: looking at the sidebar in a browser. The guide's other "Section → Page" steps (Marketing
   → Bulk email etc.) still name hidden sections; one guide line tells the bot to give the link instead.

@@ -10,8 +10,8 @@ passes ~10 entries, move the older ones to a new archive file.
   Hide the rest from the UI only, keep the pages and logic. Then: commit, merge with `main` and push (deploy), sidebar files only
   (the other session's uncommitted Live Hub work was left in place; its `/my-live-hub` link was kept out of the commit).
 - Pushed e9abc48 via merge 7c2fd62 after a console build. My mistake: I did not run core tests before that push. Core
-  help.test went red, and the help bot lost its knowledge of hidden pages. Both fixed on `docs/handoff-sidebar` with a
-  test and a break-test, not pushed yet.
+  help.test went red, and the help bot lost its knowledge of hidden pages. Both fixed in 98aecac with a
+  test and a break-test, pushed to `main` on the user's go.
 - NOT done: a browser look at the sidebar.
 
 ## 2026-12-25 — Claude Code (Mac) — Live Hub for the agent desk
