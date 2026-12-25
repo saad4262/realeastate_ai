@@ -26,7 +26,8 @@
   },
   "pnpm": {
     "patchedDependencies": {
-      "postgres@3.4.9": "patches/postgres@3.4.9.patch"
+      "postgres@3.4.9": "patches/postgres@3.4.9.patch",
+      "next@15.5.28": "patches/next@15.5.28.patch"
     }
   }
 }
