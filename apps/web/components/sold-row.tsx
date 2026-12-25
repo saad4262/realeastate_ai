@@ -2,13 +2,14 @@ import Link from 'next/link';
 import type { SoldCard } from '@repo/ai/chat-events';
 import { PhotoCarousel } from './photo-carousel';
 import { Banner, Specs } from './result-row';
+import { ShortlistHeart } from './shortlist-heart';
 
 /**
  * One completed sale, drawn as /search's card (the user, 2026-12-25: "sold wali UI same jesa buy ka"): the agency's
  * banner with the agent's face, the photos with arrows and a "Sold" pill, the price, the address and the specs,
  * then when it sold.
  *
- * No Save button: the shortlist only takes a home that is on the market (addToShortlist), so a sold one would fail.
+ * The star saves it to Property Hub, where it reads "Sold" (addToShortlist takes a sale /sold shows).
  * The address is the one link (to the history, or the live ad when re-listed), stretched over the card as on ResultRow.
  *
  * Every figure is a string the SERVER formatted from SQL (#4).
@@ -46,7 +47,13 @@ export function SoldResultRow({ sale }: { sale: SoldCard }) {
       </PhotoCarousel>
 
       <div className="grid gap-2 p-md sm:px-lg">
-        <p className="m-0 text-headline-md font-bold text-ink">{sale.price}</p>
+        <div className="flex items-start justify-between gap-sm">
+          <p className="m-0 text-headline-md font-bold text-ink">{sale.price}</p>
+          {/* Above the card's link overlay (z-10), as on ResultRow. */}
+          <div className="relative z-10 -my-1 shrink-0">
+            <ShortlistHeart listingId={sale.listingId} look="star" address={street} />
+          </div>
+        </div>
         <div>
           <h3 className="m-0 text-body-lg font-semibold text-ink">
             {sale.historyPath ? (

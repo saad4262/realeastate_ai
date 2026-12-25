@@ -1,4 +1,4 @@
-import { and, desc, eq, isNotNull, sql } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, or, sql } from 'drizzle-orm';
 import { listing, property, shortlist, type DbOrTx } from '@repo/db';
 import { can, type Actor } from '../permissions';
 import { publicListing } from '../listings/search-listings';
@@ -28,12 +28,14 @@ function require(actor: Actor, action: 'shortlist:read' | 'shortlist:manage') {
 }
 
 /**
- * Save a home. Only one the public can see right now (the browser names an id; the server decides). Saving it
- * twice changes nothing; the note survives.
+ * Save a home. Only one the public can see right now (the browser names an id; the server decides): a live
+ * listing, or a sale /sold shows (status sold with its price and date, as recentSales filters). Saving it twice
+ * changes nothing; the note survives.
  */
 export async function addToShortlist(db: DbOrTx, actor: Actor, listingId: string): Promise<void> {
   require(actor, 'shortlist:manage');
-  const [live] = await db.select({ id: listing.id }).from(listing).where(and(eq(listing.id, listingId), publicListing())).limit(1);
+  const onSold = and(eq(listing.status, 'sold'), isNotNull(listing.soldPrice), isNotNull(listing.soldDate));
+  const [live] = await db.select({ id: listing.id }).from(listing).where(and(eq(listing.id, listingId), or(publicListing(), onSold))).limit(1);
   if (!live) throw new ShortlistError('not_found', 'That home is not available.');
   const [{ n } = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(shortlist).where(eq(shortlist.userId, actor.userId));
   if (Number(n) >= MAX_SHORTLIST) throw new ShortlistError('limit', `Your shortlist holds up to ${MAX_SHORTLIST} homes. Remove one first.`);

@@ -7,6 +7,8 @@ passes ~10 entries, move the older ones to a new archive file.
 ## 2026-12-25 (latest) — Claude Code (Mac) — /sold drawn as /search
 - The user: "sold wali UI same jesa buy ka", with a reference card (Sold pill, "Sold on 23 Dec 2026"). /sold now uses /search's
   layout and card; recentSales also returns photoKeys (inline array, still one statement). Search page untouched.
+- Then the Save star on the sold card: addToShortlist accepts a recorded sale (it reads "Sold" in Property Hub). Smoke assertion
+  added to the Shortlist (C4) check, not run.
 - Checks: tsc (core/ai/web/console), unit (web 22, ai 646, core 2 failing already on main), `next build` exit 0, screenshots.
 
 ## 2026-12-25 — Claude Code (Mac) — yellow banner on /sold

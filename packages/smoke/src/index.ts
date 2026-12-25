@@ -8577,7 +8577,7 @@ async function main() {
     }),
   );
 
-  await check('Shortlist (C4): a buyer saves a public home with a note; a withdrawn one reads "not advertised" and cannot be saved; nobody else sees it; remove', async () =>
+  await check('Shortlist (C4): a buyer saves a public home with a note; a withdrawn one reads "not advertised" and cannot be saved; a recorded sale can; nobody else sees it; remove', async () =>
     inRollback(async (t) => {
       const f = await contactFixture(t);
       const [l] = await t.execute<{ id: string }>(sql`select id from listing where property_id = ${f.propertyId} limit 1`);
@@ -8601,6 +8601,12 @@ async function main() {
       assert((await listShortlist(t, a))[0]!.standing === 'not_advertised', 'withdrawn did not read "not advertised"');
       const refused = await addToShortlist(t, b, l!.id).catch((e: unknown) => e as Error);
       assert(refused instanceof Error && /not available/.test(refused.message), `saving a withdrawn home: ${String(refused)}`);
+      // A sale /sold shows (price and date recorded) can be saved from its card; it reads "sold".
+      await t.execute(sql`update listing set status = 'sold', sold_price = 700000, sold_date = now() where id = ${l!.id}`);
+      await addToShortlist(t, b, l!.id);
+      assert((await listShortlist(t, b))[0]?.standing === 'sold', 'a sold home from /sold could not be saved');
+      await removeFromShortlist(t, b, l!.id);
+      await t.execute(sql`update listing set status = 'withdrawn', sold_price = null, sold_date = null where id = ${l!.id}`);
       const savedAt = (await listShortlist(t, a))[0]!.savedAt;
       const removed = await removeFromShortlist(t, a, l!.id);
       assert((await listShortlist(t, a)).length === 0, 'remove left it');
@@ -8612,7 +8618,7 @@ async function main() {
       await t.execute(sql`update listing set published_at = null where id = ${l!.id}`);
       const draft = await restoreToShortlist(t, b, l!.id, { note: null, savedAt: new Date() }).catch((e: unknown) => e as Error);
       assert(draft instanceof Error && /not available/.test(draft.message), `restoring a never-published home: ${String(draft)}`);
-      return 'saved once with a cleaned note; B sees nothing and cannot note it; withdrawn → "not advertised", unsaveable; removed; Undo → back with its note and date; never-published → refused';
+      return 'saved once with a cleaned note; B sees nothing and cannot note it; withdrawn → "not advertised", unsaveable; a recorded sale saveable as "sold"; removed; Undo → back with its note and date; never-published → refused';
     }),
   );
 
