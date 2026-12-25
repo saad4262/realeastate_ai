@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { WebShell } from '../components/web-shell';
+import { WorkspaceShell } from '../components/workspace';
 import styles from './failure.module.css';
 
 /**
@@ -12,23 +13,25 @@ import styles from './failure.module.css';
  */
 export default function NotFound() {
   return (
-    <WebShell>
-      <div className={styles.wrap}>
-        <h1 className={styles.title}>This page isn’t here</h1>
-        <p className={styles.body}>
-          The listing may have been sold or withdrawn, or the link may be wrong. Tell
-          the guide what you were after and it will search what is currently on the
-          market.
-        </p>
-        <div className={styles.actions}>
-          <Link href="/chat" className={styles.primary} prefetch={false}>
-            Ask the guide
-          </Link>
-          <Link href="/home" className={styles.secondary}>
-            Go home
-          </Link>
+    <WorkspaceShell>
+      <WebShell bare>
+        <div className={styles.wrap}>
+          <h1 className={styles.title}>This page isn’t here</h1>
+          <p className={styles.body}>
+            The listing may have been sold or withdrawn, or the link may be wrong. Tell
+            the guide what you were after and it will search what is currently on the
+            market.
+          </p>
+          <div className={styles.actions}>
+            <Link href="/chat" className={styles.primary} prefetch={false}>
+              Ask the guide
+            </Link>
+            <Link href="/home" className={styles.secondary}>
+              Go home
+            </Link>
+          </div>
         </div>
-      </div>
-    </WebShell>
+      </WebShell>
+    </WorkspaceShell>
   );
 }

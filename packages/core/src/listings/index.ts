@@ -111,6 +111,8 @@ export {
 } from './search-listings';
 export {
   AGENTS_PAGE,
+  agentFiltersSchema,
+  type AgentFilters,
   findLocalAgents,
   findLocalAgencies,
   type PublicLocalAgency,

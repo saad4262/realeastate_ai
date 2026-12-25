@@ -293,11 +293,18 @@ export const Sidebar = memo(function Sidebar({
             })}
           </nav>
 
-          {agents.length > 0 ? (
+          {!loading && (!signedIn || agents.length > 0) ? (
             <section className={styles.railSection} aria-labelledby="rail-agents">
               <h2 id="rail-agents" className={styles.railSectionLabel}>
                 My agents
               </h2>
+              {/* Signed out: a way in, not the catalog (the user, 2026-12-25). */}
+              {!signedIn ? (
+                <Link href={`/login?next=${encodeURIComponent(path)}`} className={styles.railChip} onClick={onClose}>
+                  Sign in
+                </Link>
+              ) : (
+              <>
               {(allAgents ? agents : agents.slice(0, 3)).map((agent) => (
                 <Link
                   key={agent.key}
@@ -319,6 +326,8 @@ export const Sidebar = memo(function Sidebar({
                   {allAgents ? 'Show less' : `Show all (${agents.length})`}
                 </button>
               ) : null}
+              </>
+              )}
             </section>
           ) : null}
 

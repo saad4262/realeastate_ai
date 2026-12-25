@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { WebShell } from '../../../components/web-shell';
+import { WebShell } from '../../../../components/web-shell';
 import { LEGAL } from '../legal';
 import styles from '../legal.module.css';
 
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 /** The terms of service (ADR 0037). Linked from the Zoom Marketplace listing and required for its review. */
 export default function TermsOfServicePage() {
   return (
-    <WebShell>
+    <WebShell bare>
       <article className={styles.page}>
         <h1 className={styles.title}>Terms of service</h1>
         <p className={styles.meta}>Effective {LEGAL.effective}</p>

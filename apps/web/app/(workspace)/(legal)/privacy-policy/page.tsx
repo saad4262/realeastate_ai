@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { WebShell } from '../../../components/web-shell';
+import { WebShell } from '../../../../components/web-shell';
 import { LEGAL } from '../legal';
 import styles from '../legal.module.css';
 
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
  */
 export default function PrivacyPolicyPage() {
   return (
-    <WebShell>
+    <WebShell bare>
       <article className={styles.page}>
         <h1 className={styles.title}>Privacy policy</h1>
         <p className={styles.meta}>Effective {LEGAL.effective}</p>

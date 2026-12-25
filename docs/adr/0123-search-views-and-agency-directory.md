@@ -14,3 +14,9 @@
   price, median days advertised, sales in all suburbs; for agencies sales and leases apart, a rental marked sold is a lease). No reviews, ratings,
   videos or "top agent" badges: there is no data for them. Enquire and Request a free appraisal are drawn and marked Soon until agent and agency
   pages exist.
+- **Amended 2026-12-25 (the user, Stitch "Find Agent"):** on the Agent tab the searched suburb's figures (properties sold, median price, median
+  days advertised) count only sales the agent **led** (`listing_agent.role = 'lead'`), labelled "Properties sold (as lead agent)"; the sort and
+  the Top Agent badge follow it. "All suburbs" and the sold tiles still take every sale they were on. A **Filters** disclosure adds language and
+  specialty (contained text, matched on a **public** profile only, so a filter cannot reveal a private one) and a minimum rating (the card's own
+  figure: visible reviews, averaged, one decimal). Malformed values are dropped (`agentFiltersSchema`). The AI "Review highlights" box stays out
+  (ADR 0128, rule 7).

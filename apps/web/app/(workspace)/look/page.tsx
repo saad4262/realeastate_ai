@@ -3,9 +3,9 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { lookAskFromParams, lookPageHref, MAX_LOOK_RESULTS } from '@repo/core/visual-search';
 import { pausedConsumerSkills } from '@repo/core/consumer-skills/catalog';
-import { WebShell } from '../../components/web-shell';
-import { HideIfSkillOff } from '../../components/hide-if-skill-off';
-import { cachedLook } from '../../lib/cached';
+import { WebShell } from '../../../components/web-shell';
+import { HideIfSkillOff } from '../../../components/hide-if-skill-off';
+import { cachedLook } from '../../../lib/cached';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Search by look', robots: { index: false, follow: true } };
@@ -26,7 +26,7 @@ export default async function LookPage({ searchParams }: { searchParams: Promise
   const v = (k: string) => (typeof raw[k] === 'string' ? (raw[k] as string) : '');
 
   return (
-    <WebShell>
+    <WebShell bare>
       <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6">
         <h1 className="font-display text-3xl font-semibold tracking-tight text-ink">Search by look</h1>
         {off ? (

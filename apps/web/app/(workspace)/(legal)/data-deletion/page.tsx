@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { WebShell } from '../../../components/web-shell';
+import { WebShell } from '../../../../components/web-shell';
 import { LEGAL } from '../legal';
 import styles from '../legal.module.css';
 
@@ -17,7 +17,7 @@ export default async function DataDeletionPage({ searchParams }: { searchParams:
   const raw = (await searchParams).code;
   const code = typeof raw === 'string' && /^[A-Za-z0-9_-]{6,40}$/.test(raw) ? raw : null;
   return (
-    <WebShell>
+    <WebShell bare>
       <article className={styles.page}>
         <h1 className={styles.title}>Deleting your data</h1>
         {code ? (

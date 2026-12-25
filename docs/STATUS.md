@@ -1,7 +1,21 @@
-# Status — 2026-12-25 (Claude Code, Mac: sidebar reorder; Mac: Live Hub on the agent desk; 2026-12-24 Mac: Communication Centre; Windows: leads; Mac: Automation Agent)
+# Status — 2026-12-25 (Claude Code, Mac: user-side UI fixes + agent filters; Mac: sidebar reorder; Mac: Live Hub on the agent desk; 2026-12-24 Mac: Communication Centre; Windows: leads; Mac: Automation Agent)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
+
+## USER-SIDE UI FIXES + FIND AGENT FILTERS (the user, 2026-12-25, Claude Code Mac): on `main`
+- Last old-topbar pages moved to the sidebar: legal pages, /account-deleted, /look into `app/(workspace)/` (addresses unchanged);
+  404 and error wrap themselves in `WorkspaceShell`.
+- Signed out, the sidebar's "My agents" keeps its heading and shows a small "Sign in" chip instead of the agent list.
+- Portal pages (`[data-skin=portal][data-page]`): buttons drop the browser's outset border and use the page font (no preflight).
+- Account, Messages, Meetings: `--shell-accent` fallback is the brand red, not the old green.
+- Find Agent card (ADR 0123 amended): smaller appraisal button, "Suburb sales & performance", suburb figures count **lead-agent
+  sales only** ("Properties sold (as lead agent)"; All suburbs unchanged). New Filters: language, specialty (public profiles
+  only), minimum rating (SQL average of visible reviews). Review highlights NOT built (user's decision; ADR 0128 not planned).
+- Teal buttons the user saw were a Chrome extension on their machine (Incognito shows red). Not a code issue.
+- `.env.local` points to the PRODUCTION Supabase project; run local servers with `.env.dev`.
+- Checks: web + core tsc, eslint, core local-agents + query-count 66/66 (lead and public gates break-tested red), local browser
+  check signed out at 1440. NOT run (user: no tests): smoke, e2e, dark theme, phone widths, signed-in account pages by eye.
 
 ## PUBLIC PAGES TO STITCH (the user, 2026-12-25, Claude Code Mac): on `main`
 - /sold to Stitch "Browse Pakenham (2, v4)"; home Explore tiles, section titles and Browse pills in Stitch's card style; the results

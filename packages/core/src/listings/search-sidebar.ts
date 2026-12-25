@@ -1,4 +1,5 @@
 import { and, eq, isNull, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
+import { z } from 'zod';
 import { agency, listing, listingAgent, membership, property, type Db } from '@repo/db';
 import type { Near } from '../geo/place-schema';
 import type { ListingChannel } from './listing-schema';
@@ -246,6 +247,19 @@ const MAX_PAGE = 20;
 const offsetOf = (page: number | undefined) => Math.min(Math.max(Math.trunc(page ?? 0), 0), MAX_PAGE) * AGENTS_PAGE;
 
 /**
+ * The Filters of `/agents` (2026-12-25), straight from the URL: anything malformed is dropped, not an error.
+ * Language and specialty are free text on the profile, so they match as a contained word; the rating is the card's
+ * own figure (site-reviews `ratings`: visible reviews, averaged, one decimal).
+ */
+const filterText = z.string().trim().max(40).transform((s) => s || undefined).optional().catch(undefined);
+export const agentFiltersSchema = z.object({
+  language: filterText,
+  specialty: filterText,
+  minRating: z.coerce.number().min(1).max(5).optional().catch(undefined),
+});
+export type AgentFilters = z.infer<typeof agentFiltersSchema>;
+
+/**
  * Agents selling in these suburbs, or matching a name, for `/agents`.
  *
  * Who appears: the agent named on a listing the public can see there now
@@ -257,11 +271,18 @@ const offsetOf = (page: number | undefined) => Math.min(Math.max(Math.trunc(page
  */
 export async function findLocalAgents(
   db: Db,
-  scope: { places?: { suburb: string; state?: string; postcode?: string }[]; name?: string; /** 0-based. */ page?: number },
+  scope: {
+    places?: { suburb: string; state?: string; postcode?: string }[];
+    name?: string;
+    /** 0-based. */
+    page?: number;
+    filters?: AgentFilters;
+  },
 ): Promise<PublicLocalAgent[]> {
   const places = (scope.places ?? []).slice(0, 10);
   const name = scope.name?.trim().slice(0, 80);
   if (!places.length && !name) return [];
+  const filters = agentFiltersSchema.parse(scope.filters ?? {});
 
   const where: SQL[] = [
     eq(membership.status, 'active'),
@@ -282,9 +303,26 @@ export async function findLocalAgents(
       )!,
     );
   }
+  // Only a public profile is searched: the agent page shows languages and specialties only then, so a filter on a
+  // private one would let anyone find out what it says.
+  if (filters.language) {
+    where.push(sql`exists (select 1 from agent_profile ap, unnest(ap.languages) as l(v)
+      where ap.user_id = ${listingAgent.userId} and ap.public and lower(l.v) like ${likeOf(filters.language)})`);
+  }
+  if (filters.specialty) {
+    where.push(sql`exists (select 1 from agent_profile ap, unnest(ap.specialties) as s(v)
+      where ap.user_id = ${listingAgent.userId} and ap.public and lower(s.v) like ${likeOf(filters.specialty)})`);
+  }
+  if (filters.minRating) {
+    where.push(sql`(select round(avg(r.stars)::numeric, 1) from review r
+      where r.agent_user_id = ${listingAgent.userId} and r.hidden_at is null) >= ${filters.minRating}`);
+  }
 
   const forSale = sql<string>`count(distinct ${listing.id}) filter (where ${listing.status} in ('live', 'under_offer'))`;
-  const sold = sql<string>`count(distinct ${listing.id}) filter (where ${listing.status} = 'sold')`;
+  // The card says "as lead agent" (2026-12-25): the searched suburbs' sales and their medians count only the sales
+  // this agent led, not ones they co-listed. "All suburbs" and the sold tiles still take every sale they were on.
+  const soldAsLead = sql`${listing.status} = 'sold' and ${listingAgent.role} = 'lead'`;
+  const sold = sql<string>`count(distinct ${listing.id}) filter (where ${soldAsLead})`;
 
   const rows = await db
     .select({
@@ -293,9 +331,9 @@ export async function findLocalAgents(
       agencyName: sql<string>`max(${agency.name})`,
       forSale,
       sold,
-      medianDays: medianDays(sql`${listing.status} = 'sold'`),
+      medianDays: medianDays(soldAsLead),
       medianPrice: sql<string | null>`round((percentile_cont(0.5) within group (order by ${listing.soldPrice})
-        filter (where ${listing.status} = 'sold' and ${listing.soldPrice} is not null))::numeric)`,
+        filter (where ${soldAsLead} and ${listing.soldPrice} is not null))::numeric)`,
       // Correlated on the grouped agent: their sales anywhere, still this one statement.
       soldEverywhere: sql<string>`(select count(distinct l2.id) from listing_agent la2
         join listing l2 on l2.id = la2.listing_id

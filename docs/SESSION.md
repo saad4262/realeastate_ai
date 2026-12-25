@@ -4,7 +4,16 @@ Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`.
 passes ~10 entries, move the older ones to a new archive file.
 
 
-## 2026-12-25 (latest) — Claude Code (Mac) — public pages to Stitch (sold, Explore, the tool pages)
+## 2026-12-25 (latest) — Claude Code (Mac) — user-side UI fixes, Find Agent filters
+- The user, from screenshots: old topbar on some pages, teal buttons, "My agents" listing agents when signed out. Teal was a Chrome
+  extension (Incognito red). Moved the last old-shell pages into the sidebar shell, added the "Sign in" chip, reset portal buttons
+  (border, font), and the account pages' green fallback to brand.
+- From the Stitch Find Agent HTML: appraisal button size, sort label, lead-agent-only suburb figures, and Filters (language,
+  specialty, rating). Review highlights skipped by the user. ADR 0123 amended.
+- A scripted browser check using e2e fixtures was stopped by the user ("no tests"); its dev test user was deleted.
+- NOT run: smoke, e2e, dark theme, phones, signed-in pages by eye.
+
+## 2026-12-25 — Claude Code (Mac) — public pages to Stitch (sold, Explore, the tool pages)
 - The user, from screenshots of /sold and the home's Explore tiles: "everything inside these still has the old design; the UI is
   Stitch now". Stitch has no screen for these pages, so: /sold drawn to "Browse Pakenham (2, v4)" (the sold search: 920px column,
   round Back, 22px title, 290px side column, card with the "Sold" pill and price under the photo); the Explore tiles, section titles

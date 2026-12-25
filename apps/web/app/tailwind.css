@@ -421,6 +421,16 @@ body {
   --font-heading: var(--font-inter), 'Segoe UI', sans-serif;
   font-family: var(--font-sans);
 }
+/* No preflight (top of file), so form controls kept the browser's Arial and a button its 2px outset border. In
+   `base`, so a utility or CSS module still sets its own border. */
+@layer base {
+  [data-skin='portal'][data-page] :is(button, input, select, textarea) {
+    font-family: inherit;
+  }
+  [data-skin='portal'][data-page] button {
+    border: 0 solid;
+  }
+}
 :root:not([data-theme='dark']) [data-skin='portal'][data-page] {
   --color-canvas: #f7f8fa;
   --color-sunken: #f3f4f6;

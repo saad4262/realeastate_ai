@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { monitoring } from '../lib/browser-monitoring';
 import Link from 'next/link';
 import { WebShell } from '../components/web-shell';
+import { WorkspaceShell } from '../components/workspace';
 import styles from './failure.module.css';
 
 /**
@@ -15,7 +16,7 @@ import styles from './failure.module.css';
  * nobody anticipated.
  *
  * Rendered inside the site shell on purpose. A bare error page reads as "the site is
- * gone"; one with the site's own header around it reads as "this page failed",
+ * gone"; one with the site's own sidebar around it (2026-12-25) reads as "this page failed",
  * which is both true and less alarming.
  *
  * `reset()` re-renders the segment without a full reload, so a transient
@@ -34,33 +35,35 @@ export default function WebError({
   }, [error]);
 
   return (
-    <WebShell>
-      <div className={styles.wrap}>
-        <h1 className={styles.title}>Something went wrong</h1>
-        <p className={styles.body}>
-          This page could not be loaded. Listings are unaffected — trying again usually
-          works.
-        </p>
-        <div className={styles.actions}>
-          <button type="button" className={styles.primary} onClick={reset}>
-            Try again
-          </button>
-          <Link href="/home" className={styles.secondary}>
-            Back to the home page
-          </Link>
+    <WorkspaceShell>
+      <WebShell bare>
+        <div className={styles.wrap}>
+          <h1 className={styles.title}>Something went wrong</h1>
+          <p className={styles.body}>
+            This page could not be loaded. Listings are unaffected — trying again usually
+            works.
+          </p>
+          <div className={styles.actions}>
+            <button type="button" className={styles.primary} onClick={reset}>
+              Try again
+            </button>
+            <Link href="/home" className={styles.secondary}>
+              Back to the home page
+            </Link>
+          </div>
+          {/*
+            The message itself is only shown in development. In production Next
+            replaces it with a generic string and a digest, and printing an
+            internal error to a public page is how a connection string ends up in
+            a screenshot.
+          */}
+          {process.env.NODE_ENV === 'development' ? (
+            <p className={styles.digest}>{error.message}</p>
+          ) : error.digest ? (
+            <p className={styles.digest}>Reference: {error.digest}</p>
+          ) : null}
         </div>
-        {/*
-          The message itself is only shown in development. In production Next
-          replaces it with a generic string and a digest, and printing an
-          internal error to a public page is how a connection string ends up in
-          a screenshot.
-        */}
-        {process.env.NODE_ENV === 'development' ? (
-          <p className={styles.digest}>{error.message}</p>
-        ) : error.digest ? (
-          <p className={styles.digest}>Reference: {error.digest}</p>
-        ) : null}
-      </div>
-    </WebShell>
+      </WebShell>
+    </WorkspaceShell>
   );
 }

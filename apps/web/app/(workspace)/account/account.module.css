@@ -28,7 +28,7 @@
   width: 3.25rem;
   height: 3.25rem;
   border-radius: 9999px;
-  background: var(--shell-accent, #0b3d2e);
+  background: var(--shell-accent, var(--color-brand));
   color: var(--color-accent-fg, #f7f4ef);
   font-family: var(--font-display, Georgia, serif);
   font-size: 1.4rem;
@@ -140,7 +140,7 @@
 }
 
 .secondary:hover {
-  border-color: color-mix(in srgb, var(--shell-accent, #0b3d2e) 40%, transparent);
+  border-color: color-mix(in srgb, var(--shell-accent, var(--color-brand)) 40%, transparent);
   color: var(--color-brand-text);
 }
 

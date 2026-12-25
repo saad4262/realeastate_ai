@@ -796,7 +796,8 @@ export async function cachedLocalAgents(
   const run = unstable_cache(
     async () => ({ agents: await findLocalAgents(getWebDb(), scope), down: false }),
     ['local-agents', JSON.stringify(scope)],
-    { tags: [LISTINGS_TAG], revalidate: 300 },
+    // Reviews too: the minimum-rating filter reads them.
+    { tags: [LISTINGS_TAG, REVIEWS_TAG], revalidate: 300 },
   );
   try {
     return await run();

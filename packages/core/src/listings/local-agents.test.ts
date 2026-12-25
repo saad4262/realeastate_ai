@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { drizzle } from 'drizzle-orm/pg-proxy';
 import type { Db } from '@repo/db';
-import { findLocalAgencies, findLocalAgents, nearbySuburbs } from './search-sidebar';
+import { agentFiltersSchema, findLocalAgencies, findLocalAgents, nearbySuburbs } from './search-sidebar';
 
 /** Captures every statement and answers with the rows given (pg-proxy wants arrays, in select order). */
 function proxy(rows: unknown[][] = []) {
@@ -60,6 +60,44 @@ describe('findLocalAgents', () => {
         agencyId: 'ag-1', photoKey: null, photoUrl: 'https://x/p.jpg', profileSlug: 'sarah-ahmed', total: 41,
       },
     ]);
+  });
+});
+
+/** The card's "Properties sold (as lead agent)": the suburb's sales and medians are the ones this agent led. */
+describe('sales as lead agent on /agents', () => {
+  it('counts and medians the searched suburb over led sales only; All suburbs still takes every sale', async () => {
+    const { db, seen } = proxy();
+    await findLocalAgents(db, { places: [{ suburb: 'Pakenham' }] });
+    const sql = seen.join('\n');
+    // The count (selected, and again in the sort), the median days and the median price each carry the lead filter.
+    expect(sql.match(/"listing"\."status" = 'sold' and "listing_agent"\."role" = 'lead'/g)?.length).toBe(4);
+    expect(sql).toMatch(/where la2\.user_id = "listing_agent"\."user_id" and l2\.status = 'sold' and l2\.sold_date/);
+  });
+});
+
+/** The Filters on /agents (2026-12-25). */
+describe('agent filters on /agents', () => {
+  it('drops anything malformed from the URL instead of failing', () => {
+    expect(agentFiltersSchema.parse({ language: '  ', specialty: 'x'.repeat(41), minRating: 'abc' })).toEqual({});
+    expect(agentFiltersSchema.parse({ minRating: '9' })).toEqual({});
+    expect(agentFiltersSchema.parse({ language: ' Mandarin ', minRating: '4.5' })).toEqual({ language: 'Mandarin', minRating: 4.5 });
+  });
+
+  it('adds nothing without filters', async () => {
+    const { db, seen } = proxy();
+    await findLocalAgents(db, { places: [{ suburb: 'Pakenham' }] });
+    expect(seen.join('\n')).not.toMatch(/unnest|from review r/);
+  });
+
+  it('matches language and specialty on a public profile only, as typed text, and the rating as the card shows it', async () => {
+    const { db, seen } = proxy();
+    await findLocalAgents(db, { places: [{ suburb: 'Pakenham' }], filters: { language: 'Man%', specialty: 'Apartments', minRating: 4 } });
+    const sql = seen.join('\n');
+    expect(sql).toMatch(/unnest\(ap\.languages\) as l\(v\)\s+where ap\.user_id = "listing_agent"\."user_id" and ap\.public and lower\(l\.v\) like \$/);
+    expect(sql).toMatch(/unnest\(ap\.specialties\) as s\(v\)\s+where ap\.user_id = "listing_agent"\."user_id" and ap\.public and lower\(s\.v\) like \$/);
+    expect(sql).toContain(String.raw`"%man\\%%"`);
+    expect(sql).toContain('"%apartments%"');
+    expect(sql).toMatch(/round\(avg\(r\.stars\)::numeric, 1\) from review r\s+where r\.agent_user_id = "listing_agent"\."user_id" and r\.hidden_at is null\) >= \$/);
   });
 });
 

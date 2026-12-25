@@ -3,7 +3,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { formatLoc, parseLoc, type PlaceRef } from '@repo/core/listings/url';
 import { MAX_SEARCH_PLACES } from '@repo/core/listings/schema';
-import { AGENTS_PAGE } from '@repo/core/listings';
+import { AGENTS_PAGE, agentFiltersSchema } from '@repo/core/listings';
 import { WebShell } from '../../../components/web-shell';
 import { AgentLeadButton } from '../../../components/agent-lead-button';
 import { NotSet, ReviewLines, ReviewTags, SoldTiles, stripOrYellow } from '../../../components/directory-page';
@@ -51,9 +51,14 @@ export default async function AgentsPage({
   const asked = places.length > 0 || Boolean(name);
   // Core clamps the page too; here it only has to be a whole number for the cache key and the links.
   const page = Math.max(1, Math.trunc(Number(list(params.page)[0])) || 1);
+  // The Agent tab's Filters (2026-12-25); core drops anything malformed.
+  const filters = agencyView
+    ? {}
+    : agentFiltersSchema.parse({ language: list(params.language)[0], specialty: list(params.specialty)[0], minRating: list(params.rating)[0] });
+  const filterCount = [filters.language, filters.specialty, filters.minRating].filter(Boolean).length;
 
   const [agentsResult, agenciesResult, signedIn] = await Promise.all([
-    asked && !agencyView ? cachedLocalAgents({ places, name, page: page - 1 }) : { agents: [], down: false },
+    asked && !agencyView ? cachedLocalAgents({ places, name, page: page - 1, filters }) : { agents: [], down: false },
     asked && agencyView ? cachedLocalAgencies({ places, name, page: page - 1 }) : { agencies: [], down: false },
     looksSignedIn(),
   ]);
@@ -76,12 +81,17 @@ export default async function AgentsPage({
       ? `${agencyView ? 'Agencies' : 'Agents'} matching “${name}”`
       : `Find a local ${agencyView ? 'agency' : 'agent'}`;
 
-  /** This search with one thing changed: the tab, a suburb taken out, or the page. */
-  const href = (change: { agency?: boolean; drop?: PlaceRef; page?: number }) => {
+  /** This search with one thing changed: the tab, a suburb taken out, the page, or the filters cleared. */
+  const href = (change: { agency?: boolean; drop?: PlaceRef; page?: number; clearFilters?: boolean }) => {
     const q = new URLSearchParams();
     if (change.agency ?? agencyView) q.set('view', 'agency');
     for (const p of places) if (p !== change.drop) q.append('loc', formatLoc(p));
     if (name) q.set('q', name);
+    if (!(change.agency ?? agencyView) && !change.clearFilters) {
+      if (filters.language) q.set('language', filters.language);
+      if (filters.specialty) q.set('specialty', filters.specialty);
+      if (filters.minRating) q.set('rating', String(filters.minRating));
+    }
     if (change.page && change.page > 1) q.set('page', String(change.page));
     const s = q.toString();
     return s ? `/agents?${s}` : '/agents';
@@ -158,6 +168,51 @@ export default async function AgentsPage({
             </div>
             {/* Every figure on the page is the last 12 months; there is no other period to pick. */}
             <span className="rounded-full border border-line-strong bg-card px-3 py-1.5 text-[12px] font-medium text-ink">12 months</span>
+            {/* The design's Filters: a native disclosure inside this GET form, so Apply (or Enter anywhere) searches with them. */}
+            {agencyView ? null : (
+              <details className="relative shrink-0">
+                <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-full border border-line-strong bg-card px-3 py-1.5 text-[12px] font-medium text-ink hover:bg-sunken [&::-webkit-details-marker]:hidden">
+                  <Glyph name="tune" className="size-[15px]" />
+                  Filters
+                  {filterCount ? (
+                    <span className="grid size-4 place-items-center rounded-full bg-brand text-[10px] font-bold leading-none text-white">
+                      {filterCount}
+                    </span>
+                  ) : null}
+                </summary>
+                <div className="absolute right-0 z-20 mt-2 grid w-64 gap-3 rounded-xl border border-line bg-card p-4 shadow-float">
+                  <label className="grid gap-1 text-[12px] font-medium text-ink">
+                    Language
+                    <input name="language" defaultValue={filters.language ?? ''} maxLength={40} placeholder="e.g. Mandarin" className="rounded-lg border border-line-strong bg-card px-2.5 py-1.5 text-[12px] font-normal text-ink outline-none focus:border-brand" />
+                  </label>
+                  <label className="grid gap-1 text-[12px] font-medium text-ink">
+                    Specialty
+                    <input name="specialty" defaultValue={filters.specialty ?? ''} maxLength={40} placeholder="e.g. Apartments" className="rounded-lg border border-line-strong bg-card px-2.5 py-1.5 text-[12px] font-normal text-ink outline-none focus:border-brand" />
+                  </label>
+                  <label className="grid gap-1 text-[12px] font-medium text-ink">
+                    Minimum rating
+                    <select name="rating" defaultValue={filters.minRating ? String(filters.minRating) : ''} className="rounded-lg border border-line-strong bg-card px-2 py-1.5 text-[12px] font-normal text-ink">
+                      <option value="">Any rating</option>
+                      <option value="3">3.0 and up</option>
+                      <option value="4">4.0 and up</option>
+                      <option value="4.5">4.5 and up</option>
+                    </select>
+                  </label>
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    {filterCount ? (
+                      <Link href={href({ clearFilters: true })} className="text-[12px] font-semibold text-ink-soft hover:text-ink">
+                        Clear
+                      </Link>
+                    ) : (
+                      <span />
+                    )}
+                    <button type="submit" className="cursor-pointer rounded-lg bg-brand px-3.5 py-1.5 text-[12px] font-semibold text-brand-ink hover:bg-brand-deep">
+                      Apply
+                    </button>
+                  </div>
+                </div>
+              </details>
+            )}
           </form>
 
           <h1 className="m-0 mt-5 text-[20px] font-bold tracking-tight text-ink">{heading}</h1>
@@ -173,7 +228,7 @@ export default async function AgentsPage({
             </span>
             {asked ? (
               <span>
-                <span className="font-semibold text-ink">Sorted by:</span> Number of properties sold in the last 12 months
+                <span className="font-semibold text-ink">Sorted by:</span> Suburb sales &amp; performance
               </span>
             ) : null}
           </div>
@@ -251,7 +306,7 @@ export default async function AgentsPage({
                           <Stats
                             title={places[0]?.suburb ?? 'Last 12 months'}
                             items={[
-                              [String(a.soldLastYear), 'Properties sold'],
+                              [String(a.soldLastYear), 'Properties sold (as lead agent)'],
                               [money(a.medianSoldPrice), 'Median sold price'],
                               [a.medianDaysOnMarket === null ? '—' : String(a.medianDaysOnMarket), 'Median days advertised'],
                             ]}
@@ -263,7 +318,7 @@ export default async function AgentsPage({
                           ) : null}
                         </div>
                         <div className="shrink-0 [&>button]:whitespace-nowrap">
-                          <AgentLeadButton target={{ agentUserId: a.userId }} to={a.name} kind="appraisal" suburb={places[0]?.suburb} state={places[0]?.state} />
+                          <AgentLeadButton target={{ agentUserId: a.userId }} to={a.name} kind="appraisal" suburb={places[0]?.suburb} state={places[0]?.state} className="px-3.5 py-2 text-[12px] font-semibold" />
                         </div>
                       </div>
                       <div className="flex flex-wrap items-start gap-4">
@@ -282,9 +337,18 @@ export default async function AgentsPage({
             )}
             {asked && !down && count === 0 ? (
               <p className="text-body-md text-ink-soft">
-                {page > 1
-                  ? 'No more results.'
-                  : `No ${noun} have listed or sold ${where ? `in ${where}` : 'under that name'} on this site in the last 12 months.`}
+                {page > 1 ? (
+                  'No more results.'
+                ) : filterCount ? (
+                  <>
+                    No agents match these filters.{' '}
+                    <Link href={href({ clearFilters: true })} className="font-semibold text-brand-text hover:underline">
+                      Clear filters
+                    </Link>
+                  </>
+                ) : (
+                  `No ${noun} have listed or sold ${where ? `in ${where}` : 'under that name'} on this site in the last 12 months.`
+                )}
               </p>
             ) : null}
           </div>
