@@ -8,7 +8,7 @@ import { editedEmailCard, editProposedEmail, HubError } from './approvals';
 import type { HubEvent, HubEventState } from './events';
 import { resolveHubSignal, signalRecommendation, signalWeek, SIGNAL_DECISION_KIND, tipRecommendation, TIP_KINDS } from './recommendations';
 import { parseHubPins, pinnedDashboards, MAX_HUB_PINS } from './pins';
-import { buildWorkforce, hubConnections, WORKING_WINDOW_MS } from './workforce';
+import { buildWorkforce, hubConnections, mayPauseHubAgents, WORKING_WINDOW_MS } from './workforce';
 import { isOpenChatScope } from '../assistant/chat-scopes';
 
 const AG = '11111111-1111-1111-1111-111111111111';
@@ -54,6 +54,15 @@ const ev = (agent: HubEvent['agent'], state: HubEventState, minutesAgo: number, 
   mine: true,
 });
 const allOn = new Map(HUB_AGENT_KEYS.map((k) => [k, { on: 1, total: 1 }] as const));
+
+describe('who may pause an agent (the agent console’s Live Hub)', () => {
+  it('an owner pauses the agency’s switches and an agent their own; read-only and no agency may not', () => {
+    expect(mayPauseHubAgents({ userId: ME, agencyId: AG, membershipRole: 'owner' })).toBe(true);
+    expect(mayPauseHubAgents({ userId: ME, agencyId: AG, membershipRole: 'agent' })).toBe(true);
+    expect(mayPauseHubAgents({ userId: ME, agencyId: AG, membershipRole: 'read_only' })).toBe(false);
+    expect(mayPauseHubAgents({ userId: ME })).toBe(false);
+  });
+});
 
 describe('Your AI Workforce, from today’s events', () => {
   it('counts and progress come from the events only', () => {

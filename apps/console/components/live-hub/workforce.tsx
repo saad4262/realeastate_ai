@@ -11,6 +11,7 @@ import { RichText } from '../assistant/rich-text';
 import { useAssistant } from '../assistant/use-assistant';
 import { ago, clock } from './format';
 import { STATUS } from './status';
+import { useHubHref, useHubSurface } from './surface';
 import { useHubToast } from './toast';
 import s from './live-hub.module.css';
 
@@ -87,9 +88,10 @@ function usePause(agent: HubAgentView, done: () => void) {
 
 function PauseControl({ agent, mayPause, onDone, className }: { agent: HubAgentView; mayPause: boolean; onDone: () => void; className: string }) {
   const { pending, error, pause } = usePause(agent, onDone);
+  const at = useHubHref();
   if (agent.status === 'paused' || agent.skillsOn === 0) {
     return (
-      <Link href="/skills" className={className} title="Switch its skills back on one by one, so nothing starts that you did not choose">
+      <Link href={at('/skills')} className={className} title="Switch its skills back on one by one, so nothing starts that you did not choose">
         Resume Agent
       </Link>
     );
@@ -142,6 +144,7 @@ export function WorkforceCompact({ agents, timeZone, mayPause }: Omit<Props, 'no
 }
 
 function AgentDrawer({ agent, timeZone, mayPause, onClose }: { agent: HubAgentView; timeZone: string; mayPause: boolean; onClose: () => void }) {
+  const at = useHubHref();
   useEscape(onClose);
   return (
     <>
@@ -212,7 +215,7 @@ function AgentDrawer({ agent, timeZone, mayPause, onClose }: { agent: HubAgentVi
 
         <div className={s.drawerFoot}>
           <PauseControl agent={agent} mayPause={mayPause} onDone={onClose} className={s.btn!} />
-          <Link href={`/live-hub/schedule?agent=${agent.key}`} className={`${s.btnFill} ${s.btnBlue}`}>
+          <Link href={at(`/live-hub/schedule?agent=${agent.key}`)} className={`${s.btnFill} ${s.btnBlue}`}>
             View Full History
           </Link>
         </div>
@@ -336,6 +339,8 @@ const QUICK = [
 
 function AgentDialog({ agent, timeZone, mayPause, onClose }: { agent: HubAgentView; timeZone: string; mayPause: boolean; onClose: () => void }) {
   const [panel, setPanel] = useState<'activity' | 'library' | 'details'>('activity');
+  const at = useHubHref();
+  const surface = useHubSurface();
   const input = useRef<HTMLInputElement>(null);
   useEscape(onClose);
 
@@ -397,7 +402,7 @@ function AgentDialog({ agent, timeZone, mayPause, onClose }: { agent: HubAgentVi
             </div>
             <span className={s.streamBarEnd}>
               {chat.conversationId ? (
-                <Link href={`/overview?c=${chat.conversationId}`} className={s.quietLink}>
+                <Link href={at(`/overview?c=${chat.conversationId}`)} className={s.quietLink}>
                   Open full chat
                 </Link>
               ) : null}
@@ -422,7 +427,7 @@ function AgentDialog({ agent, timeZone, mayPause, onClose }: { agent: HubAgentVi
                 {c.state === 'connected' ? (
                   <span className={s.connPill}>Connected</span>
                 ) : (
-                  <Link href="/settings/integrations" className={`${s.btn} ${s.btnSm}`}>
+                  <Link href={at('/settings/integrations')} className={`${s.btn} ${s.btnSm}`}>
                     {c.state === 'not_connected' ? 'Connect' : 'Reconnect'}
                   </Link>
                 )}
@@ -444,7 +449,7 @@ function AgentDialog({ agent, timeZone, mayPause, onClose }: { agent: HubAgentVi
                 ) : null}
                 {t.frames.map((f, i) => (
                   <div key={i} className={s.frameBox}>
-                    <FrameView frame={f} surface="agency" />
+                    <FrameView frame={f} surface={surface} />
                   </div>
                 ))}
                 {t.error ? (
@@ -539,7 +544,7 @@ function AgentDialog({ agent, timeZone, mayPause, onClose }: { agent: HubAgentVi
                     <span className={s.rowTitle}>Scheduled</span>
                     <span className={s.count}>{scheduled.length}</span>
                   </div>
-                  <Link href={`/live-hub/schedule?agent=${agent.key}`} className={s.quietLink}>
+                  <Link href={at(`/live-hub/schedule?agent=${agent.key}`)} className={s.quietLink}>
                     <span>View All</span>
                     <span className={s.i} style={{ fontSize: 13 }} aria-hidden="true">arrow_forward</span>
                   </Link>
@@ -577,7 +582,7 @@ function AgentDialog({ agent, timeZone, mayPause, onClose }: { agent: HubAgentVi
                 </div>
                 <div className={s.stack}>
                   <span className={s.kicker}>This week</span>
-                  <Link href={`/live-hub/schedule?view=week&agent=${agent.key}`} className={s.libItem}>
+                  <Link href={at(`/live-hub/schedule?view=week&agent=${agent.key}`)} className={s.libItem}>
                     <span className={`${s.i} ${s.i16} ${s.metaIcon}`} aria-hidden="true">calendar_view_week</span>
                     <span className={s.truncate}>Open this week on the timeline</span>
                   </Link>
@@ -616,7 +621,7 @@ function AgentDialog({ agent, timeZone, mayPause, onClose }: { agent: HubAgentVi
 
           <div className={s.sideFoot}>
             <PauseControl agent={agent} mayPause={mayPause} onDone={onClose} className={`${s.btn} ${s.btnSm}`} />
-            <Link href={`/live-hub/schedule?agent=${agent.key}`} className={`${s.btnFill} ${s.btnPrimary}`}>
+            <Link href={at(`/live-hub/schedule?agent=${agent.key}`)} className={`${s.btnFill} ${s.btnPrimary}`}>
               Full History
             </Link>
           </div>

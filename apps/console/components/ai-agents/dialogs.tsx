@@ -10,6 +10,7 @@ import { approveProposedActionAction, cancelProposedActionAction, rejectProposed
 import { editProposedEmailAction, resolveHubSignalAction } from '@/lib/live-hub-actions';
 import { resolveOpportunityAction } from '@/lib/opportunity-actions';
 import hub from '../live-hub/live-hub.module.css';
+import { hubHref } from '../live-hub/paths';
 import { agentsBase, assistantHome, calendarPath, contactPath, type AgentsSurface } from './paths';
 import s from './ai-agents.module.css';
 
@@ -291,7 +292,7 @@ export function ReminderDialog({ item, surface, agentSlug, onClose }: { item: Hu
                 Open contact
               </Link>
             ) : item.openPath ? (
-              <Link href={item.openPath} className={hub.btn}>
+              <Link href={hubHref(surface, item.openPath)} className={hub.btn}>
                 Open
               </Link>
             ) : null}

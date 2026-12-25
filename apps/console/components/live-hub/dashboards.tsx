@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import { setHubPinsAction } from '@/lib/live-hub-actions';
+import { useHubHref, useHubSurface } from './surface';
 import { useHubToast } from './toast';
 import s from './live-hub.module.css';
 
@@ -17,6 +18,7 @@ export type DashboardRow = { id: string; title: string; audience: string; widget
 const MAX = 6;
 
 export function DashboardsPage({ rows, chosen }: { rows: DashboardRow[]; chosen: boolean }) {
+  const at = useHubHref();
   const [shortlist, setShortlist] = useState(false);
   const pinned = rows.filter((r) => r.pinned).length;
   return (
@@ -57,7 +59,7 @@ export function DashboardsPage({ rows, chosen }: { rows: DashboardRow[]; chosen:
                 <span>Created: {d.created}</span>
               </div>
             </div>
-            <Link href={`/projects/${d.id}`} className={`${s.btn} ${s.stretch}`}>
+            <Link href={at(`/projects/${d.id}`)} className={`${s.btn} ${s.stretch}`}>
               <span className={`${s.i} ${s.i16} ${s.btnIcon}`} aria-hidden="true">visibility</span>
               <span>View</span>
             </Link>
@@ -73,6 +75,7 @@ export function DashboardsPage({ rows, chosen }: { rows: DashboardRow[]; chosen:
 function ShortlistDialog({ rows, onClose }: { rows: DashboardRow[]; onClose: () => void }) {
   const router = useRouter();
   const toast = useHubToast();
+  const surface = useHubSurface();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<string[]>(() => rows.filter((r) => r.pinned).map((r) => r.id));
@@ -92,7 +95,7 @@ function ShortlistDialog({ rows, onClose }: { rows: DashboardRow[]; onClose: () 
   function save() {
     setError(null);
     start(async () => {
-      const r = await setHubPinsAction(picked);
+      const r = await setHubPinsAction(picked, surface);
       if (!r.ok) {
         setError(r.error);
         return;

@@ -4,7 +4,7 @@ import type { OpenChatScope } from '../assistant/chat-scopes';
 import { listAssistantConversations } from '../assistant/conversations';
 import { listIntegrationSlots } from '../integrations/accounts';
 import { PROVIDERS, type IntegrationProvider } from '../integrations/providers';
-import { listSkillSwitches, setSkillSwitch, skillIsUsable, SkillSwitchError } from '../skill-switches/switches';
+import { listSkillSwitches, ownSwitchResource, setSkillSwitch, skillIsUsable, SkillSwitchError } from '../skill-switches/switches';
 import { HUB_AGENTS, hubAgent, isHubAgentKey, type HubAgentKey } from './agents';
 import { HubError } from './approvals';
 import { hubEvents, type HubEvent, type HubEventState } from './events';
@@ -139,8 +139,13 @@ export async function hubWorkforce(db: Db, actor: Actor, now = new Date()): Prom
   return {
     agents,
     timeZone: today.timeZone,
-    mayPause: Boolean(actor.agencyId && can(actor, 'skill_switch:manage', { type: 'skill_switch', agencyId: actor.agencyId })),
+    mayPause: mayPauseHubAgents(actor),
   };
+}
+
+/** Pause switches off this person's own switches: the agency's for owners and admins, their own for an agent. */
+export function mayPauseHubAgents(actor: Actor): boolean {
+  return Boolean(actor.agencyId) && can(actor, 'skill_switch:manage', ownSwitchResource(actor));
 }
 
 /**

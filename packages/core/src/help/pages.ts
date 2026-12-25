@@ -83,6 +83,8 @@ export const HELP_PAGES: Readonly<Record<string, string>> = Object.freeze({
     'Communication Centre: your inbox — your email and texts in one place, with Unread and Assigned to me. Reply from here and it goes back the way it came; New email and New text start one; Edit sets their client type and how likely they are to act.',
   '/live-hub':
     'Live Hub: work the AI finished and is waiting for your approval, its recommendations, your shortlisted dashboards, your AI workforce and a timeline of what it did and will do.',
+  '/my-live-hub':
+    'Live Hub: your own — work the AI finished and is waiting for your approval, its recommendations, your shortlisted dashboards, your AI workforce and a timeline of what it did and will do.',
   '/ai-agents': AI_AGENTS,
   '/my-ai-agents': AI_AGENTS,
   '/my-automations': AUTOMATIONS,
@@ -143,16 +145,23 @@ function sharedDetails(p: Paths): HelpDetail[] {
   ];
 }
 
+/** LIVE HUB's tabs (ADR 0130), on either console. */
+function hubDetails(base: string): HelpDetail[] {
+  return [
+    { pattern: `${base}/approvals`, name: 'AI Approval', what: 'Every card waiting for your click, then the ones you decided last. Nothing is sent until you approve it.' },
+    { pattern: `${base}/recommendations`, name: 'AI Recommendation', what: 'What the assistant noticed in your contacts, emails and sales, high priority first.' },
+    { pattern: `${base}/dashboards`, name: 'Custom Dashboard', what: 'Every dashboard you may open; pick the ones shown on the Live Hub home.' },
+    { pattern: `${base}/workforce`, name: 'Your AI Workforce', what: 'Each AI agent’s work today, with Pause and its chat.' },
+    { pattern: `${base}/schedule`, name: 'Scheduled Timeline', what: 'Everything the AI did, is doing and will do, by day, week or month.' },
+  ];
+}
+
 const ONBOARDING = 'A step in bringing a new agent into the agency.';
 
 const HELP_DETAILS: Readonly<Record<HelpSurface, readonly HelpDetail[]>> = Object.freeze({
   agency: [
     ...sharedDetails({ leads: '/leads', people: '/customers', listing: '/live-listings', email: '/bulk-email', sms: '/bulk-sms', inbox: '/communication', projects: '/projects', property: '/properties', skills: '/skills', socialPosts: '/social-posts', automations: '/automations', aiAgents: '/ai-agents' }),
-    { pattern: '/live-hub/approvals', name: 'AI Approval', what: 'Every card waiting for your click, then the ones you decided last. Nothing is sent until you approve it.' },
-    { pattern: '/live-hub/recommendations', name: 'AI Recommendation', what: 'What the assistant noticed in your contacts, emails and sales, high priority first.' },
-    { pattern: '/live-hub/dashboards', name: 'Custom Dashboard', what: 'Every dashboard you may open; pick the ones shown on the Live Hub home.' },
-    { pattern: '/live-hub/workforce', name: 'Your AI Workforce', what: 'Each AI agent’s work today, with Pause and its chat.' },
-    { pattern: '/live-hub/schedule', name: 'Scheduled Timeline', what: 'Everything the AI did, is doing and will do, by day, week or month.' },
+    ...hubDetails('/live-hub'),
     { pattern: '/social', name: 'Facebook & Instagram Pages', what: 'Connect the agency’s Facebook Pages and Instagram, and see every message and comment with what the AI read it as. Answer them in Communication Centre (Manage Pages there opens this).' },
     { pattern: '/missed-calls/settings', name: 'Missed call settings', what: 'The greeting, the text and the daily limits.' },
     { pattern: '/settings/profile', name: 'Agency profile', what: 'The agency’s office address, shown on the agency card of every live listing. Owners and admins change it.' },
@@ -173,6 +182,7 @@ const HELP_DETAILS: Readonly<Record<HelpSurface, readonly HelpDetail[]>> = Objec
   ],
   agent: [
     { pattern: '/assistant', name: 'Home', what: 'The home page: chat with the assistant.' },
+    ...hubDetails('/my-live-hub'),
     ...sharedDetails({ leads: '/my-leads', people: '/my-contacts', listing: '/listings', email: '/my-bulk-email', sms: '/my-bulk-sms', inbox: '/my-communication', projects: '/my-projects', property: '/my-properties', skills: '/my-skills', socialPosts: '/my-social-posts', automations: '/my-automations', aiAgents: '/my-ai-agents' }),
   ],
 });

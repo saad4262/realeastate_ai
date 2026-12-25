@@ -8,6 +8,7 @@ import type { HubEvent, HubEventSource, HubEventState } from '@repo/core/live-hu
 import { cancelProposedActionAction } from '@/lib/assistant-actions';
 import { unschedulePostAction } from '@/lib/social-post-actions';
 import { clock, longDay, ymd } from './format';
+import { useHubHref } from './surface';
 import { useHubToast } from './toast';
 import s from './live-hub.module.css';
 
@@ -95,6 +96,7 @@ export function ScheduleView({
   initialAgent: HubAgentKey | 'all';
   events: HubEvent[];
 }) {
+  const hubAt = useHubHref();
   const [agent, setAgent] = useState<HubAgentKey | 'all'>(initialAgent);
   const [kind, setKind] = useState<HubAgentKey | 'all'>('all');
   const [status, setStatus] = useState<StatusFilter>('all');
@@ -123,7 +125,7 @@ export function ScheduleView({
     if (d !== today) p.set('date', d);
     if (agent !== 'all') p.set('agent', agent);
     const q = p.toString();
-    return `/live-hub/schedule${q ? `?${q}` : ''}`;
+    return hubAt(`/live-hub/schedule${q ? `?${q}` : ''}`);
   };
   const step = mode === 'day' ? 1 : mode === 'week' ? 7 : 0;
   const prev = mode === 'month' ? `${monthShift(date, -1)}` : add(date, -step);
@@ -333,7 +335,9 @@ function Inspector({ event, timeZone, now, onClose }: { event: HubEvent; timeZon
   const st = STATE[event.state];
   const future = event.at.getTime() > now.getTime();
   const cancellable = event.state === 'todo' && ((event.source === 'card' && event.mine) || event.source === 'social');
-  const openHref = OPEN[event.source] ?? null;
+  const hubAt = useHubHref();
+  const open = OPEN[event.source];
+  const openHref = open ? hubAt(open) : null;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

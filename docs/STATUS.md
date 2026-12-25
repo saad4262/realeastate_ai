@@ -1,7 +1,17 @@
-# Status — 2026-12-24 (Claude Code, Mac: Communication Centre; Windows: leads; Mac: Automation Agent)
+# Status — 2026-12-25 (Claude Code, Mac: Live Hub on the agent desk; 2026-12-24 Mac: Communication Centre; Windows: leads; Mac: Automation Agent)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
+
+## LIVE HUB ON THE AGENT DESK (ADR 0130 amended, 2026-12-25, Claude Code Mac): on `main`, no migration
+- `/my-live-hub` (+ approvals, recommendations, dashboards, workforce, schedule), first in the agent sidebar. One page body for
+  both consoles (`components/live-hub/pages.tsx`); links mapped per console by `hubHref` (`components/live-hub/paths.ts`).
+- Fixed on the way: `mayPause` was always false for an agent (core `mayPauseHubAgents`); AI Agents' Reminders "Open" led an
+  agent to agency pages.
+- Checks: core live-hub 23 (new test, break-test red), core 3014 (same 2 of main's failing: card-updates, due-diligence),
+  core + console typecheck, eslint, console `next build` exit 0; e2e `live-hub.spec.ts` both tests green on DEV (agency + new
+  agent test; break-tests red ×2: a `/customers` link, the shortlist cookie path). Needs `next dev` for e2e: a `next start`
+  build over http drops the Secure pins cookie, so Shortlist fails there (both tests, not a code bug).
 
 ## COMMUNICATION CENTRE (ADR 0135, 2026-12-24, Claude Code Mac): on `main` (d9c6d8d, d5327ad, then the channel isolation), live on Vercel. Migration 0127 on DEV; **production: the user runs it themselves** (0125?/0126/0127 pending there)
 - Production `/communication` (and `/inbox`, which redirects there) showed `relation "social_reply" does not exist` until 0127 is

@@ -27,3 +27,16 @@ buyer app because every figure in the design is agency data). Plan and mapping: 
 - **§8 The agent popup talks.** Its left pane is the assistant itself (`useAssistant`, `/api/assistant`): the same server, rules, limits and approval cards (drawn with the assistant's own `FrameView`). Email, Listing and Marketing talk in their ADR 0088 chats (`email`, `listing_copy`, `social`); Lead, Monitor and Scheduling in the everyday chat (`team_meetings` only books colleagues' meetings). The browser remembers each agent's conversation (`localStorage hub-chat:<agent>`); a scoped agent otherwise reopens this person's newest chat in its scope; the server checks the conversation is theirs before it opens. Above the chat: the agent's intro and its accounts (`hubConnections` over `listIntegrationSlots`: connected as whom, or what to reconnect).
 - **§9 Approvals: waiting, then decided.** Home lists the waiting cards first, then the ones this person decided last (approved, scheduled, running, rejected, done, failed; `listHubApprovals({ recent })`, their own cards only, newest decision first). Three show; "Show N more" opens the rest in place. A decided card's dialog is read-only: what became of it (its run time, or why it failed) and Close. The AI Approval tab adds a "Recently decided" list under the waiting ones.
 - **§10 Recommendations are never empty.** Found work (opportunities, signals) first; when there are fewer than four, tips top it up (`HUB_MIN_RECOMMENDATIONS`): a due next step on one of their own contacts, their quietest client (nothing for 14+ days, the days counted by SQL), what their setup lacks (no mailbox connected, no contacts), then four fixed everyday ideas (social posts, leads waiting, a listing description, a past client). Fixed words, no model; Done / Dismiss keeps the same closed `site_interest` row for that week (`tip:` keys), so another tip takes its place. No migration.
+
+## Changes, 2026-12-25 (the user: "agent ke liye bhi live hub bana do")
+
+- **The agent console has its own Live Hub** at `/my-live-hub` (sidebar: first, above Communication Centre), the same six pages.
+  One body for both consoles (`components/live-hub/pages.tsx`); the route files only pass their surface, like AI Agents (ADR 0132).
+  No new reads: every core function was already per person — an agent sees their own cards, recommendations, dashboards and
+  automatic work (`automation_status:read`, without `read_all`).
+- **Links follow the console.** The hub's links are written as the agency's paths and turned into the agent desk's by
+  `hubHref` (`/customers` → `/my-contacts`, `/overview` → `/assistant`, `/skills` → `/my-skills`, …). This also fixes AI Agents'
+  Reminders "Open", which sent an agent to the agency's `/customers` and `/settings/integrations`.
+- **Pause works for an agent.** `mayPause` asked for the agency's switch, so it was always false for an agent although
+  `pauseHubAgent` switches their own off. It now asks `can()` with the same resource as the switches (`ownSwitchResource`).
+- **Shortlist per console:** the `hub_pins` cookie lives under `/my-live-hub` on the agent desk. No migration.

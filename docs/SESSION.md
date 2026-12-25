@@ -4,6 +4,15 @@ Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`.
 passes ~10 entries, move the older ones to a new archive file.
 
 
+## 2026-12-25 — Claude Code (Mac) — Live Hub for the agent desk
+- The user asked whether every new screen (Live Hub, Communication Centre, CRM & Contacts, Automation Agent, AI Agents, Leads)
+  exists on the agent console too. All did except Live Hub (ADR 0130 had built it for the agency only). They asked for it, then
+  push and merge to `main`.
+- Built `/my-live-hub` from the same body as the agency's; `hubHref` maps the hub's links to the agent desk. Found and fixed:
+  `mayPause` false for every agent; AI Agents' Reminders "Open" pointed agents at agency pages.
+- Verified: unit + break-test, typecheck, lint, console build, e2e both consoles on DEV with two break-tests red.
+- NOT done: a person looking at it in a browser; the e2e against a production build (Secure cookie over http, see STATUS).
+
 ## 2026-12-24 (latest, 2) — Claude Code (Mac) — prod page empty before 0127; channels isolated
 - The user pushed d5327ad before the prod migration; prod `/communication` showed `relation "social_reply" does not exist` and no
   rows (25 unread emails behind it). They run the migration themselves (backup.sh, then `db:migrate` with CONFIRM_PRODUCTION).

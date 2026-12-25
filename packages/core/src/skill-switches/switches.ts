@@ -33,7 +33,7 @@ export function holderOf(role: MembershipRole | null | undefined): SwitchHolder 
 }
 
 /** The `can()` resource for a person's own switches. */
-function resourceFor(actor: Actor) {
+export function ownSwitchResource(actor: Actor) {
   return { type: 'skill_switch', agencyId: actor.agencyId, ...(holderOf(actor.membershipRole) === 'personal' ? { ownerId: actor.userId } : {}) };
 }
 
@@ -75,7 +75,7 @@ export async function isPairedSkillOn(db: DbOrTx, agencyId: string, userId: stri
 
 /** The switches this person holds, in catalog order. */
 export async function listSkillSwitches(db: DbOrTx, actor: Actor): Promise<{ holder: SwitchHolder; skills: SkillSwitchView[] }> {
-  if (!actor.agencyId || !can(actor, 'skill_switch:read', resourceFor(actor))) throw new SkillSwitchError('forbidden', 'You do not have access to Skills.');
+  if (!actor.agencyId || !can(actor, 'skill_switch:read', ownSwitchResource(actor))) throw new SkillSwitchError('forbidden', 'You do not have access to Skills.');
   const holder = holderOf(actor.membershipRole);
   const rows = await db
     .select({ key: skillSwitch.skillKey, enabled: skillSwitch.enabled, at: skillSwitch.updatedAt, by: sql<string | null>`coalesce(${user.name}, ${user.email})` })
@@ -180,7 +180,7 @@ export async function requireSkillOn(db: DbOrTx, actor: Actor, key: SkillKey): P
 }
 
 export async function setSkillSwitch(db: DbOrTx, actor: Actor, key: SkillKey, on: boolean): Promise<void> {
-  if (!actor.agencyId || !can(actor, 'skill_switch:manage', resourceFor(actor))) {
+  if (!actor.agencyId || !can(actor, 'skill_switch:manage', ownSwitchResource(actor))) {
     throw new SkillSwitchError('forbidden', 'You may not change these switches.');
   }
   const holder = holderOf(actor.membershipRole);

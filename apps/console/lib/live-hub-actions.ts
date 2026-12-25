@@ -16,6 +16,12 @@ import { requireActionUserId } from './auth-account';
 
 type Result = { ok: true } | { ok: false; error: string };
 
+/** Both consoles' hubs (and AI Agents, which shows the same cards): every page there is drawn per request. */
+function revalidateHubs() {
+  revalidatePath('/live-hub', 'layout');
+  revalidatePath('/my-live-hub', 'layout');
+}
+
 async function actor() {
   const loaded = await loadActor(await requireActionUserId());
   if (!loaded) throw new HubError('forbidden', 'Database is not configured.');
@@ -32,7 +38,7 @@ function failure(err: unknown, fallback: string): Result {
 export async function editProposedEmailAction(id: string, subject: string, body: string): Promise<Result> {
   try {
     await editProposedEmail(getConsoleDb(), await actor(), String(id), { subject: String(subject ?? ''), body: String(body ?? '') });
-    revalidatePath('/live-hub', 'layout');
+    revalidateHubs();
     return { ok: true };
   } catch (err) {
     return failure(err, 'The draft could not be saved. Try again.');
@@ -43,7 +49,7 @@ export async function editProposedEmailAction(id: string, subject: string, body:
 export async function resolveHubSignalAction(id: string, status: 'done' | 'dismissed'): Promise<Result> {
   try {
     await resolveHubSignal(getConsoleDb(), await actor(), String(id), status === 'done' ? 'done' : 'dismissed');
-    revalidatePath('/live-hub', 'layout');
+    revalidateHubs();
     return { ok: true };
   } catch (err) {
     return failure(err, 'That could not be saved. Try again.');
@@ -54,8 +60,9 @@ export async function resolveHubSignalAction(id: string, status: 'done' | 'dismi
 export async function pauseHubAgentAction(key: string): Promise<Result> {
   try {
     await pauseHubAgent(getConsoleDb(), await actor(), String(key));
-    revalidatePath('/live-hub', 'layout');
+    revalidateHubs();
     revalidatePath('/skills');
+    revalidatePath('/my-skills');
     return { ok: true };
   } catch (err) {
     return failure(err, 'The agent could not be paused. Try again.');
@@ -66,15 +73,17 @@ export async function pauseHubAgentAction(key: string): Promise<Result> {
  * Shortlist: which dashboards the hub's Home shows. Kept for this browser in a cookie; only dashboards this person
  * may open are kept (core's listDashboards), so a pin never shows anything can() did not allow.
  */
-export async function setHubPinsAction(ids: string[]): Promise<Result> {
+export async function setHubPinsAction(ids: string[], surface: 'agency' | 'agent'): Promise<Result> {
   try {
     const a = await actor();
     const open = new Set((await listDashboards(getConsoleDb(), a)).map((d) => d.id.toLowerCase()));
     const pins = parseHubPins((Array.isArray(ids) ? ids : []).map(String).join(',')).filter((id) => open.has(id));
     const jar = await cookies();
-    if (pins.length) jar.set(HUB_PINS_COOKIE, pins.join(','), { path: '/live-hub', httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 60 * 60 * 24 * 365 });
-    else jar.delete({ name: HUB_PINS_COOKIE, path: '/live-hub' });
-    revalidatePath('/live-hub', 'layout');
+    // One shortlist per console: the cookie lives under that console's hub.
+    const path = surface === 'agent' ? '/my-live-hub' : '/live-hub';
+    if (pins.length) jar.set(HUB_PINS_COOKIE, pins.join(','), { path, httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 60 * 60 * 24 * 365 });
+    else jar.delete({ name: HUB_PINS_COOKIE, path });
+    revalidateHubs();
     return { ok: true };
   } catch (err) {
     return failure(err, 'The shortlist could not be saved. Try again.');

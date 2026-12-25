@@ -1,4 +1,5 @@
 import type { HubApproval, HubRecommendation } from '@repo/core/live-hub';
+import { hubHref, type HubSurface } from './paths';
 import type { ApprovalItem } from './approvals';
 import type { RecommendationItem } from './recommendations';
 
@@ -32,7 +33,7 @@ export function toApprovalItem(a: HubApproval): ApprovalItem {
   };
 }
 
-export function toRecommendationItem(o: HubRecommendation): RecommendationItem {
+export function toRecommendationItem(o: HubRecommendation, surface: HubSurface): RecommendationItem {
   // A matched listing is live, so its public page opens for anyone — unlike the console's listing editor.
   const webUrl = process.env.NEXT_PUBLIC_WEB_URL ?? 'http://web.lvh.me:3000';
   const openHref = o.openPath
@@ -52,8 +53,8 @@ export function toRecommendationItem(o: HubRecommendation): RecommendationItem {
     title: o.title,
     detail: o.detail,
     contactName: o.contactName,
-    openHref,
-    askHref: `/overview?${new URLSearchParams({ ...(o.contactId ? { contact: o.contactId } : {}), ask: o.ask }).toString()}`,
+    openHref: openHref && hubHref(surface, openHref),
+    askHref: hubHref(surface, `/overview?${new URLSearchParams({ ...(o.contactId ? { contact: o.contactId } : {}), ask: o.ask }).toString()}`),
     listingHref: o.kind === 'buyer_match' && o.listingId ? `${webUrl}/listing/${o.listingId}` : null,
     createdAt: o.createdAt,
   };

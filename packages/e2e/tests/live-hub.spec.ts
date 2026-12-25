@@ -229,3 +229,112 @@ test('LIVE HUB: tabs, dialogs, edit, approve, postpone, dismiss, shortlist and t
     await sql.end();
   }
 });
+
+// The agent console's own Live Hub (2026-12-25): the same six pages under /my-live-hub, only this agent's work, and no
+// link leads to the agency console's pages (which an agent cannot open).
+const AGENCY_ONLY = /^\/(live-hub|customers|overview|skills|projects|settings|control-centre|workflows|leads|inbox|missed-calls|social-posts|bulk-email|communication|ai-agents|automations)(\/|\?|$)/;
+
+async function linksStayOnAgentDesk(page: Page) {
+  const hrefs = await page.locator('main a[href], [role="dialog"] a[href], aside a[href]').evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''));
+  const wrong = hrefs.filter((h) => h.startsWith('/') && AGENCY_ONLY.test(h));
+  expect(wrong, `agency links on ${page.url()}`).toEqual([]);
+}
+
+test('LIVE HUB on the agent desk: sidebar, own cards only, tabs, approve, recommendation, workforce, timeline, shortlist', async ({ page }) => {
+  const w = world();
+  const sql = sqlClient();
+  const me = w.a.agent.id;
+  const owner = w.a.owner.id;
+  const A = w.a.agencyId;
+  const contact = { id: w.a.contactId, name: `Cora ${w.tag}` };
+  const min = (m: number) => new Date(Date.now() + m * 60_000);
+  const note = async (userId: string, title: string, body: string) =>
+    (
+      await sql`insert into proposed_action ${sql({
+        agency_id: A, user_id: userId, contact_id: contact.id, tool: 'add_note', args: sql.json({ tool: 'add_note', contactId: contact.id, body, private: false } as never),
+        card: sql.json({ title, contact, lines: [{ label: 'Contact', value: contact.name }], text: { label: 'Note', value: body }, notes: [] } as never),
+        idempotency_key: randomUUID(), expires_at: min(60 * 24), status: 'proposed', created_at: min(-3),
+      } as Record<string, unknown>)} returning id`
+    )[0]!.id as string;
+
+  try {
+    const mine = await note(me, `Agent note ${w.tag}`, 'Live Hub e2e agent note');
+    await note(owner, `Owner note ${w.tag}`, 'Live Hub e2e owner note');
+    await sql`insert into opportunity (agency_id, user_id, kind, contact_id, facts, dedupe_key)
+      values (${A}, ${me}, 'unanswered_mail', ${contact.id}, ${sql.json({ contactName: contact.name, subject: 'Body corporate?' })}, ${`${w.tag}-lh-agent`})`;
+    await sql`insert into dashboard (agency_id, created_by, title, widgets, audience)
+      values (${A}, ${me}, ${`Mine ${w.tag}`}, ${sql.json([{ widget: 'new_leads', params: {} }])}, 'private')`;
+
+    await signIn(page, urls.agent, w.a.agent.email);
+    await page.getByRole('link', { name: 'Live Hub', exact: true }).click();
+    await expect(page).toHaveURL(/\/my-live-hub$/);
+    // Only this agent's card waits: the owner's is not theirs to see.
+    await expect(page.getByRole('link', { name: /Awaiting Approval\s*1/ })).toBeVisible();
+    const approvalsHome = page.locator('section[aria-labelledby="section-approval-title"]');
+    await expect(approvalsHome).toContainText(`Agent note ${w.tag}`);
+    await expect(approvalsHome).not.toContainText(`Owner note ${w.tag}`);
+    await expect(page.locator('section[aria-labelledby="section-recommendations-title"]')).toContainText('waiting for a reply');
+    await expect(page.getByRole('heading', { name: '4. Your AI Workforce' })).toBeVisible();
+    await linksStayOnAgentDesk(page);
+    await shot(page, 'agent-home');
+
+    // Every tab is the agent's own page.
+    for (const [tab, path] of [
+      ['AI Approval', 'approvals'],
+      ['AI Recommendation', 'recommendations'],
+      ['Custom Dashboard', 'dashboards'],
+      ['Your AI Workforce', 'workforce'],
+    ] as const) {
+      await page.getByRole('navigation', { name: 'Workspace views' }).getByRole('link', { name: tab }).click();
+      await expect(page).toHaveURL(new RegExp(`/my-live-hub/${path}$`));
+      await expect(page.getByRole('heading', { level: 1, name: tab })).toBeVisible();
+      await linksStayOnAgentDesk(page);
+    }
+    // The workforce popup: its links (Resume, accounts, timeline, full chat) are the agent desk's.
+    await page.locator('article').filter({ hasText: 'Email Assistant' }).first().click({ position: { x: 24, y: 24 } });
+    await expect(page.getByRole('dialog')).toContainText('Email Assistant');
+    await linksStayOnAgentDesk(page);
+    await page.keyboard.press('Escape');
+
+    // Approve the agent's own card: done, and the note is written.
+    await page.goto(`${urls.agent}/my-live-hub/approvals`);
+    const row = (title: string) => page.locator('article:not([data-status]), article[data-status="proposed"]').filter({ hasText: title });
+    const dialog = page.getByRole('dialog');
+    await row(`Agent note ${w.tag}`).getByRole('button', { name: 'View' }).click();
+    await dialog.getByRole('button', { name: 'Approve' }).click();
+    await expect(row(`Agent note ${w.tag}`)).toHaveCount(0);
+    await expect.poll(async () => (await sql`select status from proposed_action where id = ${mine}`)[0]!.status).toBe('done');
+
+    // A recommendation opens the contact on the agent desk.
+    await page.goto(`${urls.agent}/my-live-hub/recommendations`);
+    await row('waiting for a reply').getByRole('button', { name: 'View' }).click();
+    await linksStayOnAgentDesk(page);
+    await expect(dialog.locator(`a[href^="/my-contacts/${contact.id}"]`).first()).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    // The timeline: its day / week / month links stay under /my-live-hub.
+    await page.goto(`${urls.agent}/my-live-hub/schedule`);
+    await page.getByRole('tab', { name: 'Weekly' }).click();
+    await expect(page).toHaveURL(/\/my-live-hub\/schedule\?view=week/);
+    await linksStayOnAgentDesk(page);
+
+    // Shortlist the agent's dashboard; the agent's Home shows it, and View opens it on the agent desk.
+    await page.goto(`${urls.agent}/my-live-hub/dashboards`);
+    await page.getByRole('button', { name: 'Shortlist' }).click();
+    await dialog.getByRole('checkbox').first().check();
+    await dialog.getByRole('button', { name: 'Update' }).click();
+    await expect(page.getByText('On homepage', { exact: true })).toBeVisible();
+    await page.goto(`${urls.agent}/my-live-hub`);
+    const dashHome = page.locator('section[aria-labelledby="section-custom-dashboard-title"]');
+    await expect(dashHome).toContainText(`Mine ${w.tag}`);
+    await expect(dashHome.locator('a[href^="/my-projects/"]')).toHaveCount(1);
+    await shot(page, 'agent-shortlist');
+  } finally {
+    await sql`delete from proposed_action where agency_id = ${A} and user_id in (${me}, ${owner})`;
+    await sql`delete from note where contact_id = ${contact.id} and body like 'Live Hub e2e%'`;
+    await sql`delete from opportunity where agency_id = ${A} and dedupe_key = ${`${w.tag}-lh-agent`}`;
+    await sql`delete from opportunity where agency_id = ${A} and user_id = ${me} and kind = 'site_interest'`;
+    await sql`delete from dashboard where agency_id = ${A} and title = ${`Mine ${w.tag}`}`;
+    await sql.end();
+  }
+});

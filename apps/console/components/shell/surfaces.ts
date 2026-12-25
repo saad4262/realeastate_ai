@@ -184,8 +184,10 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
     groups: [
       // ADR 0132: every skill as its own AI agent; the hearted ones follow as "My Agents".
       // ADR 0135: their email and texts in one place, answered from there.
+      // ADR 0130: the agent's own Live Hub — their cards, recommendations, dashboards and AI workforce.
       {
         items: [
+          { href: '/my-live-hub', label: 'Live Hub', icon: 'sensors' },
           { href: '/my-communication', label: 'Communication Centre', icon: 'forum', count: 'unreadMail', countLabel: 'unread' },
           { href: '/my-leads', label: 'Leads & Opportunities', icon: 'person_search' },
           { href: '/assistant', label: 'New Task', icon: 'edit_square' },
