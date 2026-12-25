@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { AppFrame } from '../../../components/app-frame';
 import { ListingCard } from '../../../components/listing-card';
+import { Icon } from '../../../components/icons';
 import { PrefetchOnIntent } from '../../../components/prefetch-on-intent';
 import { HomeSearch } from '../../../components/home-search';
 import { cachedSearch } from '../../../lib/cached';
@@ -67,21 +68,21 @@ const EXPLORE = [
     title: 'What can I afford?',
     text: 'Repayments, stamp duty and the cash you need upfront, from rates we check.',
     cta: 'Open the calculator',
-    icon: '$',
+    icon: 'chart',
   },
   {
     href: '/sold',
     title: 'Recently sold',
     text: 'What homes near you actually sold for, and when.',
     cta: 'See sold homes',
-    icon: '✓',
+    icon: 'home',
   },
   {
     href: '/chat?agent=tasks',
     title: 'Get property alerts',
     text: 'New listings that match your search, emailed when they appear.',
     cta: 'Set up an alert',
-    icon: '✉',
+    icon: 'bell',
   },
 ] as const;
 
@@ -133,11 +134,11 @@ export default async function HomePage() {
               {EXPLORE.map((tile) => (
                 <Link key={tile.href} href={tile.href} className={styles.tile}>
                   <span className={styles.tileArt} aria-hidden>
-                    {tile.icon}
+                    <Icon name={tile.icon} />
                   </span>
                   <h3 className={styles.tileTitle}>{tile.title}</h3>
                   <p className={styles.tileText}>{tile.text}</p>
-                  <span className={styles.tileLink}>{tile.cta}</span>
+                  <span className={styles.tileLink}>{tile.cta} →</span>
                 </Link>
               ))}
             </div>

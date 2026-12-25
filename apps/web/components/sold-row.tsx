@@ -42,20 +42,21 @@ export function SoldResultRow({
     ] as ({ icon: IconName; value: number; label: string } | null)[]
   ).filter((s) => s !== null);
 
+  // Stitch "Browse Pakenham (2, v4)": agency strip, the photo with a "Sold" pill, then the price over the address.
   return (
-    <article className="relative overflow-hidden rounded-md border border-line-subtle bg-card shadow-card transition hover:border-line-strong hover:shadow-raised motion-reduce:transition-none">
-      <div className="flex items-center justify-between gap-sm border-b border-line-subtle px-md py-2">
-        <span className="truncate text-label-sm uppercase text-ink-faint">{sale.agencyName}</span>
-        <span className="shrink-0 text-label-sm text-ink-faint">Sold {sale.soldOn}</span>
+    <article className="relative overflow-hidden rounded-xl border border-line bg-card transition hover:border-line-strong hover:shadow-card motion-reduce:transition-none">
+      <div className="flex h-12 items-center justify-between gap-3 border-b border-line-subtle px-4 text-[11px]">
+        <span className="truncate font-semibold tracking-wide text-ink/80">{sale.agencyName}</span>
+        <span className="shrink-0 font-medium text-ink-soft">Sold {sale.soldOn}</span>
       </div>
 
-      <div className="relative aspect-[16/9] w-full overflow-hidden sm:aspect-[21/9]">
+      <div className="relative aspect-[2/1] w-full overflow-hidden bg-sunken">
         {src ? (
           <Image
             src={src}
             alt={sale.address}
             fill
-            sizes="(max-width: 640px) 100vw, (max-width: 1200px) 66vw, 800px"
+            sizes="(max-width: 640px) 100vw, 620px"
             className="object-cover"
           />
         ) : (
@@ -68,47 +69,38 @@ export function SoldResultRow({
           />
         )}
 
-        <div className="absolute left-md top-md">
-          <span className="rounded-sm bg-ink/85 px-2 py-1 text-label-sm uppercase text-canvas">
-            Sold
-          </span>
-        </div>
-
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-md pb-md pt-xl">
-          <span className="font-display text-headline-lg text-white">{sale.price}</span>
-        </div>
+        <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-line/60 bg-card px-2.5 py-1 text-[12px] font-medium text-ink shadow-card">
+          <span aria-hidden className="size-2 rounded-full bg-amber-400" />
+          Sold
+        </span>
       </div>
 
-      <div className="grid gap-sm p-md sm:p-lg">
-        <div>
-          <h3 className="text-headline-md text-ink">
-            {sale.historyPath ? (
-              // The overlay makes the whole card the one link, as on ResultRow.
-              <Link
-                href={sale.historyPath}
-                prefetch={false}
-                className="text-ink after:absolute after:inset-0 hover:text-brand"
-              >
-                {street}
-              </Link>
-            ) : (
-              street
-            )}
-          </h3>
-          <p className="text-body-md text-ink-soft">
-            {sale.suburb}, {sale.state} {sale.postcode}
-          </p>
-        </div>
+      <div className="p-5">
+        <p className="m-0 mb-2 text-[18px] font-bold text-ink">{sale.price}</p>
+        <h3 className="m-0 text-[14px] font-semibold text-ink">
+          {sale.historyPath ? (
+            // The overlay makes the whole card the one link, as on ResultRow.
+            <Link
+              href={sale.historyPath}
+              prefetch={false}
+              className="text-ink after:absolute after:inset-0 hover:text-brand"
+            >
+              {street}
+            </Link>
+          ) : (
+            street
+          )}
+        </h3>
+        <p className="m-0 mb-3 text-[12px] text-ink-soft">
+          {sale.suburb}, {sale.state} {sale.postcode}
+        </p>
 
         {specs.length > 0 ? (
-          <div className="flex flex-wrap items-center gap-x-lg gap-y-sm">
+          <div className="mb-3 flex flex-wrap items-center gap-3 text-[12px] text-ink/80">
             {specs.map((s) => (
-              <span key={s.icon} className="flex items-center gap-1.5 text-ink">
-                <Icon name={s.icon} />
-                <span className="text-data">{s.value}</span>
-                <span className="sr-only sm:not-sr-only sm:text-body-sm sm:text-ink-soft">
-                  {s.label}
-                </span>
+              <span key={s.icon} className="inline-flex items-center gap-1">
+                <Icon name={s.icon} className="size-[15px] text-ink-soft" />
+                {s.value} {s.label}
               </span>
             ))}
           </div>
@@ -116,14 +108,14 @@ export function SoldResultRow({
 
         {/* What the ad asked — the comparison people look at a sale for. */}
         {sale.priceDisplay ? (
-          <p className="text-body-md text-ink-soft">Listed at {sale.priceDisplay}</p>
+          <p className="m-0 mb-3 text-[12px] text-ink-soft">Listed at {sale.priceDisplay}</p>
         ) : null}
 
-        <div className="mt-1 flex flex-wrap items-center justify-between gap-sm border-t border-line-subtle pt-md">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-subtle pt-3 text-[11px]">
           {inSearchedSuburb ? (
-            <span className="text-label-md uppercase text-brand">In {sale.suburb}</span>
+            <span className="font-semibold text-brand">In {sale.suburb}</span>
           ) : sale.distance ? (
-            <span className="text-label-md uppercase text-ink-faint">{sale.distance} away</span>
+            <span className="font-medium text-ink-soft">{sale.distance} away</span>
           ) : (
             <span />
           )}
@@ -132,16 +124,16 @@ export function SoldResultRow({
             // Re-listed since this sale. The link is the live ad, whose page
             // carries this same history — one house, not a sold card and a
             // for-sale card that look like two.
-            <span className="rounded-sm bg-brand px-md py-2 text-label-md uppercase text-brand-ink">
+            <span className="rounded-full bg-brand px-3.5 py-1.5 text-[12px] font-semibold text-brand-ink">
               For sale now · View listing
             </span>
           ) : sale.historyPath ? (
-            <span className="rounded-sm border border-line px-md py-2 text-label-md uppercase text-ink">
+            <span className="rounded-full border border-line bg-card px-3.5 py-1.5 text-[12px] font-medium text-ink">
               Property history
             </span>
           ) : (
             // Under offer: on the market, with no public page to send anyone to.
-            <span className="text-label-md uppercase text-ink-faint">Under offer again</span>
+            <span className="font-medium text-ink-soft">Under offer again</span>
           )}
         </div>
       </div>

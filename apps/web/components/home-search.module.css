@@ -22,8 +22,19 @@
   margin: 0;
   padding-top: 0.1rem;
   border: 1px solid var(--color-line, #e2e8f0);
+  border-radius: 12px;
   box-shadow: var(--shadow-card, 0 1px 2px rgb(15 23 42 / 0.06));
 }
+
+/* Stitch "Browse Pakenham" sizes over /search and /sold: a 13px box, 12px chips, pills and Distance. */
+.bar .field { height: 2.25rem; }
+.bar .input { font-size: 13px; }
+.bar .chip { font-size: 12px; }
+.bar .filters,
+.bar .go { padding: 0.375rem 0.875rem; font-size: 12px; }
+.bar .go { font-weight: 600; }
+.bar .distance { font-size: 12px; }
+.bar .distance select { padding: 0.2rem 0.5rem; }
 
 .title {
   margin: 0 0 1rem;

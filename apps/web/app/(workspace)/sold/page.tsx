@@ -14,6 +14,7 @@ import { ResultsSearch } from '../../../components/results-search';
 import { formatLoc, normalisePlaces, parseLoc, placesPhrase, type PlaceRef } from '@repo/core/listings/url';
 import { PROPERTY_TYPES } from '@repo/core/listings/schema';
 import { SearchBarSkeleton } from '../../../components/skeletons';
+import { BackToResults } from '../../../components/listing-detail-client';
 import { Refreshing, SortBar, SortingProvider } from '../search/sorting';
 import type { RecentSalesSort } from '@repo/core/listings';
 import { looksSignedIn } from '../../../lib/session';
@@ -348,33 +349,27 @@ export default async function SoldPage({
         data-page="sold-index"
         className={`${portalFonts} min-h-screen bg-canvas`}
       >
-        <div className="mx-auto w-full max-w-[1200px] px-gutter pb-xl">
-          <nav
-            aria-label="Breadcrumb"
-            className="flex flex-wrap items-center gap-x-2 gap-y-1 py-md text-body-sm text-ink-soft"
-          >
-            <Link href="/home" className="text-ink-soft hover:text-brand">
-              Home
-            </Link>
-            <span aria-hidden className="text-ink-faint">/</span>
-            <span className="text-ink">Recently sold</span>
-          </nav>
+        {/* Stitch "Browse Pakenham (2, v4)", the sold search: a 920px column, a round Back beside the box, a 290px side column. */}
+        <div className="relative mx-auto w-full max-w-[920px] px-6 pb-20 pt-5">
+          <div className="mb-2.5 lg:absolute lg:left-[-16px] lg:top-[1.6rem] lg:mb-0">
+            <BackToResults fallback="/home" round />
+          </div>
 
           {/* The same box /search has, searching sales instead of listings. */}
           <Suspense fallback={<SearchBarSkeleton />}>
             <ResultsSearch sold />
           </Suspense>
 
-          <h1 className="pt-lg text-headline-xl font-display text-ink">
-            Recently sold properties{' '}
-            {several ? where : suburb ? `in ${[suburb, state].filter(Boolean).join(', ')}` : ''}
+          <h1 className="m-0 mt-6 text-[22px] font-bold tracking-tight text-ink">
+            Sold real estate &amp; property{' '}
+            {several ? where : suburb ? `in ${[suburb, state].filter(Boolean).join(', ')}` : 'across Australia'}
           </h1>
 
-          <div className="mt-sm flex flex-wrap items-center justify-between gap-sm">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-body-md text-ink-soft">{summary}</p>
+              <p className="m-0 text-[12px] text-ink-soft">{summary}</p>
               {filtersText ? (
-                <p className="mt-1 text-body-sm text-ink-soft">
+                <p className="m-0 mt-1 text-[12px] text-ink-soft">
                   Filters: <span className="text-ink">{filtersText}</span>{' '}
                   <Link href={unfilteredHref} className="text-brand hover:underline">
                     Clear
@@ -385,7 +380,7 @@ export default async function SoldPage({
           </div>
 
           {/* ADR 0123: List | Map, with sort where there is a list. */}
-          <div className="mt-md flex flex-wrap items-end justify-between gap-sm border-b border-line-subtle">
+          <div className="mt-3 flex flex-wrap items-end justify-between gap-3 border-b border-line-subtle">
             <ViewTabs kind="sold" current={view} hrefFor={viewHref} />
             {view === 'list' ? (
               <div className="pb-2">
@@ -408,15 +403,15 @@ export default async function SoldPage({
             </div>
           ) : (
 
-          <div className="grid items-start gap-lg pt-lg xl:grid-cols-12">
-            <section className="xl:col-span-8">
+          <div className="mt-4 grid items-start gap-5 lg:grid-cols-[1fr_290px]">
+            <section className="min-w-0">
               <Refreshing>
               {sales.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-line px-md py-xl text-center">
-                  <p className="text-body-md text-ink">
+                <div className="rounded-xl border border-dashed border-line px-6 py-10 text-center">
+                  <p className="m-0 text-[14px] font-semibold text-ink">
                     {filtersText ? 'No sales match these filters.' : 'Nothing to show here yet.'}
                   </p>
-                  <p className="mt-1 text-body-sm text-ink-soft">
+                  <p className="m-0 mt-1 text-[12px] text-ink-soft">
                     {filtersText ? (
                       <Link href={unfilteredHref} className="text-brand hover:underline">
                         See every sale here without filters
@@ -427,14 +422,14 @@ export default async function SoldPage({
                   </p>
                   <Link
                     href={forSaleHref}
-                    className="mt-md inline-flex items-center justify-center rounded-md bg-brand px-md py-sm text-body-md text-brand-ink transition hover:opacity-90"
+                    className="mt-4 inline-flex items-center justify-center rounded-full bg-brand px-4 py-1.5 text-[12px] font-semibold text-brand-ink transition hover:bg-brand-deep"
                   >
                     See what is for sale now
                   </Link>
                 </div>
               ) : (
                 <>
-                  <div className="grid gap-md">
+                  <div className="grid gap-5">
                     {sales.map((sale) => (
                       <SoldResultRow key={sale.listingId} sale={sale} searchedSuburb={suburb} />
                     ))}
@@ -469,17 +464,17 @@ export default async function SoldPage({
               </Refreshing>
             </section>
 
-            <aside className="grid gap-md xl:sticky xl:top-lg xl:col-span-4">
+            <aside className="grid gap-4 lg:sticky lg:top-5">
               <Panel title={suburb ? `Buying in ${suburb}?` : 'Buying?'}>
-                <div className="grid gap-sm px-md py-sm">
-                  <p className="text-body-sm text-ink-soft">
+                <div className="grid gap-3 p-4">
+                  <p className="m-0 text-[12px] leading-relaxed text-ink-soft">
                     These have sold and are not for sale. See what is on the market now
                     {suburb ? ` ${near ? `around ${suburb}` : `in ${suburb}`}` : ''}.
                   </p>
                   <Link
                     href={forSaleHref}
                     prefetch={false}
-                    className="inline-flex items-center justify-center rounded-sm bg-brand px-md py-2 text-label-md uppercase text-brand-ink transition hover:bg-brand-deep"
+                    className="inline-flex items-center justify-center rounded-full bg-brand px-4 py-1.5 text-[12px] font-semibold text-brand-ink transition hover:bg-brand-deep"
                   >
                     Homes for sale
                   </Link>
@@ -487,7 +482,7 @@ export default async function SoldPage({
               </Panel>
 
               <Panel title="About these sales">
-                <p className="px-md py-sm text-body-sm text-ink-soft">
+                <p className="m-0 p-4 text-[12px] leading-relaxed text-ink-soft">
                   This portal only knows the sales its own agencies recorded, so a quiet
                   list does not mean a quiet suburb. Prices are the recorded sale prices.
                 </p>

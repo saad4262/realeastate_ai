@@ -2,9 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { buildPlan, dayText, GAP_OPTIONS, INSIDE_OPTIONS, kmText, localDay, parsePlanLink, planQuery, routeUrl, timeText, type DayPlan, type PlanStop } from '@repo/core/inspections';
 import { consumerSkillBlocks, consumerSkillOffMessage } from '@repo/core/consumer-skills';
-import { WebShell } from '../../components/web-shell';
-import { getWebDb } from '../../lib/db';
-import { currentWebUser } from '../../lib/session';
+import { WebShell } from '../../../components/web-shell';
+import { portalFonts } from '../../portal-fonts';
+import { getWebDb } from '../../../lib/db';
+import { currentWebUser } from '../../../lib/session';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Plan your inspections', robots: { index: false, follow: false } };
@@ -98,7 +99,7 @@ export default async function InspectionsPage({ searchParams }: { searchParams: 
             : 'None of these homes has an open-for-inspection time listed. Ask the agent for a private appointment.'}
       </p>
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <section className="rounded-2xl border border-line bg-card p-5">
+        <section className="rounded-xl border border-line bg-card p-5">
           <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-ink-soft">The plan</h2>
           <ol className="m-0 list-none p-0">
             {plan.stops.map((s, i) => (
@@ -184,7 +185,7 @@ export default async function InspectionsPage({ searchParams }: { searchParams: 
         </section>
 
         <div className="grid content-start gap-4">
-          <form method="get" className="rounded-2xl border border-line bg-card p-5 text-sm">
+          <form method="get" className="rounded-xl border border-line bg-card p-5 text-sm">
             <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-ink-soft">Your settings</h2>
             <input type="hidden" name="l" value={new URLSearchParams(query).get('l') ?? ''} />
             <input type="hidden" name="s" value={new URLSearchParams(query).get('s') ?? ''} />
@@ -215,7 +216,7 @@ export default async function InspectionsPage({ searchParams }: { searchParams: 
           </form>
 
           {plan.notThisDay.length ? (
-            <section className="rounded-2xl border border-line bg-card p-5 text-sm">
+            <section className="rounded-xl border border-line bg-card p-5 text-sm">
               <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-ink-soft">Not this day</h2>
               <ul className="m-0 grid list-none gap-2 p-0">
                 {plan.notThisDay.map((n) => (
@@ -241,10 +242,12 @@ export default async function InspectionsPage({ searchParams }: { searchParams: 
 
 function Shell({ title, children }: { title?: string | undefined; children: React.ReactNode }) {
   return (
-    <WebShell>
-      <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6">
-        <h1 className="font-display text-3xl font-semibold tracking-tight text-ink">{title ?? 'Plan your inspections'}</h1>
+    <WebShell bare>
+      <main data-skin="portal" data-page="tool" className={`${portalFonts} min-h-screen bg-canvas px-6 pb-16 pt-6 text-[14px]`}>
+        <div className="mx-auto w-full max-w-[920px]">
+        <h1 className="text-[22px] font-bold tracking-tight text-ink">{title ?? 'Plan your inspections'}</h1>
         {children}
+      </div>
       </main>
     </WebShell>
   );

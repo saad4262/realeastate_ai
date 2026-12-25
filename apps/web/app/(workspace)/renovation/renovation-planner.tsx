@@ -94,7 +94,7 @@ export function RenovationPlanner({ listing, quoteScope, estimates }: { listing:
     <>
       <Steps done={plan ? 2 : 0} estimates={estimates} />
       <div className="mt-4 grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
-        <section id="describe" className="h-fit scroll-mt-36 lg:scroll-mt-20 rounded-2xl border border-line bg-card p-4 sm:p-5 lg:sticky lg:top-20">
+        <section id="describe" className="h-fit scroll-mt-36 lg:scroll-mt-20 rounded-xl border border-line bg-card p-4 sm:p-5 lg:sticky lg:top-20">
           <StepTitle n={1} title="Describe the work" />
           {listing ? (
             <div className="mt-3 text-sm">
@@ -144,7 +144,7 @@ export function RenovationPlanner({ listing, quoteScope, estimates }: { listing:
         </section>
 
         <div ref={results} className="min-w-0 scroll-mt-36 lg:scroll-mt-20">
-          <section id="plan" className="mb-4 scroll-mt-36 lg:scroll-mt-20 rounded-2xl border border-line bg-card p-4 sm:p-5">
+          <section id="plan" className="mb-4 scroll-mt-36 lg:scroll-mt-20 rounded-xl border border-line bg-card p-4 sm:p-5">
             <StepTitle n={2} title={estimates ? 'Your plan and estimate' : 'Your plan'} />
             {plan ? (
               <>
@@ -160,7 +160,7 @@ export function RenovationPlanner({ listing, quoteScope, estimates }: { listing:
             )}
           </section>
 
-          <section id="quotes" className="scroll-mt-36 lg:scroll-mt-20 rounded-2xl border border-line bg-card p-4 sm:p-5">
+          <section id="quotes" className="scroll-mt-36 lg:scroll-mt-20 rounded-xl border border-line bg-card p-4 sm:p-5">
             <StepTitle n={3} title="Compare builders’ quotes" />
             <p className="mb-4 mt-2 text-sm text-ink-soft">
               The real price comes from a builder who has seen the home. Ask at least three for a written quote{plan ? ' for the work above' : ''}, then add each one here.

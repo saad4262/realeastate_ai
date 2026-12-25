@@ -3,9 +3,10 @@ import Link from 'next/link';
 import { consumerSkillBlocks, consumerSkillOffMessage } from '@repo/core/consumer-skills';
 import { renovationListing } from '@repo/core/renovation';
 import { estimatesFresh } from '@repo/core/renovation/estimates';
-import { WebShell } from '../../components/web-shell';
-import { getWebDb } from '../../lib/db';
-import { currentWebUser } from '../../lib/session';
+import { WebShell } from '../../../components/web-shell';
+import { portalFonts } from '../../portal-fonts';
+import { getWebDb } from '../../../lib/db';
+import { currentWebUser } from '../../../lib/session';
 import { RenovationPlanner } from './renovation-planner';
 
 export const dynamic = 'force-dynamic';
@@ -33,10 +34,11 @@ export default async function RenovationPage({ searchParams }: { searchParams: P
   const estimates = process.env.RENOVATION_ESTIMATES === 'on' && estimatesFresh(new Date());
 
   return (
-    <WebShell account={{ signedIn: Boolean(user) }}>
-      <main className="mx-auto w-full max-w-6xl pb-16 pt-6">
-        <h1 className="font-display text-3xl font-semibold tracking-tight text-ink">Plan a renovation</h1>
-        <p className="mt-1 max-w-[70ch] text-ink-soft">
+    <WebShell bare account={{ signedIn: Boolean(user) }}>
+      <main data-skin="portal" data-page="tool" className={`${portalFonts} min-h-screen bg-canvas px-6 pb-16 pt-6 text-[14px]`}>
+        <div className="mx-auto w-full max-w-[920px]">
+        <h1 className="text-[22px] font-bold tracking-tight text-ink">Plan a renovation</h1>
+        <p className="mt-1 max-w-[70ch] text-[13px] text-ink-soft">
           Three steps: tell us what you would change, see the plan{estimates ? ' and a rough budget' : ''}, then compare the quotes builders send you.
         </p>
         {found ? (
@@ -72,6 +74,7 @@ export default async function RenovationPage({ searchParams }: { searchParams: P
             </p>
           </>
         )}
+      </div>
       </main>
     </WebShell>
   );

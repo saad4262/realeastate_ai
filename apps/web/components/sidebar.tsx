@@ -43,7 +43,7 @@ const NAV: readonly { href: string; label: string; icon: GlyphName; also?: strin
 ];
 
 /** The two ways to search (2026-12-16): by hand, on the old Home and the pages it leads to, or by asking. */
-const BROWSE = ['/home', '/search', '/sold', '/suburb', '/listing', '/property', '/compare', '/agents'];
+const BROWSE = ['/home', '/search', '/sold', '/suburb', '/listing', '/property', '/compare', '/agents', '/agent', '/agency', '/affordability', '/inspections', '/opportunities', '/renovation'];
 
 const under = (path: string, href?: string) => Boolean(href) && (path === href || path.startsWith(`${href}/`));
 

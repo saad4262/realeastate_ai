@@ -6,8 +6,9 @@ import { portalFonts } from '../../portal-fonts';
 export default function SoldLoading() {
   return (
     <WebShell bare>
-      <main data-skin="portal" className={`${portalFonts} min-h-screen bg-canvas`}>
-        <div className="mx-auto w-full max-w-[1200px] px-gutter pb-xl">
+      {/* Its own data-page: smoke reads "sold-index" as proof the page itself rendered, not this skeleton. */}
+      <main data-skin="portal" data-page="sold-loading" className={`${portalFonts} min-h-screen bg-canvas`}>
+        <div className="mx-auto w-full max-w-[920px] px-6 pb-20 pt-5">
           <ResultListSkeleton />
         </div>
       </main>

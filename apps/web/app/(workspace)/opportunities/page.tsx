@@ -15,9 +15,10 @@ import {
   type OpportunityAsk,
   type SignalKind,
 } from '@repo/core/buyer-opportunities';
-import { WebShell } from '../../components/web-shell';
-import { getWebDb } from '../../lib/db';
-import { currentWebUser } from '../../lib/session';
+import { WebShell } from '../../../components/web-shell';
+import { portalFonts } from '../../portal-fonts';
+import { getWebDb } from '../../../lib/db';
+import { currentWebUser } from '../../../lib/session';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Opportunities', robots: { index: false, follow: false } };
@@ -83,7 +84,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
     <Shell>
       <p className="mt-1 max-w-prose text-ink-soft">Homes for sale whose own records show something worth asking the agent about. These are facts from this site&rsquo;s records, not a judgement of value.</p>
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <section className="rounded-2xl border border-line bg-card p-5">
+        <section className="rounded-xl border border-line bg-card p-5">
           {profileNote ? <p className="mb-3 rounded-lg bg-notice-soft px-3 py-2 text-sm text-ink">{profileNote}</p> : null}
           {!ask ? (
             <p className="text-ink-soft">Name a suburb or a state to start{user ? <>, or <Link href="/opportunities?mine=1" className="underline">match your profile</Link></> : null}.</p>
@@ -138,7 +139,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
         </section>
 
         <div className="grid content-start gap-4">
-          <form method="get" className="rounded-2xl border border-line bg-card p-5 text-sm">
+          <form method="get" className="rounded-xl border border-line bg-card p-5 text-sm">
             <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-ink-soft">Where and what</h2>
             <label className="flex items-center justify-between gap-2 py-1">
               Suburbs
@@ -202,7 +203,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
           </form>
 
           {found && Object.keys(found.emptyWhy).length ? (
-            <section className="rounded-2xl border border-line bg-card p-5 text-sm">
+            <section className="rounded-xl border border-line bg-card p-5 text-sm">
               <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-ink-soft">What we can&rsquo;t show yet</h2>
               <ul className="m-0 grid list-none gap-3 p-0">
                 {SIGNAL_KINDS.filter((k) => found!.emptyWhy[k]).map((k) => (
@@ -223,10 +224,12 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <WebShell>
-      <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6">
-        <h1 className="font-display text-3xl font-semibold tracking-tight text-ink">Opportunities</h1>
+    <WebShell bare>
+      <main data-skin="portal" data-page="tool" className={`${portalFonts} min-h-screen bg-canvas px-6 pb-16 pt-6 text-[14px]`}>
+        <div className="mx-auto w-full max-w-[920px]">
+        <h1 className="text-[22px] font-bold tracking-tight text-ink">Opportunities</h1>
         {children}
+      </div>
       </main>
     </WebShell>
   );

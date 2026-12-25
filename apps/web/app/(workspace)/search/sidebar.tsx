@@ -35,8 +35,8 @@ import { suburbPath } from '../../../lib/suburb-slug';
 
 export function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="overflow-hidden rounded-md border border-line-subtle bg-card shadow-card">
-      <h2 className="border-b border-line-subtle px-md py-sm text-label-md uppercase text-ink-soft">
+    <section className="overflow-hidden rounded-xl border border-line bg-card">
+      <h2 className="m-0 border-b border-line-subtle px-4 py-3 text-[12px] font-semibold text-ink/80">
         {title}
       </h2>
       {children}

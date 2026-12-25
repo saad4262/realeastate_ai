@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { buildPlan, parsePlanLink, planIcs, reachable } from '@repo/core/inspections';
 import { consumerSkillBlocks, consumerSkillOffMessage } from '@repo/core/consumer-skills';
-import { getWebDb } from '../../../lib/db';
-import { currentWebUser } from '../../../lib/session';
+import { getWebDb } from '../../../../lib/db';
+import { currentWebUser } from '../../../../lib/session';
 import { apiError } from '@repo/core/http/api-error';
 
 export const runtime = 'nodejs';

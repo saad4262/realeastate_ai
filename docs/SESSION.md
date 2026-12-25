@@ -4,7 +4,19 @@ Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`.
 passes ~10 entries, move the older ones to a new archive file.
 
 
-## 2026-12-25 (latest) — Claude Code (Mac) — reserve price on auction listings
+## 2026-12-25 (latest) — Claude Code (Mac) — public pages to Stitch (sold, Explore, the tool pages)
+- The user, from screenshots of /sold and the home's Explore tiles: "everything inside these still has the old design; the UI is
+  Stitch now". Stitch has no screen for these pages, so: /sold drawn to "Browse Pakenham (2, v4)" (the sold search: 920px column,
+  round Back, 22px title, 290px side column, card with the "Sold" pill and price under the photo); the Explore tiles, section titles
+  and Browse pills in the Stitch card style; the results search bar (/search and /sold) at Stitch sizes.
+- The Stitch scope in tailwind.css (Inter, neutral greys, #d91643) now covers every portal page (`[data-page]`), not only agents.
+- /affordability, /inspections, /opportunities, /renovation still opened in the old top-header shell from the sidebar: moved into
+  `app/(workspace)/` (addresses unchanged) with `WebShell bare` and the Stitch scope; the sidebar counts them (and /agent, /agency)
+  as Browse.
+- Checks: web tsc, eslint, web unit 20/20, `next build` exit 0 (/home still static), screenshots of /home, /sold, /search,
+  /affordability, /opportunities at 1440. NOT run: smoke, e2e, dark theme by eye, phone widths.
+
+## 2026-12-25 — Claude Code (Mac) — reserve price on auction listings
 - The user, from a card screenshot: the title text is free; the reserve price (the minimum) is set separately and shown. Chose to relabel
   ADR 0124's estimate as the reserve; no new column. ADR 0124 amended. Branch `feat/auction-reserve-price`, worktree `realestate_ai-reserve`.
 - NOT run: `next build`, a browser, the e2e spec (its text updated). Not pushed: waits on the user's go.

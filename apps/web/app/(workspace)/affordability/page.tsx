@@ -10,9 +10,10 @@ import {
   type DutyEstimate,
 } from '@repo/core/affordability';
 import { consumerSkillBlocks, consumerSkillOffMessage } from '@repo/core/consumer-skills';
-import { WebShell } from '../../components/web-shell';
-import { getWebDb } from '../../lib/db';
-import { currentWebUser } from '../../lib/session';
+import { WebShell } from '../../../components/web-shell';
+import { portalFonts } from '../../portal-fonts';
+import { getWebDb } from '../../../lib/db';
+import { currentWebUser } from '../../../lib/session';
 
 /** Every answer is in the address (decision 5), so every request renders. */
 export const dynamic = 'force-dynamic';
@@ -55,10 +56,11 @@ export default async function AffordabilityPage({ searchParams }: { searchParams
   const result = read.ok && !block ? estimateAffordability(read.input) : null;
 
   return (
-    <WebShell account={{ signedIn: Boolean(user) }}>
-      <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6">
-        <h1 className="font-display text-3xl font-semibold tracking-tight text-ink">What can I afford?</h1>
-        <p className="mt-1 max-w-[70ch] text-ink-soft">Repayments, stamp duty and what you could borrow — worked out from your numbers and each state’s published rates.</p>
+    <WebShell bare account={{ signedIn: Boolean(user) }}>
+      <main data-skin="portal" data-page="tool" className={`${portalFonts} min-h-screen bg-canvas px-6 pb-16 pt-6 text-[14px]`}>
+        <div className="mx-auto w-full max-w-[920px]">
+        <h1 className="text-[22px] font-bold tracking-tight text-ink">What can I afford?</h1>
+        <p className="mt-1 max-w-[70ch] text-[13px] text-ink-soft">Repayments, stamp duty and what you could borrow — worked out from your numbers and each state’s published rates.</p>
 
         {block ? (
           <p role="status" className="mt-6 rounded-xl border border-line bg-card px-4 py-3 text-sm text-ink">
@@ -88,6 +90,7 @@ export default async function AffordabilityPage({ searchParams }: { searchParams
             </div>
           </div>
         )}
+      </div>
       </main>
     </WebShell>
   );
@@ -95,7 +98,7 @@ export default async function AffordabilityPage({ searchParams }: { searchParams
 
 function Card({ title, tag, children }: { title: string; tag?: string; children: React.ReactNode }) {
   return (
-    <section className="mb-4 rounded-2xl border border-line bg-card p-5">
+    <section className="mb-4 rounded-xl border border-line bg-card p-5">
       <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-ink-soft">
         {title} {tag ? <span className="ml-1 rounded-full bg-info-soft px-2 py-0.5 text-[11px] text-info">{tag}</span> : null}
       </h2>
@@ -109,7 +112,7 @@ const labelCls = 'mt-3 block text-sm font-semibold text-ink';
 
 function Inputs({ form }: { form: AffordabilityForm }) {
   return (
-    <form method="get" action="/affordability" className="h-fit rounded-2xl border border-line bg-card p-5">
+    <form method="get" action="/affordability" className="h-fit rounded-xl border border-line bg-card p-5">
       <h2 className="text-xs font-bold uppercase tracking-wider text-ink-soft">The home</h2>
       <label className={labelCls}>
         Price

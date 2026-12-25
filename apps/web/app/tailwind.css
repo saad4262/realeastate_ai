@@ -410,21 +410,18 @@ body {
 }
 
 /*
- * Find agents, an agent's page, an agency's page: Stitch "Browse Pakenham" v5 sets its main area in Inter with
- * neutral greys and its own crimson, whatever the rest of the site uses (the design's `.pakenham-scope`). Fonts in
- * both themes; the colours in light only, so dark keeps its own values.
+ * Every portal page (home, search, sold, a listing, agents, the tools): Stitch "Browse Pakenham" sets its main area in
+ * Inter with neutral greys and its own crimson, whatever the rest of the site uses (the design's `.pakenham-scope`).
+ * Fonts in both themes; the colours in light only, so dark keeps its own values. All pages since 2026-12-25 (the user:
+ * "all the UI is Stitch now"); it was agents, agent and agency pages only.
  */
-[data-skin='portal'][data-page='agents'],
-[data-skin='portal'][data-page='agent-page'],
-[data-skin='portal'][data-page='agency-page'] {
+[data-skin='portal'][data-page] {
   --font-sans: var(--font-inter), 'Segoe UI', sans-serif;
   --font-display: var(--font-inter), 'Segoe UI', sans-serif;
   --font-heading: var(--font-inter), 'Segoe UI', sans-serif;
   font-family: var(--font-sans);
 }
-:root:not([data-theme='dark']) [data-skin='portal'][data-page='agents'],
-:root:not([data-theme='dark']) [data-skin='portal'][data-page='agent-page'],
-:root:not([data-theme='dark']) [data-skin='portal'][data-page='agency-page'] {
+:root:not([data-theme='dark']) [data-skin='portal'][data-page] {
   --color-canvas: #f7f8fa;
   --color-sunken: #f3f4f6;
   --color-ink: #111827;
