@@ -139,7 +139,11 @@ function Spec({
 }
 
 /** Beds, baths, cars, land and the type, as a row. Shared with the Inspections view's card. */
-export function Specs({ listing }: { listing: PublicListingSummary }) {
+export function Specs({
+  listing,
+}: {
+  listing: Pick<PublicListingSummary, 'bedrooms' | 'bathrooms' | 'carSpaces' | 'landAreaSqm' | 'propertyType'>;
+}) {
   const land = landLabel(listing.landAreaSqm);
   const specs: SpecItem[] = ([
     listing.bedrooms !== null ? { icon: 'bed' as const, value: String(listing.bedrooms), label: 'Beds' } : null,

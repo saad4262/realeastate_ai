@@ -82,6 +82,11 @@ export type SoldCard = {
   agentName?: string | null;
   agentPhotoKey?: string | null;
   agentPhotoUrl?: string | null;
+  /** "2 days ago", for /sold's last line; the page is dynamic, so it is never a stale cached phrase. */
+  soldAgo?: string;
+  /** All the photos for /sold's carousel; the chat frame uses mainPhotoKey alone. */
+  photoKeys?: string[];
+  propertyType?: string | null;
   bedrooms: number | null;
   bathrooms: number | null;
   carSpaces: number | null;

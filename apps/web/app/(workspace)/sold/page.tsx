@@ -9,17 +9,16 @@ import { SoldResultRow } from '../../../components/sold-row';
 import { FullMap } from '../../../components/results-map';
 import { ViewTabs, viewOf, type SearchView } from '../../../components/search-views';
 import { ActivityBeacon } from '../../../components/activity-beacon';
-import { Panel, SuburbProfilePanel } from '../search/sidebar';
 import { ResultsSearch } from '../../../components/results-search';
 import { formatLoc, normalisePlaces, parseLoc, placesPhrase, type PlaceRef } from '@repo/core/listings/url';
 import { PROPERTY_TYPES } from '@repo/core/listings/schema';
 import { SearchBarSkeleton } from '../../../components/skeletons';
-import { BackToResults } from '../../../components/listing-detail-client';
 import { Refreshing, SortBar, SortingProvider } from '../search/sorting';
 import type { RecentSalesSort } from '@repo/core/listings';
 import { looksSignedIn } from '../../../lib/session';
 import { cachedPlace, cachedRecentSalesPage } from '../../../lib/cached';
 import { portalFonts } from '../../portal-fonts';
+import { soldAgo } from '../../../lib/days';
 
 export const dynamic = 'force-dynamic';
 
@@ -202,6 +201,7 @@ export default async function SoldPage({
 
   // Formatted here, by the server, exactly as the chat frame formats them —
   // the row never does arithmetic (#4).
+  const now = new Date();
   const sales: SoldCard[] = result.rows.map((sale) => ({
     listingId: sale.listingId,
     propertyId: sale.propertyId,
@@ -211,6 +211,8 @@ export default async function SoldPage({
     postcode: sale.postcode,
     price: AUD.format(sale.soldPrice),
     soldOn: SOLD_ON.format(sale.soldDate),
+    soldAgo: soldAgo(sale.soldDate, now),
+    propertyType: sale.propertyType,
     agencyName: sale.agencyName,
     agencyColor: sale.agencyColor,
     agentName: sale.agentName,
@@ -221,6 +223,7 @@ export default async function SoldPage({
     carSpaces: sale.carSpaces,
     distance: sale.distanceKm === null ? null : `${sale.distanceKm.toFixed(1)} km`,
     mainPhotoKey: sale.mainPhotoKey,
+    photoKeys: sale.photoKeys,
     priceDisplay: sale.priceDisplay,
     latitude: sale.latitude,
     longitude: sale.longitude,
@@ -353,151 +356,132 @@ export default async function SoldPage({
         data-page="sold-index"
         className={`${portalFonts} min-h-screen bg-canvas`}
       >
-        {/* Stitch "Browse Pakenham (2, v4)", the sold search: a 920px column, a round Back beside the box, a 290px side column. */}
-        <div className="relative mx-auto w-full max-w-[920px] px-6 pb-20 pt-5">
-          <div className="mb-2.5 lg:absolute lg:left-[-16px] lg:top-[1.6rem] lg:mb-0">
-            <BackToResults fallback="/home" round />
+        {/* The same frame as /search (the user, 2026-12-25: "sold wali UI same jesa buy ka"): one 12-column grid, the
+            heading, count and tabs over the cards (8), the ads column (4) level with the first card. */}
+        <div className="mx-auto w-full max-w-[1200px] px-gutter pb-xl">
+          <div className="py-md">
+            {/* The same box /search has, searching sales instead of listings. */}
+            <Suspense fallback={<SearchBarSkeleton />}>
+              <ResultsSearch sold />
+            </Suspense>
           </div>
 
-          {/* The same box /search has, searching sales instead of listings. */}
-          <Suspense fallback={<SearchBarSkeleton />}>
-            <ResultsSearch sold />
-          </Suspense>
+          <div className="grid items-start gap-x-lg xl:grid-cols-12">
+            <div className="xl:col-span-8">
+              <h1 className="m-0 pt-sm text-headline-lg font-bold text-ink">
+                Sold real estate &amp; property{' '}
+                {several ? where : suburb ? `in ${[suburb, state].filter(Boolean).join(', ')}` : 'across Australia'}
+              </h1>
 
-          <h1 className="m-0 mt-6 text-[22px] font-bold tracking-tight text-ink">
-            Sold real estate &amp; property{' '}
-            {several ? where : suburb ? `in ${[suburb, state].filter(Boolean).join(', ')}` : 'across Australia'}
-          </h1>
-
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="m-0 text-[12px] text-ink-soft">{summary}</p>
-              {filtersText ? (
-                <p className="m-0 mt-1 text-[12px] text-ink-soft">
-                  Filters: <span className="text-ink">{filtersText}</span>{' '}
-                  <Link href={unfilteredHref} className="text-brand hover:underline">
-                    Clear
-                  </Link>
-                </p>
-              ) : null}
-            </div>
-          </div>
-
-          {/* ADR 0123: List | Map, with sort where there is a list. */}
-          <div className="mt-3 flex flex-wrap items-end justify-between gap-3 border-b border-line-subtle">
-            <ViewTabs kind="sold" current={view} hrefFor={viewHref} />
-            {view === 'list' ? (
-              <div className="pb-2">
-                <SortBar options={sorts} current={currentSort} />
+              <div className="mt-sm">
+                <p className="m-0 text-body-md text-ink-soft">{summary}</p>
+                {filtersText ? (
+                  <p className="m-0 mt-1 text-body-sm text-ink-soft">
+                    Filters: <span className="text-ink">{filtersText}</span>{' '}
+                    <Link href={unfilteredHref} className="text-brand hover:underline">
+                      Clear
+                    </Link>
+                  </p>
+                ) : null}
               </div>
-            ) : null}
-          </div>
 
-          {view === 'map' && sales.length ? (
-            <div className="pt-lg">
-              <Refreshing>
-                {pins.length ? (
-                  <FullMap pins={pins} total={result.total} />
-                ) : (
-                  <p className="rounded-lg border border-dashed border-line px-lg py-xl text-center text-body-md text-ink-soft">
-                    None of these sales has a map position yet. The List view shows them all.
-                  </p>
-                )}
-              </Refreshing>
-            </div>
-          ) : (
-
-          <div className="mt-4 grid items-start gap-5 lg:grid-cols-[1fr_290px]">
-            <section className="min-w-0">
-              <Refreshing>
-              {sales.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-line px-6 py-10 text-center">
-                  <p className="m-0 text-[14px] font-semibold text-ink">
-                    {filtersText ? 'No sales match these filters.' : 'Nothing to show here yet.'}
-                  </p>
-                  <p className="m-0 mt-1 text-[12px] text-ink-soft">
-                    {filtersText ? (
-                      <Link href={unfilteredHref} className="text-brand hover:underline">
-                        See every sale here without filters
-                      </Link>
-                    ) : (
-                      'A sale appears once an agency records one against an address.'
-                    )}
-                  </p>
-                  <Link
-                    href={forSaleHref}
-                    className="mt-4 inline-flex items-center justify-center rounded-full bg-brand px-4 py-1.5 text-[12px] font-semibold text-brand-ink transition hover:bg-brand-deep"
-                  >
-                    See what is for sale now
-                  </Link>
-                </div>
-              ) : (
-                <>
-                  <div className="grid gap-5">
-                    {sales.map((sale) => (
-                      <SoldResultRow key={sale.listingId} sale={sale} searchedSuburb={suburb} />
-                    ))}
+              {/* ADR 0123: List | Map, with sort where there is a list. */}
+              <div className="mt-md flex flex-wrap items-end justify-between gap-sm border-b border-line-subtle">
+                <ViewTabs kind="sold" current={view} hrefFor={viewHref} />
+                {view === 'list' ? (
+                  <div className="pb-2">
+                    <SortBar options={sorts} current={currentSort} />
                   </div>
+                ) : null}
+              </div>
+            </div>
 
-                  {pages > 1 ? (
-                    <nav
-                      aria-label="Pages"
-                      className="mt-lg flex items-center justify-center gap-md text-body-sm"
+            {view === 'map' && sales.length ? (
+              <div className="pt-lg xl:col-span-12">
+                <Refreshing>
+                  {pins.length ? (
+                    <FullMap pins={pins} total={result.total} />
+                  ) : (
+                    <p className="rounded-lg border border-dashed border-line px-lg py-xl text-center text-body-md text-ink-soft">
+                      None of these sales has a map position yet. The List view shows them all.
+                    </p>
+                  )}
+                </Refreshing>
+              </div>
+            ) : (
+              <>
+                <section className="min-w-0 pt-lg xl:col-span-8">
+                  <Refreshing>
+                    {sales.length === 0 ? (
+                      <div className="rounded-lg border border-dashed border-line px-md py-xl text-center">
+                        <p className="m-0 text-body-md text-ink">
+                          {filtersText ? 'No sales match these filters.' : 'Nothing to show here yet.'}
+                        </p>
+                        <p className="m-0 mt-1 text-body-sm text-ink-soft">
+                          {filtersText ? (
+                            <Link href={unfilteredHref} className="text-brand hover:underline">
+                              See every sale here without filters
+                            </Link>
+                          ) : (
+                            'A sale appears once an agency records one against an address.'
+                          )}
+                        </p>
+                        <Link
+                          href={forSaleHref}
+                          className="mt-md inline-flex items-center justify-center rounded-full bg-brand px-4 py-2 text-sm font-semibold text-brand-ink transition hover:bg-brand-deep"
+                        >
+                          See what is for sale now
+                        </Link>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="grid gap-md">
+                          {sales.map((sale) => (
+                            <SoldResultRow key={sale.listingId} sale={sale} />
+                          ))}
+                        </div>
+
+                        {pages > 1 ? (
+                          <nav aria-label="Pages" className="mt-lg flex items-center justify-center gap-md text-body-sm">
+                            {page > 1 ? (
+                              <Link href={hrefFor(page - 1)} rel="prev" className="text-brand hover:underline">
+                                ← Previous
+                              </Link>
+                            ) : (
+                              <span className="text-ink-faint">← Previous</span>
+                            )}
+                            <span className="text-ink-soft">
+                              Page {page} of {pages}
+                            </span>
+                            {page < pages ? (
+                              <Link href={hrefFor(page + 1)} rel="next" className="text-brand hover:underline">
+                                Next →
+                              </Link>
+                            ) : (
+                              <span className="text-ink-faint">Next →</span>
+                            )}
+                          </nav>
+                        ) : null}
+                      </>
+                    )}
+                  </Refreshing>
+                </section>
+
+                {/* shortcut: the same three empty ad slots as /search; wire an ad source when ads are sold. */}
+                <aside aria-label="Advertisements" className="grid gap-md pt-lg xl:sticky xl:top-lg xl:col-span-4">
+                  {[1, 2, 3].map((n) => (
+                    <div
+                      key={n}
+                      data-ad-slot={n}
+                      className="grid h-24 place-items-center rounded-md border border-line-subtle bg-card text-label-md font-semibold text-ink-soft"
                     >
-                      {page > 1 ? (
-                        <Link href={hrefFor(page - 1)} rel="prev" className="text-brand hover:underline">
-                          ← Previous
-                        </Link>
-                      ) : (
-                        <span className="text-ink-faint">← Previous</span>
-                      )}
-                      <span className="text-ink-soft">
-                        Page {page} of {pages}
-                      </span>
-                      {page < pages ? (
-                        <Link href={hrefFor(page + 1)} rel="next" className="text-brand hover:underline">
-                          Next →
-                        </Link>
-                      ) : (
-                        <span className="text-ink-faint">Next →</span>
-                      )}
-                    </nav>
-                  ) : null}
-                </>
-              )}
-              </Refreshing>
-            </section>
-
-            <aside className="grid gap-4 lg:sticky lg:top-5">
-              <Panel title={suburb ? `Buying in ${suburb}?` : 'Buying?'}>
-                <div className="grid gap-3 p-4">
-                  <p className="m-0 text-[12px] leading-relaxed text-ink-soft">
-                    These have sold and are not for sale. See what is on the market now
-                    {suburb ? ` ${near ? `around ${suburb}` : `in ${suburb}`}` : ''}.
-                  </p>
-                  <Link
-                    href={forSaleHref}
-                    prefetch={false}
-                    className="inline-flex items-center justify-center rounded-full bg-brand px-4 py-1.5 text-[12px] font-semibold text-brand-ink transition hover:bg-brand-deep"
-                  >
-                    Homes for sale
-                  </Link>
-                </div>
-              </Panel>
-
-              <Panel title="About these sales">
-                <p className="m-0 p-4 text-[12px] leading-relaxed text-ink-soft">
-                  This portal only knows the sales its own agencies recorded, so a quiet
-                  list does not mean a quiet suburb. Prices are the recorded sale prices.
-                </p>
-              </Panel>
-
-              <Suspense fallback={null}>
-                <SuburbProfilePanel suburb={suburb} state={state} />
-              </Suspense>
-            </aside>
+                      AD {n}
+                    </div>
+                  ))}
+                </aside>
+              </>
+            )}
           </div>
-          )}
         </div>
       </main>
       </SortingProvider>
@@ -511,8 +495,9 @@ const AUD = new Intl.NumberFormat('en-AU', {
   maximumFractionDigits: 0,
 });
 
+// "23 Dec 2026", as the card's last line reads it.
 const SOLD_ON = new Intl.DateTimeFormat('en-AU', {
   day: 'numeric',
-  month: 'long',
+  month: 'short',
   year: 'numeric',
 });

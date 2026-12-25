@@ -65,6 +65,8 @@ export type RecentSale = {
   longitude: number | null;
   /** The cover photo's storage KEY. A key, not a URL — `mediaUrl` makes those. */
   mainPhotoKey: string | null;
+  /** Up to ten photo keys, cover first, for /sold's carousel (same order as mainPhotoKey). */
+  photoKeys: string[];
   /** What the ad said before it sold, when it said anything. */
   priceDisplay: string | null;
   /**
@@ -260,6 +262,12 @@ export async function recentSales(db: Db, query: RecentSalesQuery): Promise<Rece
         order by m.is_main desc, m.sort_order asc, m.created_at asc
         limit 1
       )`,
+      photoKeys: sql<string[]>`array(
+        select m.storage_key from media m
+        where m.listing_id = ${listing.id} and m.kind = 'photo'
+        order by m.is_main desc, m.sort_order asc, m.created_at asc
+        limit 10
+      )`,
       /** Counted by the same statement, so a paged browse still costs one query. */
       totalCount: sql<number>`count(*) over()`,
       lowest: sql<string>`min(${listing.soldPrice}) over()`,
@@ -326,6 +334,7 @@ export async function recentSales(db: Db, query: RecentSalesQuery): Promise<Rece
     longitude: num(r.longitude),
     priceDisplay: r.priceDisplay,
     mainPhotoKey: r.mainPhotoKey ?? null,
+    photoKeys: r.photoKeys ?? [],
     onMarketNow: Boolean(r.onMarketNow),
     liveListingId: r.liveListingId ?? null,
   }));

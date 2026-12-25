@@ -42,6 +42,7 @@ function sale(over: Partial<RecentSale> = {}): RecentSale {
     latitude: -38.0705,
     longitude: 145.4839,
     mainPhotoKey: null,
+    photoKeys: [],
     priceDisplay: 'Offers over $780,000',
     total: 1,
     lowest: 812000,

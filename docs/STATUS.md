@@ -22,6 +22,10 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
   search bar at Stitch sizes; the Stitch scope (Inter, greys, crimson) on every `[data-skin=portal][data-page]` page.
 - /affordability, /inspections, /opportunities, /renovation moved into `app/(workspace)/` (sidebar shell, addresses unchanged).
 - Checks: tsc, eslint, web unit, `next build` exit 0, screenshots. NOT run: smoke, e2e, dark theme, phone widths.
+- Follow-up 2 (same day): /sold is now /search's frame exactly (1200px 12-column grid, same heading, tabs, three ad slots; the
+  Buying/About/suburb panels and the round Back are gone) and SoldResultRow is ResultRow's card (banner, photo carousel with all
+  photos, specs) plus a "Sold" pill and "Sold on 23 Dec 2026 · 2 days ago" (`soldAgo` in apps/web/lib/days.ts, tested). No Save
+  button: addToShortlist only takes public listings.
 - Follow-up (same day): /sold cards carry the search card's yellow banner (agency colour, else yellow; lead agent's name and face).
   `recentSales` now selects agency colour and the lead agent inline (still one statement). /search stays as it was: a Stitch restyle
   of it (62ea98d) was pushed and reverted (b1ace0b) on request.

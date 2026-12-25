@@ -4,7 +4,12 @@ Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`.
 passes ~10 entries, move the older ones to a new archive file.
 
 
-## 2026-12-25 (latest) — Claude Code (Mac) — yellow banner on /sold
+## 2026-12-25 (latest) — Claude Code (Mac) — /sold drawn as /search
+- The user: "sold wali UI same jesa buy ka", with a reference card (Sold pill, "Sold on 23 Dec 2026"). /sold now uses /search's
+  layout and card; recentSales also returns photoKeys (inline array, still one statement). Search page untouched.
+- Checks: tsc (core/ai/web/console), unit (web 22, ai 646, core 2 failing already on main), `next build` exit 0, screenshots.
+
+## 2026-12-25 — Claude Code (Mac) — yellow banner on /sold
 - The user wanted the /sold card (from the home page's "Recently sold") to have the search card's yellow banner. Restyled /search to
   Stitch by mistake (62ea98d), reverted (b1ace0b). Now: `Banner` exported from result-row and used by SoldResultRow; `recentSales`
   selects agency colour, lead agent name and photo inline; the sale date moved beside the price.
