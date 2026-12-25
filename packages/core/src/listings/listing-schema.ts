@@ -64,9 +64,22 @@ export const propertyTypeSchema = z
     }),
   );
 
-/** Display form. The column holds `townhouse`; a buyer should read "Townhouse". */
+/** Display form. The column holds `townhouse`; a buyer should read "Townhouse". `land` reads as the portals print it. */
 export function propertyTypeLabel(type: string): string {
+  if (type === 'land') return 'Residential land';
   return type.charAt(0).toUpperCase() + type.slice(1);
+}
+
+/** The units the listing form takes a land size in. The column is always m². */
+export const LAND_UNITS = { sqm: 1, ha: 10_000, acres: 4_046.8564224 } as const;
+export type LandUnit = keyof typeof LAND_UNITS;
+
+/** A typed size in m² to 2 places (the column's scale). Blank stays blank; anything not a number is passed on for the schema to refuse. */
+export function landSqm(value: string, unit: LandUnit): string | undefined {
+  const v = value.trim().replace(/,/g, '');
+  if (v === '') return undefined;
+  const n = Number(v);
+  return Number.isFinite(n) ? String(Math.round(n * LAND_UNITS[unit] * 100) / 100) : v;
 }
 
 /**

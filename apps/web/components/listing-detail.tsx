@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import Image from 'next/image';
 import type { ListingPageListing, PublicAgentCard, PublicInspection } from '@repo/core/listings';
 import { clockTime, dayWord, dollars, isLandType, landLabel, longDate, priceLabel, type ListingLook } from '@repo/core/listings/format';
+import { propertyTypeLabel } from '@repo/core/listings/schema';
 import { buildMeetingIcs } from '@repo/core/appointments';
 import { mediaUrl } from '@repo/core/media/url';
 import { Icon, type IconName } from './icons';
@@ -56,7 +57,7 @@ export function FactsLine({ listing, look }: { listing: ListingPageListing; look
       {!plot && listing.bedrooms !== null ? fact('bed', String(listing.bedrooms), 'Bedrooms') : null}
       {!plot && listing.bathrooms !== null ? fact('bath', String(listing.bathrooms), 'Bathrooms') : null}
       {!plot && listing.carSpaces !== null ? fact('car', String(listing.carSpaces), 'Car spaces') : null}
-      {listing.propertyType ? <span>• {listing.propertyType.replace(/^./, (c) => c.toUpperCase())}</span> : null}
+      {listing.propertyType ? <span>• {propertyTypeLabel(listing.propertyType)}</span> : null}
     </div>
   );
 }

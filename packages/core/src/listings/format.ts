@@ -1,4 +1,5 @@
 import type { PublicListingSummary } from './search-listings';
+import { propertyTypeLabel } from './listing-schema';
 
 /**
  * How a listing is put into words.
@@ -49,7 +50,7 @@ export function specLine(listing: PublicListingSummary): string {
     listing.bedrooms !== null ? `${listing.bedrooms} bed` : null,
     listing.bathrooms !== null ? `${listing.bathrooms} bath` : null,
     listing.carSpaces !== null ? `${listing.carSpaces} car` : null,
-    listing.propertyType,
+    listing.propertyType ? propertyTypeLabel(listing.propertyType) : null,
   ].filter(Boolean);
   return parts.join(' · ');
 }
@@ -84,9 +85,10 @@ export function channelLabel(channel: PublicListingSummary['channel']): string {
   }
 }
 
-/** Land size, or null when the agency never entered one. */
+/** Land size, or null when the agency never entered one. A hectare and over reads in hectares, as the portals print it: "54.23ha". */
 export function landLabel(landAreaSqm: number | null): string | null {
   if (landAreaSqm === null || !Number.isFinite(landAreaSqm) || landAreaSqm <= 0) return null;
+  if (landAreaSqm >= 10_000) return `${(landAreaSqm / 10_000).toLocaleString('en-AU', { maximumFractionDigits: 2 })}ha`;
   return `${Math.round(landAreaSqm).toLocaleString('en-AU')} m²`;
 }
 

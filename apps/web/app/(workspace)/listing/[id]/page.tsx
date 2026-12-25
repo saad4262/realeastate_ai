@@ -5,6 +5,7 @@ import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { addressLines, isLandType, listingLook, specLine, type ListingLook } from '@repo/core/listings/format';
 import { stateTimeZone } from '@repo/core/inspections/plan';
+import { propertyTypeLabel } from '@repo/core/listings/schema';
 import { WebShell } from '../../../../components/web-shell';
 import { looksSignedIn } from '../../../../lib/session';
 import { ActivityBeacon } from '../../../../components/activity-beacon';
@@ -121,7 +122,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
     { label: listing.state, href: join(search.href, `state=${encodeURIComponent(listing.state)}`) },
     { label: listing.suburb, href: join(search.href, loc) },
     ...(listing.propertyType
-      ? [{ label: listing.propertyType.replace(/^./, (c) => c.toUpperCase()), href: join(search.href, `${loc}&type=${encodeURIComponent(listing.propertyType.toLowerCase())}`) }]
+      ? [{ label: propertyTypeLabel(listing.propertyType), href: join(search.href, `${loc}&type=${encodeURIComponent(listing.propertyType.toLowerCase())}`) }]
       : []),
   ];
 

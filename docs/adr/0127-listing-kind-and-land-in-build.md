@@ -10,3 +10,6 @@
   page does not show rooms for land.
 - **Build searches `channel = 'sale' AND (is_new_build OR type in ('land','acreage'))`**, in `baseFilters`, so the list, map, count
   and every view share it. Labels read "New homes and land". Unit test on the SQL; smoke "a land plot shows in Build".
+- **Amended 2026-12-25 (the user, realestate.com.au as the example):** Land's size is typed in m², ha or acres and stored in m²
+  (`landSqm`); a size of a hectare or more reads "54.23ha" everywhere `landLabel` is used; `land` is labelled "Residential land".
+  No migration. Frontage, depth and zoning are not asked: zoning comes from the pin (`LandAndZoningSection`).

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   createListingInputSchema,
+  landSqm,
   listingDraftSchema,
   propertyDraftSchema,
+  propertyTypeLabel,
 } from './listing-schema';
 
 /**
@@ -223,5 +225,22 @@ describe('description', () => {
   /** The only bound left: this column is read whole by the edit form. */
   it('rejects over 20,000 characters', () => {
     expect(draft({ description: 'a'.repeat(20_001) }).success).toBe(false);
+  });
+});
+
+describe('land size typed in hectares or acres (ADR 0127 amended)', () => {
+  it('stores m² to two places', () => {
+    expect(landSqm('54.23', 'ha')).toBe('542300');
+    expect(landSqm('1', 'acres')).toBe('4046.86');
+    expect(landSqm('1,250', 'sqm')).toBe('1250');
+  });
+  it('leaves blank blank and hands junk to the schema', () => {
+    expect(landSqm('  ', 'ha')).toBeUndefined();
+    expect(landSqm('big', 'ha')).toBe('big');
+    expect(propertyDraftSchema.safeParse({ suburb: 'Pakenham', postcode: '3810', landAreaSqm: landSqm('big', 'ha') }).success).toBe(false);
+  });
+  it('names land as the portals do', () => {
+    expect(propertyTypeLabel('land')).toBe('Residential land');
+    expect(propertyTypeLabel('acreage')).toBe('Acreage');
   });
 });

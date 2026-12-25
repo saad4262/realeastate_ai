@@ -118,6 +118,10 @@ describe('the labels a property page needs', () => {
     expect(landLabel(null)).toBeNull();
     // 0 m² is not a fact about a property, it is an empty field.
     expect(landLabel(0)).toBeNull();
+    // A hectare and over reads like the portals: "54.23ha".
+    expect(landLabel(9_999)).toBe('9,999 m²');
+    expect(landLabel(10_000)).toBe('1ha');
+    expect(landLabel(542_300)).toBe('54.23ha');
   });
 
   it('gives the listed date absolutely, never relatively', () => {

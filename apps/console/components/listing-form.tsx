@@ -7,10 +7,12 @@ import { useState, useTransition, type FormEvent } from 'react';
 import {
   AU_STATES,
   createListingInputSchema,
+  landSqm,
   PROPERTY_TYPES,
   propertyTypeLabel,
   listingFieldErrors,
   updateListingInputSchema,
+  type LandUnit,
   type ListingChannel,
   type ListingFieldErrors,
   type ListingForEdit,
@@ -305,7 +307,8 @@ export function ListingForm({
         bedrooms: opt(get('bedrooms')),
         bathrooms: opt(get('bathrooms')),
         carSpaces: opt(get('carSpaces')),
-        landAreaSqm: opt(get('landAreaSqm')),
+        // A plot may be typed in ha or acres; the column is m². A home's box has no unit picker, so m².
+        landAreaSqm: landSqm(get('landAreaSqm'), (get('landUnit') || 'sqm') as LandUnit),
         // Only sent when the picker actually resolved this exact address, so
         // the server geocodes a hand-typed one instead of trusting a stale pin.
         latitude: address.latitude ?? undefined,
@@ -427,18 +430,29 @@ export function ListingForm({
     });
   }
 
-  // One field, two places: first for Land (its size is the point), last for a home.
+  // One field, two places: first for Land (its size is the point, in m², ha or acres), last for a home (m²).
+  const savedLand = initial?.property.landAreaSqm ?? null;
+  const savedInHa = isLand && savedLand !== null && savedLand >= 10_000;
   const landField = (
     <div className={styles.field}>
-      <label htmlFor="landAreaSqm">{isLand ? 'Land size (m²)' : 'Land (m²)'}</label>
-      <input
-        id="landAreaSqm"
-        name="landAreaSqm"
-        inputMode="decimal"
-        className={invalid('landAreaSqm')}
-        placeholder={isLand ? '512' : '420'}
-        defaultValue={initial?.property.landAreaSqm ?? ''}
-      />
+      <label htmlFor="landAreaSqm">{isLand ? 'Land size' : 'Land (m²)'}</label>
+      <div className="flex gap-2">
+        <input
+          id="landAreaSqm"
+          name="landAreaSqm"
+          inputMode="decimal"
+          className={invalid('landAreaSqm')}
+          placeholder={isLand ? '54.23' : '420'}
+          defaultValue={savedInHa ? Math.round((savedLand as number) / 100) / 100 : (savedLand ?? '')}
+        />
+        {isLand && (
+          <select name="landUnit" aria-label="Land size unit" className={styles.select} defaultValue={savedInHa ? 'ha' : 'sqm'}>
+            <option value="sqm">m²</option>
+            <option value="ha">ha</option>
+            <option value="acres">acres</option>
+          </select>
+        )}
+      </div>
       <Err name="landAreaSqm" />
     </div>
   );
