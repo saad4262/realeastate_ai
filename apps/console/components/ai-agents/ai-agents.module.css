@@ -5,8 +5,6 @@
 
 /* ── Directory ─────────────────────────────────────────── */
 .page {
-  max-width: 960px;
-  margin: 0 auto;
   padding: var(--section-gap) var(--page-margin) 48px;
   display: flex;
   flex-direction: column;
@@ -420,8 +418,6 @@
   padding: var(--g-md) var(--page-margin);
 }
 .viewHeadInner {
-  max-width: 960px;
-  margin: 0 auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

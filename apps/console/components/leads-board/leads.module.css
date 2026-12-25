@@ -49,8 +49,6 @@
 
 /* ── Page ────────────────────────────────────────────────── */
 .page {
-  max-width: 1280px;
-  margin: 0 auto;
   padding: var(--panel-gap) var(--page-margin);
   display: flex;
   flex-direction: column;
@@ -599,7 +597,6 @@
 
 /* ── Workspace ───────────────────────────────────────────── */
 .ws {
-  max-width: 1340px;
   margin: var(--panel-gap) auto;
   border: 1px solid var(--border);
   border-radius: 16px;

@@ -130,8 +130,6 @@
 
 /* ── Page ────────────────────────────────────────────────── */
 .page {
-  max-width: 1600px;
-  margin: 0 auto;
   padding: var(--section-gap) var(--page-margin);
   display: flex;
   flex-direction: column;

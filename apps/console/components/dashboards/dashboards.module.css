@@ -1,5 +1,5 @@
 /* Dashboards (ADR 0027). Big, readable figures — this is often left open on an office TV. */
-.page { min-height: 100vh; padding: 1.5rem clamp(1rem, 3vw, 2.5rem) 3rem; max-width: 96rem; margin: 0 auto; background: var(--surface-canvas); font-family: var(--font-body); color: var(--text-primary); }
+.page { min-height: 100vh; padding: 1.5rem clamp(1rem, 3vw, 2.5rem) 3rem; background: var(--surface-canvas); font-family: var(--font-body); color: var(--text-primary); }
 .head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--border-default); }
 .title { margin: 0; font: 700 1.75rem/1.2 var(--font-display); letter-spacing: -0.01em; }
 .updated { margin-top: 0.25rem; font-size: 0.8125rem; color: var(--text-secondary); }

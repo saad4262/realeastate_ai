@@ -117,8 +117,6 @@
 }
 .tabsInner {
   width: 100%;
-  max-width: 1000px;
-  margin: 0 auto;
   padding: 0 var(--page-margin);
   display: flex;
   align-items: center;
@@ -186,8 +184,6 @@
 /* ── Page ────────────────────────────────────────────────── */
 .content {
   width: 100%;
-  max-width: 1000px;
-  margin: 0 auto;
   padding: var(--section-gap) var(--page-margin);
   display: flex;
   flex-direction: column;
