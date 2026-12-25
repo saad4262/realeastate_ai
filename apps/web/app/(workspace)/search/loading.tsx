@@ -21,19 +21,21 @@ export default function SearchLoading() {
           steps, and the portal skin has to be here too or the page arrives and
           changes colour. */}
       <main data-skin="portal" className={`${portalFonts} min-h-screen bg-canvas`}>
-        <div className="mx-auto w-full max-w-[920px] px-6 pb-20 pt-5">
-          <SearchBarSkeleton />
-          <div className="mt-6">
-            <Bar w="26rem" h="1.75rem" />
+        <div className="mx-auto w-full max-w-[1200px] px-gutter pb-xl">
+          <div className="py-md">
+            <SearchBarSkeleton />
           </div>
-          <div className="mt-2 pb-md">
-            <Bar w="18rem" h="1rem" />
+          <div className="pt-sm">
+            <Bar w="26rem" h="2rem" />
           </div>
-          <div className="grid items-start gap-5 pt-4 lg:grid-cols-[1fr_290px]">
-            <section>
+          <div className="mt-sm border-b border-line-subtle pb-md">
+            <Bar w="18rem" h="1.0625rem" />
+          </div>
+          <div className="grid items-start gap-lg pt-lg xl:grid-cols-12">
+            <section className="xl:col-span-8">
               <ResultListSkeleton count={4} />
             </section>
-            <aside className="grid gap-4">
+            <aside className="grid gap-md xl:col-span-4">
               <PanelSkeleton rows={3} />
               <PanelSkeleton rows={4} />
             </aside>

@@ -380,10 +380,12 @@ export default async function SoldPage({
           </div>
 
           {/* ADR 0123: List | Map, with sort where there is a list. */}
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-3 flex flex-wrap items-end justify-between gap-3 border-b border-line-subtle">
             <ViewTabs kind="sold" current={view} hrefFor={viewHref} />
             {view === 'list' ? (
-              <SortBar options={sorts} current={currentSort} />
+              <div className="pb-2">
+                <SortBar options={sorts} current={currentSort} />
+              </div>
             ) : null}
           </div>
 

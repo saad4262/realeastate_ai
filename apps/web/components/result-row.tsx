@@ -91,7 +91,7 @@ function when(at: Date, state: string): string {
 function Times({ listing }: { listing: PublicListingSummary }) {
   if (!listing.nextOpenAt && !listing.auctionAt) return null;
   return (
-    <p className="m-0 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink">
+    <p className="m-0 flex flex-wrap items-center gap-x-md gap-y-1 text-body-sm text-ink">
       {listing.nextOpenAt ? (
         <span className="flex items-center gap-1.5">
           <Icon name="calendar" />
@@ -128,12 +128,12 @@ function Spec({
   label,
 }: SpecItem) {
   return (
-    <span className="flex items-center gap-1 text-[12px] text-ink">
-      <Icon name={icon} className="size-[15px] text-ink-soft" />
-      <span>{value}</span>
+    <span className="flex items-center gap-1.5 text-ink">
+      <Icon name={icon} />
+      <span className="text-data">{value}</span>
       {/* Visible on wide rows, read aloud always: "3" next to a bed outline is
           obvious to someone looking at it and silent to someone who is not. */}
-      <span className="sr-only sm:not-sr-only">{label}</span>
+      <span className="sr-only sm:not-sr-only sm:text-body-sm sm:text-ink-soft">{label}</span>
     </span>
   );
 }
@@ -149,12 +149,12 @@ export function Specs({ listing }: { listing: PublicListingSummary }) {
   ] as (SpecItem | null)[]).filter((s): s is SpecItem => s !== null);
   if (!specs.length && !listing.propertyType) return null;
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-x-lg gap-y-sm">
       {specs.map((s) => (
         <Spec key={s.icon} {...s} />
       ))}
       {listing.propertyType ? (
-        <span className="rounded bg-sunken px-2 py-0.5 text-[10px] font-semibold uppercase text-ink-soft">
+        <span className="rounded-sm bg-sunken px-2 py-0.5 text-label-md uppercase text-ink-soft">
           {propertyTypeLabel(listing.propertyType)}
         </span>
       ) : null}
@@ -162,27 +162,26 @@ export function Specs({ listing }: { listing: PublicListingSummary }) {
   );
 }
 
+/** The banner's colour when the agency has set none (2026-12-21, the Lovable design). */
+const BANNER_YELLOW = '#ffe512';
+
 /**
- * The results card's banner: the agency's name on its colour (a plain white strip when it has none, as Stitch
- * draws it; the Lovable design's default yellow is gone), the lead agent's name,
+ * The results card's banner: the agency's name on its colour (yellow when it has none), the lead agent's name,
  * and their face in a circle over the banner's edge, or their first letter when there is no public photo.
  */
 function Banner({ listing }: { listing: PublicListingSummary }) {
-  const style = stripStyle(listing.agencyColor);
+  const style = stripStyle(listing.agencyColor) ?? stripStyle(BANNER_YELLOW);
   const agent = listing.agents[0];
   const photo = mediaUrl(listing.agentPhotoKey) ?? listing.agentPhotoUrl;
   return (
-    <div
-      style={style}
-      className={`flex h-12 items-center gap-sm pl-4 text-[11px] ${agent ? 'pr-28' : 'pr-4'} ${style ? '' : 'border-b border-line-subtle text-ink-soft'}`}
-    >
-      <span className={`truncate font-semibold tracking-wide ${style ? '' : 'text-ink'}`}>{listing.agencyName}</span>
+    <div style={style} className={`flex h-12 items-center gap-sm pl-md ${agent ? 'pr-28' : 'pr-md'}`}>
+      <span className="truncate text-label-md font-bold">{listing.agencyName}</span>
       {agent ? (
         <>
-          <span className="ml-auto truncate font-medium">{agent}</span>
+          <span className="ml-auto truncate text-label-md font-semibold">{agent}</span>
           <span
             aria-hidden
-            className="absolute right-4 top-2 z-[1] grid size-20 place-items-center overflow-hidden rounded-full bg-sunken text-headline-lg font-bold text-ink-faint ring-2 ring-card"
+            className="absolute right-md top-1.5 z-[1] grid size-20 place-items-center overflow-hidden rounded-full bg-ink text-headline-lg font-bold text-canvas ring-2 ring-card"
           >
             {photo ? (
               /* eslint-disable-next-line @next/next/no-img-element -- an upload or a pasted link; same rule as the listing page */
@@ -223,7 +222,7 @@ export function ResultRow({
     listing.suburb.toLowerCase() === (searchedSuburb as string).toLowerCase();
 
   return (
-    <article className="relative overflow-hidden rounded-xl border border-line bg-card transition hover:border-line-strong hover:shadow-raised motion-reduce:transition-none">
+    <article className="relative overflow-hidden rounded-md border border-line-subtle bg-card shadow-card transition hover:border-line-strong hover:shadow-raised motion-reduce:transition-none">
       <Banner listing={listing} />
       <PhotoCarousel listing={listing} className="aspect-[2/1] w-full" />
       {look === 'hub' && thumbs.length ? (
@@ -234,16 +233,16 @@ export function ResultRow({
         </div>
       ) : null}
 
-      <div className="grid gap-2 p-5">
+      <div className="grid gap-2 p-md sm:px-lg">
         <div className="flex items-start justify-between gap-sm">
-          <p className="m-0 text-[18px] font-bold text-ink">{priceLabel(listing)}</p>
+          <p className="m-0 text-headline-md font-bold text-ink">{priceLabel(listing)}</p>
           {/* Above the card's link overlay (z-10), as the arrows are. */}
           <div className="relative z-10 -my-1 shrink-0">
             <ShortlistHeart listingId={listing.id} look={look === 'hub' ? 'star' : 'icon'} address={street} />
           </div>
         </div>
         <div>
-          <h3 className="m-0 text-[14px] font-semibold text-ink">
+          <h3 className="m-0 text-body-lg font-semibold text-ink">
             <Link
               href={`/listing/${listing.id}`}
               prefetch={false}
@@ -257,7 +256,7 @@ export function ResultRow({
               {street}
             </Link>
           </h3>
-          <p className="m-0 text-[12px] text-ink-soft">{locality}</p>
+          <p className="m-0 text-body-sm text-ink-soft">{locality}</p>
         </div>
 
         <Specs listing={listing} />
@@ -267,11 +266,11 @@ export function ResultRow({
 
         {/* Which half of a suburb-plus-distance search this came from; only when the search had a centre. */}
         {look === 'search' ? (
-        <div className="mt-1 min-h-2 border-t border-line-subtle pt-3 text-[11px]">
+        <div className="mt-1 min-h-2 border-t border-line-subtle pt-2">
           {inSearchedSuburb ? (
-            <span className="font-semibold uppercase text-brand">In {listing.suburb}</span>
+            <span className="text-label-md uppercase text-brand">In {listing.suburb}</span>
           ) : listing.distanceKm !== null ? (
-            <span className="font-semibold uppercase text-ink-faint">{listing.distanceKm.toFixed(1)} km away</span>
+            <span className="text-label-md uppercase text-ink-faint">{listing.distanceKm.toFixed(1)} km away</span>
           ) : null}
         </div>
         ) : null}

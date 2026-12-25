@@ -92,17 +92,17 @@ export async function NearbySuburbsPanel({
             <Link
               href={href(s)}
               prefetch={false}
-              className="flex items-center justify-between gap-sm px-4 py-3 hover:bg-sunken"
+              className="flex items-center justify-between gap-sm px-md py-sm hover:bg-sunken"
             >
               <span className="min-w-0">
-                <span className="block truncate text-[13px] text-ink">{s.suburb}</span>
-                <span className="block text-[12px] text-ink-soft">
+                <span className="block truncate text-body-md text-ink">{s.suburb}</span>
+                <span className="block text-body-sm text-ink-soft">
                   {s.state} {s.postcode}
                   {/* Only when the search had a centre to measure from. */}
                   {s.distanceKm !== null ? ` · ${s.distanceKm.toFixed(1)} km` : ''}
                 </span>
               </span>
-              <span className="shrink-0 text-[11px] font-semibold uppercase text-brand">
+              <span className="shrink-0 text-label-md uppercase text-brand">
                 {listingsLabel(s.listingCount)}
               </span>
             </Link>
@@ -125,7 +125,7 @@ export async function NearbySuburbsPanel({
 export function NotConnectedPanel() {
   return (
     <Panel title="Market insights">
-      <p className="m-0 p-4 text-[12px] leading-relaxed text-ink-soft">
+      <p className="px-md py-sm text-body-sm text-ink-soft">
         Whole-market medians, days on market and rental yields need a market data
         source, and none is connected. Nothing here is estimated. Search one suburb
         to see its profile: what sold on this site and the ABS Census.
@@ -150,8 +150,8 @@ export async function SuburbProfilePanel({ suburb, state }: { suburb?: string; s
   ];
   return (
     <Panel title={`About ${p.suburb}`}>
-      <div className="p-4">
-        <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-sm gap-y-1.5 text-[12px]">
+      <div className="px-md py-sm">
+        <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-sm gap-y-1 text-body-sm">
           {facts.map((f) => (
             <div key={f.label} className="contents">
               <dt className="text-ink-soft">{f.label}</dt>
@@ -159,10 +159,10 @@ export async function SuburbProfilePanel({ suburb, state }: { suburb?: string; s
             </div>
           ))}
         </dl>
-        <Link href={suburbPath(p.state, p.suburb)} className="mt-3 block rounded-full bg-brand px-4 py-1.5 text-center text-[12px] font-semibold text-brand-ink">
+        <Link href={suburbPath(p.state, p.suburb)} className="mt-sm inline-block rounded-full bg-brand px-4 py-2 text-body-sm font-semibold text-brand-ink">
           Open the {p.suburb} profile
         </Link>
-        <p className="mb-0 mt-2 text-[11px] text-ink-faint">Suburb AI: recent sales, the census, and a summary in plain words.</p>
+        <p className="mb-0 mt-xs text-label-sm text-ink-faint">Suburb AI: recent sales, the census, and a summary in plain words.</p>
       </div>
     </Panel>
   );
@@ -195,11 +195,11 @@ export async function ListingPicksPanel({
           const { street } = addressLines(l);
           return (
             <li key={l.id}>
-              <Link href={`/listing/${l.id}`} prefetch={false} className="flex items-center gap-sm px-4 py-3 hover:bg-sunken">
+              <Link href={`/listing/${l.id}`} prefetch={false} className="flex items-center gap-sm px-md py-sm hover:bg-sunken">
                 <ListingMedia listing={l} sizes="64px" className="h-12 w-16 shrink-0 overflow-hidden rounded-sm" />
                 <span className="min-w-0">
-                  <span className="block truncate text-[13px] font-semibold text-ink">{priceLabel(l)}</span>
-                  <span className="block truncate text-[12px] text-ink-soft">{street}</span>
+                  <span className="block truncate text-body-md font-semibold text-ink">{priceLabel(l)}</span>
+                  <span className="block truncate text-body-sm text-ink-soft">{street}</span>
                 </span>
               </Link>
             </li>

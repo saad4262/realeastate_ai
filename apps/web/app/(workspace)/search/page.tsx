@@ -21,7 +21,6 @@ import {
 import type { SearchPlace } from '@repo/core/listings';
 import { PROPERTY_TYPES } from '@repo/core/listings/schema';
 import { SaveSearch } from '../../../components/save-search';
-import { BackToResults } from '../../../components/listing-detail-client';
 import { ActivityBeacon } from '../../../components/activity-beacon';
 import { looksSignedIn } from '../../../lib/session';
 import { cachedPlace, cachedSuburbsNamed } from '../../../lib/cached';
@@ -480,7 +479,7 @@ export default async function SearchPage({
           data-page="search-results"
           className={`${portalFonts} min-h-screen bg-canvas`}
         >
-          <div className="relative mx-auto w-full max-w-[920px] px-6 pb-20 pt-5">
+          <div className="mx-auto w-full max-w-[1200px] px-gutter pb-xl">
             {/*
             The search box first, the heading and count under it — a portal's
             order, and the reverse of what this page did. The box is what a
@@ -489,10 +488,7 @@ export default async function SearchPage({
             NOT sticky: the workspace's menu bar already is, on a phone. One
             sticky element, and it is the one with the menu in it.
           */}
-            <div className="mb-2.5 lg:absolute lg:left-[-16px] lg:top-[1.6rem] lg:mb-0">
-              <BackToResults fallback="/home" round />
-            </div>
-            <div>
+            <div className="py-md">
               {/* Inside a boundary: the box reads useSearchParams, which requires one. */}
               <Suspense fallback={<SearchBarSkeleton />}>
                 <ResultsSearch />
@@ -500,15 +496,15 @@ export default async function SearchPage({
             </div>
 
             {/*
-              One grid for the page under the search box (Stitch "Sold search v4-2"): the heading, Save and Sort sit
-              over the listings, and the 290px ads column starts level with the first card.
+              One grid for the page under the search box (2026-12-21, the Lovable design): the heading, Save and
+              Sort sit over the listings (8 of 12), and the ads column (4) starts level with the first card.
               `items-start` is what lets the ads stick: a stretched grid item never has anywhere to stick to.
             */}
-            <div className="grid items-start gap-x-5 lg:grid-cols-[1fr_290px]">
-              <div className="lg:col-start-1">
-                <h1 className="m-0 mt-6 text-[22px] font-bold tracking-tight text-ink">{heading}</h1>
+            <div className="grid items-start gap-x-lg xl:grid-cols-12">
+              <div className="xl:col-span-8">
+                <h1 className="m-0 pt-sm text-headline-lg font-bold text-ink">{heading}</h1>
 
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+                <div className="mt-sm flex flex-wrap items-center justify-between gap-sm">
                   {/*
                   The one line that depends on the answer, streaming in beside a
                   search box that never leaves the screen.
@@ -521,7 +517,7 @@ export default async function SearchPage({
                   {view === 'list' || view === 'auctions' ? (
                     <Suspense
                       key={`s-${searchKey}`}
-                      fallback={<p className="text-[12px] text-ink-soft">Searching…</p>}
+                      fallback={<p className="text-body-md text-ink-soft">Searching…</p>}
                     >
                       <ResultsSummary {...shared} />
                     </Suspense>
@@ -549,7 +545,7 @@ export default async function SearchPage({
                     {suburb && state && !severalPlaces ? (
                       <Link
                         href={suburbPath(state, suburb)}
-                        className="rounded-full border border-line bg-card px-3.5 py-1.5 text-[12px] font-medium text-ink hover:bg-sunken"
+                        className="rounded-full border border-line bg-card px-4 py-2 text-sm font-semibold text-ink hover:border-line-strong"
                       >
                         About {suburb} →
                       </Link>
@@ -558,17 +554,19 @@ export default async function SearchPage({
                 </div>
 
                 {/* ADR 0123: List | Map | Inspections | Auctions, and sort where there is a list to sort. */}
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="mt-md flex flex-wrap items-end justify-between gap-sm border-b border-line-subtle">
                   <ViewTabs kind={query.channel === 'rent' ? 'rent' : 'sale'} current={view} hrefFor={viewHref} />
                   {view === 'list' || view === 'auctions' ? (
-                    <SortBar options={sorts} current={currentSort} />
+                    <div className="pb-2">
+                      <SortBar options={sorts} current={currentSort} />
+                    </div>
                   ) : null}
                 </div>
               </div>
 
             {view === 'map' ? (
               /* The map is the page: full width, no sidebar, every pin of the search. */
-              <div className="pt-4 lg:col-span-2">
+              <div className="pt-lg xl:col-span-12">
                 <Refreshing>
                   <Suspense key={`m-${searchKey}`} fallback={<PanelSkeleton rows={8} />}>
                     <MapResults query={query} />
@@ -577,7 +575,7 @@ export default async function SearchPage({
               </div>
             ) : (
             <>
-              <section className="pt-4 lg:col-start-1">
+              <section className="pt-lg xl:col-span-8">
                 {/*
                 Two loading states, for two different events, and they never
                 both run.
@@ -594,7 +592,7 @@ export default async function SearchPage({
                   {view === 'inspections' ? (
                     <>
                       <h2 className="text-body-md font-semibold text-ink">Inspections this week</h2>
-                      <TabLinks label="Inspection day" options={dayTabs} current={day} className="mb-4 mt-2" />
+                      <TabLinks label="Inspection day" options={dayTabs} current={day} className="mb-md border-b border-line-subtle" />
                       <Suspense key={`i-${searchKey}-${day}`} fallback={<ResultListSkeleton count={3} />}>
                         <OpenTimes query={query} window={openWindow} timeZone={timeZone} dayLabel={dayLabel} />
                       </Suspense>
@@ -609,12 +607,12 @@ export default async function SearchPage({
 
               {/* shortcut: three empty ad slots (the user, 2026-12-21: ads only, nothing else for now); wire an ad
                   source when ads are sold. The suggestion panels in ./sidebar.tsx are kept, not rendered. */}
-              <aside aria-label="Advertisements" className="grid gap-4 pt-4 lg:sticky lg:top-5 lg:col-start-2 lg:row-start-2">
+              <aside aria-label="Advertisements" className="grid gap-md pt-lg xl:sticky xl:top-lg xl:col-span-4">
                 {[1, 2, 3].map((n) => (
                   <div
                     key={n}
                     data-ad-slot={n}
-                    className="grid h-[86px] place-items-center rounded-xl border border-line bg-card text-[12px] font-semibold text-ink-soft"
+                    className="grid h-24 place-items-center rounded-md border border-line-subtle bg-card text-label-md font-semibold text-ink-soft"
                   >
                     AD {n}
                   </div>

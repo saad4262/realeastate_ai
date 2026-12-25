@@ -43,7 +43,7 @@ type Shared = {
 export async function ResultsSummary({ query, suburb, place, near, page, pageSize }: Shared) {
   const { rows, total, down } = await runSearch(query);
   if (down)
-    return <p className="text-[12px] text-ink-soft">Listings are temporarily unavailable.</p>;
+    return <p className="text-body-md text-ink-soft">Listings are temporarily unavailable.</p>;
 
   const inSuburb = suburb
     ? rows.filter((r) => r.suburb.toLowerCase() === suburb.toLowerCase()).length
@@ -88,7 +88,7 @@ export async function ResultsSummary({ query, suburb, place, near, page, pageSiz
     const detail = extras.length ? ` · ${extras.join(' · ')}` : '';
     if (paged) {
       return (
-        <p className="text-[12px] text-ink-soft">
+        <p className="text-body-md text-ink-soft">
           {`${count} — ${kind} in ${place} and within ${near.radiusKm} km of it.${detail}`}
         </p>
       );
@@ -97,7 +97,7 @@ export async function ResultsSummary({ query, suburb, place, near, page, pageSiz
       ? `and ${nearby} more within ${near.radiusKm} km of it`
       : `and nothing else within ${near.radiusKm} km of it`;
     return (
-      <p className="text-[12px] text-ink-soft">
+      <p className="text-body-md text-ink-soft">
         {`${count} — ${inSuburb} ${kind} in ${place}, ${tail}.${detail}`}
       </p>
     );
@@ -112,7 +112,7 @@ export async function ResultsSummary({ query, suburb, place, near, page, pageSiz
         : null;
 
   return (
-    <p className="text-[12px] text-ink-soft">
+    <p className="text-body-md text-ink-soft">
       {`${count} — ${[kind, where, ...extras].filter(Boolean).join(' ')}.`}
     </p>
   );
