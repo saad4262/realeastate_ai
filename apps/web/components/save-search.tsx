@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { createScheduleAction } from '../app/alerts/actions';
 import { Spinner } from './spinner';
 
-const pill = 'rounded-full border border-line bg-card px-4 py-2 text-sm font-semibold text-ink hover:border-line-strong';
+const pill = 'rounded-full border border-line bg-card px-3.5 py-1.5 text-[12px] font-medium text-ink hover:bg-sunken';
 
 /**
  * Save the search currently on screen, in one click (the user, 2026-12-21).

@@ -4,7 +4,12 @@ Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`.
 passes ~10 entries, move the older ones to a new archive file.
 
 
-## 2026-12-25 (latest) — Claude Code (Mac) — user-side UI fixes, Find Agent filters
+## 2026-12-25 (latest) — Claude Code (Mac) — /search to Stitch
+- The user, from live screenshots: /search still had the old (Lovable) look. Drawn to Stitch "Sold search v4-2": 920px column, round
+  Back, small heading and pills, pill view tabs, white card strip (no default yellow), 290px ads. /sold shares the tabs and panels.
+- Checks: tsc, eslint, web unit 20/20, `next build` exit 0, screenshots of /search and /sold. NOT run: smoke, e2e, dark, phone.
+
+## 2026-12-25 — Claude Code (Mac) — user-side UI fixes, Find Agent filters
 - The user, from screenshots: old topbar on some pages, teal buttons, "My agents" listing agents when signed out. Teal was a Chrome
   extension (Incognito red). Moved the last old-shell pages into the sidebar shell, added the "Sign in" chip, reset portal buttons
   (border, font), and the account pages' green fallback to brand.

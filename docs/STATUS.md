@@ -22,6 +22,9 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
   search bar at Stitch sizes; the Stitch scope (Inter, greys, crimson) on every `[data-skin=portal][data-page]` page.
 - /affordability, /inspections, /opportunities, /renovation moved into `app/(workspace)/` (sidebar shell, addresses unchanged).
 - Checks: tsc, eslint, web unit, `next build` exit 0, screenshots. NOT run: smoke, e2e, dark theme, phone widths.
+- Follow-up (same day): /search drawn to Stitch "Sold search v4-2" too: 920px column with round Back, 22px heading, 12px summary and
+  pills, List/Map/Inspections/Auctions as pills (TabLinks, shared with /sold and the inspection days), the 290px ads column. Result
+  card: white 48px strip (agency colour only when the agency set one; the Lovable default yellow is gone), 18/14/12px text, rounded-xl.
 
 ## RESERVE PRICE (the user, 2026-12-25, Claude Code Mac): branch `feat/auction-reserve-price`, NOT merged or pushed
 - Two prices on a sale: the free price text (the card's title) and the **reserve price** (the seller's minimum, public). ADR 0124 amended:

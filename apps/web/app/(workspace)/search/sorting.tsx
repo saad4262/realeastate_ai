@@ -85,8 +85,8 @@ export function SortBar({ options, current }: { options: Option[]; current: stri
 
   return (
     <details ref={box} className="relative" onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full border border-line bg-card px-4 py-2 text-body-sm text-ink hover:border-line-strong [&::-webkit-details-marker]:hidden">
-        <span className="text-label-sm uppercase text-ink-faint">Sort by</span>
+      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full border border-line bg-card px-3.5 py-1.5 text-[12px] text-ink hover:border-line-strong [&::-webkit-details-marker]:hidden">
+        <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-soft">Sort by</span>
         <span className="font-semibold">{chosen?.label}</span>
         <Icon name="chevronDown" />
       </summary>
@@ -143,7 +143,7 @@ export function TabLinks({
 }) {
   const { pending, go } = useContext(SortingContext);
   return (
-    <nav aria-label={label} className={`flex flex-wrap gap-x-lg gap-y-1 ${className ?? ''}`}>
+    <nav aria-label={label} className={`flex flex-wrap gap-2 ${className ?? ''}`}>
       {options.map((o) => {
         const on = o.key === current;
         return (
@@ -152,8 +152,8 @@ export function TabLinks({
             href={o.href}
             aria-current={on ? 'page' : undefined}
             aria-disabled={pending || undefined}
-            className={`-mb-px flex items-center gap-1.5 border-b-2 py-2 text-body-sm font-semibold transition motion-reduce:transition-none ${
-              on ? 'border-brand text-brand' : 'border-transparent text-ink-soft hover:text-ink'
+            className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[11px] font-semibold transition motion-reduce:transition-none ${
+              on ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-card text-ink-soft hover:bg-sunken hover:text-ink'
             }`}
             onClick={(event) => {
               if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
