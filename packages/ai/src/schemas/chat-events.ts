@@ -77,6 +77,11 @@ export type SoldCard = {
   /** "15 June 2026", already formatted. */
   soldOn: string;
   agencyName: string;
+  /** For /sold's banner, as on the search card; the chat frame leaves them out. */
+  agencyColor?: string | null;
+  agentName?: string | null;
+  agentPhotoKey?: string | null;
+  agentPhotoUrl?: string | null;
   bedrooms: number | null;
   bathrooms: number | null;
   carSpaces: number | null;

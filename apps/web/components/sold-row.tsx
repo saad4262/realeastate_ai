@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { mediaUrl } from '@repo/core/media/url';
 import type { SoldCard } from '@repo/ai/chat-events';
 import { Icon, type IconName } from './icons';
+import { Banner } from './result-row';
 
 /**
  * One completed sale, in the wide frame `/search` gives a live listing.
@@ -42,13 +43,18 @@ export function SoldResultRow({
     ] as ({ icon: IconName; value: number; label: string } | null)[]
   ).filter((s) => s !== null);
 
-  // Stitch "Browse Pakenham (2, v4)": agency strip, the photo with a "Sold" pill, then the price over the address.
+  // The search card's yellow banner (the user, 2026-12-25), then Stitch's photo with a "Sold" pill and the price over the address.
   return (
     <article className="relative overflow-hidden rounded-xl border border-line bg-card transition hover:border-line-strong hover:shadow-card motion-reduce:transition-none">
-      <div className="flex h-12 items-center justify-between gap-3 border-b border-line-subtle px-4 text-[11px]">
-        <span className="truncate font-semibold tracking-wide text-ink/80">{sale.agencyName}</span>
-        <span className="shrink-0 font-medium text-ink-soft">Sold {sale.soldOn}</span>
-      </div>
+      <Banner
+        listing={{
+          agencyName: sale.agencyName,
+          agencyColor: sale.agencyColor ?? null,
+          agents: sale.agentName ? [sale.agentName] : [],
+          agentPhotoKey: sale.agentPhotoKey ?? null,
+          agentPhotoUrl: sale.agentPhotoUrl ?? null,
+        }}
+      />
 
       <div className="relative aspect-[2/1] w-full overflow-hidden bg-sunken">
         {src ? (
@@ -76,7 +82,10 @@ export function SoldResultRow({
       </div>
 
       <div className="p-5">
-        <p className="m-0 mb-2 text-[18px] font-bold text-ink">{sale.price}</p>
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+          <p className="m-0 text-[18px] font-bold text-ink">{sale.price}</p>
+          <span className="text-[12px] text-ink-soft">Sold {sale.soldOn}</span>
+        </div>
         <h3 className="m-0 text-[14px] font-semibold text-ink">
           {sale.historyPath ? (
             // The overlay makes the whole card the one link, as on ResultRow.

@@ -4,7 +4,14 @@ Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`.
 passes ~10 entries, move the older ones to a new archive file.
 
 
-## 2026-12-25 (latest) — Claude Code (Mac) — user-side UI fixes, Find Agent filters
+## 2026-12-25 (latest) — Claude Code (Mac) — yellow banner on /sold
+- The user wanted the /sold card (from the home page's "Recently sold") to have the search card's yellow banner. Restyled /search to
+  Stitch by mistake (62ea98d), reverted (b1ace0b). Now: `Banner` exported from result-row and used by SoldResultRow; `recentSales`
+  selects agency colour, lead agent name and photo inline; the sale date moved beside the price.
+- Checks: tsc (core/ai/web/console), core+ai+web unit (2 core failures are on main already: card-updates, due-diligence dates),
+  `next build` exit 0, screenshots. NOT run: smoke, e2e, dark, phone.
+
+## 2026-12-25 — Claude Code (Mac) — user-side UI fixes, Find Agent filters
 - The user, from screenshots: old topbar on some pages, teal buttons, "My agents" listing agents when signed out. Teal was a Chrome
   extension (Incognito red). Moved the last old-shell pages into the sidebar shell, added the "Sign in" chip, reset portal buttons
   (border, font), and the account pages' green fallback to brand.

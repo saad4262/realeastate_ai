@@ -169,7 +169,11 @@ const BANNER_YELLOW = '#ffe512';
  * The results card's banner: the agency's name on its colour (yellow when it has none), the lead agent's name,
  * and their face in a circle over the banner's edge, or their first letter when there is no public photo.
  */
-function Banner({ listing }: { listing: PublicListingSummary }) {
+export function Banner({
+  listing,
+}: {
+  listing: Pick<PublicListingSummary, 'agencyName' | 'agencyColor' | 'agents' | 'agentPhotoKey' | 'agentPhotoUrl'>;
+}) {
   const style = stripStyle(listing.agencyColor) ?? stripStyle(BANNER_YELLOW);
   const agent = listing.agents[0];
   const photo = mediaUrl(listing.agentPhotoKey) ?? listing.agentPhotoUrl;

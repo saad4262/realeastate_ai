@@ -38,6 +38,12 @@ export type RecentSale = {
   soldPrice: number;
   soldDate: Date;
   agencyName: string;
+  /** The agency's own colour for the card's banner (free text; the card only uses a #rrggbb). */
+  agencyColor: string | null;
+  /** The lead agent (lowest display_order), and their face when the profile is public. */
+  agentName: string | null;
+  agentPhotoKey: string | null;
+  agentPhotoUrl: string | null;
   bedrooms: number | null;
   bathrooms: number | null;
   carSpaces: number | null;
@@ -225,6 +231,22 @@ export async function recentSales(db: Db, query: RecentSalesQuery): Promise<Rece
       soldPrice: listing.soldPrice,
       soldDate: listing.soldDate,
       agencyName: agency.name,
+      agencyColor: agency.brandColor,
+      // The lead agent and their face, inline as on the search card: still one statement (query-count.test.ts).
+      agentName: sql<string | null>`(
+        select la.snapshot_name from listing_agent la
+        where la.listing_id = ${listing.id} order by la.display_order limit 1
+      )`,
+      agentPhotoKey: sql<string | null>`(
+        select case when ap.public then ap.photo_key end
+        from listing_agent la left join agent_profile ap on ap.user_id = la.user_id
+        where la.listing_id = ${listing.id} order by la.display_order limit 1
+      )`,
+      agentPhotoUrl: sql<string | null>`(
+        select case when ap.public and ap.photo_key is null then ap.photo_url end
+        from listing_agent la left join agent_profile ap on ap.user_id = la.user_id
+        where la.listing_id = ${listing.id} order by la.display_order limit 1
+      )`,
       bedrooms: adFacts.bedrooms,
       bathrooms: adFacts.bathrooms,
       carSpaces: adFacts.carSpaces,
@@ -288,6 +310,10 @@ export async function recentSales(db: Db, query: RecentSalesQuery): Promise<Rece
     soldPrice: Number(r.soldPrice),
     soldDate: r.soldDate as Date,
     agencyName: r.agencyName,
+    agencyColor: r.agencyColor ?? null,
+    agentName: r.agentName ?? null,
+    agentPhotoKey: r.agentPhotoKey ?? null,
+    agentPhotoUrl: r.agentPhotoUrl ?? null,
     bedrooms: r.bedrooms,
     bathrooms: num(r.bathrooms),
     carSpaces: r.carSpaces,
