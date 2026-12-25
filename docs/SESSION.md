@@ -4,6 +4,16 @@ Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`.
 passes ~10 entries, move the older ones to a new archive file.
 
 
+## 2026-12-25 (later) — Claude Code (Mac) — sidebar reorder on both consoles
+- The user, from a screenshot: Live Hub, Communication Centre, Leads & Opportunities, Overview renamed New Task, Automation
+  Agent, AI Agents, Listings, Properties (asked to split them after a first combined item), Agents & Team, chat history below.
+  Hide the rest from the UI only, keep the pages and logic. Then: commit, merge with `main` and push (deploy), sidebar files only
+  (the other session's uncommitted Live Hub work was left in place; its `/my-live-hub` link was kept out of the commit).
+- Pushed e9abc48 via merge 7c2fd62 after a console build. My mistake: I did not run core tests before that push. Core
+  help.test went red, and the help bot lost its knowledge of hidden pages. Both fixed on `docs/handoff-sidebar` with a
+  test and a break-test, not pushed yet.
+- NOT done: a browser look at the sidebar.
+
 ## 2026-12-25 — Claude Code (Mac) — Live Hub for the agent desk
 - The user asked whether every new screen (Live Hub, Communication Centre, CRM & Contacts, Automation Agent, AI Agents, Leads)
   exists on the agent console too. All did except Live Hub (ADR 0130 had built it for the agency only). They asked for it, then

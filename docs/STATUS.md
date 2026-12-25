@@ -1,15 +1,31 @@
-# Status — 2026-12-25 (Claude Code, Mac: Live Hub on the agent desk; 2026-12-24 Mac: Communication Centre; Windows: leads; Mac: Automation Agent)
+# Status — 2026-12-25 (Claude Code, Mac: sidebar reorder; Mac: Live Hub on the agent desk; 2026-12-24 Mac: Communication Centre; Windows: leads; Mac: Automation Agent)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
+
+## SIDEBAR REORDER (the user, 2026-12-25, Claude Code Mac): e9abc48 on `main` (7c2fd62, pushed on the user's go); help fix on `docs/handoff-sidebar`, NOT pushed
+- Both consoles, top of the sidebar in the user's order: Live Hub · Communication Centre · Leads & Opportunities (was Leads) ·
+  New Task (was Overview; agent: `/assistant`) · Automation Agent · AI Agents (My Agents right under it) · Listings · Properties ·
+  Agents & Team (agency only). Recents (chat history) moved under the nav. Only `components/shell/` changed: no page, route or logic.
+- Every other group has `hidden: true` in `surfaces.ts` (Daily work, People, Properties = Pipeline only, Marketing, Automation,
+  Knowledge & insights, Money): off the sidebar, pages still open by URL. Remove the flag to bring a group back (the user: "may
+  add some back later; don't delete them"). Settings stays visible because Sign out lives only there.
+- My first version handed the help bot only the visible groups. That left it not knowing which page it was on for any hidden
+  page (e.g. `/bulk-email`) on production, and broke core help.test (`/assistant` is now "New Task"). Fixed on
+  `docs/handoff-sidebar`: all groups go to help again, `HelpNavGroup.hidden` makes the guide say "not in the sidebar for now,
+  opened by its link", and stale steps were corrected (Recents position, Listings, Agents & Team). New test, break-test red.
+  **Until that branch is pushed, production help is blind on hidden pages.**
+- Checks: core help 47 (break-test red), core 3015/3017 (only main's own card-updates and due-diligence fail), core typecheck,
+  console `next build` exit 0. NOT done: looking at the sidebar in a browser. The guide's other "Section → Page" steps (Marketing
+  → Bulk email etc.) still name hidden sections; one guide line tells the bot to give the link instead.
 
 ## LIVE HUB ON THE AGENT DESK (ADR 0130 amended, 2026-12-25, Claude Code Mac): on `main`, no migration
 - `/my-live-hub` (+ approvals, recommendations, dashboards, workforce, schedule), first in the agent sidebar. One page body for
   both consoles (`components/live-hub/pages.tsx`); links mapped per console by `hubHref` (`components/live-hub/paths.ts`).
 - Fixed on the way: `mayPause` was always false for an agent (core `mayPauseHubAgents`); AI Agents' Reminders "Open" led an
   agent to agency pages.
-- Checks: core live-hub 23 (new test, break-test red), core (main's own failing: card-updates, due-diligence, and since the
-  sidebar reorder e9abc48 help.test "agent's home, which is in no sidebar" — /assistant is now the sidebar's New Task),
+- Checks: core live-hub 23 (new test, break-test red), core (main's own failing: card-updates, due-diligence; the help.test
+  failure after the sidebar reorder is fixed, see SIDEBAR below),
   core + console typecheck, eslint, console `next build` exit 0; e2e `live-hub.spec.ts` both tests green on DEV (agency + new
   agent test; break-tests red ×2: a `/customers` link, the shortlist cookie path), and again after merging main; ai-agents e2e green. Needs `next dev` for e2e: a `next start`
   build over http drops the Secure pins cookie, so Shortlist fails there (both tests, not a code bug).

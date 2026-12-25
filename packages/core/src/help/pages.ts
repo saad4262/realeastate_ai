@@ -23,7 +23,7 @@ export const helpRequestSchema = z
 export type HelpRequest = z.infer<typeof helpRequestSchema>;
 
 /** The sidebar, as the console's own data describes it. Passed in: core never reads apps/. */
-export type HelpNavGroup = { label?: string; items: readonly { href: string; label: string; signOut?: true }[] };
+export type HelpNavGroup = { label?: string; hidden?: true; items: readonly { href: string; label: string; signOut?: true }[] };
 export type HelpSurface = 'agency' | 'agent';
 
 const FOLLOW_UPS = 'Say what you want in plain words and it finds the records; anything that changes something comes back as a card to approve.';
@@ -190,10 +190,10 @@ const HELP_DETAILS: Readonly<Record<HelpSurface, readonly HelpDetail[]>> = Objec
 const SKILL_TABS_NAMED: Readonly<Record<string, string>> = Object.freeze({ platform: 'Platform skills', ai: 'AI skills', automations: 'Automations' });
 const SKILLS_PAGES = new Set(['/skills', '/my-skills']);
 
-const pagesOf = (groups: readonly HelpNavGroup[]) => groups.flatMap((g) => g.items.filter((i) => !i.signOut).map((i) => ({ ...i, group: g.label })));
+const pagesOf = (groups: readonly HelpNavGroup[]) => groups.flatMap((g) => g.items.filter((i) => !i.signOut).map((i) => ({ ...i, group: g.label, hidden: g.hidden })));
 
 function aroundEveryPage(): string {
-  return `- The sidebar on the left has every page, in groups that open and close. Recents, at its top, lists your chats; a skill chat has its name on a small tag.
+  return `- The sidebar on the left lists the main pages, then Settings; Recents, under them, lists your chats; a skill chat has its name on a small tag. Some pages are not in the sidebar for now: where a step below starts from a section that is not there (such as Marketing → Bulk email), give that page’s link instead.
 - The top bar: the search box; the Skills panel, which lists the ready-made skills that are on, with a switch for each; open one to see what has been set up with it and its chats; the Automations panel (the bolt icon), which shows only what is running or just ran: how far it has got, what failed in the last day, a Stop button, and how much of today's limits is used; the bell icon for notifications; New chat.
 - The home chat is the AI Assistant: it looks things up and does everyday work (notes, leads, appointments, contacts, and the team for owners and admins), each change on a card you approve. It also sets up your automations that run when something happens, such as a new lead getting an email and then a text, tells you how they are doing, and pauses or resumes them; if the person replies, the steps still to come stop. For a skill's other jobs, such as a send now or listings, it shows a button that opens that skill's assistant.
 - Each chat in Recents is labelled with its assistant, such as AI Assistant or Email Assistant.
@@ -205,8 +205,8 @@ function commonJobs(surface: HelpSurface): string {
   const people = 'CRM & Contacts';
   const listing =
     surface === 'agency'
-      ? '- Publish a listing: Properties → Listings → Add listing, fill it in, then Publish. Agents’ listings waiting for approval are on the same page. Under offer, Mark sold and Withdraw are on the listing.'
-      : '- Add a listing: Properties → My Listings → Add listing, fill it in, then Submit for approval. The agency publishes it. Import from CSV is on the same page.';
+      ? '- Publish a listing: Listings → Add listing, fill it in, then Publish. Agents’ listings waiting for approval are on the same page. Under offer, Mark sold and Withdraw are on the listing.'
+      : '- Add a listing: Listings → Add listing, fill it in, then Submit for approval. The agency publishes it. Import from CSV is on the same page.';
   return `- Send a bulk email: first make a saved list: on ${people}, filter the list, then More Filters → Save this filter. Switch on Email in Skills. On Marketing → Bulk email, under Prepare a send, pick a template and the saved list, press Prepare, check every name on the batch, then Approve & Send. Or open the Email chat from its card on Skills, which also drafts single emails and sets up email that repeats.
 - Write an email template: Marketing → Bulk email → + New template.
 - Send a bulk SMS: the same on Marketing → Bulk SMS: Prepare texts, check every name, Approve & Send. It needs SMS on in Skills, and a connected Twilio. The SMS chat, from its card on Skills, sends and sets up texts that repeat. Write one with + New SMS template.
@@ -218,12 +218,12 @@ ${listing}
 - Set up an automation: open a skill's chat from its card on Skills and say what you want and when, for example a bulk email or a text every Monday. You approve one card and it runs by itself. It then shows on the Automations tab of Skills, where you can turn it on or off. Click one to see everything about it: the run going now, how many have gone and how many are left, and its history. One you made in a chat opens that chat, with the details beside it.
 - Get a dashboard: Knowledge & insights → Projects → New with the assistant. It needs Dashboards on in Skills.
 - Add a document for the assistant: Knowledge & insights → Knowledge base → Add documents.
-- Connect Gmail, Zoom and other accounts: Settings → Connectors. Search finds one.${surface === 'agency' ? '\n- Add or remove an agent: People → Agents & Team.' : ''}`;
+- Connect Gmail, Zoom and other accounts: Settings → Connectors. Search finds one.${surface === 'agency' ? '\n- Add or remove an agent: Agents & Team.' : ''}`;
 }
 
 /** The guide for one console, from what that console shows. The same text every time: it is a cached prefix. */
 export function buildHelpGuide(surface: HelpSurface, groups: readonly HelpNavGroup[]): string {
-  const lines = pagesOf(groups).map((p) => `- ${p.label} (${p.href}), in the sidebar${p.group ? ` under ${p.group}` : ''}: ${HELP_PAGES[p.href] ?? ''}`);
+  const lines = pagesOf(groups).map((p) => `- ${p.label} (${p.href}), ${p.hidden ? 'not in the sidebar for now, opened by its link' : `in the sidebar${p.group ? ` under ${p.group}` : ''}`}: ${HELP_PAGES[p.href] ?? ''}`);
   const extras = HELP_EXTRAS[surface].map((e) => `- ${e.label} (${e.href}), reached from ${e.where}: ${e.what}`);
   const details = HELP_DETAILS[surface].map((d) => `- ${d.name}${d.pattern.includes('[') ? '' : ` (${d.pattern})`}: ${d.what}`);
   return `Pages:\n${[...lines, ...extras].join('\n')}\n\nPages you reach from those:\n${details.join('\n')}\n\nOn every page:\n${aroundEveryPage()}\n\nHow to do common things:\n${commonJobs(surface)}\n\nThe skills, one by one:\n${skillsGuide(surface)}`;

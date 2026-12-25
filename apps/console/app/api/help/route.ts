@@ -36,8 +36,7 @@ export async function POST(request: NextRequest) {
   try {
     const gate = await checkHelpAllowed(db, actor);
     if (!gate.allowed) return apiError(429, gate.message ?? 'Help is busy right now. Try again in a minute.');
-    // Only what the sidebar shows: the guide says "in the sidebar under …".
-    const groups = SHELLS[surface].groups.filter((g) => !g.hidden);
+    const { groups } = SHELLS[surface];
     const text = await answerHelp(
       { apiKey, db },
       {

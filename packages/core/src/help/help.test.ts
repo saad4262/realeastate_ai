@@ -37,6 +37,13 @@ describe('the guide', () => {
     expect(g).not.toContain('/sign-out');
   });
 
+  it('never says a hidden group’s page is in the sidebar, and still knows the page', () => {
+    const hidden: HelpNavGroup[] = [{ label: 'Marketing', hidden: true, items: [{ href: '/bulk-email', label: 'Bulk email' }] }];
+    expect(buildHelpGuide('agency', hidden)).toContain('Bulk email (/bulk-email), not in the sidebar for now');
+    expect(buildHelpGuide('agency', hidden)).not.toContain('in the sidebar under Marketing');
+    expect(helpPageContext('/bulk-email', 'agency', hidden)).toMatchObject({ name: 'Bulk email' });
+  });
+
   it('an agent’s guide never names an agency-only page, and the other way round', () => {
     const agency = buildHelpGuide('agency', groups);
     const desk = buildHelpGuide('agent', [{ label: 'Automation', items: [{ href: '/my-skills', label: 'Skills' }] }]);
@@ -81,8 +88,8 @@ function routesOn(group: string): string[] {
 const REDIRECTS = new Set(['/workflows', '/dashboards', '/my-workflows', '/my-dashboards', '/inbox', '/inbox/texts', '/inbox/new', '/my-inbox', '/my-inbox/texts', '/my-inbox/new']);
 
 describe('knowing the page', () => {
-  it('knows the agent’s home, which is in no sidebar', () => {
-    expect(helpPageContext('/assistant', 'agent', sidebar('agent'))).toMatchObject({ name: 'Home' });
+  it('knows the agent’s home, which the sidebar calls New Task', () => {
+    expect(helpPageContext('/assistant', 'agent', sidebar('agent'))).toMatchObject({ name: 'New Task' });
   });
 
   for (const [surface, group] of [['agency', '(agency)'], ['agent', '(agent)']] as const) {
