@@ -9,5 +9,5 @@ const subscribe = (changed: () => void) => {
 };
 
 /** The choices as they stand, the same in the menu and in Settings. The server cannot know them: it draws the defaults. */
-export const useTheme = () => useSyncExternalStore(subscribe, readTheme, () => 'system' as const);
+export const useTheme = () => useSyncExternalStore(subscribe, readTheme, () => 'light' as const);
 export const useAnswerFont = () => useSyncExternalStore(subscribe, readAnswerFont, () => 'sans' as const);

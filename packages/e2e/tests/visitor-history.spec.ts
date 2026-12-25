@@ -60,7 +60,8 @@ test('a visitor\'s chat: kept on the browser, hidden from another, joined on sig
     await page.locator('#email').fill(buyer.email);
     await page.locator('#password').fill('E2e-passw0rd-not-secret!');
     await page.locator('button[type="submit"]').click();
-    await expect(page).not.toHaveURL(/\/login/, { timeout: 90_000 });
+    // /login opens the popup over the home page (2026-12-25); signing in lands on `next`.
+    await expect(page).toHaveURL(/\/chat(\?|$)/, { timeout: 90_000 });
     await expect.poll(async () => (await sql`select user_id from chat_thread where id = ${threadId}`)[0]!.user_id).toBe(buyer.id);
     expect((await sql`select count(*)::int as n from chat_message where thread_id = ${threadId} and user_id = ${buyer.id}`)[0]!.n).toBe(2);
     await page.goto(`${urls.web}/chat?history=1`);

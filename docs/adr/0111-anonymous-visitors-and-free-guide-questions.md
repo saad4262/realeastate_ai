@@ -43,3 +43,10 @@ spent only on a paid plan; a trial runs on the daily limits.
   link to `/login` or `/signup` opens it instead of the page, and code calls `openSignIn()`. The forms are the pages' own
   (`app/(auth)/forms.tsx`), posting to the same actions; an error lands on the page, which says it.
 - Not gated: the Help window, search, listing pages.
+
+## Amended again 2026-12-25 (the user): the popup is the only sign-in; light by default
+- Sign in, sign up, forgot password and set a new password all happen in the popup, with their errors and "check your
+  email" steps inside it (actions return state; success still redirects with the session). `/login`, `/signup`,
+  `/forgot` and `/reset` are no longer pages: each redirects to `/?auth=<mode>` with `next` and `error`, and the popup
+  opens there. They stay as addresses because middleware, account actions, the email callback and old links use them.
+- The public site's theme is Light unless the person picks Dark or System (System is now stored as `theme=system`).

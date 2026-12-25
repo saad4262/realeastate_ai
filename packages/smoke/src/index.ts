@@ -3123,61 +3123,31 @@ async function main() {
   await check('the sign-in redirect cannot be aimed off-site', async () => {
     if (!webUp) skip('web app is not running');
 
+    // 2026-12-25: /login only opens the popup over the home page. Its redirect must stay on this site whatever `next`
+    // says; the action that lands the session checks `next` again (safeLocalPath, unit-tested in packages/auth).
     const res = await http(`${WEB}/login?next=%2F%2Fevil.example`);
-    assert(res.status === 200, `/login answered ${res.status}`);
+    assert(res.status === 307 || res.status === 302, `/login answered ${res.status}, expected a redirect to the popup`);
+    const to = new URL(res.headers.get('location') ?? '', WEB);
+    assert(to.origin === new URL(WEB).origin, `/login redirected off-site: ${to.href}`);
+    assert(to.pathname === '/' && to.searchParams.get('auth') === 'login', `/login went to ${to.pathname}${to.search}`);
 
-    const html = await res.text();
-
-    /**
-     * Assert on the rendered attribute, not on the whole document.
-     *
-     * The first version of this check was `!html.includes('//evil.example')`
-     * and it failed while the page was correct: the rejected value still
-     * appears inside Next's RSC flight payload, because that payload echoes
-     * the request URL and the parsed searchParams. Neither is a redirect
-     * target and neither is rendered. What matters is the value the form will
-     * actually submit.
-     */
-    assert(
-      html.includes('name="next" value="/"'), // the guide (ADR 0110, 0122)
-      'the rejected next did not fall back to / in the form',
-    );
-    assert(
-      !/(?:value|href|action)="\/\/evil\.example/.test(html),
-      'an off-site next was rendered into an attribute',
-    );
-
-    return 'off-site next replaced with / in the submitted field';
+    return `on-site: ${to.pathname}${to.search}`;
   });
 
-  await check('the account screens all render, with the fields they claim', async () => {
+  await check('the old account pages open the sign-in popup', async () => {
     if (!webUp) skip('web app is not running');
 
     const checked: string[] = [];
-
-    for (const [path, needles] of [
-      ['/login', ['name="email"', 'name="password"', 'Forgot password?']],
-      ['/signup', ['name="name"', 'name="email"', 'name="password"']],
-      ['/forgot', ['name="email"']],
-      ['/reset', ['name="password"']],
-    ] as [string, string[]][]) {
-      const res = await http(`${WEB}${path}`);
-      assert(res.status === 200, `${path} answered ${res.status}`);
-
-      const html = await res.text();
-      for (const needle of needles) {
-        assert(html.includes(needle), `${path} is missing ${needle}`);
-      }
-      checked.push(path);
+    for (const mode of ['login', 'signup', 'forgot', 'reset']) {
+      const res = await http(`${WEB}/${mode}?next=%2Falerts&error=auth_link`);
+      assert(res.status === 307 || res.status === 302, `/${mode} answered ${res.status}, expected a redirect`);
+      const to = new URL(res.headers.get('location') ?? '', WEB);
+      assert(to.pathname === '/' && to.searchParams.get('auth') === mode, `/${mode} went to ${to.pathname}${to.search}`);
+      // An emailed link's error and the page somebody was headed for survive the hop.
+      assert(to.searchParams.get('next') === '/alerts' && to.searchParams.get('error') === 'auth_link', `/${mode} dropped next or error: ${to.search}`);
+      checked.push(`/${mode}`);
     }
-
-    /**
-     * Every one of these is a plain form posting to a server action. The
-     * moment somebody reaches for `createBrowserSupabaseClient` instead,
-     * these routes gain supabase-js — measured at 69 kB of First Load the
-     * first time it happened here.
-     */
-    return `${checked.join(', ')} — all server-rendered forms`;
+    return `${checked.join(', ')} → /?auth=…`;
   });
 
   await check('signing out is POST-only', async () => {

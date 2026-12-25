@@ -37,6 +37,12 @@ import { claimBrowser, cookieVisitorId } from '../../lib/visitor';
 
 
 
+/**
+ * What a form gets back when it does not redirect (2026-12-25: the popup is the only sign-in, so an error is shown
+ * where it was made, not on a page). Success still redirects: that is what carries the new session cookie.
+ */
+export type AuthState = { error?: string; sent?: true; name?: string; email?: string } | null;
+
 function originOf(host: string | null): string {
   if (!host) return process.env.NEXT_PUBLIC_WEB_URL ?? '';
   const proto = host.startsWith('localhost') || host.endsWith('.lvh.me') ? 'http' : 'https';
@@ -105,7 +111,7 @@ function maskEmail(email: string): string {
  * a way that cost an afternoon. The test was
  * `lower.includes('weak') || lower.includes('password')` — so ANY failure
  * whose message happened to contain the word "password" came back as
- * `weak_password`, and `/login` has no sentence for that code because a
+ * `weak_password`, and the sign-in form has no sentence for that code because a
  * weak password is not a thing you can fail sign-in with. It fell through to
  * `failed`: "Something went wrong signing you in." A rate limit, a banned
  * account and a dropped connection all arrived looking identical, and none
@@ -180,17 +186,16 @@ function classify(error: unknown, context: string, email: string): string {
   return 'failed';
 }
 
-export async function signUpAction(formData: FormData): Promise<void> {
+export async function signUpAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const name = field(formData, 'name');
   const email = field(formData, 'email').toLowerCase();
   const password = field(formData, 'password');
   const next = safeNext(formData.get('next'));
-  const back = (code: string) =>
-    `/signup?error=${code}&next=${encodeURIComponent(next)}&name=${encodeURIComponent(name)}&email=${encodeURIComponent(email)}`;
+  const back = (code: string): AuthState => ({ error: code, name, email });
 
-  if (!name) redirect(back('no_name'));
-  if (!email.includes('@') || email.length > 320) redirect(back('bad_email'));
-  if (password.length < MIN_PASSWORD) redirect(back('short_password'));
+  if (!name) return back('no_name');
+  if (!email.includes('@') || email.length > 320) return back('bad_email');
+  if (password.length < MIN_PASSWORD) return back('short_password');
 
   const origin = originOf((await headers()).get('host'));
   const supabase = await createServerSupabaseClient();
@@ -206,7 +211,7 @@ export async function signUpAction(formData: FormData): Promise<void> {
     },
   });
 
-  if (error) redirect(back(classify(error, 'sign-up', email)));
+  if (error) return back(classify(error, 'sign-up', email));
 
   /**
    * Whether a session exists here depends on a project setting.
@@ -218,25 +223,24 @@ export async function signUpAction(formData: FormData): Promise<void> {
    */
   if (data.user) await mirrorAppUser(data.user, name);
 
-  if (!data.session) redirect('/signup?sent=1');
+  if (!data.session) return { sent: true };
   if (data.user) await claimVisitor(data.user.id);
 
   redirect(next);
 }
 
-export async function signInAction(formData: FormData): Promise<void> {
+export async function signInAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const email = field(formData, 'email').toLowerCase();
   const password = field(formData, 'password');
   const next = safeNext(formData.get('next'));
-  const back = (code: string) =>
-    `/login?error=${code}&next=${encodeURIComponent(next)}&email=${encodeURIComponent(email)}`;
+  const back = (code: string): AuthState => ({ error: code, email });
 
-  if (!email || !password) redirect(back('bad_credentials'));
+  if (!email || !password) return back('bad_credentials');
 
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
-  if (error) redirect(back(classify(error, 'sign-in', email)));
+  if (error) return back(classify(error, 'sign-in', email));
 
   // Covers accounts created before this mirroring existed, too.
   if (data.user) {
@@ -257,9 +261,9 @@ export async function signInAction(formData: FormData): Promise<void> {
  * it out when nothing arrives — which is the ordinary experience of every
  * password reset anywhere.
  */
-export async function requestResetAction(formData: FormData): Promise<void> {
+export async function requestResetAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const email = field(formData, 'email').toLowerCase();
-  if (!email.includes('@')) redirect('/forgot?error=bad_email');
+  if (!email.includes('@')) return { error: 'bad_email', email };
 
   const origin = originOf((await headers()).get('host'));
   const supabase = await createServerSupabaseClient();
@@ -268,7 +272,7 @@ export async function requestResetAction(formData: FormData): Promise<void> {
     redirectTo: `${origin}/auth/callback?next=/reset`,
   });
 
-  redirect('/forgot?sent=1');
+  return { sent: true };
 }
 
 /**
@@ -278,14 +282,14 @@ export async function requestResetAction(formData: FormData): Promise<void> {
  * already traded for a session — so the authorisation here is that session,
  * and `updateUser` fails on its own if there is not one.
  */
-export async function setPasswordAction(formData: FormData): Promise<void> {
+export async function setPasswordAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const password = field(formData, 'password');
-  if (password.length < MIN_PASSWORD) redirect('/reset?error=short_password');
+  if (password.length < MIN_PASSWORD) return { error: 'short_password' };
 
   const supabase = await createServerSupabaseClient();
   const { error } = await supabase.auth.updateUser({ password });
 
-  if (error) redirect(`/reset?error=${classify(error, 'set-password', '(session)')}`);
+  if (error) return { error: classify(error, 'set-password', '(session)') };
   // PLATFORM-PLAN 1.22: a new password ends every other session.
   await supabase.auth.signOut({ scope: 'others' });
 

@@ -1,28 +1,9 @@
 /*
- * The account screens: sign in, sign up, forgot, reset.
+ * The sign-in popup (components/sign-in-dialog.tsx): sign in, sign up, forgot, set a new password. Since 2026-12-25
+ * the popup is the only place these are shown; the old /login, /signup, /forgot and /reset pages only open it.
  *
- * A CSS module rather than utility classes, for the same reason /chat and
- * /search are. The first build of this screen was a Tailwind two-column
- * grid inside `AppShell`'s `wide` main — which sets `display: flex` — and
- * the left track collapsed to its own min-content, wrapping the copy one
- * word per line. A module owns its own box and cannot be reshaped by a
- * container it does not know about.
- *
- * One centred column, deliberately. A form with three fields does not need
- * a second column of marketing beside it, and a layout with nothing to
- * balance is a layout with nothing to go wrong.
+ * A CSS module rather than utility classes, so a container it does not know about cannot reshape the card.
  */
-
-.page {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  min-height: calc(100dvh - 4.5rem);
-  padding: 3rem 1.25rem 4rem;
-  box-sizing: border-box;
-  background: var(--color-canvas, #f7f4ef);
-}
 
 .card {
   width: 100%;
@@ -203,6 +184,16 @@
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* Switching between sign in, sign up and forgot stays inside the popup, so those links are buttons. */
+button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
 }
 
 .fine {

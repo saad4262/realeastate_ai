@@ -42,7 +42,8 @@ test('visitors, the sixth question, sign-in joining, admin credits, failed work 
     await page.locator('#email').fill(buyer.email);
     await page.locator('#password').fill('E2e-passw0rd-not-secret!');
     await page.locator('button[type="submit"]').click();
-    await expect(page).not.toHaveURL(/\/login/, { timeout: 90_000 });
+    // /login opens the popup over the home page (2026-12-25); signing in lands on `next`.
+    await expect(page).toHaveURL(/\/home(\?|$)/, { timeout: 90_000 });
     await expect.poll(async () => (await sql`select user_id from site_visitor where id = ${visitor}`)[0]!.user_id).toBe(buyer.id);
     expect((await sql`select count(*)::int as n from site_activity where visitor_id = ${visitor} and user_id = ${buyer.id}`)[0]!.n).toBe(1);
 
