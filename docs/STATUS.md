@@ -3,7 +3,7 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
-## RESILIENCE BATCHES 0-5 (the user, 2026-12-26, Claude Code Mac): on branch `fix/ai-timeouts-and-isolation`, NOT merged
+## RESILIENCE BATCHES 0-5 (the user, 2026-12-26, Claude Code Mac): LIVE on main 136ea8a (2026-12-27, fast-forward, the user's go). No migration. 5 Vercel projects (realeastate-ai-console, -console-4tcz, -console-pcuv, realestate-ai-console, realestate-ai-web) fail on every commit since 0df1081 — not this change; admin, agencyy, agent, users deploy fine
 - Worktree `/Users/saadiii/Job/realestate_ai-resilience` from `origin/main` a700507, Node 22 (brew `node@22`; the 2 "known" core
   failures were Node 26's date format, all green on 22). Uncommitted until the user says; merge/push/production wait for their go.
 - P0-1 minute tick: `runTick` hands each round an AbortSignal at the 45 s budget; understand-leads, social intent and workflow
