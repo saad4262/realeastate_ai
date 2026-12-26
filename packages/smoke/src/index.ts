@@ -414,6 +414,13 @@ const AGENT = process.env.NEXT_PUBLIC_AGENT_URL ?? 'http://agents.lvh.me:3001';
 // The platform admin console (ADR 0049): the same console app on its own host.
 const ADMIN = process.env.NEXT_PUBLIC_ADMIN_URL ?? 'http://admin.lvh.me:3001';
 
+/**
+ * Rows outside the load seed's agencies (`load-<n>`, load/seed.sql), for checks that read one row at a time: with the
+ * seed's thousands of uniform rows still on DEV, each such check ran 8–25 minutes or timed out (2026-12-08). Real rows
+ * go through the same reads. Any table with an `agency_id` column.
+ */
+const NOT_LOAD_SEED = sql`agency_id not in (select id from agency where slug ~ '^load-[0-9]+$')`;
+
 /** Is a dev server answering? Checked once so 20 checks do not each time out. */
 async function reachable(url: string): Promise<boolean> {
   try {
@@ -772,7 +779,7 @@ async function main() {
      * "3 hidden" discloses most of what the restriction withholds.
      */
     const members = await db.execute<{ user_id: string; agency_id: string; role: string }>(
-      sql`select user_id, agency_id, role::text from membership where status = 'active'`,
+      sql`select user_id, agency_id, role::text from membership where status = 'active' and ${NOT_LOAD_SEED}`,
     );
     if (members.length === 0) skip('no active memberships to check');
 
@@ -836,7 +843,7 @@ async function main() {
      */
     const members = await db.execute<{ user_id: string; agency_id: string; role: string }>(
       sql`select user_id, agency_id, role::text from membership
-          where status = 'active' and role not in ('owner', 'admin')`,
+          where status = 'active' and role not in ('owner', 'admin') and ${NOT_LOAD_SEED}`,
     );
     if (members.length === 0) skip('no non-admin members to check');
 
@@ -1267,10 +1274,12 @@ async function main() {
      * assert the QUERY honours it, against a database that actually holds
      * drafts.
      */
+    // Only an address holding an unpublished listing can leak one: one timeline per property over every
+    // property took over 25 minutes on DEV once the load seed's thousands were there (2026-12-08).
     const props = await db.execute<{ id: string }>(
-      sql`select distinct property_id as id from listing`,
+      sql`select distinct property_id as id from listing where status in ('draft', 'pending', 'withdrawn')`,
     );
-    if (props.length === 0) skip('no listings to check');
+    if (props.length === 0) skip('no unpublished listings to check');
 
     const forbidden = new Set(['draft', 'pending', 'withdrawn']);
     const leaked: string[] = [];
@@ -1305,7 +1314,7 @@ async function main() {
     const onMarket = await db.execute<{ id: string; status: string }>(
       sql`select distinct p.id, l.status
           from property p join listing l on l.property_id = p.id
-          where l.status in ('live', 'under_offer')`,
+          where l.status in ('live', 'under_offer') and l.${NOT_LOAD_SEED}`,
     );
     if (onMarket.length === 0) skip('nothing is on the market to check');
 
@@ -1360,8 +1369,10 @@ async function main() {
      * what says they cannot disagree — a page that renders with a live listing
      * in its history table is the leak, arriving through the back door.
      */
+    // One page read per property: the load seed's thousands of uniform rows (load/seed.sql) are left out, as a
+    // DEV database still holding them took most of an hour here (2026-12-08). Real rows exercise the same reads.
     const props = await db.execute<{ id: string }>(
-      sql`select distinct property_id as id from listing`,
+      sql`select distinct property_id as id from listing where ${NOT_LOAD_SEED}`,
     );
     if (props.length === 0) skip('no listings to check');
 
@@ -1535,7 +1546,7 @@ async function main() {
     // does not select it. A phone on a property ad is the convention; an email
     // rendered into a public page is harvested within days.
     const rows = await db.execute<{ id: string }>(
-      sql`select id from listing where status = 'live'`,
+      sql`select id from listing where status = 'live' and ${NOT_LOAD_SEED}`,
     );
     if (rows.length === 0) skip('nothing live');
 
@@ -6438,7 +6449,8 @@ async function main() {
       env: { ...process.env, NODE_ENV: 'development', EMAIL_DEV_ALLOWLIST: '@smoke.test' },
       sleep: async () => {},
     };
-    const conv = await claimTurn(t, f.actor('a1'), { message: 'email them', surface: 'agent' });
+    // ADR 0088: a template email card is approved in the Bulk email chat only; a general chat refuses it at Approve.
+    const conv = await claimTurn(t, f.actor('a1'), { message: 'email them', surface: 'agent', chatScope: 'email' });
     const h: HandleMap = {};
     // References exactly as the panel would issue them: the picked contacts (S…) and list_templates (T…).
     await selectionHandles(t, f.actor('a1'), h, Object.values(people));
@@ -7163,7 +7175,8 @@ async function main() {
       await t.execute(sql`update listing set headline = 'Smoke home', price_display = 'Offers over $900,000', auction_date = now() + interval '30 days' where id = ${lst!.id}`);
       const a1 = { ...f.actor('a1'), listingAgentOf: [lst!.id] };
       const owner = f.actor('owner');
-      const conv = await claimTurn(t, a1, { message: 'listing', surface: 'agent' });
+      // ADR 0088: listing cards are approved in the listing copy chat only.
+      const conv = await claimTurn(t, a1, { message: 'listing', surface: 'agent', chatScope: 'listing_copy' });
       const handles: HandleMap = {};
       const ctx = () => proposeCtx(t, a1, handles, conv.conversationId);
       const saved = process.env.GOOGLE_MAPS_API_KEY;
@@ -7223,7 +7236,8 @@ async function main() {
         handler: 'morning_brief',
         bodyMd: '---\nmodel: summary\n---\nLead with today’s appointments.',
       });
-      const conv = await claimTurn(t, a1, { message: 'brief', surface: 'agent' });
+      // ADR 0088: skill cards are approved in the AI skills chat only; a general chat refuses them at Approve.
+      const conv = await claimTurn(t, a1, { message: 'brief', surface: 'agent', chatScope: 'ai_skills' });
       const handles: HandleMap = {};
       const found = await runAssistantTool(toolCtx(t, a1, handles), 'find_skills', {});
       const ref = (found.result as { skills: { ref: string; name: string }[] }).skills.find((s) => s.name === `Smoke brief ${f.tag}`)?.ref;

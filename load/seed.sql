@@ -23,6 +23,10 @@ insert into membership (user_id, agency_id, role, status)
   select u.id, ag.id, case when u.email like '%-1@load.test' then 'owner' else 'agent' end::membership_role, 'active'
   from "user" u join agency ag on ag.slug = 'load-' || split_part(split_part(u.email, '@', 1), '-', 2)
   where u.email like 'load-%@load.test';
+-- Every agent has a profile, as inviting one writes it (smoke: "no membership is missing its agent profile"); removed with the user.
+insert into agent_profile (user_id, slug)
+  select m.user_id, split_part(u.email, '@', 1) from membership m join "user" u on u.id = m.user_id
+  where u.email like 'load-%@load.test' and m.role in ('agent', 'assistant', 'property_manager');
 -- Signed-in site users (no agency) and one platform admin (its own account, never an agency member: ADR 0049).
 insert into "user" (id, email, name)
   select gen_random_uuid(), format('load-buyer-%s@load.test', n), 'Buyer ' || n from generate_series(1, :buyers) n;
@@ -40,9 +44,11 @@ props as (
   from generate_series(1, :agencies * :listings) n
   join lateral (select * from suburbs offset (n % 8) limit 1) s on true
   returning id, street_number::int as rn)
-insert into listing (property_id, agency_id, channel, status, headline, price_display, price_from, published_at)
+-- A sold listing carries what it sold for and when, as setListingStatus writes it (smoke: "every sold listing says…").
+insert into listing (property_id, agency_id, channel, status, headline, price_display, price_from, published_at, sold_price, sold_date)
   select p.id, ag.id, 'sale', (case when p.rn % 10 = 0 then 'sold' else 'live' end)::listing_status, 'Load listing ' || p.rn,
-         '$' || (500000 + p.rn % 900 * 1000), 500000 + p.rn % 900 * 1000, now() - (p.rn % 60) * interval '1 day'
+         '$' || (500000 + p.rn % 900 * 1000), 500000 + p.rn % 900 * 1000, now() - (p.rn % 60) * interval '1 day',
+         case when p.rn % 10 = 0 then 500000 + p.rn % 900 * 1000 end, case when p.rn % 10 = 0 then current_date - (p.rn % 30) end
   from props p join agency ag on ag.slug = 'load-' || (1 + (p.rn - 1) % :agencies);
 -- Agents see only their own work, so each gets a share: contacts assigned and listings led, round-robin per agency.
 create temp table load_agent on commit drop as

@@ -976,11 +976,19 @@ export const ASSISTANT_ANALYSIS_TOOLS = ['describe_data', 'query_data'] as const
 export const ASSISTANT_WRITE_TOOLS = ['add_note', 'set_next_action', 'schedule_appointment', 'reschedule_appointment', 'cancel_appointment', 'send_template_email', 'send_template_sms', 'create_automation', 'create_dashboard', 'update_dashboard', 'assign_contacts', 'record_marketing_consent', 'withdraw_marketing_consent', 'update_contact', 'set_contact_archived', 'update_agent', 'remove_agent', 'send_email', 'message_colleagues', 'schedule_team_meeting', 'set_lead_status', 'assign_lead', 'create_lead', 'create_contact', 'create_reminder', 'plan_task', 'cancel_task', 'create_listing_draft', 'update_listing', 'withdraw_listing', 'submit_listing', 'draft_social_post', 'schedule_social_post', 'invite_agent', 'set_up_skill', 'change_skill', 'switch_skill', 'create_workflow', 'change_workflow', 'create_template'] as const;
 export type AssistantWriteTool = (typeof ASSISTANT_WRITE_TOOLS)[number];
 /**
- * What a `proposed_action` row's `tool` may be — the database CHECK (latest: migration 0056) holds
+ * What a `proposed_action` row's `tool` may be — the database CHECK (latest: migration 0111) holds
  * exactly this list: every write tool except create_reminder (it stores a one-step plan_task), plus
- * `remind` (ADR 0040) and `draft_email` (ADR 0041), task steps that are never tools of their own.
+ * task steps that are never tools of their own: `remind` (ADR 0040), `draft_email` (ADR 0041), and the
+ * workflow steps `propose_ai_brief` / `save_buyer_brief` (ADR 0078) and `tag_contact` (ADR 0107).
  */
-export const PROPOSED_ACTION_TOOLS = [...ASSISTANT_WRITE_TOOLS.filter((t) => t !== 'create_reminder' && t !== 'create_automation'), 'remind', 'draft_email'] as const;
+export const PROPOSED_ACTION_TOOLS = [
+  ...ASSISTANT_WRITE_TOOLS.filter((t) => t !== 'create_reminder' && t !== 'create_automation'),
+  'remind',
+  'draft_email',
+  'propose_ai_brief',
+  'save_buyer_brief',
+  'tag_contact',
+] as const;
 
 /** Every tool. Read tools run at once; write tools only propose (ADR 0025 §8). */
 export const ASSISTANT_TOOL_INPUTS = {
