@@ -1,26 +1,42 @@
-// A signed-in buyer's walk (ADR 0110 left it unrun): sign in on the web login, every header link and account page opens
-// with no error, and Notifications shows the alerts sent to them and their unread agency email. The one guide turn from
+// A signed-in buyer's walk (ADR 0110 left it unrun): sign in through the popup, every sidebar link and account page opens
+// with no error, and the bell's "See all" page shows the alerts sent to them and their unread agency email. The one guide turn from
 // `/` calls a metered model, so it runs only with E2E_LIVE_AI=1 (~US$0.02); without it the walk costs nothing.
 import { expect, test, type Page } from '@playwright/test';
 import { PASSWORD, person, sqlClient, world } from '../fixture';
 import { urls } from '../playwright.config';
 
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
-const HEADER = [['Homes', '/home'], ['Automations', '/account/automations'], ['Skills', '/account/skills'], ['Saved', '/account/shortlist'], ['Notifications', '/account/meetings']] as const;
-const ACCOUNT_PAGES = ['/account', '/account/automations', '/account/skills', '/account/shortlist', '/account/meetings', '/account/messages', '/account/profile', '/account/for-you', '/account/watching', '/account/inspections', '/account/tasks', '/account/delete'];
+/** The sidebar (ADR 0113, 2026-12-14 order): the two ways of searching, then the sections. */
+const SIDEBAR = [['Way of searching', 'Browse', '/home'], ['Way of searching', 'AI Search', '/'], ['Sections', 'Scheduled tasks', '/chat?agent=tasks'], ['Sections', 'Property Hub', '/account/hub'], ['Sections', 'Agents', '/account/skills']] as const;
+const ACCOUNT_PAGES = ['/account', '/account/hub', '/account/skills', '/account/shortlist', '/account/meetings', '/account/messages', '/account/profile', '/account/for-you', '/account/watching', '/account/inspections', '/account/delete'];
 
-/** Errors the page itself reports: uncaught exceptions and console.error, plus any same-site response of 500 or more. */
+/** The low-priority routes (ADR 0098): past their share of the pool they answer 503 + Retry-After by design, and retry. */
+const SHED = ['/api/activity', '/api/mail/sync'];
+const shedUrl = (url: string) => SHED.some((p) => url.startsWith(`${urls.web}${p}`));
+
+/**
+ * Errors the page itself reports: uncaught exceptions and console.error, plus any same-site response of 500 or more —
+ * except a low-priority route's designed shed, counted apart. `pings` counts presence pings, one per page view at most.
+ */
 function watch(page: Page) {
   const errors: string[] = [];
+  const counts = { shed: 0, pings: 0 };
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => {
+    if (m.type() !== 'error') return;
     // The Maps key admits the real domains only; a local host is refused (production checked 2026-12-08: no error).
-    if (m.type() === 'error' && !m.text().includes('RefererNotAllowedMapError')) errors.push(`console: ${m.text()}`);
+    if (m.text().includes('RefererNotAllowedMapError')) return;
+    if (m.text().includes('status of 503') && shedUrl(m.location().url)) return;
+    errors.push(`console: ${m.text()}`);
+  });
+  page.on('request', (r) => {
+    if (r.method() === 'POST' && r.url() === `${urls.web}/api/activity` && (r.postData() ?? '').includes('"ping"')) counts.pings++;
   });
   page.on('response', (r) => {
+    if (r.status() === 503 && shedUrl(r.url()) && r.headers()['retry-after']) return void counts.shed++;
     if (r.status() >= 500 && r.url().startsWith(urls.web)) errors.push(`${r.status()} ${r.url()}`);
   });
-  return errors;
+  return { errors, counts };
 }
 
 test.describe.serial('a signed-in buyer', () => {
@@ -29,6 +45,7 @@ test.describe.serial('a signed-in buyer', () => {
   let buyer = { id: '', email: '' };
   let page: Page;
   let errors: string[];
+  let counts: { shed: number; pings: number };
 
   test.beforeAll(async ({ browser }) => {
     buyer = await person(sql, `${w.tag}-buyer@e2e.test`);
@@ -46,39 +63,51 @@ test.describe.serial('a signed-in buyer', () => {
 
     const context = await browser.newContext({ userAgent: UA });
     page = await context.newPage();
-    errors = watch(page);
+    ({ errors, counts } = watch(page));
   });
 
   test.afterAll(async () => {
     await sql.end();
   });
 
-  test('signs in on the web login and lands signed in', async () => {
+  test('signs in through the popup and lands signed in', async () => {
     await page.goto(`${urls.web}/login`);
-    await page.locator('#email').fill(buyer.email);
-    await page.locator('#password').fill(PASSWORD);
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(page).not.toHaveURL(/\/login/, { timeout: 90_000 });
+    const dialog = page.getByRole('dialog');
+    await dialog.locator('#email').fill(buyer.email);
+    await dialog.locator('#password').fill(PASSWORD);
+    await dialog.getByRole('button', { name: 'Sign in', exact: true }).click();
+    // Signed in: the bell is there.
+    await expect(page.getByRole('button', { name: /^Notifications/ })).toBeVisible({ timeout: 90_000 });
   });
 
-  test('every header link opens its page, signed in, with no error', async () => {
-    // From a page that is not /home, so the Homes link is a real navigation. The site pings on a timer: never `networkidle`.
-    for (const [name, path] of HEADER) {
+  test('every sidebar link opens its page, signed in, with no error; the bell\'s See all is Notifications', async () => {
+    // From a page none of them is, with no poller of its own. The site pings on a timer: never `networkidle`.
+    for (const [nav, name, path] of SIDEBAR) {
       await page.goto(`${urls.web}/privacy-policy`);
-      await page.getByRole('banner').getByRole('link', { name, exact: true }).first().click();
+      await page.getByRole('navigation', { name: nav }).getByRole('link', { name, exact: true }).click();
       await expect(page, name).toHaveURL(`${urls.web}${path}`);
-      await expect(page.getByRole('heading', { level: 1 }).first(), name).toBeVisible();
+      await expect(page, name).not.toHaveURL(/[?&]auth=/);
     }
+    await page.goto(`${urls.web}/privacy-policy`);
+    await page.getByRole('button', { name: /^Notifications/ }).click();
+    await page.getByRole('dialog', { name: 'Notifications' }).getByRole('link', { name: 'See all' }).click();
+    await expect(page).toHaveURL(`${urls.web}/account/meetings`);
     expect(errors, errors.join('\n')).toEqual([]);
   });
 
-  test('every account page opens with no error', async () => {
+  test('every account page opens with no error, each sending at most one presence ping', async () => {
+    const before = counts.pings;
     for (const path of ACCOUNT_PAGES) {
       const res = await page.goto(`${urls.web}${path}`);
       expect(res?.status(), path).toBeLessThan(400);
-      await expect(page, path).not.toHaveURL(/\/login/);
+      await expect(page, path).not.toHaveURL(/\/login|[?&]auth=/);
       await expect(page.getByRole('heading', { level: 1 }).first(), path).toBeVisible();
     }
+    await page.waitForTimeout(1500);
+    // A shell rendered twice for one view (a page and its loading.tsx did, 2026-12-08) sent 2–3 pings a view and tripped the gate.
+    const pings = counts.pings - before;
+    expect(pings, `${pings} pings for ${ACCOUNT_PAGES.length} page views`).toBeGreaterThan(0);
+    expect(pings, `${pings} pings for ${ACCOUNT_PAGES.length} page views`).toBeLessThanOrEqual(ACCOUNT_PAGES.length);
     expect(errors, errors.join('\n')).toEqual([]);
   });
 
@@ -89,7 +118,7 @@ test.describe.serial('a signed-in buyer', () => {
     const alerts = page.getByRole('region', { name: 'Recently sent alerts' });
     await expect(alerts.getByRole('link', { name: /2 new listings/ })).toContainText(`e2e ${w.tag} two new homes`);
     await expect(alerts).toContainText('Written by the property guide');
-    await expect(alerts.getByRole('link', { name: 'All alerts →' })).toHaveAttribute('href', '/account/automations');
+    await expect(alerts.getByRole('link', { name: 'All alerts →' })).toHaveAttribute('href', '/chat?agent=tasks');
     await page.screenshot({ path: test.info().outputPath('notifications.png'), fullPage: true });
   });
 
