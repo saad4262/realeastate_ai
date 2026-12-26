@@ -797,13 +797,17 @@ async function main() {
       const page = await listAgencyLeads(db, actor);
 
       assert(!page.maySeeOffers, `a ${m.role} was told they may read private offers`);
-      assert(
-        page.rows.every((r) => r.kind !== 'offer'),
-        `a ${m.role} was handed a private offer row`,
+      // ADR 0137: an offer assigned to them (they sold the home) is theirs; any other is the leak.
+      const [own] = await db.execute<{ n: string }>(
+        sql`select count(*) as n from lead where agency_id = ${m.agency_id} and kind = 'offer' and assigned_to = ${m.user_id}`,
       );
       assert(
-        page.counts.offers === 0,
-        `a ${m.role} was told ${page.counts.offers} offer(s) exist — that is the disclosure`,
+        page.rows.every((r) => r.kind !== 'offer' || r.assignedTo === m.user_id),
+        `a ${m.role} was handed a private offer row not assigned to them`,
+      );
+      assert(
+        page.counts.offers === Number(own?.n ?? 0),
+        `a ${m.role} was told ${page.counts.offers} offer(s) exist, ${own?.n} theirs — that is the disclosure`,
       );
 
       // And the tab itself is refused rather than shown empty: an empty page
@@ -3664,7 +3668,7 @@ async function main() {
         const [truth] = await tx.execute<{ n: string }>(sql`
           select count(*) as n from mail_thread th left join lead l on l.id = th.lead_id
           where th.agency_id = ${agent.agency_id}
-            and ((th.lead_id is not null and l.kind <> 'offer'
+            and ((th.lead_id is not null and (l.kind <> 'offer' or l.assigned_to = ${agent.user_id})
                   and (l.assigned_to = ${agent.user_id}
                        or l.listing_id in (select listing_id from listing_agent where user_id = ${agent.user_id})))
               or (th.lead_id is null and th.contact_id in (${visibleContactIdsSql(actor)})))
@@ -3686,8 +3690,8 @@ async function main() {
         );
         assert(!page.folders.offers && !page.folders.general, 'an agent was offered the Offers or Agency mailbox folder');
         assert(
-          page.rows.every((r) => r.leadKind !== 'offer'),
-          'an offer thread reached an agent',
+          page.rows.every((r) => r.leadKind !== 'offer' || r.assignedTo === agent.user_id),
+          "an offer thread not assigned to the agent reached them",
         );
         detail =
           `${page.counts.total} conversation(s), all theirs; a planted enquiry that is not theirs stayed out; ` +

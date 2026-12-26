@@ -101,6 +101,16 @@ describe('a private offer', () => {
     expect(statements[0]?.params).not.toContain('listing-1');
   });
 
+  it('assigns the lead agent of the sale it routes to (ADR 0137)', async () => {
+    const { db, statements } = fakeDb([{ id: 'lead-1', agency_id: 'agency-real', assigned_to: 'agent-1' }]);
+    const result = await createPrivateOffer(db, PROPERTY, OFFERER, VALID);
+
+    expect(result.assignedTo).toBe('agent-1');
+    // Correlated on the outer row (the sale that won the ordering), not a caller's id.
+    expect(statements[0]?.sql).toMatch(/assigned_to\)\s+select[\s\S]*select la\.user_id from listing_agent la where la\.listing_id = "listing"\."id"/);
+    expect(statements[0]?.sql).toContain('returning id, agency_id, assigned_to');
+  });
+
   it('orders by the same expression the public timeline does', async () => {
     const { db, statements } = fakeDb();
     await createPrivateOffer(db, PROPERTY, OFFERER, VALID);

@@ -1,7 +1,16 @@
-# Status — 2026-12-25 (Claude Code, Mac: user-side UI fixes + agent filters; Mac: sidebar reorder; Mac: Live Hub on the agent desk; 2026-12-24 Mac: Communication Centre; Windows: leads; Mac: Automation Agent)
+# Status — 2026-12-26 (Claude Code, Mac: sold page as the listing's Sold look + offers reach the selling agent; 2026-12-25 Mac: user-side UI fixes + agent filters; Mac: sidebar reorder; Mac: Live Hub on the agent desk; 2026-12-24 Mac: Communication Centre; Windows: leads; Mac: Automation Agent)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
+
+## SOLD PAGE + OFFER TO THE SELLING AGENT (the user, 2026-12-26, Claude Code Mac, ADR 0137): on `main`
+- `/property/<id>` with a sale redirects to that sale's `/listing/<id>` Sold look (buy/rent layout): "Last sold on", Watch,
+  history with every sale's lead agent + agency and "Sold N times on this site", and on the latest sale "Make an offer" + form.
+- A private offer is now `assigned_to` the sale's lead agent and emailed to owners/admins + that agent. `lead:read_offer`:
+  admins all, any other member only an offer assigned to them; Offers tab, folder and badge stay admin-only. Contacts unchanged.
+- Checks: tsc core/web/console/smoke, unit (core 2 failing already on main, web 22, ai 646), both `next build`, new tests
+  break-tested red, new SQL run on DEV in a rolled-back transaction (agent sees own offer in leads + mail, another member does
+  not, agent in recipients), local screenshot. NOT run: smoke (three offer checks edited, typechecked only), a real offer email.
 
 ## USER-SIDE UI FIXES + FIND AGENT FILTERS (the user, 2026-12-25, Claude Code Mac): on `main`
 - Last old-topbar pages moved to the sidebar: legal pages, /account-deleted, /look into `app/(workspace)/` (addresses unchanged);
@@ -13,7 +22,7 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
   sales only** ("Properties sold (as lead agent)"; All suburbs unchanged). New Filters: language, specialty (public profiles
   only), minimum rating (SQL average of visible reviews). Review highlights NOT built (user's decision; ADR 0128 not planned).
 - Teal buttons the user saw were a Chrome extension on their machine (Incognito shows red). Not a code issue.
-- `.env.local` points to the PRODUCTION Supabase project; run local servers with `.env.dev`.
+- `.env.local` and `.env.dev` both point to the DEV project (`jhiale…`, checked 2026-12-26); production is only in Vercel.
 - Checks: web + core tsc, eslint, core local-agents + query-count 66/66 (lead and public gates break-tested red), local browser
   check signed out at 1440. NOT run (user: no tests): smoke, e2e, dark theme, phone widths, signed-in account pages by eye.
 

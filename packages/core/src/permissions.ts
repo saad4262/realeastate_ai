@@ -803,7 +803,9 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
       return isAgencyAdmin(actor) || (Boolean(resource.ownerId) && resource.ownerId === actor.userId);
 
     case 'lead:read_offer':
-      return sameAgency(actor, resource) && isAgencyAdmin(actor);
+      // ADR 0137: admins read every offer; anyone else only one assigned to them (the agent who sold the home).
+      if (!sameAgency(actor, resource) || !actor.membershipRole) return false;
+      return isAgencyAdmin(actor) || (Boolean(resource.ownerId) && resource.ownerId === actor.userId);
 
     case 'lead:update':
     case 'mail:send':

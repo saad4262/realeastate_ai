@@ -11,6 +11,8 @@ import { looksSignedIn } from '../../../../lib/session';
 import { ActivityBeacon } from '../../../../components/activity-beacon';
 import { ListingMap } from '../../../../components/listing-map';
 import { EnquiryForm } from '../../../../components/enquiry-form';
+import { PrivateOfferForm } from '../../../../components/private-offer-form';
+import { WatchButton } from '../../../../components/watch-button';
 import { ShortlistHeart } from '../../../../components/shortlist-heart';
 import { SimilarHomes } from '../../../../components/similar-homes';
 import { Immersive } from '../../../../components/immersive';
@@ -104,6 +106,10 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
   // ADR 0128: the agents' stars from this site's reviews, after the agents are known.
   const stars = await cachedRatings({ agents: agents.map((a) => a.userId) });
   const { street } = addressLines(listing);
+  // The address's latest sale, by the order createPrivateOffer routes on: only its page takes an offer, so the agency
+  // on screen is the one that receives it (ADR 0012). Under offer elsewhere at the address, the server refuses offers.
+  const lastSale = sold && timeline.find((e) => e.status === 'sold')?.listingId === listing.id;
+  const offer = lastSale && !timeline.some((e) => e.status === 'under_offer');
   const timeZone = stateTimeZone(listing.state);
   const now = new Date();
   const hasMap = listing.latitude !== null && listing.longitude !== null;
@@ -172,11 +178,15 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
                 <div>
                   <div className="flex items-center justify-end gap-4">
                     <ShareButton title={listing.address} />
-                    {sold ? null : <ShortlistHeart listingId={listing.id} look="stack" address={street} />}
+                    {sold ? (
+                      <WatchButton propertyId={listing.propertyId} returnTo={`/listing/${listing.id}`} />
+                    ) : (
+                      <ShortlistHeart listingId={listing.id} look="stack" address={street} />
+                    )}
                   </div>
                   <h1 className="mt-3 text-[20px] font-bold leading-snug tracking-tight text-ink">{listing.address}</h1>
                   <FactsLine listing={listing} look={look} />
-                  <PriceBlock listing={listing} look={look} timeZone={timeZone} now={now} />
+                  <PriceBlock listing={listing} look={look} timeZone={timeZone} now={now} lastSale={lastSale} />
                 </div>
                 {!sold && (nextOpen || auctionAt) ? (
                   <div className="mt-6 flex flex-col gap-1.5 border-t border-line-subtle pt-3 text-label-sm text-ink">
@@ -284,8 +294,8 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
 
               <Immersive extras={extras} />
 
-              {/* Earlier sales at this address, by any agency (ADR 0013); draws nothing when there are none. */}
-              <Timeline entries={timeline} currentListingId={listing.id} />
+              {/* Every sale at this address, newest first, by agency and agent (ADR 0013). A sold page lists its own sale too. */}
+              <Timeline entries={timeline} currentListingId={sold ? undefined : listing.id} />
               {/* Costs, AI explainers, similar homes, zoning, reviews and due diligence are parked: buyers ask the guide or the skill. */}
             </div>
 
@@ -295,17 +305,19 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
                 agents={agents}
                 look={look}
                 ratings={stars.agents}
+                offer={offer}
                 save={sold ? null : <ShortlistHeart listingId={listing.id} look="block" address={street} />}
               />
+              {offer ? <PrivateOfferForm propertyId={listing.propertyId} propertyAddress={listing.address} signedIn={signedIn} /> : null}
               {/* As the design: only the card's two buttons show; "Get in touch" (or any #enquire link) opens the form. */}
-              <div className="hidden has-[:target]:block">
+              {offer ? null : <div className="hidden has-[:target]:block">
               <EnquiryForm
                 listingId={listing.id}
                 agencyName={listing.agencyName}
                 title={sold ? 'Ask about a similar home' : 'Get in touch'}
                 initialMessage={sold ? "I'm looking for a home like this one. Do you have anything similar for sale?" : undefined}
               />
-              </div>
+              </div>}
             </aside>
           </div>
         </div>

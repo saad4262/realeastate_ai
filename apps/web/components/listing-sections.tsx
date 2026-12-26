@@ -322,11 +322,12 @@ export function Timeline({
 }) {
   const useful = usefulTimeline(entries, currentListingId);
   if (useful.length === 0) return null;
+  const sales = entries.filter((e) => e.status === 'sold').length;
 
   return (
     <Card
       id="history"
-      eyebrow="Property telemetry"
+      eyebrow={sales ? `Sold ${sales} ${sales === 1 ? 'time' : 'times'} on this site` : 'Property telemetry'}
       title="Property history"
       note="Taken from the listings written against this address. Nothing here is estimated."
     >
@@ -390,7 +391,7 @@ export function Timeline({
                   </div>
                   <p className="text-body-sm text-ink-soft">
                     {isSold ? 'Sold' : 'Listed'}
-                    {when ? ` ${DATE.format(when)}` : ''} by {e.agencyName}
+                    {when ? ` ${DATE.format(when)}` : ''} by {e.agentName ? `${e.agentName}, ${e.agencyName}` : e.agencyName}
                   </p>
                 </div>
 

@@ -4,7 +4,15 @@ Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`.
 passes ~10 entries, move the older ones to a new archive file.
 
 
-## 2026-12-25 (latest) — Claude Code (Mac) — /sold drawn as /search
+## 2026-12-26 — Claude Code (Mac) — ADR 0137 sold page as the Sold look; offers reach the selling agent
+- The user (screenshot of `/property`): the sold home's page should look like buy/rent, say when it last sold, list every sale
+  with agency and agent, and take an offer that reaches only the last agency/agent. Then: "agent ko bhi lead aur email jaye".
+- `/property` redirects through `addressDestination` (never bounces); timeline gains the lead agent (inline, one statement);
+  the offer insert assigns `leadAgentIdSql`; `lead:read_offer` opens for the assignee; list/thread SQL filters match it.
+- Found: STATUS said `.env.local` is production; both env files are DEV. Corrected.
+- NOT run: smoke, a real email. Pushed to `main` on the user's go.
+
+## 2026-12-25 — Claude Code (Mac) — /sold drawn as /search
 - The user: "sold wali UI same jesa buy ka", with a reference card (Sold pill, "Sold on 23 Dec 2026"). /sold now uses /search's
   layout and card; recentSales also returns photoKeys (inline array, still one statement). Search page untouched.
 - Then the Save star on the sold card: addToShortlist accepts a recorded sale (it reads "Sold" in Property Hub). Smoke assertion

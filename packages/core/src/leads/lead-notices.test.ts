@@ -163,9 +163,15 @@ describe('notifyLeadAssigned', () => {
     expect(sent()).toEqual([]);
   });
 
-  it('never mails an offer to somebody who may not read offers', async () => {
-    // assignLead refuses this; a row written by hand must still not leak by email.
+  it('mails an offer to the agent it is assigned to, who may read it (ADR 0137)', async () => {
     const { db } = fakeDb([[facts({ kind: 'offer', assignedTo: agentId })], [agent]]);
+    const { d, sent } = deps();
+    expect(await notifyLeadAssigned(db, d, leadId, agentId, adminId)).toEqual({ sent: 1, failed: 0 });
+    expect(sent()).toHaveLength(1);
+  });
+
+  it('never mails an offer to an agent it is not assigned to', async () => {
+    const { db } = fakeDb([[facts({ kind: 'offer', assignedTo: adminId })], [agent]]);
     const { d, sent } = deps();
     expect(await notifyLeadAssigned(db, d, leadId, agentId, adminId)).toEqual({ sent: 0, failed: 0 });
     expect(sent()).toEqual([]);

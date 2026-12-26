@@ -35,7 +35,7 @@ describe('the state checklists (ADR 0080, C2)', () => {
 });
 
 describe('what our records show', () => {
-  const sold = (id: string, date: string, price: number | null) => ({ listingId: id, channel: 'sale' as const, status: 'sold' as const, priceDisplay: null, soldPrice: price, soldDate: new Date(date), publishedAt: new Date(date), agencyName: 'Alpha', mainPhotoKey: null, photoCount: 0 });
+  const sold = (id: string, date: string, price: number | null) => ({ listingId: id, channel: 'sale' as const, status: 'sold' as const, priceDisplay: null, soldPrice: price, soldDate: new Date(date), publishedAt: new Date(date), agencyName: 'Alpha', agentName: null, mainPhotoKey: null, photoCount: 0 });
 
   it('the current listing first, its price changes, then the address’s history, each with its reference', () => {
     const facts = recordFacts({

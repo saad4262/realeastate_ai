@@ -74,6 +74,8 @@ export type PublicTimelineEntry = {
   soldDate: Date | null;
   publishedAt: Date | null;
   agencyName: string;
+  /** The campaign's lead agent (lowest display_order) as the ad named them, or null when it named none. */
+  agentName: string | null;
   /**
    * The cover photo's storage KEY for this campaign, or null when it had none.
    *
@@ -176,6 +178,11 @@ export async function propertyTimeline(
       soldDate: listing.soldDate,
       publishedAt: listing.publishedAt,
       agencyName: agency.name,
+      // Inline, as recentSales does: still one statement (query-count.test.ts).
+      agentName: sql<string | null>`(
+        select la.snapshot_name from listing_agent la
+        where la.listing_id = ${listing.id} order by la.display_order limit 1
+      )`,
       /**
        * `is_main desc` then `sort_order`, the same ordering the search uses: a
        * campaign whose cover was deleted has photos and no main one for as long
@@ -212,6 +219,7 @@ export async function propertyTimeline(
     soldDate: r.soldDate,
     publishedAt: r.publishedAt,
     agencyName: r.agencyName,
+    agentName: r.agentName ?? null,
     mainPhotoKey: r.mainPhotoKey ?? null,
     // count(*) comes back as a string from the driver on some paths; 0 is a
     // real answer and must not become NaN.

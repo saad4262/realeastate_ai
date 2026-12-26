@@ -152,7 +152,8 @@ export function leadScopeFilters(db: Db, actor: Actor): SQL[] {
   const agencyId = actor.agencyId ?? '00000000-0000-0000-0000-000000000000';
   const resource = { type: 'lead', agencyId };
   const filters: SQL[] = [eq(lead.agencyId, agencyId)];
-  if (!can(actor, 'lead:read_offer', resource)) filters.push(ne(lead.kind, 'offer'));
+  // ADR 0137: without the inbox-wide answer, only offers assigned to them.
+  if (!can(actor, 'lead:read_offer', resource)) filters.push(or(ne(lead.kind, 'offer'), eq(lead.assignedTo, actor.userId))!);
   if (!can(actor, 'lead:read_all', resource)) {
     filters.push(
       or(

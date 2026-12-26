@@ -103,8 +103,8 @@ export function PrivateOfferForm({
       <div id="offer" className={card}>
         <h2 className="text-headline-md font-display text-ink">Offer sent</h2>
         <p className="mt-1 text-body-md text-ink-soft">
-          The agency that sold this property has your offer and your contact
-          details. They will pass it on to the owner if the owner wants to hear
+          The agency and agent that sold this property have your offer and your
+          contact details. They will pass it on to the owner if the owner wants to hear
           it — an off-market offer is an approach, not a negotiation, and there
           may be no reply.
         </p>
@@ -119,7 +119,7 @@ export function PrivateOfferForm({
         <h2 className="text-headline-md font-display text-ink">Make a private offer</h2>
         <p className="mt-0.5 text-body-sm text-ink-soft">
           This property is not on the market. You can make a private offer to the
-          agency that last sold it — sign in first, so the agency knows who the
+          agency and agent that last sold it — sign in first, so they know who the
           offer is from.
         </p>
         <Link
@@ -137,8 +137,8 @@ export function PrivateOfferForm({
       <div id="offer" className={card}>
         <h2 className="text-headline-md font-display text-ink">Make a private offer</h2>
         <p className="mt-0.5 text-body-sm text-ink-soft">
-          This property is not on the market. Your offer goes to the agency that
-          last sold it, with your name and contact details.
+          This property is not on the market. Your offer goes to the agency and
+          agent that last sold it, with your name and contact details.
         </p>
         <button
           type="button"
@@ -191,8 +191,8 @@ export function PrivateOfferForm({
       <div>
         <h2 className="text-headline-md font-display text-ink">Make a private offer</h2>
         <p className="mt-0.5 text-body-sm text-ink-soft">
-          For {propertyAddress}. Your offer and details go to the agency that
-          last sold it.
+          For {propertyAddress}. Your offer and details go to the agency and
+          agent that last sold it.
         </p>
       </div>
 

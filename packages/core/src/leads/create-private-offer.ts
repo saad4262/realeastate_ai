@@ -2,6 +2,7 @@ import { and, eq, inArray, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { lead, listing, type DbOrTx } from '@repo/db';
 import { HISTORY_ORDER_SQL, ON_MARKET_STATUSES } from '../listings/listing-detail';
+import { leadAgentIdSql } from '../listings/scope';
 import { privateOfferInputSchema, type PrivateOfferInput } from './offer-schema';
 
 /**
@@ -78,7 +79,7 @@ export async function createPrivateOffer(
   propertyId: string,
   offeredBy: Offerer,
   input: unknown,
-): Promise<{ leadId: string; agencyId: string; offer: PrivateOfferInput }> {
+): Promise<{ leadId: string; agencyId: string; assignedTo: string | null; offer: PrivateOfferInput }> {
   const parsed = privateOfferInputSchema.safeParse(input);
   if (!parsed.success) {
     const first = parsed.error.issues[0];
@@ -103,10 +104,10 @@ export async function createPrivateOffer(
    * determine data type". The enum casts also mean `kind` and `status` are fixed
    * in the statement itself, one level below anywhere a caller could reach.
    */
-  const rows = await db.execute<{ id: string; agency_id: string }>(sql`
+  const rows = await db.execute<{ id: string; agency_id: string; assigned_to: string | null }>(sql`
     insert into lead
       (property_id, agency_id, listing_id, user_id,
-       name, email, phone, message, kind, status, offer_amount)
+       name, email, phone, message, kind, status, offer_amount, assigned_to)
     select
       ${listing.propertyId},
       ${listing.agencyId},
@@ -119,7 +120,9 @@ export async function createPrivateOffer(
       ${offer.message}::text,
       'offer'::lead_kind,
       'new'::lead_status,
-      ${offer.offerAmount}::numeric
+      ${offer.offerAmount}::numeric,
+      -- ADR 0137: the agent who sold it, as an enquiry goes to the listing's lead agent.
+      ${leadAgentIdSql(listing.id)}
     from ${listing}
     where ${and(
       eq(listing.propertyId, propertyId),
@@ -144,7 +147,7 @@ export async function createPrivateOffer(
     )}
     order by ${HISTORY_ORDER_SQL}
     limit 1
-    returning id, agency_id
+    returning id, agency_id, assigned_to
   `);
 
   const row = rows[0];
@@ -153,5 +156,5 @@ export async function createPrivateOffer(
     throw new OfferError('That property is not open to private offers');
   }
 
-  return { leadId: row.id, agencyId: row.agency_id, offer };
+  return { leadId: row.id, agencyId: row.agency_id, assignedTo: row.assigned_to ?? null, offer };
 }

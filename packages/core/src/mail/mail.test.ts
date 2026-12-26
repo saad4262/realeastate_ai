@@ -244,10 +244,11 @@ describe('who may read and answer a conversation', () => {
     expect(maySendOnThread(otherAgent, assigned)).toBe(true);
   });
 
-  it('a private offer’s conversation is for owners and admins only', () => {
+  it('a private offer’s conversation is for owners, admins and the agent it is assigned to (ADR 0137)', () => {
     const offer = { ...enquiry, leadKind: 'offer' as const, listingId: null };
     expect(mayReadThread(owner, offer)).toBe(true);
-    expect(mayReadThread({ ...agentOnListing }, { ...offer, assignedTo: 'agent' })).toBe(false);
+    expect(mayReadThread({ ...agentOnListing }, { ...offer, assignedTo: agentOnListing.userId })).toBe(true);
+    expect(mayReadThread({ ...agentOnListing }, { ...offer, assignedTo: 'someone-else' })).toBe(false);
   });
 
   it('mail to the agency’s own address is for owners and admins only', () => {

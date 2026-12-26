@@ -12,6 +12,7 @@ import { HideIfSkillOff } from './hide-if-skill-off';
 import { EnquiryForm } from './enquiry-form';
 import { ShortlistHeart } from './shortlist-heart';
 import { RevealPhone } from './listing-detail-client';
+import { OfferLink } from './private-offer-form';
 import type { Rating } from '@repo/core/site-reviews';
 
 /**
@@ -63,7 +64,7 @@ export function FactsLine({ listing, look }: { listing: ListingPageListing; look
 }
 
 /** The price and what qualifies it, by look. A sold home shows what it sold for and when, as the agency recorded it. */
-export function PriceBlock({ listing, look, timeZone, now }: { listing: ListingPageListing; look: ListingLook; timeZone: string; now: Date }) {
+export function PriceBlock({ listing, look, timeZone, now, lastSale = false }: { listing: ListingPageListing; look: ListingLook; timeZone: string; now: Date; lastSale?: boolean }) {
   const chip = (body: ReactNode) => (
     <span className="inline-flex items-center rounded-sm bg-sunken px-2 py-0.5 text-[10px] text-ink-soft">{body}</span>
   );
@@ -71,7 +72,7 @@ export function PriceBlock({ listing, look, timeZone, now }: { listing: ListingP
   let price = priceLabel(listing);
   if (look === 'sold') {
     price = listing.soldPrice !== null ? dollars(listing.soldPrice) : 'Sold';
-    if (listing.soldDate) chips.push(chip(`Sold on ${longDate(listing.soldDate, timeZone)}`));
+    if (listing.soldDate) chips.push(chip(`${lastSale ? 'Last sold' : 'Sold'} on ${longDate(listing.soldDate, timeZone)}`));
   } else if (look === 'rent') {
     if (listing.availableFrom) {
       chips.push(chip(listing.availableFrom > now ? `Available from ${longDate(listing.availableFrom, timeZone)}` : 'Available now'));
@@ -138,7 +139,7 @@ function AgentLine({ agent, rating }: { agent: PublicAgentCard; rating: Rating |
 }
 
 /** The right-hand card: the agency, its office, its people, and the two things to do. */
-export function AgencyCard({ listing, agents, look, save, ratings }: { listing: ListingPageListing; agents: PublicAgentCard[]; look: ListingLook; save: ReactNode; ratings?: Map<string, Rating> }) {
+export function AgencyCard({ listing, agents, look, save, ratings, offer = false }: { listing: ListingPageListing; agents: PublicAgentCard[]; look: ListingLook; save: ReactNode; ratings?: Map<string, Rating>; offer?: boolean }) {
   return (
     <div data-testid="agency-card" className="overflow-hidden rounded-xl border border-line bg-card shadow-card">
       <AgencyBar listing={listing} size="card" />
@@ -149,9 +150,15 @@ export function AgencyCard({ listing, agents, look, save, ratings }: { listing: 
         <p className="mt-0.5 text-[10px] leading-snug text-ink-soft">{listing.officeAddress || 'Address not added yet'}</p>
         {agents.length ? <ul className="m-0 mt-4 grid list-none gap-4 p-0">{agents.map((a) => <AgentLine key={`${a.name}-${a.phone}`} agent={a} rating={ratings?.get(a.userId)} />)}</ul> : null}
         <div className="mt-5 flex flex-col gap-2">
-          <a href="#enquire" className="block w-full rounded-lg bg-brand py-2.5 text-center text-body-sm font-semibold text-brand-ink transition-colors hover:bg-brand-deep">
-            {look === 'sold' ? 'Ask about a similar home' : 'Get in touch'}
-          </a>
+          {offer ? (
+            <OfferLink className="block w-full rounded-lg bg-brand py-2.5 text-center text-body-sm font-semibold text-brand-ink transition-colors hover:bg-brand-deep">
+              Make an offer
+            </OfferLink>
+          ) : (
+            <a href="#enquire" className="block w-full rounded-lg bg-brand py-2.5 text-center text-body-sm font-semibold text-brand-ink transition-colors hover:bg-brand-deep">
+              {look === 'sold' ? 'Ask about a similar home' : 'Get in touch'}
+            </a>
+          )}
           {save}
         </div>
       </div>

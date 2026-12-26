@@ -184,7 +184,8 @@ export function threadScopeFilters(db: DbOrTx, actor: Actor): SQL[] {
   const readAll = can(actor, 'lead:read_all', inbox);
   const offers = can(actor, 'lead:read_offer', inbox);
   const filters: SQL[] = [eq(mailThread.agencyId, agencyId)];
-  if (!offers) filters.push(sql`${lead.kind} is distinct from 'offer'`);
+  // ADR 0137: without the inbox-wide answer, only offer threads assigned to them.
+  if (!offers) filters.push(sql`(${lead.kind} is distinct from 'offer' or ${lead.assignedTo} = ${actor.userId})`);
   if (!readAll) {
     filters.push(
       or(

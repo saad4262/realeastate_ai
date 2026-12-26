@@ -3,6 +3,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { landLabel } from '@repo/core/listings/format';
+import { addressDestination } from '@repo/core/listings';
+import { getWebDb } from '../../../../lib/db';
 import { WebShell } from '../../../../components/web-shell';
 import { currentWebUser } from '../../../../lib/session';
 import { ListingMap } from '../../../../components/listing-map';
@@ -95,6 +97,11 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
     if (liveId) redirect(`/listing/${liveId}`);
     notFound();
   }
+
+  // A sold address shows its latest sale in the listing page's Sold look (buy/rent layout, history, offer). Only an
+  // address with no sale shown there stays on this page; addressDestination never returns a page that would bounce back.
+  const destination = await addressDestination(getWebDb(), propertyId);
+  if (destination !== `/property/${propertyId}`) redirect(destination);
 
   /**
    * Then the two that do not depend on each other, started together.

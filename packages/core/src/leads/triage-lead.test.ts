@@ -160,9 +160,8 @@ describe('updateLeadStatus', () => {
   });
 
   it('treats an offer the actor may not read as a lead that does not exist', async () => {
-    // Even assigned to them — which assignLead refuses, but a row written
-    // before that rule, or by hand, must still not leak.
-    const { db, sets } = fakeDb({ reads: [[offer(agentId)]] });
+    // Another agent's offer (ADR 0137: only the assignee reads one).
+    const { db, sets } = fakeDb({ reads: [[offer(otherAgentId)]] });
     expect(await code(updateLeadStatus(db, agent, leadId, 'contacted'))).toBe('not_found');
     expect(sets).toEqual([]);
   });

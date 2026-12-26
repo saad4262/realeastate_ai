@@ -75,6 +75,7 @@ async function overLimit(): Promise<boolean> {
  */
 async function notify(
   agencyId: string,
+  assignedTo: string | null,
   leadId: string,
   offer: {
     propertyAddress: string;
@@ -88,7 +89,8 @@ async function notify(
 ): Promise<void> {
   try {
     const sender = requireSenderIdentity();
-    const recipients = await agencyNotificationRecipients(getWebDb(), agencyId);
+    // ADR 0137: the owners and admins, and the agent who sold the home.
+    const recipients = await agencyNotificationRecipients(getWebDb(), agencyId, undefined, assignedTo);
     if (recipients.length === 0) {
       console.warn(`[offer] agency ${agencyId} has no owner or admin to notify`);
       return;
@@ -177,14 +179,14 @@ export async function sendPrivateOfferAction(
   try {
     // `offer` is what was parsed and stored, not what arrived — so the email
     // quotes the trimmed name and the coerced number the row holds.
-    const { agencyId, leadId, offer } = await createPrivateOffer(
+    const { agencyId, assignedTo, leadId, offer } = await createPrivateOffer(
       getWebDb(),
       propertyId,
       { userId: user.id, email: user.email },
       input,
     );
 
-    await notify(agencyId, leadId, {
+    await notify(agencyId, assignedTo, leadId, {
       propertyAddress,
       propertyId,
       amount: offer.offerAmount,

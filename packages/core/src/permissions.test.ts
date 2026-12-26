@@ -151,6 +151,17 @@ describe('can()', () => {
       expect(can(assistant, 'lead:read_offer', inbox)).toBe(false);
     });
 
+    it('lets an agent read an offer assigned to them, and no other (ADR 0137)', () => {
+      const mine = { ...inbox, id: 'offer-1', ownerId: agent.userId };
+      const theirs = { ...inbox, id: 'offer-2', ownerId: 'someone-else' };
+      expect(can(agent, 'lead:read_offer', mine)).toBe(true);
+      expect(can(agent, 'lead:read_offer', theirs)).toBe(false);
+      expect(can(assistant, 'lead:read_offer', mine)).toBe(false);
+      expect(can(agent, 'lead:read_offer', { ...mine, agencyId: 'other-agency' })).toBe(false);
+      // No membership: a matching id alone is not enough.
+      expect(can({ userId: agent.userId, agencyId: inbox.agencyId }, 'lead:read_offer', mine)).toBe(false);
+    });
+
     it('refuses an actor with no membership at all', () => {
       const orphan: Actor = { userId: 'orphan' };
       expect(can(orphan, 'lead:read', inbox)).toBe(false);
