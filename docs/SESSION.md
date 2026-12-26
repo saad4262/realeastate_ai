@@ -4,7 +4,7 @@ Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`.
 passes ~10 entries, move the older ones to a new archive file.
 
 
-## 2026-12-26 — Claude Code (Mac) — ADR 0137 sold page as the Sold look; offers reach the selling agent
+## 2026-12-26 — Claude Code (Mac) — ADR 0137/0138: sold history, offers to the selling agent, production migrated
 - The user (screenshot of `/property`): the sold home's page should look like buy/rent, say when it last sold, list every sale
   with agency and agent, and take an offer that reaches only the last agency/agent. Then: "agent ko bhi lead aur email jaye".
 - `/property` redirects through `addressDestination` (never bounces); timeline gains the lead agent (inline, one statement);
@@ -17,6 +17,11 @@ passes ~10 entries, move the older ones to a new archive file.
   fixed: /sold showed every sale and kept relisted addresses; live ads drew history; an import refused a second sale of
   one address and could overwrite a live ad with an old sale; a past agent with no account became the uploader. The user
   chose to keep that agent's name (migration 0128, applied on DEV).
+- Production: `backup.sh` would have dumped DEV (it reads the repo's `.env.local`); backed up with the production env file
+  instead. A read-only check found 0126 and 0127 never applied on production though their code was live. 0128 by hand
+  first, then on the user's go `db:migrate` with CONFIRM_PRODUCTION: journal 129 = repo. Memory saved.
+- Pushed to `main` on the user's go: 726bdc6, f2af886, 1797322, 11b23a4, 0df1081. Live checked: /sold, the Sold look,
+  a live ad without history. NOT run: smoke, a real email, a console file import, signed-in production pages.
 
 ## 2026-12-25 — Claude Code (Mac) — /sold drawn as /search
 - The user: "sold wali UI same jesa buy ka", with a reference card (Sold pill, "Sold on 23 Dec 2026"). /sold now uses /search's

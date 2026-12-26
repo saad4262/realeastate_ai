@@ -1,16 +1,23 @@
-# Status — 2026-12-26 (Claude Code, Mac: sold page as the listing's Sold look + offers reach the selling agent; 2026-12-25 Mac: user-side UI fixes + agent filters; Mac: sidebar reorder; Mac: Live Hub on the agent desk; 2026-12-24 Mac: Communication Centre; Windows: leads; Mac: Automation Agent)
+# Status — 2026-12-26 (Claude Code, Mac: ADR 0137/0138 sold history + offers to the selling agent, production migrated to 0128; 2026-12-25 Mac: user-side UI fixes + agent filters; Mac: sidebar reorder; Mac: Live Hub on the agent desk; 2026-12-24 Mac: Communication Centre; Windows: leads; Mac: Automation Agent)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
-## A HOME SOLD MANY TIMES (the user, 2026-12-26, Claude Code Mac, ADR 0138): built, migration 0128 on DEV
+## NEXT (from the 2026-12-26 session)
+1. `pnpm smoke` groups touched and not run: lead inbox offers, mail inbox, contact visibility, "no listing without an agent".
+2. A real past-sales file through the console import (geocoding), with `agent_name` and two sales of one address.
+3. Signed in on production: the leads board and Communication Centre, which ran without migrations 0126/0127 until today.
+4. Vercel: the `*-console*` and `realestate-ai-web` projects fail on every main commit (old projects); the live four pass.
+5. `secure_backups/backup.sh` reads the repo's `.env.local` (DEV): fix it to read the production env file.
+
+## A HOME SOLD MANY TIMES (the user, 2026-12-26, Claude Code Mac, ADR 0138): on `main`, production migrated
 - /sold: one card per address (latest sale), none while live/under offer; live ads show no sale history.
 - Import: several sales of one address in one file; a sold row is a duplicate only of the same sale; `agent_name` keeps a
   past agent with no account (`listing.sold_by_name`, no listing_agent, offer to admins). Template + README updated.
 - Checks: tsc all, unit (core 2 failing already on main), both builds, new tests break-tested red, DEV rollback stories
   (two sales + name-only agent: history, one /sold card, offers to the right person). NOT run: smoke, a real file import
   through the console (geocoding), a browser look.
-- Production: 0128 applied BY HAND 2026-12-26 11:29 UTC after backup `prod-20261226T112857Z.dump.enc`, no journal row.
+- Production: 0128 first applied by hand (backup `prod-20261226T112857Z.dump.enc`), then the journal caught up below.
 - Production had been missing 0126 (lead.outcome) and 0127 (communication centre) though their code was on main. On the
   user's go, after backup `prod-20261226T122008Z.dump.enc`, `db:migrate` with CONFIRM_PRODUCTION applied 0126, 0127, 0128
   (12:2x UTC): journal 129 = repo, all objects present, RLS on the two new tables, row counts unchanged.
