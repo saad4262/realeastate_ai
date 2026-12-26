@@ -12035,8 +12035,8 @@ async function main() {
   await check('the assistant’s dashboard card: admins only, saved once on Approve, figures never handed to the model', async () =>
     inRollback(async (t) => {
       const { A } = await dashboardFixture(t);
-      const conv = await claimTurn(t, A.actor('owner'), { message: 'x', surface: 'agency' });
-      const agentConv = await claimTurn(t, A.actor('a1'), { message: 'x', surface: 'agent' });
+      const conv = await claimTurn(t, A.actor('owner'), { message: 'x', surface: 'agency', chatScope: 'dashboards' });
+      const agentConv = await claimTurn(t, A.actor('a1'), { message: 'x', surface: 'agent', chatScope: 'dashboards' });
       const refused = await runAssistantTool(proposeCtx(t, A.actor('a1'), {}, agentConv.conversationId), 'create_dashboard', { title: 'x', widgets: [{ widget: 'new_leads' }] });
       assert(refused.isError && !refused.frame, 'an agent proposed a dashboard');
       const out = await runAssistantTool(proposeCtx(t, A.actor('owner'), {}, conv.conversationId), 'create_dashboard', {
@@ -12365,7 +12365,7 @@ async function main() {
     inRollback(async (t) => {
       const A = await contactFixture(t);
       await fillAgency(t, A, 'phase3');
-      const conv = await claimTurn(t, A.actor('owner'), { message: 'x', surface: 'agency' });
+      const conv = await claimTurn(t, A.actor('owner'), { message: 'x', surface: 'agency', chatScope: 'dashboards' });
       const spec = { dataset: 'sales', measures: ['sold_value', 'count'], groupBy: ['agent'], range: '30d' };
       const out = await runAssistantTool(proposeCtx(t, A.actor('owner'), {}, conv.conversationId), 'create_dashboard', {
         title: 'Sales by agent', widgets: [{ widget: 'custom', spec }, { widget: 'agent_activity', range: 'today' }], audience: 'admins',
@@ -12388,7 +12388,7 @@ async function main() {
       const byAgent = tile.detail!.breakdowns.find((b) => b.title === 'Sold value by agent')!.rows.reduce((a, x) => a + x.value, 0);
       assert(byAgent === tile.data.total[0], `report by agent ${byAgent} vs headline ${tile.data.total[0]}`);
       // An agent cannot have this saved, and their inline custom tile by agent is "no access".
-      const agentConv = await claimTurn(t, A.actor('a1'), { message: 'x', surface: 'agent' });
+      const agentConv = await claimTurn(t, A.actor('a1'), { message: 'x', surface: 'agent', chatScope: 'dashboards' });
       const refused = await runAssistantTool(proposeCtx(t, A.actor('a1'), {}, agentConv.conversationId), 'create_dashboard', { title: 'x', widgets: [{ widget: 'custom', spec: { dataset: 'leads', measures: ['count'] } }] });
       assert(refused.isError, 'an agent proposed a dashboard');
       const shown = await runAssistantTool(toolCtx(t, A.actor('a1'), {}), 'show_widget', { widget: 'custom', spec: { dataset: 'leads', measures: ['count'], groupBy: ['agent'] } });
