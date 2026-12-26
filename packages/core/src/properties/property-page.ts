@@ -195,7 +195,7 @@ export async function getPropertyView(db: DbOrTx, actor: Actor, propertyId: stri
     }>(sql`
       select li.id, li.channel::text, li.status::text, li.price_display, li.price_from::text, li.price_to::text, li.rent_pw::text, li.sold_price::text,
         (li.sold_date at time zone ag.time_zone)::date::text as sold_date, li.published_at, li.created_at,
-        (select la.snapshot_name from listing_agent la where la.listing_id = li.id order by la.display_order limit 1) as agent_name,
+        coalesce(li.sold_by_name, (select la.snapshot_name from listing_agent la where la.listing_id = li.id order by la.display_order limit 1)) as agent_name,
         (select m.storage_key from media m where m.listing_id = li.id and m.kind = 'photo' order by m.is_main desc, m.sort_order asc, m.created_at asc limit 1) as photo_key,
         case when li.published_at is not null and li.status::text not in ('draft', 'pending')
           then greatest(0, (coalesce(li.sold_date, ${now.toISOString()}::timestamptz)::date - li.published_at::date))::int end as days_on_market

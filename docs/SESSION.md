@@ -13,6 +13,10 @@ passes ~10 entries, move the older ones to a new archive file.
 - NOT run: smoke, a real email. Pushed to `main` on the user's go.
 - Then the user: contacts too, and allow reassigning. visibility.ts counts an offer's assignee (SQL and can()'s facts);
   `maySeeKind` and the picker ask as if the offer were theirs. Smoke expectations updated (A1 sees P3).
+- Then the user's whole concept (ADR 0138): past sales uploaded by agencies, one address sold many times. Gaps found and
+  fixed: /sold showed every sale and kept relisted addresses; live ads drew history; an import refused a second sale of
+  one address and could overwrite a live ad with an old sale; a past agent with no account became the uploader. The user
+  chose to keep that agent's name (migration 0128, applied on DEV).
 
 ## 2026-12-25 — Claude Code (Mac) — /sold drawn as /search
 - The user: "sold wali UI same jesa buy ka", with a reference card (Sold pill, "Sold on 23 Dec 2026"). /sold now uses /search's

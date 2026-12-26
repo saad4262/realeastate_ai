@@ -118,6 +118,11 @@ export type RecentSalesQuery = {
   sort?: RecentSalesSort;
   limit?: number;
   offset?: number;
+  /**
+   * ADR 0138, for /sold: one card per address, its latest sale, and none while the address is on the market again.
+   * The guide's comparables leave it off and see every sale.
+   */
+  latestPerAddress?: boolean;
 };
 
 export type RecentSalesSort = 'newest' | 'price_asc' | 'price_desc' | 'nearest';
@@ -187,6 +192,19 @@ export async function recentSales(db: Db, query: RecentSalesQuery): Promise<Rece
       ? sql`upper(${property.state}) = upper(${query.state})`
       : undefined;
   if (query.since) filters.push(gte(listing.soldDate, query.since));
+  if (query.latestPerAddress) {
+    // Newest by sold_date then id, the order HISTORY_ORDER gives a sale, so the card is the sale the page and the offer use.
+    filters.push(sql`not exists (
+      select 1 from listing later
+      where later.property_id = ${listing.propertyId} and later.status = 'sold'
+        and later.sold_price is not null and later.sold_date is not null
+        and (later.sold_date, later.id) > (${listing.soldDate}, ${listing.id})
+    )`);
+    filters.push(sql`not exists (
+      select 1 from listing relisted
+      where relisted.property_id = ${listing.propertyId} and relisted.status in ('live', 'under_offer')
+    )`);
+  }
   if (query.bedrooms !== undefined) filters.push(sql`${adFacts.bedrooms} >= ${query.bedrooms}`);
   if (query.bathrooms !== undefined) filters.push(gte(adFacts.bathrooms, String(query.bathrooms)));
   if (query.carSpaces !== undefined) filters.push(gte(adFacts.carSpaces, query.carSpaces));
@@ -235,10 +253,11 @@ export async function recentSales(db: Db, query: RecentSalesQuery): Promise<Rece
       agencyName: agency.name,
       agencyColor: agency.brandColor,
       // The lead agent and their face, inline as on the search card: still one statement (query-count.test.ts).
-      agentName: sql<string | null>`(
+      // ADR 0138: a past sale's agent by name when they have no account here (no listing_agent row, so no face).
+      agentName: sql<string | null>`coalesce(${listing.soldByName}, (
         select la.snapshot_name from listing_agent la
         where la.listing_id = ${listing.id} order by la.display_order limit 1
-      )`,
+      ))`,
       agentPhotoKey: sql<string | null>`(
         select case when ap.public then ap.photo_key end
         from listing_agent la left join agent_profile ap on ap.user_id = la.user_id

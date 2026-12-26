@@ -457,6 +457,11 @@ export const listing = pgTable(
     soldPrice: numeric('sold_price', { precision: 14, scale: 2 }),
     soldDate: timestamp('sold_date', { withTimezone: true }),
     /**
+     * ADR 0138: who sold a PAST sale, by name, when they have no account here (left the agency, or never joined).
+     * Set only by an import; such a listing has no listing_agent row, so no one present is credited with it.
+     */
+    soldByName: text('sold_by_name'),
+    /**
      * The agency's own id for this listing, from its old system (ADR 0029) —
      * so a second import of the same file updates instead of duplicating.
      * Unique per agency when set.

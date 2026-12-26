@@ -74,7 +74,7 @@ export type PublicTimelineEntry = {
   soldDate: Date | null;
   publishedAt: Date | null;
   agencyName: string;
-  /** The campaign's lead agent (lowest display_order) as the ad named them, or null when it named none. */
+  /** The campaign's lead agent (lowest display_order) as the ad named them, or a past sale's agent by name (ADR 0138). */
   agentName: string | null;
   /**
    * The cover photo's storage KEY for this campaign, or null when it had none.
@@ -179,10 +179,10 @@ export async function propertyTimeline(
       publishedAt: listing.publishedAt,
       agencyName: agency.name,
       // Inline, as recentSales does: still one statement (query-count.test.ts).
-      agentName: sql<string | null>`(
+      agentName: sql<string | null>`coalesce(${listing.soldByName}, (
         select la.snapshot_name from listing_agent la
         where la.listing_id = ${listing.id} order by la.display_order limit 1
-      )`,
+      ))`,
       /**
        * `is_main desc` then `sort_order`, the same ordering the search uses: a
        * campaign whose cover was deleted has photos and no main one for as long

@@ -12,7 +12,10 @@ The three example rows (all fictional — `example.com` addresses):
 2. **`AG-1002`** — a **unit for rent, live** (`2/6E Main Street`): weekly rent, available-from
    date, no sale price, two agents `;`-separated.
 3. **`AG-0874`** — **sold history**: status `sold` with `sold_price` and `sold_date` (both
-   required for a sale), no photos.
+   required for a sale), no photos. One address may have several sold rows (one per sale); the same address and
+   sold date twice is a duplicate. `agent_name` (ADR 0138) names who sold it when they have no account here: kept
+   on an owner's or admin's import, with no agent attached, so no one present is credited and an offer goes to
+   the agency's admins. An agent email that matches a member wins over the name.
 
 Rules a file must follow: UTF-8, comma-separated, a header row, dates `YYYY-MM-DD`
 (auction `YYYY-MM-DD HH:mm`, open homes `YYYY-MM-DD HH:mm-HH:mm` separated by `;`, both in the property's time

@@ -721,10 +721,12 @@ async function main() {
       // the "Needs an owner" queue (ADR 0030 §5) — expected; any other is a partial write.
       sql`select count(*)::int as n from listing l
           where not exists (select 1 from listing_agent la where la.listing_id = l.id)
-            and l.needs_owner_at is null`,
+            and l.needs_owner_at is null
+            -- ADR 0138: an imported past sale whose agent is kept by name has no one present on purpose.
+            and not (l.status = 'sold' and l.sold_by_name is not null)`,
     );
     assert((rows[0]?.n ?? 0) === 0, `${rows[0]?.n} listing(s) have no agent — a partial write`);
-    return 'every listing has one (or waits in Needs an owner)';
+    return 'every listing has one (or waits in Needs an owner, or is a past sale kept by name)';
   });
 
   await check('every sold listing says what it sold for and when', async () => {

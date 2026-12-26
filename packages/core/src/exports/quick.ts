@@ -286,6 +286,7 @@ async function listingPage(db: Db, actor: Actor, after: string | null, before: D
       publishedAt: listing.publishedAt,
       soldPrice: listing.soldPrice,
       soldDate: listing.soldDate,
+      soldByName: listing.soldByName,
       createdAt: listing.createdAt,
       agentEmails: sql<string | null>`(select string_agg(u.email, ';' order by la.display_order, la.created_at) from listing_agent la join "user" u on u.id = la.user_id where la.listing_id = ${listing.id})`,
       photos: mediaKeys('photo'),
@@ -314,7 +315,7 @@ async function listingPage(db: Db, actor: Actor, after: string | null, before: D
         r.bedrooms, num(r.bathrooms), r.carSpaces, num(r.landAreaSqm), num(r.buildingAreaSqm), r.yearBuilt,
         r.channel, r.status, r.headline, r.description, r.priceDisplay, num(r.priceFrom), num(r.priceTo), num(r.rentPw),
         day(r.availableFrom, tz), at(r.auctionDate, tz), day(r.publishedAt, tz), num(r.soldPrice), day(r.soldDate, tz),
-        r.agentEmails, urls(r.photos), urls(r.floorplans), link(r.videos), link(r.tours), openHomes,
+        r.agentEmails, urls(r.photos), urls(r.floorplans), link(r.videos), link(r.tours), openHomes, r.soldByName,
         r.id, iso(r.createdAt),
       ]),
     };

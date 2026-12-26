@@ -3,6 +3,15 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
+## A HOME SOLD MANY TIMES (the user, 2026-12-26, Claude Code Mac, ADR 0138): built, migration 0128 on DEV
+- /sold: one card per address (latest sale), none while live/under offer; live ads show no sale history.
+- Import: several sales of one address in one file; a sold row is a duplicate only of the same sale; `agent_name` keeps a
+  past agent with no account (`listing.sold_by_name`, no listing_agent, offer to admins). Template + README updated.
+- Checks: tsc all, unit (core 2 failing already on main), both builds, new tests break-tested red, DEV rollback stories
+  (two sales + name-only agent: history, one /sold card, offers to the right person). NOT run: smoke, a real file import
+  through the console (geocoding), a browser look.
+- **Production: run migration 0128 BEFORE pushing this code** (it reads `listing.sold_by_name`).
+
 ## SOLD PAGE + OFFER TO THE SELLING AGENT (the user, 2026-12-26, Claude Code Mac, ADR 0137): on `main`
 - `/property/<id>` with a sale redirects to that sale's `/listing/<id>` Sold look (buy/rent layout): "Last sold on", Watch,
   history with every sale's lead agent + agency and "Sold N times on this site", and on the latest sale "Make an offer" + form.

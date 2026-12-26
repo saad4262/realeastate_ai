@@ -105,6 +105,13 @@ describe('row checks — the form’s own rules, every problem at once, never gu
   it('dates are YYYY-MM-DD; 03/04/2026 is never guessed', () => {
     expect(normalizeRow(row({ listed_on: '03/04/2026' }), mapping, 'UTC').errors[0]!.message).toMatch(/YYYY-MM-DD/);
   });
+  it('ADR 0138: a past sale may name its agent; only a sold row may', () => {
+    const sold = normalizeRow(row({ status: 'sold', sold_price: '100000', sold_date: '2015-12-01', agent_name: ' Saad Khan ' }), mapping, 'Australia/Melbourne');
+    expect(sold.errors).toEqual([]);
+    expect(sold.row?.agentName).toBe('Saad Khan');
+    expect(normalizeRow(row({ agent_name: 'Saad Khan' }), mapping, 'UTC').errors[0]!.message).toMatch(/only belongs on a row whose status is sold/);
+    expect(autoMap(['Sold by']).agent_name).toBe(0);
+  });
   it('a sold row needs a price above 0 and a date not in the future; a live row may not carry them', () => {
     expect(normalizeRow(row({ status: 'sold' }), mapping, 'UTC').row).toBeNull();
     expect(normalizeRow(row({ status: 'sold', sold_price: '900000', sold_date: '2099-01-01' }), mapping, 'UTC').row).toBeNull();

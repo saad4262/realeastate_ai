@@ -167,6 +167,7 @@ export default async function SoldPage({
       ...(near ? { near } : {}),
       ...(places ? { places } : {}),
       since,
+      latestPerAddress: true,
       ...(beds ? { bedrooms: beds } : {}),
       ...(baths ? { bathrooms: baths } : {}),
       ...(cars ? { carSpaces: cars } : {}),

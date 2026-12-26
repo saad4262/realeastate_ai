@@ -97,7 +97,8 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
     cachedListingPhotos(listing.id),
     // A cookie sniff, not a session: only decides whether the visit is counted and which save link to draw.
     looksSignedIn(),
-    cachedTimeline(listing.propertyId),
+    // The history is drawn only on the Sold look (ADR 0138), so a live ad does not read it.
+    sold ? cachedTimeline(listing.propertyId) : Promise.resolve([]),
     cachedSimilarHomes(listing.id),
     cachedListingExtras(listing.id),
     headers(),
@@ -294,8 +295,8 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
 
               <Immersive extras={extras} />
 
-              {/* Every sale at this address, newest first, by agency and agent (ADR 0013). A sold page lists its own sale too. */}
-              <Timeline entries={timeline} currentListingId={sold ? undefined : listing.id} />
+              {/* Every sale at this address, newest first, by agency and agent (ADR 0013). Only on the Sold look: a live ad shows none (ADR 0138). */}
+              {sold ? <Timeline entries={timeline} /> : null}
               {/* Costs, AI explainers, similar homes, zoning, reviews and due diligence are parked: buyers ask the guide or the skill. */}
             </div>
 

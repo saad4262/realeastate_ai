@@ -21,6 +21,8 @@ export const IMPORT_FIELDS = [
   'floorplan_urls', 'video_url', 'tour_url',
   // ADR 0081: open-home times, on the property's clock.
   'open_homes',
+  // ADR 0138: who sold a past sale, by name, when they have no account here. Last, so exports keep their column order.
+  'agent_name',
 ] as const;
 export type ImportField = (typeof IMPORT_FIELDS)[number];
 
@@ -37,6 +39,7 @@ export const FIELD_LABELS: Record<ImportField, string> = {
   agent_emails: 'Agent emails', photo_urls: 'Photo links',
   floorplan_urls: 'Floorplan links', video_url: 'Video link', tour_url: '3D tour link',
   open_homes: 'Open homes',
+  agent_name: 'Agent name (past sale)',
 };
 
 /** Our field → the file's column index, or null when the file has no such column. */
@@ -52,6 +55,7 @@ const SYNONYMS: Record<string, ImportField> = {
   photos: 'photo_urls', images: 'photo_urls', photo_links: 'photo_urls',
   inspections: 'open_homes', inspection_times: 'open_homes', open_home: 'open_homes', open_home_times: 'open_homes',
   floorplan: 'floorplan_urls', floorplans: 'floorplan_urls', floor_plan: 'floorplan_urls', floor_plans: 'floorplan_urls',
+  sold_by: 'agent_name', selling_agent: 'agent_name', sales_agent: 'agent_name', agent_full_name: 'agent_name',
   video: 'video_url', video_link: 'video_url', youtube: 'video_url', tour: 'tour_url', virtual_tour: 'tour_url', '3d_tour': 'tour_url', matterport: 'tour_url',
 };
 
@@ -83,6 +87,8 @@ export type NormalizedRow = {
   status: ImportStatus;
   sold: { soldPrice: number; soldDate: string } | null;
   agentEmails: string[];
+  /** ADR 0138: a past sale's agent by name, used only when no agent email matches a member. Absent on rows parsed before it. */
+  agentName?: string | null;
   photoUrls: string[];
   /** C9: floorplan image links (fetched like photos) and video / tour links (allowlist, stored as provider:id). Absent on rows parsed before C9. */
   floorplanUrls?: string[];
@@ -219,6 +225,9 @@ export function normalizeRow(cells: readonly string[], mapping: ImportMapping, t
     .filter(Boolean);
   for (const e of agentEmails) if (!z.string().email().safeParse(e).success) err('agent_emails', `“${e}” is not an email address`);
   if (agentEmails.length > 10) err('agent_emails', 'at most 10 agents');
+  const agentName = get('agent_name').trim() || null;
+  if (agentName && status !== 'sold') err('agent_name', 'an agent name only belongs on a row whose status is sold');
+  if (agentName && agentName.length > 120) err('agent_name', 'at most 120 characters');
 
   const photoUrls = get('photo_urls')
     .split('|')
@@ -268,7 +277,7 @@ export function normalizeRow(cells: readonly string[], mapping: ImportMapping, t
   if (errors.length || !status) return { row: null, errors, warnings: [] };
   return {
     // Validated above by the form's own schemas; kept in input form (it is JSON, and createListing parses it again).
-    row: { externalId, property: property as NormalizedRow['property'], listing, status, sold, agentEmails, photoUrls, floorplanUrls, mediaLinks, openHomes: openHomes.slots, listedOn },
+    row: { externalId, property: property as NormalizedRow['property'], listing, status, sold, agentEmails, agentName, photoUrls, floorplanUrls, mediaLinks, openHomes: openHomes.slots, listedOn },
     errors: [],
     warnings,
   };

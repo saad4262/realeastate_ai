@@ -6,7 +6,7 @@ import { can, type Actor } from '../permissions';
 import { createListing } from '../listings/create-listing';
 import { updateListing } from '../listings/update-listing';
 import { setListingStatus } from '../listings/publish-listing';
-import { setImportedListingFields } from '../listings/import-fields';
+import { recordPastSaleAgent, setImportedListingFields } from '../listings/import-fields';
 import { ListingError } from '../listings/listing-schema';
 import { addressKey } from '../listings/address-key';
 import { geocodeAddress, sameAddress } from '../geo/places';
@@ -437,13 +437,14 @@ async function validateChunk(db: Db, actor: Actor, imp: ImportRow, deps: ImportD
   const externalIds = [...new Set(valid.map((c) => c.row!.externalId).filter((x): x is string => Boolean(x)))];
   const active = propertyIds.length || externalIds.length
     ? await db
-        .select({ id: listing.id, propertyId: listing.propertyId, channel: listing.channel, status: listing.status, externalId: listing.externalId })
+        .select({ id: listing.id, propertyId: listing.propertyId, channel: listing.channel, status: listing.status, externalId: listing.externalId, soldDate: listing.soldDate })
         .from(listing)
         .where(
           and(
             eq(listing.agencyId, imp.agencyId),
             or(
-              propertyIds.length ? and(inArray(listing.propertyId, propertyIds), inArray(listing.status, ['draft', 'pending', 'live', 'under_offer'])) : sql`false`,
+              // `sold` too (ADR 0138): a past sale already on file is the one duplicate a past-sale row can be.
+              propertyIds.length ? and(inArray(listing.propertyId, propertyIds), inArray(listing.status, ['draft', 'pending', 'live', 'under_offer', 'sold'])) : sql`false`,
               externalIds.length ? inArray(listing.externalId, externalIds) : sql`false`,
             ),
           ),
@@ -464,8 +465,8 @@ async function validateChunk(db: Db, actor: Actor, imp: ImportRow, deps: ImportD
     : [];
   const seen = new Map<string, number>();
   for (const e of earlier) {
-    const n = e.normalized as { addressKey?: string; listing?: { channel?: string } } | null;
-    if (n?.addressKey) seen.set(`${n.addressKey}|${n.listing?.channel}`, e.rowNumber);
+    const n = e.normalized as { addressKey?: string; listing?: { channel?: string }; sold?: NormalizedRow['sold'] } | null;
+    if (n?.addressKey) seen.set(fileKey(n.addressKey, n.listing?.channel, n.sold ?? null), e.rowNumber);
   }
 
   await db.transaction(async (tx) => {
@@ -481,19 +482,25 @@ async function validateChunk(db: Db, actor: Actor, imp: ImportRow, deps: ImportD
       };
       const sameExternal = c.row.externalId ? active.find((a) => a.externalId === c.row!.externalId) : undefined;
       const propertyId = propertyByKey.get(c.key!);
-      const sameActive = propertyId ? active.find((a) => a.propertyId === propertyId && ['draft', 'pending', 'live', 'under_offer'].includes(a.status)) : undefined;
-      const inFile = seen.get(`${c.key}|${c.row.listing.channel}`);
+      // ADR 0138: a past sale is a duplicate only of the same sale (same address, same day), never of the address's live ad.
+      const sold = c.row.sold;
+      const sameActive = !propertyId
+        ? undefined
+        : sold
+          ? active.find((a) => a.propertyId === propertyId && a.status === 'sold' && sameSaleDay(a.soldDate, sold.soldDate))
+          : active.find((a) => a.propertyId === propertyId && ['draft', 'pending', 'live', 'under_offer'].includes(a.status));
+      const inFile = seen.get(fileKey(c.key!, c.row.listing.channel, sold));
       const dup = sameExternal ?? sameActive;
       const warnings = [...c.cellWarnings, ...(dup
-        ? [{ column: 'Address', message: sameExternal ? `Matches your listing id ${c.row.externalId} already on the platform` : 'Matches one of your active listings at this address' }]
+        ? [{ column: 'Address', message: sameExternal ? `Matches your listing id ${c.row.externalId} already on the platform` : sold ? 'This sale (same address and sold date) is already on the platform' : 'Matches one of your active listings at this address' }]
         : inFile
-          ? [{ column: 'Address', message: `Same address and channel as row ${inFile}` }]
+          ? [{ column: 'Address', message: sold ? `Same address and sold date as row ${inFile}` : `Same address and channel as row ${inFile}` }]
           : [])];
       await tx
         .update(listingImportRow)
         .set({ status: dup || inFile ? 'duplicate' : 'valid', normalized, errors: [], warnings, duplicateOfListingId: dup?.id ?? null, photos: dup || inFile ? [] : linkEntries(c.row), updatedAt: sql`now()` })
         .where(eq(listingImportRow.id, c.id));
-      if (!inFile && !dup) seen.set(`${c.key}|${c.row.listing.channel}`, c.rowNumber);
+      if (!inFile && !dup) seen.set(fileKey(c.key!, c.row.listing.channel, sold), c.rowNumber);
     }
   });
   return { status: 'validating', processed: rows.length };
@@ -536,8 +543,12 @@ async function importChunk(db: Db, actor: Actor, imp: ImportRow, deps: ImportDep
         for (const e of n.agentEmails) {
           const id = byEmail.get(e);
           if (id) agents.push(id);
-          else warnings.push({ column: 'Agent emails', message: `Agent not found: ${e} — listed under you instead` });
+          else if (!n.agentName) warnings.push({ column: 'Agent emails', message: `Agent not found: ${e} — listed under you instead` });
         }
+        // ADR 0138: a past sale by someone with no account here keeps their name and credits no one present. An admin's
+        // import only: a pending row is not a sale yet, and the agent who uploaded it must stay on it to submit it.
+        const byName = n.status === 'sold' && imp.mode === 'live' && !agents.length && n.agentName ? n.agentName : null;
+        if (n.agentName && !byName && !agents.length) warnings.push({ column: 'Agent name (past sale)', message: 'Kept only when an owner or admin imports the sale — listed under you instead' });
         // The uploader is on every listing they import that has no agent from the file, and on
         // every one an agent imports (so they may submit it for approval).
         if (!agents.length || (imp.mode === 'pending' && !agents.includes(actor.userId))) agents.push(actor.userId);
@@ -559,6 +570,7 @@ async function importChunk(db: Db, actor: Actor, imp: ImportRow, deps: ImportDep
               if (n.status === 'live' || n.status === 'under_offer') await setListingStatus(sp, asAgent, created.listingId, 'live');
               if (n.status === 'under_offer') await setListingStatus(sp, asAgent, created.listingId, 'under_offer');
               if (n.status === 'sold') await setListingStatus(sp, asAgent, created.listingId, 'sold', n.sold);
+              if (byName) await recordPastSaleAgent(sp, imp.agencyId, created.listingId, byName);
               if (n.status === 'withdrawn') await setListingStatus(sp, asAgent, created.listingId, 'withdrawn');
             }
             return { status: 'imported' as const, listingId: created.listingId };
@@ -879,4 +891,15 @@ export async function purgeImportFiles(db: Db, now = new Date()): Promise<number
     await db.update(listingImportRow).set({ raw: null }).where(inArray(listingImportRow.importId, gone.map((g) => g.id)));
   }
   return gone.length;
+}
+
+/** ADR 0138: rows of one file clash on address + channel; a past sale only with the same sale (address + sold date). */
+export function fileKey(addressKey: string, channel: string | undefined, sold: NormalizedRow['sold']): string {
+  return sold ? `${addressKey}|sold|${sold.soldDate.slice(0, 10)}` : `${addressKey}|${channel}`;
+}
+
+/** The same sale day: within a day either way, so a date typed in the console on another clock still matches. */
+export function sameSaleDay(stored: Date | string | null, fileDate: string): boolean {
+  if (!stored) return false;
+  return Math.abs(new Date(stored).getTime() - new Date(fileDate).getTime()) < 86_400_000;
 }
