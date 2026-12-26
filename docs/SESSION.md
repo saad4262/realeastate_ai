@@ -11,7 +11,13 @@ passes ~10 entries, move the older ones to a new archive file.
   unlisted low-priority route, counts in a poll); fixed honestly, the counts now come only when the stamp moved.
 - My mistakes, told to the user: a conversion script matched the outer `<Suspense>` on two nested pages (typecheck caught it);
   one weak test passed while its guard was broken (split in two, now red); printed the DEV test-account password in a grep.
-- NOT run: Batch 6 (production), a live model, admin overview in a browser.
+- Batch 6 (after the user's go, production, `BEGIN READ ONLY` checked = on, only DIRECT_URL taken from the env file):
+  pg_stat_statements since 2026-10-09. By total time: 65% is the backup's `COPY planning_zone`, then the minute cron's
+  deal-condition reminders (81k calls, 3.0 ms, advisor: index on deal_condition(due_on)), postgres.js type lookups on connect
+  (148k, 0.8 ms), one-off migration/planning loads. By mean (>= 20 calls): pg_dump catalog reads, the planning load, then
+  `update mail_message set status…` (691 calls, 47 ms mean, ONE 13 s max: a PK update with no trigger, so a lock wait or a
+  slow instance moment), comparables 13-19 ms. No user-facing query is slow; nothing changed.
+- NOT run: a live model, admin overview in a browser.
 
 ## 2026-12-26 — Claude Code (Mac) — ADR 0137/0138: sold history, offers to the selling agent, production migrated
 - The user (screenshot of `/property`): the sold home's page should look like buy/rent, say when it last sold, list every sale

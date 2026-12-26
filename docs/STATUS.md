@@ -21,7 +21,8 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
   10 + 1 break tests red, smoke "Console navigation" (break-tested), e2e on DEV (worktree servers :3015/:3016, no-spend AI key):
   overnight, ai-agents, api-errors, failures, leads-board, live-hub x2, sends-paused, sign-out pass (live-hub agency and
   sends-paused failed once in the long run, pass alone); 7 targeted browser checks + isolation proven both ways.
-- NOT done: Batch 6 (production slow-query report, needs the user's go), admin overview isolation in a browser, phone widths,
+- Batch 6 done 2026-12-26 (read-only): no slow user-facing query; see SESSION. Optional: index deal_condition(due_on).
+- NOT done: admin overview isolation in a browser, phone widths,
   communication-centre spec (skipped: needs tokens), a live model.
 
 ## NEXT (from the 2026-12-26 session)
