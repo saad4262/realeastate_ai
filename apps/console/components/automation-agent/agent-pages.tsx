@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { TabLink } from '@/components/tab-link';
 import { notFound } from 'next/navigation';
 import { automationBoard } from '@repo/core/automation-agent';
 import { AUTOMATION_KEY, filterAutomations, type AutomationFilter } from '@repo/core/recurring';
@@ -104,9 +105,9 @@ export async function AutomationAgentPage({ surface, view, q: rawQ, f, open }: {
         </div>
         <nav aria-label="Automation Agent pages" className={styles.tabs}>
           {AGENT_VIEWS.map((v) => (
-            <Link key={v} href={`${base}/${v}`} className={styles.tab} aria-current={v === view ? 'page' : undefined}>
+            <TabLink key={v} href={`${base}/${v}`} className={styles.tab} aria-current={v === view ? 'page' : undefined}>
               {VIEW_FACE[v].title}
-            </Link>
+            </TabLink>
           ))}
         </nav>
       </header>

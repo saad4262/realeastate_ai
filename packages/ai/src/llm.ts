@@ -95,6 +95,12 @@ export type AnthropicOptions = {
 /** Per-request transport options, passed through as given (same names as the SDK's). */
 export type RequestOptions = { signal?: AbortSignal; timeout?: number; maxRetries?: number };
 
+/**
+ * A call made inside the minute tick (60 s for every job): the SDK's 10-minute default let one slow answer stall
+ * the reminders and sends queued behind it. `signal`: the tick's own stop, when the caller has one.
+ */
+export const tickCall = (signal?: AbortSignal, timeout = 20_000, maxRetries = 1): RequestOptions => ({ timeout, maxRetries, ...(signal ? { signal } : {}) });
+
 export type StopReason = 'end' | 'max_tokens' | 'refusal' | 'tool_use' | 'other';
 
 export type LlmResult = {

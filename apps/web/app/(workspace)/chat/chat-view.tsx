@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -260,6 +261,133 @@ export type DeliveredRunSeed = {
   listings: { id: string; price: string; address: string }[];
   prompt: string;
 };
+
+/**
+ * One message (P2-1). Memoised: while an answer streams, only the last turn's object changes, so the earlier messages —
+ * their rich text, chips and cards — are not drawn again for every word. Every prop is stable between words.
+ */
+const TurnView = memo(function TurnView({
+  turn,
+  live,
+  agentName,
+  signedIn,
+  thread,
+  onStarted,
+}: {
+  turn: Turn;
+  live: boolean;
+  agentName: string | null;
+  signedIn: boolean;
+  thread: () => string | null;
+  onStarted: (id: string) => void;
+}) {
+  const isUser = turn.role === 'user';
+  return (
+        <div
+          className={`${styles.msg} ${isUser ? styles.msgUser : styles.msgAi}`}
+        >
+          <div className={styles.msgMeta}>
+            {!isUser ? (
+              <span className={styles.avAi} aria-hidden>
+                {agentName?.charAt(0) ?? 'P'}
+              </span>
+            ) : null}
+            <span className={styles.msgName}>{isUser ? 'You' : (agentName ?? 'Guide')}</span>
+          </div>
+          <div className={isUser ? styles.bubbleUser : styles.bubbleAi}>
+            {!isUser && (live || turn.steps?.length) ? <StepList steps={turn.steps ?? []} live={live} waiting={live && !turn.writing} /> : null}
+
+            {turn.text ? <RichText text={turn.text} /> : null}
+
+            {turn.results ? (
+              <div className={styles.searched}>
+                <span className={styles.chip}>
+                  {turn.results.capped
+                    ? `${turn.results.matched}+ matches`
+                    : `${turn.results.matched} matches`}
+                </span>
+                {turn.results.query.suburb ? (
+                  <span className={styles.chip}>{turn.results.query.suburb}</span>
+                ) : null}
+                {turn.results.query.near ? (
+                  <span className={styles.chip}>
+                    within {turn.results.query.near.radiusKm} km
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+
+            {turn.sales && turn.sales.total > 0 ? (
+              <div className={styles.searched}>
+                <span className={styles.chip}>{turn.sales.total} sold</span>
+                <span className={styles.chip}>{turn.sales.searched}</span>
+                <span className={styles.chip}>last {turn.sales.months} months</span>
+              </div>
+            ) : null}
+
+            {/*
+              Below the chips rather than beside them, and not a
+              fourth chip: a chip states what was searched, this
+              leaves the page. They should not look alike.
+            */}
+            {(() => {
+              const link = turnLink(turn);
+              if (!link) return null;
+              return (
+                <Link
+                  href={link.href}
+                  className={styles.turnLink}
+                  target="_blank"
+                  rel="noopener"
+                  // Prefetching would run this search once here and
+                  // again in the new tab. /search is dynamic.
+                  prefetch={false}
+                  aria-label={link.aria}
+                >
+                  {link.label}
+                  <span aria-hidden> ↗</span>
+                </Link>
+              );
+            })()}
+
+            {/* Same pill as the search link above: both leave the chat for a page of this site. */}
+            {turn.pageLinks?.map((l) =>
+              // Another chat opens here, in place; any other page beside it, in a tab of its own.
+              l.href.startsWith('/chat?') ? (
+                <Link key={l.href} href={l.href} className={styles.turnLink} prefetch={false}>
+                  {l.label}
+                  <span aria-hidden> →</span>
+                </Link>
+              ) : (
+                <Link key={l.href} href={l.href} className={styles.turnLink} target="_blank" rel="noopener" prefetch={false}>
+                  {l.label}
+                  <span aria-hidden> ↗</span>
+                </Link>
+              ),
+            )}
+
+            {/*
+              The confirmation card, anchored to the turn that
+              proposed it. Nothing is saved until Accept — see
+              schedule-card.tsx.
+            */}
+            {turn.actingDrafts?.map((d) => <ActingCard key={d.token} draft={d} signedIn={signedIn} thread={thread} onStarted={onStarted} />)}
+
+            {turn.scheduleDraft ? (
+              <ScheduleCard
+                token={turn.scheduleDraft.token}
+                search={turn.scheduleDraft.search}
+                cadence={turn.scheduleDraft.cadence}
+                searchPath={turn.scheduleDraft.searchPath}
+                signedIn={signedIn}
+                thread={thread}
+                onStarted={onStarted}
+              />
+            ) : null}
+          </div>
+        </div>
+  );
+});
 
 export function ChatView({
   delivered = null,
@@ -1103,118 +1231,18 @@ export function ChatView({
                     </div>
                   </div>
                 ) : null}
-                {turns.map((turn, i) => {
-                  const isUser = turn.role === 'user';
-                  // The answer being made right now: its steps show as they happen.
-                  const live = streaming && i === turns.length - 1 && !isUser;
-
-                  return (
-                    <div
-                      className={`${styles.msg} ${isUser ? styles.msgUser : styles.msgAi}`}
-                      key={i}
-                    >
-                      <div className={styles.msgMeta}>
-                        {!isUser ? (
-                          <span className={styles.avAi} aria-hidden>
-                            {agent?.name.charAt(0) ?? 'P'}
-                          </span>
-                        ) : null}
-                        <span className={styles.msgName}>{isUser ? 'You' : (agent?.name ?? 'Guide')}</span>
-                      </div>
-                      <div className={isUser ? styles.bubbleUser : styles.bubbleAi}>
-                        {!isUser && (live || turn.steps?.length) ? <StepList steps={turn.steps ?? []} live={live} waiting={live && !turn.writing} /> : null}
-
-                        {turn.text ? <RichText text={turn.text} /> : null}
-
-                        {turn.results ? (
-                          <div className={styles.searched}>
-                            <span className={styles.chip}>
-                              {turn.results.capped
-                                ? `${turn.results.matched}+ matches`
-                                : `${turn.results.matched} matches`}
-                            </span>
-                            {turn.results.query.suburb ? (
-                              <span className={styles.chip}>{turn.results.query.suburb}</span>
-                            ) : null}
-                            {turn.results.query.near ? (
-                              <span className={styles.chip}>
-                                within {turn.results.query.near.radiusKm} km
-                              </span>
-                            ) : null}
-                          </div>
-                        ) : null}
-
-                        {turn.sales && turn.sales.total > 0 ? (
-                          <div className={styles.searched}>
-                            <span className={styles.chip}>{turn.sales.total} sold</span>
-                            <span className={styles.chip}>{turn.sales.searched}</span>
-                            <span className={styles.chip}>last {turn.sales.months} months</span>
-                          </div>
-                        ) : null}
-
-                        {/*
-                          Below the chips rather than beside them, and not a
-                          fourth chip: a chip states what was searched, this
-                          leaves the page. They should not look alike.
-                        */}
-                        {(() => {
-                          const link = turnLink(turn);
-                          if (!link) return null;
-                          return (
-                            <Link
-                              href={link.href}
-                              className={styles.turnLink}
-                              target="_blank"
-                              rel="noopener"
-                              // Prefetching would run this search once here and
-                              // again in the new tab. /search is dynamic.
-                              prefetch={false}
-                              aria-label={link.aria}
-                            >
-                              {link.label}
-                              <span aria-hidden> ↗</span>
-                            </Link>
-                          );
-                        })()}
-
-                        {/* Same pill as the search link above: both leave the chat for a page of this site. */}
-                        {turn.pageLinks?.map((l) =>
-                          // Another chat opens here, in place; any other page beside it, in a tab of its own.
-                          l.href.startsWith('/chat?') ? (
-                            <Link key={l.href} href={l.href} className={styles.turnLink} prefetch={false}>
-                              {l.label}
-                              <span aria-hidden> →</span>
-                            </Link>
-                          ) : (
-                            <Link key={l.href} href={l.href} className={styles.turnLink} target="_blank" rel="noopener" prefetch={false}>
-                              {l.label}
-                              <span aria-hidden> ↗</span>
-                            </Link>
-                          ),
-                        )}
-
-                        {/*
-                          The confirmation card, anchored to the turn that
-                          proposed it. Nothing is saved until Accept — see
-                          schedule-card.tsx.
-                        */}
-                        {turn.actingDrafts?.map((d) => <ActingCard key={d.token} draft={d} signedIn={signedIn} thread={currentThread} onStarted={onStarted} />)}
-
-                        {turn.scheduleDraft ? (
-                          <ScheduleCard
-                            token={turn.scheduleDraft.token}
-                            search={turn.scheduleDraft.search}
-                            cadence={turn.scheduleDraft.cadence}
-                            searchPath={turn.scheduleDraft.searchPath}
-                            signedIn={signedIn}
-                            thread={currentThread}
-                            onStarted={onStarted}
-                          />
-                        ) : null}
-                      </div>
-                    </div>
-                  );
-                })}
+                {turns.map((turn, i) => (
+                  <TurnView
+                    key={i}
+                    turn={turn}
+                    // The answer being made right now: its steps show as they happen.
+                    live={streaming && i === turns.length - 1 && turn.role !== 'user'}
+                    agentName={agent?.name ?? null}
+                    signedIn={signedIn}
+                    thread={currentThread}
+                    onStarted={onStarted}
+                  />
+                ))}
 
                 {errorLine}
               </div>

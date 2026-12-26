@@ -71,8 +71,8 @@ export function minuteJobs(db: Db, deps: MinuteDeps, now: () => Date = () => new
       // ADR 0078, before the workflows: a workflow with an AI condition then finds the lead understood this tick.
       name: 'understandLeads',
       mode: 'drain',
-      run: async () => {
-        const r = await runLeadUnderstanding(db, deps.understander, now(), MINUTE_BATCH.understandLeads);
+      run: async (_round, signal) => {
+        const r = await runLeadUnderstanding(db, deps.understander, now(), MINUTE_BATCH.understandLeads, { signal });
         return { result: r, more: r.claimed >= MINUTE_BATCH.understandLeads };
       },
     },
@@ -80,8 +80,8 @@ export function minuteJobs(db: Db, deps: MinuteDeps, now: () => Date = () => new
       // ADR 0115: what people wrote to the agency's Pages, read for selling or buying, a few a round.
       name: 'socialIntent',
       mode: 'drain',
-      run: async () => {
-        const r = await runSocialUnderstanding(db, deps.socialClassifier ?? null, now(), MINUTE_BATCH.understandLeads);
+      run: async (_round, signal) => {
+        const r = await runSocialUnderstanding(db, deps.socialClassifier ?? null, now(), MINUTE_BATCH.understandLeads, process.env, signal);
         return { result: r, more: r.claimed >= MINUTE_BATCH.understandLeads };
       },
     },
@@ -89,9 +89,9 @@ export function minuteJobs(db: Db, deps: MinuteDeps, now: () => Date = () => new
       // A run's first step is then due in this same tick, below.
       name: 'workflows',
       mode: 'drain',
-      run: async (round) => {
+      run: async (round, signal) => {
         // The no-reply and trigger scans read every agency: once a tick, not once a round.
-        const r = await runWorkflowTick(db, now(), MINUTE_BATCH.workflowEvents, { decider: deps.decider, scans: round === 0 });
+        const r = await runWorkflowTick(db, now(), MINUTE_BATCH.workflowEvents, { decider: deps.decider, scans: round === 0, signal });
         return { result: r, more: r.events >= MINUTE_BATCH.workflowEvents };
       },
     },

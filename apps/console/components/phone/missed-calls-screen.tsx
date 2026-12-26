@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { TabLink } from '@/components/tab-link';
 import {
   getMissedCall,
   agencyNumberChoices,
@@ -80,8 +81,8 @@ export async function MissedCallsScreen({
       </p>
       {surface === 'agency' ? (
         <div className={styles.row} role="tablist">
-          <Link href={base} role="tab" aria-selected={tab === 'calls'} className={tab === 'calls' ? styles.btnPrimary : styles.btn}>Calls</Link>
-          <Link href={`${base}/settings`} role="tab" aria-selected={tab === 'settings'} className={tab === 'settings' ? styles.btnPrimary : styles.btn}>Settings</Link>
+          <TabLink href={base} role="tab" aria-selected={tab === 'calls'} className={tab === 'calls' ? styles.btnPrimary : styles.btn}>Calls</TabLink>
+          <TabLink href={`${base}/settings`} role="tab" aria-selected={tab === 'settings'} className={tab === 'settings' ? styles.btnPrimary : styles.btn}>Settings</TabLink>
         </div>
       ) : null}
     </div>

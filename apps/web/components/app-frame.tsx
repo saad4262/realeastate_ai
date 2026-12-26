@@ -23,9 +23,14 @@ export async function AppFrame({
   const content = wide ? children : <div className={styles.frameContent}>{children}</div>;
   if (staticPage) return <WebShell bare>{content}</WebShell>;
   const user = await currentWebUser();
+  // A sidebar that could not be read never takes the page with it (P1-1): without a seed the shell asks /api/sidebar.
+  const sidebar = await loadSidebar(user).catch((err: unknown) => {
+    console.error('[sidebar] seed failed', err instanceof Error ? err.message : err);
+    return null;
+  });
   return (
     <WebShell bare account={{ signedIn: Boolean(user) }}>
-      <SidebarSeed data={await loadSidebar(user)} />
+      {sidebar ? <SidebarSeed data={sidebar} /> : null}
       {content}
     </WebShell>
   );

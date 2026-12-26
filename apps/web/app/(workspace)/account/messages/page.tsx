@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { LocalTime } from '@repo/ui';
+import { LocalTime, SubmitButton } from '@repo/ui';
 import { listCustomerThreads } from '@repo/core/mail';
 import { guideDraftedThreads } from '@repo/core/agent-messages';
 import { AppFrame } from '../../../../components/app-frame';
@@ -79,9 +79,9 @@ export default async function MessagesPage({
               we can email you a link now.
             </p>
             <form action={sendVerificationAction}>
-              <button type="submit" className={styles.button}>
+              <SubmitButton className={styles.button} pending="Sending…">
                 Email me a link
-              </button>
+              </SubmitButton>
             </form>
           </section>
         ) : null}

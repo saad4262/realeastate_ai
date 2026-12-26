@@ -496,6 +496,8 @@ export type WorkflowTickDeps = {
   env?: NodeJS.ProcessEnv;
   /** false: only claim and run events — the minute tick's later rounds, the scans having run in its first. */
   scans?: boolean;
+  /** The minute tick's stop: no event starts after it, and the unfinished ones go back to the queue. */
+  signal?: AbortSignal;
 };
 
 export async function runWorkflowTick(db: Db, now = new Date(), limit = 50, deps: WorkflowTickDeps = {}): Promise<WorkflowTickReport> {
@@ -507,8 +509,19 @@ export async function runWorkflowTick(db: Db, now = new Date(), limit = 50, deps
   const events = await claimEvents(db, now, limit);
   const workflows = new Map<string, WorkflowRow[]>();
   const owners = new Map<string, Actor | null>();
-  for (const ev of events) {
+  // The tick ran out of time: this event and the rest are released, not failed — no attempt is spent. A workflow that
+  // already ran for it does not run twice (one run per workflow and event).
+  const release = async (i: number) => {
+    const rest = events.slice(i).map((e) => e.id);
+    await db.update(workflowEvent).set({ claimedAt: null }).where(and(inArray(workflowEvent.id, rest), isNull(workflowEvent.processedAt)));
+    report.events -= 1;
+  };
+  for (const [i, ev] of events.entries()) {
     report.events += 1;
+    if (deps.signal?.aborted) {
+      await release(i);
+      break;
+    }
     try {
       if (ev.origin !== 'workflow') {
         const key = `${ev.agencyId}|${ev.kind}`;
@@ -547,6 +560,10 @@ export async function runWorkflowTick(db: Db, now = new Date(), limit = 50, deps
         }
       }
     } catch (err) {
+      if (deps.signal?.aborted) {
+        await release(i);
+        break;
+      }
       const message = err instanceof Error ? err.message : String(err);
       console.error('[workflow] event failed', ev.id, `attempt ${ev.attempts + 1}`, message);
       await db.update(workflowEvent).set(failureUpdate(ev, message, now)).where(eq(workflowEvent.id, ev.id));
@@ -596,7 +613,7 @@ async function runOne(db: Db, wf: WorkflowRow, ev: EventRow, facts: Facts, owner
   // ADR 0067: the AI picks one of the workflow's labels — or "Not sure", the workflow's own steps — once, at the start.
   let decision: RunDecision | null = null;
   if (spec.decide) {
-    decision = await decideRun(db, owner, spec.decide, facts, deps.decider ?? null, { env: deps.env, now });
+    decision = await decideRun(db, owner, spec.decide, facts, deps.decider ?? null, { env: deps.env, now, ...(deps.signal ? { signal: deps.signal } : {}) });
   }
   const chosen: WorkflowSpec = spec.decide ? { ...spec, actions: stepsOfChoice(spec, decision?.choice ?? null) } : spec;
 

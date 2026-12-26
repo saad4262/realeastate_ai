@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import { createLlm } from '../llm';
+import { createLlm, tickCall } from '../llm';
 import { z } from 'zod';
 import type { Db } from '@repo/db';
 import { WORKFLOW_DECIDE_FEATURE, type WorkflowDecider } from '@repo/core/workflows';
@@ -26,7 +26,7 @@ export function createWorkflowDecider(deps: WorkflowDeciderDeps): WorkflowDecide
       maxTokens: Math.min(model.maxTokens, 300),
       system: [{ text: WORKFLOW_DECIDE_SYSTEM, cache: true }],
       messages: [{ role: 'user', content: `QUESTION: ${input.question}\n\nCHOICES: ${JSON.stringify(input.choices)}\n\nTEXT:\n${input.text}` }],
-    });
+    }, tickCall(input.signal));
     const usage = response.usage;
     await trackAiRunQuietly(deps.db, {
       feature: WORKFLOW_DECIDE_FEATURE,

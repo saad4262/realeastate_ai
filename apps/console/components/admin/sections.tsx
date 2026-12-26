@@ -1,4 +1,5 @@
 import { listContactSocialMessages } from '@repo/core/social';
+import { TabLink } from '@/components/tab-link';
 import Link from 'next/link';
 import { LocalTime } from '@repo/ui';
 import type { Actor } from '@repo/core/permissions';
@@ -387,9 +388,9 @@ export async function InboxSection({ view, base, params }: Section) {
         />
         <nav className={styles.tabs} aria-label="Folders">
           {shown.map((f) => (
-            <Link key={f.key} href={href(f.key)} className={folder === f.key ? styles.tabOn : styles.tab}>
+            <TabLink key={f.key} href={href(f.key)} className={folder === f.key ? styles.tabOn : styles.tab}>
               {f.label}
-            </Link>
+            </TabLink>
           ))}
         </nav>
         <section className={styles.card}>
@@ -416,8 +417,8 @@ export async function MeetingsSection({ view, base, params }: Section) {
           sub={view.subject ? `${view.subject.name}'s appointments and the team meetings they are on.` : 'Every appointment and team meeting in the agency.'}
         />
         <nav className={styles.tabs} aria-label="Which meetings">
-          <Link href={`${base}/meetings`} className={when === 'upcoming' ? styles.tabOn : styles.tab}>Upcoming</Link>
-          <Link href={`${base}/meetings?when=past`} className={when === 'past' ? styles.tabOn : styles.tab}>Past</Link>
+          <TabLink href={`${base}/meetings`} className={when === 'upcoming' ? styles.tabOn : styles.tab}>Upcoming</TabLink>
+          <TabLink href={`${base}/meetings?when=past`} className={when === 'past' ? styles.tabOn : styles.tab}>Past</TabLink>
         </nav>
         <Agenda
           items={page.rows.map(toItem)}

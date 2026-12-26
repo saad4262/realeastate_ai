@@ -1,5 +1,6 @@
-import { Suspense } from 'react';
 import Link from 'next/link';
+import { TabLink } from '@/components/tab-link';
+import { Section } from '@/components/section';
 import { notFound } from 'next/navigation';
 import { can, type Actor } from '@repo/core/permissions';
 import { getListingForEdit } from '@repo/core/listings';
@@ -70,24 +71,24 @@ export async function ListingPage({ surface, id, tab }: { surface: 'agency' | 'a
 
       <nav className={contactStyles.tabs} aria-label="Listing sections">
         {LISTING_TABS.map((t) => (
-          <Link key={t} href={href(t)} className={`${contactStyles.tab} ${tab === t ? contactStyles.tabOn : ''}`} aria-current={tab === t ? 'page' : undefined}>
+          <TabLink key={t} href={href(t)} className={`${contactStyles.tab} ${tab === t ? contactStyles.tabOn : ''}`} aria-current={tab === t ? 'page' : undefined}>
             {TAB_LABELS[t]}
             {t === 'buyers' && count ? <span className={styles.tabCount}>{count}</span> : null}
             {t === 'open_homes' && openHomeCount ? <span className={styles.tabCount}>{openHomeCount}</span> : null}
-          </Link>
+          </TabLink>
         ))}
       </nav>
 
       {tab === 'details' ? <ListingForm backHref={base} initial={listing} /> : null}
       {tab === 'photos' ? (
-        <Suspense fallback={<ListingPhotosSkeleton />}>
+        <Section fallback={<ListingPhotosSkeleton />}>
           <Photos listingId={id} />
-        </Suspense>
+        </Section>
       ) : null}
       {tab === 'open_homes' && mayEdit && listingActor ? (
-        <Suspense fallback={<ListingPhotosSkeleton />}>
+        <Section fallback={<ListingPhotosSkeleton />}>
           <OpenHomes listingId={id} actor={listingActor} />
-        </Suspense>
+        </Section>
       ) : null}
       {/* ADR 0081: times are set by this listing's agents or an agency admin. The tab stays, so another agent sees why rather than no tab. */}
       {tab === 'open_homes' && !mayEdit ? (
@@ -96,19 +97,19 @@ export async function ListingPage({ surface, id, tab }: { surface: 'agency' | 'a
         </p>
       ) : null}
       {tab === 'documents' ? (
-        <Suspense fallback={null}>
+        <Section fallback={<p className={styles.empty}>Loading documents…</p>}>
           <ListingDocuments listingId={id} userId={session.actor.userId} />
-        </Suspense>
+        </Section>
       ) : null}
       {tab === 'deal' ? (
-        <Suspense fallback={<p className={styles.empty}>Loading the deal…</p>}>
+        <Section fallback={<p className={styles.empty}>Loading the deal…</p>}>
           <DealTab actor={session.actor} listingId={id} surface={surface} />
-        </Suspense>
+        </Section>
       ) : null}
       {tab === 'buyers' ? (
-        <Suspense fallback={<p className={styles.empty}>Finding buyers whose brief fits…</p>}>
+        <Section fallback={<p className={styles.empty}>Finding buyers whose brief fits…</p>}>
           <MatchingBuyers actor={session.actor} surface={surface} listingId={id} live={listing.status === 'live'} />
-        </Suspense>
+        </Section>
       ) : null}
     </div>
   );

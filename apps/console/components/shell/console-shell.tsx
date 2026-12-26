@@ -16,6 +16,7 @@ import { loadActor } from '../../lib/load-actor';
 import { HomeLink } from './home-link';
 import { MobileNavButton } from './mobile-nav';
 import { NavList } from './nav-list';
+import { LiveCount, LiveCountsSeed } from './live-counts';
 import { RecentsList } from './recents-list';
 import { SendsPausedBanner } from './sends-paused-banner';
 import { SHELLS, type MyAgentLink, type ShellSurface } from './surfaces';
@@ -283,13 +284,16 @@ async function ProfileRole({ chrome }: { chrome: Promise<ConsoleChrome> }) {
 async function NavWithCounts({ surface, chrome, userId }: { surface: ShellSurface; chrome: Promise<ConsoleChrome>; userId: string }) {
   const [{ summary }, myAgents] = await Promise.all([chrome, loadMyAgents(surface, userId)]);
   return (
-    <NavList
-      surface={surface}
-      newOffers={summary.newOffers}
-      unreadMail={summary.unreadMail}
-      unreadTeam={summary.unreadTeam}
-      myAgents={myAgents}
-    />
+    <>
+      <LiveCountsSeed counts={summary} />
+      <NavList
+        surface={surface}
+        newOffers={summary.newOffers}
+        unreadMail={summary.unreadMail}
+        unreadTeam={summary.unreadTeam}
+        myAgents={myAgents}
+      />
+    </>
   );
 }
 
@@ -319,19 +323,19 @@ async function Ticker({ chrome }: { chrome: Promise<ConsoleChrome> }) {
     <>
       <span>
         <span className={styles.tickerMuted}>Live listings: </span>
-        <span className={styles.tickerVal}>{summary.liveListings}</span>
+        <span className={styles.tickerVal}><LiveCount name="liveListings" initial={summary.liveListings} /></span>
       </span>
       <span className={styles.tickerSep} />
       <span>
         <span className={styles.tickerMuted}>Team: </span>
-        <span className={styles.tickerVal}>{summary.members}</span>
+        <span className={styles.tickerVal}><LiveCount name="members" initial={summary.members} /></span>
       </span>
       {summary.pendingInvites > 0 ? (
         <>
           <span className={styles.tickerSep} />
           <span>
             <span className={styles.tickerMuted}>Invites pending: </span>
-            <span className={styles.tickerVal}>{summary.pendingInvites}</span>
+            <span className={styles.tickerVal}><LiveCount name="pendingInvites" initial={summary.pendingInvites} /></span>
           </span>
         </>
       ) : null}

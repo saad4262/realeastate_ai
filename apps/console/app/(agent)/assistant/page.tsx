@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { Section } from '@/components/section';
 import { AssistantHome } from '@/components/assistant/assistant-home';
 import { UpcomingMeetings } from '@/components/appointments/upcoming-meetings';
 import { OpportunitiesPanel } from '@/components/opportunities/opportunities-panel';
@@ -21,12 +22,12 @@ export default async function AgentHomePage() {
         below={
           <>
             {/* ADR 0054: what the hourly scan noticed for this person; its own boundary, so neither card waits on the other. */}
-            <Suspense fallback={null}>
+            <Section fallback={null}>
               <OpportunitiesPanel actor={session.actor} surface="agent" />
-            </Suspense>
-            <Suspense fallback={null}>
+            </Section>
+            <Section fallback={null}>
               <UpcomingMeetings actor={session.actor} surface="agent" />
-            </Suspense>
+            </Section>
           </>
         }
       />

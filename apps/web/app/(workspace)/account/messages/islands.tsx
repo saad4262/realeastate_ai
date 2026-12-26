@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { markReadAction, replyAction, syncMailAction } from './actions';
+import { markReadAction, replyAction } from './actions';
 import styles from './messages.module.css';
 
 /**
@@ -97,16 +97,24 @@ export function MailSync() {
   const last = useRef<string | null>(null);
   useEffect(() => {
     let stopped = false;
+    // One pull at a time: a slow answer must not stack the next ones behind it.
+    let busy = false;
     const pull = () => {
-      if (document.visibilityState !== 'visible') return;
-      void syncMailAction()
+      if (busy || document.visibilityState !== 'visible') return;
+      busy = true;
+      // A POST route, not a Server Action — see app/api/mail/sync/route.ts.
+      void fetch('/api/mail/sync', { method: 'POST', cache: 'no-store' })
+        .then((res) => (res.ok ? (res.json() as Promise<{ stored: number; stamp: string }>) : { stored: 0, stamp: '' }))
         .then((r) => {
           if (stopped) return;
           const changed = last.current !== null && r.stamp !== '' && r.stamp !== last.current;
           if (r.stamp) last.current = r.stamp;
           if (r.stored > 0 || changed) router.refresh();
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => {
+          busy = false;
+        });
     };
     pull();
     const timer = setInterval(pull, 5_000);

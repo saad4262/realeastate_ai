@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { TabLink } from '@/components/tab-link';
 import { LocalTime } from '@repo/ui';
 import { emailActivity, parseEmailDays, type PlatformView } from '@repo/core/platform';
 import { getConsoleDb } from '../../lib/db';
@@ -59,9 +60,9 @@ export async function EmailsSection({
         </div>
         <nav className={styles.tabs} aria-label="Period">
           {([7, 30, 90] as const).map((d) => (
-            <Link key={d} href={`${base}/emails?days=${d}`} className={days === d ? styles.tabOn : styles.tab}>
+            <TabLink key={d} href={`${base}/emails?days=${d}`} className={days === d ? styles.tabOn : styles.tab}>
               {d} days
-            </Link>
+            </TabLink>
           ))}
         </nav>
       </div>

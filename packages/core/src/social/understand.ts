@@ -21,11 +21,12 @@ export const socialIntentAnswerSchema = z.object({
 export type SocialIntentAnswer = z.infer<typeof socialIntentAnswerSchema>;
 
 /** packages/ai's model call; null on a server without AI. */
-export type SocialClassifier = (input: { text: string; agencyId: string }) => Promise<SocialIntentAnswer>;
+/** `signal`: the minute tick's stop — the call is cut there and the message left for the next tick. */
+export type SocialClassifier = (input: { text: string; agencyId: string; signal?: AbortSignal }) => Promise<SocialIntentAnswer>;
 
 export type SocialUnderstandReport = { off: number; claimed: number; done: number; skipped: number; failed: number };
 
-export async function runSocialUnderstanding(db: Db, classifier: SocialClassifier | null, now = new Date(), limit = 10, env: NodeJS.ProcessEnv = process.env): Promise<SocialUnderstandReport> {
+export async function runSocialUnderstanding(db: Db, classifier: SocialClassifier | null, now = new Date(), limit = 10, env: NodeJS.ProcessEnv = process.env, signal?: AbortSignal): Promise<SocialUnderstandReport> {
   const report: SocialUnderstandReport = { off: 0, claimed: 0, done: 0, skipped: 0, failed: 0 };
   const nowIso = now.toISOString();
   const since = new Date(now.getTime() - WINDOW_HOURS * 3_600_000).toISOString();
@@ -48,7 +49,17 @@ export async function runSocialUnderstanding(db: Db, classifier: SocialClassifie
       for update skip locked)
     returning m.id, m.agency_id, m.text`);
   report.claimed = claimed.length;
-  for (const m of claimed) {
+  for (const [i, m] of claimed.entries()) {
+    // The tick ran out of time: this message and the rest are released, not failed, so the next tick reads them.
+    const release = async () => {
+      const rest = claimed.slice(i).map((r) => sql`${r.id}::uuid`);
+      await db.execute(sql`update social_message set intent_at = null where intent_status is null and id in (${sql.join(rest, sql`, `)})`);
+      report.skipped += rest.length;
+    };
+    if (signal?.aborted) {
+      await release();
+      break;
+    }
     const mark = (status: string, intent: SocialIntent | null = null) =>
       db.execute(sql`update social_message set intent_status = ${status}, intent = ${intent}, intent_at = ${nowIso}::timestamptz where id = ${m.id} and agency_id = ${m.agency_id}`);
     if (!(await workflowAiAllowed(db, m.agency_id, env, now))) {
@@ -57,10 +68,14 @@ export async function runSocialUnderstanding(db: Db, classifier: SocialClassifie
       continue;
     }
     try {
-      const answer = socialIntentAnswerSchema.parse(await classifier({ text: m.text, agencyId: m.agency_id }));
+      const answer = socialIntentAnswerSchema.parse(await classifier({ text: m.text, agencyId: m.agency_id, ...(signal ? { signal } : {}) }));
       await (answer.intent === 'not_sure' ? mark('not_sure') : mark('done', answer.intent));
       report.done++;
     } catch (err) {
+      if (signal?.aborted) {
+        await release();
+        break;
+      }
       console.error('[social] understanding failed', m.id, err instanceof Error ? err.message : err);
       await mark('failed');
       report.failed++;

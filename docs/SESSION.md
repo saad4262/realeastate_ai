@@ -4,6 +4,15 @@ Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`.
 passes ~10 entries, move the older ones to a new archive file.
 
 
+## 2026-12-26 (late) — Claude Code (Mac) — audit, then resilience batches 0-5 on a branch
+- The user asked for a full audit (isolation, reactivity, races, glitches, branch gap) as a report first, then batches 0-5 with
+  checks after each, a final e2e round, and a stop before Batch 6 and any merge.
+- Built on `fix/ai-timeouts-and-isolation` (see STATUS). Repo guards caught three of my breaks (a whole error object logged, an
+  unlisted low-priority route, counts in a poll); fixed honestly, the counts now come only when the stamp moved.
+- My mistakes, told to the user: a conversion script matched the outer `<Suspense>` on two nested pages (typecheck caught it);
+  one weak test passed while its guard was broken (split in two, now red); printed the DEV test-account password in a grep.
+- NOT run: Batch 6 (production), a live model, admin overview in a browser.
+
 ## 2026-12-26 — Claude Code (Mac) — ADR 0137/0138: sold history, offers to the selling agent, production migrated
 - The user (screenshot of `/property`): the sold home's page should look like buy/rent, say when it last sold, list every sale
   with agency and agent, and take an offer that reaches only the last agency/agent. Then: "agent ko bhi lead aur email jaye".

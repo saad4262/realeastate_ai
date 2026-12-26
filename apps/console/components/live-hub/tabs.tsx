@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { TabLink } from '@/components/tab-link';
 import { usePathname } from 'next/navigation';
 import { useHubHref } from './surface';
 import s from './live-hub.module.css';
@@ -25,10 +25,10 @@ export function HubTabs() {
             const href = at(t.href);
             const on = t.href === '/live-hub' ? path === href : path === href || path.startsWith(`${href}/`);
             return (
-              <Link key={t.href} href={href} aria-current={on ? 'page' : undefined} className={`${s.tab} ${on ? s.tabOn : ''}`}>
+              <TabLink key={t.href} href={href} aria-current={on ? 'page' : undefined} className={`${s.tab} ${on ? s.tabOn : ''}`}>
                 <span className={`${s.i} ${s.i16}`} aria-hidden="true">{t.icon}</span>
                 <span>{t.label}</span>
-              </Link>
+              </TabLink>
             );
           })}
         </nav>

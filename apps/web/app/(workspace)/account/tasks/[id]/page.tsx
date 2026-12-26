@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { SubmitButton } from '@repo/ui';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { listThreads } from '@repo/core/chat';
@@ -136,13 +137,13 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
         <label className="flex items-center gap-2">
           <input type="checkbox" name="skipEmpty" defaultChecked={task.skipEmpty} className="accent-brand" /> Skip the email when nothing is new
         </label>
-        <button className={button}>Save</button>
+        <SubmitButton className={button} pending="Saving…">Save</SubmitButton>
       </form>
       <div className="flex gap-2">
         {task.status === 'done' ? null : (
           <form action={task.status === 'active' ? pauseTaskAction : resumeTaskAction}>
             <input type="hidden" name="id" value={task.id} />
-            <button className={button}>{task.status === 'active' ? 'Pause' : 'Resume'}</button>
+            <SubmitButton className={button} pending={task.status === 'active' ? 'Pausing…' : 'Resuming…'}>{task.status === 'active' ? 'Pause' : 'Resume'}</SubmitButton>
           </form>
         )}
         <DeleteTask id={task.id} name={task.name} />

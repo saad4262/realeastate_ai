@@ -3,6 +3,27 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
+## RESILIENCE BATCHES 0-5 (the user, 2026-12-26, Claude Code Mac): on branch `fix/ai-timeouts-and-isolation`, NOT merged
+- Worktree `/Users/saadiii/Job/realestate_ai-resilience` from `origin/main` a700507, Node 22 (brew `node@22`; the 2 "known" core
+  failures were Node 26's date format, all green on 22). Uncommitted until the user says; merge/push/production wait for their go.
+- P0-1 minute tick: `runTick` hands each round an AbortSignal at the 45 s budget; understand-leads, social intent and workflow
+  decisions start nothing after it and cut the call in flight; what is cut is RELEASED (not failed, not "Not sure", no attempt
+  spent). Tick AI calls: 20 s / 1 retry (`tickCall`), drafts 30 s / 0.
+- P0-2 assistant: model must answer in words after 35 s, call cut at 52 s; turn stored, conversation freed at once.
+- P1-1 `Section` (console, Suspense + error boundary, rethrows redirect/notFound) on 17 secondary cards; web sidebar seed `.catch`.
+- P1-2 buyer mail poll: POST `/api/mail/sync` (low priority, one at a time); smoke poll guard covers apps/web.
+- P1-3 LiveRefresh refreshes a page only when a stamp part it shows moved (`@repo/core/mail/live-stamp`); badges/ticker from a
+  client store fed by `/api/live` counts, sent only when the stamp moved (member-actor guard has that one exception).
+- P1-4 `TabLink` ring on 19 tab/filter links. P2-1 memoised chat turns (web + console). P2-4 `SubmitButton` (now `@repo/ui`) on
+  10 action forms. P2-2 only the Documents tab: the other popping cards render nothing when empty (design call for the user).
+- P2-5 deleted both legacy AI loops, `LLM_AGENT_LOOP`, `WorkflowsPage` (+ css). Parity request snapshots kept.
+- Checks: typecheck 11/11, lint, unit core 3047 / ai 645 / auth 53 / ui 4 / db 39 / web 22, both builds after every batch,
+  10 + 1 break tests red, smoke "Console navigation" (break-tested), e2e on DEV (worktree servers :3015/:3016, no-spend AI key):
+  overnight, ai-agents, api-errors, failures, leads-board, live-hub x2, sends-paused, sign-out pass (live-hub agency and
+  sends-paused failed once in the long run, pass alone); 7 targeted browser checks + isolation proven both ways.
+- NOT done: Batch 6 (production slow-query report, needs the user's go), admin overview isolation in a browser, phone widths,
+  communication-centre spec (skipped: needs tokens), a live model.
+
 ## NEXT (from the 2026-12-26 session)
 1. `pnpm smoke` groups touched and not run: lead inbox offers, mail inbox, contact visibility, "no listing without an agent".
 2. A real past-sales file through the console import (geocoding), with `agent_name` and two sales of one address.

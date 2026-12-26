@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import { createLlm } from '../llm';
+import { createLlm, tickCall } from '../llm';
 import { z } from 'zod';
 import type { Db } from '@repo/db';
 import type { DraftWriter } from '@repo/core/workflows';
@@ -47,7 +47,8 @@ export function createWorkflowDraftWriter(deps: WorkflowDraftDeps): DraftWriter 
       maxTokens: Math.min(model.maxTokens, 1500),
       system: [{ text: WORKFLOW_DRAFT_SYSTEM, cache: true }],
       messages: [{ role: 'user', content: user }],
-    });
+      // Up to 1500 tokens of writing needs longer than a classification; no retry, so one draft stays under the tick.
+    }, tickCall(undefined, 30_000, 0));
     const usage = response.usage;
     await trackAiRunQuietly(deps.db, {
       feature: 'workflow:draft_email',

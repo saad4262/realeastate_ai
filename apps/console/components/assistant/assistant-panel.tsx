@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import type { AssistantFrame } from '@repo/core/assistant/schema';
 import {
   approveProposedActionAction,
@@ -51,28 +51,38 @@ export function TurnList({ turns, surface }: { turns: Turn[]; surface: Surface }
   return (
     <>
       {turns.map((t) => (
-        <div key={t.key} className={styles.turn}>
-          <div className={styles.you}>{t.userText}</div>
-          {t.answer ? (
-            <div className={styles.answer}>
-              <div className={styles.label}>Written by the assistant</div>
-              <RichText text={t.answer} />
-            </div>
-          ) : null}
-          {t.frames.map((f, i) => (
-            <FrameView key={i} frame={f} surface={surface} />
-          ))}
-          {t.pending && !t.error ? <div className={styles.status}>{t.status ?? 'Thinking…'}</div> : null}
-          {t.error ? (
-            <div className={styles.error} role="alert">
-              {t.error}
-            </div>
-          ) : null}
-        </div>
+        <TurnView key={t.key} turn={t} surface={surface} />
       ))}
     </>
   );
 }
+
+/**
+ * One turn (P2-1). Memoised: use-assistant replaces only the streaming turn's object, so earlier answers — their rich
+ * text and frames — are not drawn again for every word.
+ */
+const TurnView = memo(function TurnView({ turn: t, surface }: { turn: Turn; surface: Surface }) {
+  return (
+    <div className={styles.turn}>
+      <div className={styles.you}>{t.userText}</div>
+      {t.answer ? (
+        <div className={styles.answer}>
+          <div className={styles.label}>Written by the assistant</div>
+          <RichText text={t.answer} />
+        </div>
+      ) : null}
+      {t.frames.map((f, i) => (
+        <FrameView key={i} frame={f} surface={surface} />
+      ))}
+      {t.pending && !t.error ? <div className={styles.status}>{t.status ?? 'Thinking…'}</div> : null}
+      {t.error ? (
+        <div className={styles.error} role="alert">
+          {t.error}
+        </div>
+      ) : null}
+    </div>
+  );
+});
 
 /** One frame beside an answer — also drawn inside a LIVE HUB agent popup (ADR 0130). */
 export function FrameView({ frame, surface }: { frame: AssistantFrame; surface: Surface }) {

@@ -29,7 +29,6 @@ export const envSchema = z.object({
    * `legacy` runs the property chat and the console assistant on their loops from before packages/ai/src/llm.ts,
    * which send the same requests. A switch-back for one release, then removed with them. Unset: the adapter loops.
    */
-  LLM_AGENT_LOOP: z.string().optional(),
   /**
    * Turns one process will serve in a day before /chat starts refusing.
    *

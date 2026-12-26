@@ -1,8 +1,8 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
 import { consoleLiveStamp } from '@repo/core/mail';
 import { touchLastSeen } from '@repo/core/platform';
 import { getConsoleDb } from '../../../lib/db';
-import { loadListingActor } from '../../../lib/load-actor';
+import { loadHeaderCounts, loadListingActor } from '../../../lib/load-actor';
 import { actionUserId } from '../../../lib/auth-account';
 import { apiError } from '@repo/core/http/api-error';
 import { withLowPriority } from '@repo/core/http/shed';
@@ -38,21 +38,27 @@ function dueForSeen(userId: string): boolean {
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-async function live() {
+async function live(request: NextRequest) {
   const userId = await actionUserId();
   if (!userId) return apiError(401, 'Not signed in');
   if (dueForSeen(userId)) await touchLastSeen(getConsoleDb(), userId).catch(() => undefined);
   try {
     const actor = await loadListingActor(userId);
     const stamp = actor ? await consoleLiveStamp(getConsoleDb(), actor) : '';
-    return NextResponse.json({ stamp }, { headers: { 'cache-control': 'no-store' } });
+    // P1-3: the badges' numbers come along only when the stamp moved since the browser's last (`since`) — the moment
+    // LiveRefresh used to redraw the whole page, chrome and counts included — so the badges move alone and the page
+    // refreshes only when it shows what moved. The same counts the shell draws, decided by can() in loadHeaderCounts;
+    // never on an unchanged tick (V1-PERFORMANCE-PLAN step 4).
+    const since = request.nextUrl.searchParams.get('since');
+    const counts = stamp && (since !== null && since !== stamp) ? await loadHeaderCounts(userId).catch(() => null) : null;
+    return NextResponse.json({ stamp, counts }, { headers: { 'cache-control': 'no-store' } });
   } catch {
     // A missed tick is retried on the next one.
-    return NextResponse.json({ stamp: '' }, { headers: { 'cache-control': 'no-store' } });
+    return NextResponse.json({ stamp: '', counts: null }, { headers: { 'cache-control': 'no-store' } });
   }
 }
 
 /** Low priority (ADR 0098): answers 503 at once when this process's polls already hold their share of the pool. */
-export function GET() {
-  return withLowPriority(live);
+export function GET(request: NextRequest) {
+  return withLowPriority(() => live(request));
 }

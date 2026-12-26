@@ -1,7 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import type { Db } from '@repo/db';
 import { SOCIAL_UNDERSTAND_FEATURE, socialIntentAnswerSchema, type SocialClassifier } from '@repo/core/social';
-import { createLlm } from '../llm';
+import { createLlm, tickCall } from '../llm';
 import { getModel } from '../models';
 import { trackAiRunQuietly } from '../usage';
 import { SOCIAL_INTENT_PROMPT_VERSION, SOCIAL_INTENT_SYSTEM } from '../prompts/social-intent-v1';
@@ -22,7 +22,7 @@ export function createSocialClassifier(deps: SocialClassifierDeps): SocialClassi
       maxTokens: Math.min(model.maxTokens, 60),
       system: [{ text: SOCIAL_INTENT_SYSTEM, cache: true }],
       messages: [{ role: 'user', content: `TEXT:\n${input.text}` }],
-    });
+    }, tickCall(input.signal));
     await trackAiRunQuietly(deps.db, {
       feature: SOCIAL_UNDERSTAND_FEATURE,
       model: model.id,

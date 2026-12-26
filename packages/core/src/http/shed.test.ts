@@ -61,7 +61,8 @@ describe('which routes shed', () => {
       return statSync(p).isDirectory() ? walk(p) : [p];
     });
   const files = ['web', 'console'].flatMap((app) => walk(join(ROOT, 'apps', app, 'app'))).filter((f) => /\.(ts|tsx)$/.test(f));
-  const LOW = ['apps/console/app/api/live/route.ts', 'apps/console/app/api/notifications/route.ts', 'apps/web/app/api/activity/route.ts'];
+  // P1-2 (2026-12-26): the buyer's messages poll moved off a Server Action onto apps/web's api/mail/sync.
+  const LOW = ['apps/console/app/api/live/route.ts', 'apps/console/app/api/notifications/route.ts', 'apps/web/app/api/activity/route.ts', 'apps/web/app/api/mail/sync/route.ts'];
 
   it('the polls and the beacon run through withLowPriority', () => {
     for (const f of LOW) expect(readFileSync(join(ROOT, f), 'utf8'), f).toMatch(/return withLowPriority\(/);

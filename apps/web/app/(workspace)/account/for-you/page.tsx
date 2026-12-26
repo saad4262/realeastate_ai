@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { SubmitButton } from '@repo/ui';
 import Link from 'next/link';
 import { consumerSkillBlocks, consumerSkillOffMessage } from '@repo/core/consumer-skills';
 import { forYou, hiddenHomes, type ForYou } from '@repo/core/discovery';
@@ -65,9 +66,9 @@ export default async function ForYouPage() {
                           <span className="flex gap-3">
                             <form action={notForMe}>
                               <input type="hidden" name="propertyId" value={h.propertyId} />
-                              <button type="submit" className="underline">
+                              <SubmitButton className="underline" pending="Hiding…">
                                 Not for me
-                              </button>
+                              </SubmitButton>
                             </form>
                             <Link href={`/listing/${h.listingId}`} className="underline">
                               View
@@ -149,9 +150,9 @@ function HiddenList({ hidden }: { hidden: { propertyId: string; address: string 
             <span className="text-ink">{h.address}</span>
             <form action={showAgain}>
               <input type="hidden" name="propertyId" value={h.propertyId} />
-              <button type="submit" className="text-xs underline">
+              <SubmitButton className="text-xs underline" pending="Showing…">
                 Show again
-              </button>
+              </SubmitButton>
             </form>
           </li>
         ))}

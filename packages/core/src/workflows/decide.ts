@@ -18,7 +18,8 @@ export const WORKFLOW_DECIDE_FEATURE = 'workflow:decide';
 const TEXT_CHARS = 3000;
 const REASON_CHARS = 200;
 
-export type WorkflowDecider = (input: { question: string; choices: string[]; text: string; agencyId: string; userId: string }) => Promise<{ choice: string | null; reason: string }>;
+/** `signal`: the minute tick's stop — a decision cut there is asked again on the next tick, never taken as "Not sure". */
+export type WorkflowDecider = (input: { question: string; choices: string[]; text: string; agencyId: string; userId: string; signal?: AbortSignal }) => Promise<{ choice: string | null; reason: string }>;
 export type RunDecision = { choice: string | null; reason: string; by: 'ai' | 'off' | 'budget' | 'no_text' | 'failed' | 'unavailable' };
 
 /** One of the labels, matched without case or spacing, or null — anything else the model says is "Not sure". Pure. */
@@ -77,7 +78,7 @@ export async function decideRun(
   decide: Decide,
   f: { agencyId: string; leadId: string | null; appointmentId: string | null },
   decider: WorkflowDecider | null,
-  opts: { env?: NodeJS.ProcessEnv; now?: Date } = {},
+  opts: { env?: NodeJS.ProcessEnv; now?: Date; signal?: AbortSignal } = {},
 ): Promise<RunDecision> {
   if (!decider) return { choice: null, reason: 'The AI is not set up on this server, so “Not sure” ran.', by: 'unavailable' };
   if (!(await isSkillOn(db, owner, 'ai_workflow_decisions'))) return { choice: null, reason: 'AI decisions are switched off in Skills, so “Not sure” ran.', by: 'off' };
@@ -88,11 +89,12 @@ export async function decideRun(
   }
   const labels = decide.choices.map((c) => c.label);
   try {
-    const raw = await decider({ question: decide.question, choices: labels, text, agencyId: f.agencyId, userId: owner.userId });
+    const raw = await decider({ question: decide.question, choices: labels, text, agencyId: f.agencyId, userId: owner.userId, ...(opts.signal ? { signal: opts.signal } : {}) });
     const choice = pickChoice(raw.choice, labels);
     const reason = raw.reason.replace(/\s+/g, ' ').trim().slice(0, REASON_CHARS) || (choice ? '' : `The AI was not sure.`);
     return { choice, reason, by: 'ai' };
   } catch (err) {
+    if (opts.signal?.aborted) throw err;
     console.error('[workflow] decision failed', err instanceof Error ? err.message : err);
     return { choice: null, reason: 'The AI could not be asked just then, so “Not sure” ran.', by: 'failed' };
   }

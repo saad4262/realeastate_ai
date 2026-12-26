@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { TabLink } from '@/components/tab-link';
 import { AI_COST_PERIODS, capState, type AiCostFeature, type AiCostPeriod } from '@repo/core/platform';
 import styles from './admin.module.css';
 
@@ -23,9 +23,9 @@ export function PeriodTabs({ base, period }: { base: string; period: AiCostPerio
   return (
     <nav className={styles.tabs} aria-label="Period">
       {AI_COST_PERIODS.map((p) => (
-        <Link key={p} href={`${base}?days=${p}`} className={p === period ? styles.tabOn : styles.tab}>
+        <TabLink key={p} href={`${base}?days=${p}`} className={p === period ? styles.tabOn : styles.tab}>
           {PERIOD_LABEL[p]}
-        </Link>
+        </TabLink>
       ))}
     </nav>
   );

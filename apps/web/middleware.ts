@@ -159,6 +159,8 @@ export const config = {
      * the beacon is sent after they render, so the session check is off their path.
      */
     '/api/activity',
+    // P1-2: a buyer's open messages poll here (a route, not a Server Action); it reads the session like the page.
+    '/api/mail/sync',
     '/alerts/:path*',
     '/account/:path*',
     '/chat',

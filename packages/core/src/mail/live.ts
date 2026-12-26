@@ -2,6 +2,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import { lead, mailThread, type DbOrTx } from '@repo/db';
 import { can, isAgencyAdminRole, type Actor } from '../permissions';
 import { threadScopeFilters } from './threads';
+import { joinLiveStamp } from './live-stamp';
 
 /**
  * "Has anything arrived for me?" — for an open console to refresh itself the
@@ -42,7 +43,7 @@ export async function consoleLiveStamp(db: DbOrTx, actor: Actor): Promise<string
 
   if (!can(actor, 'mail:read', { type: 'mail_thread', agencyId })) {
     const [row] = await db.execute<{ team: string | null; bell: string | null; chats: string | null }>(sql`select ${team} as team, ${bell} as bell, ${chats} as chats`);
-    return `-|${row?.team ?? ''}|${row?.bell ?? ''}|${row?.chats ?? ''}`;
+    return joinLiveStamp({ mail: '-', team: row?.team ?? '', bell: row?.bell ?? '', chats: row?.chats ?? '' });
   }
   const [row] = await db
     .select({
@@ -55,5 +56,5 @@ export async function consoleLiveStamp(db: DbOrTx, actor: Actor): Promise<string
     .from(mailThread)
     .leftJoin(lead, eq(lead.id, mailThread.leadId))
     .where(and(...threadScopeFilters(db, actor)));
-  return `${row?.mail ?? ''}:${row?.threads ?? 0}|${row?.team ?? ''}|${row?.bell ?? ''}|${row?.chats ?? ''}`;
+  return joinLiveStamp({ mail: `${row?.mail ?? ''}:${row?.threads ?? 0}`, team: row?.team ?? '', bell: row?.bell ?? '', chats: row?.chats ?? '' });
 }

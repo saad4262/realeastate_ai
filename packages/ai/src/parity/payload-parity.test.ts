@@ -22,8 +22,8 @@ import { ENV_PROFILES, recordingClient, type ScriptedMessage } from './recording
 import type { ResolvedPlace } from '@repo/core/geo/schema';
 import type { PublicListing } from '@repo/core/listings';
 import { issueHandle, type HandleMap, type ToolOutcome } from '@repo/core/assistant';
-import { runPropertyChat, runPropertyChatLegacy } from '../pipelines/property-chat';
-import { runAssistantTurn, runAssistantTurnLegacy, type AssistantDeps } from '../pipelines/assistant';
+import { runPropertyChat } from '../pipelines/property-chat';
+import { runAssistantTurn, type AssistantDeps } from '../pipelines/assistant';
 import { ASSISTANT_TOOLS } from '../tools/assistant-tools';
 import type { ToolContext } from '../tools';
 
@@ -311,9 +311,6 @@ function chatCase(name: string, script: () => ScriptedMessage[], request: Parame
   it.each(ENV_PROFILES)(`property-chat: ${name} — %s`, async (_profile, env) => {
     const adapter = await run(env);
     expect(adapter).toMatchSnapshot();
-    // The switch-back loop (LLM_AGENT_LOOP=legacy) must do exactly what the adapter loop does — and the switch must reach it.
-    expect(await run(env, runPropertyChatLegacy)).toEqual(adapter);
-    expect(await run({ ...env, LLM_AGENT_LOOP: 'legacy' })).toEqual(adapter);
   });
 }
 
@@ -404,8 +401,6 @@ function assistantCase(name: string, script: () => ScriptedMessage[], over: Part
   it.each(ENV_PROFILES)(`assistant: ${name} — %s`, async (_profile, env) => {
     const adapter = await run(env);
     expect(adapter).toMatchSnapshot();
-    expect(await run(env, runAssistantTurnLegacy)).toEqual(adapter);
-    expect(await run({ ...env, LLM_AGENT_LOOP: 'legacy' })).toEqual(adapter);
   });
 }
 

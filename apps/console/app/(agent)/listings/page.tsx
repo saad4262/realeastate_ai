@@ -1,11 +1,11 @@
 import { can } from '@repo/core/permissions';
+import { Section } from '@/components/section';
 import {
   CONSOLE_PAGE_SIZE,
   consolePage,
   listAgencyListingsPage,
   type ListingPage,
 } from '@repo/core/listings';
-import { Suspense } from 'react';
 import { matchingBuyerCounts } from '@repo/core/buyer-matching';
 import { ListingTable } from '@/components/listing-table';
 import { UpcomingMeetings } from '@/components/appointments/upcoming-meetings';
@@ -69,9 +69,9 @@ export default async function AgentListingsPage({
   return (
     <>
       {/* The agent's home: their next meetings first, streamed so the table never waits on them. */}
-      <Suspense fallback={null}>
+      <Section fallback={null}>
         <UpcomingMeetings actor={session.actor} surface="agent" />
-      </Suspense>
+      </Section>
       <ListingTable
       title="My Listings"
       subtitle="Listings you are named on. Submit a draft for approval and an owner or admin publishes it."

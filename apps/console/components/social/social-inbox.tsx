@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { LocalTime } from '@repo/ui';
+import { LocalTime, SubmitButton } from '@repo/ui';
 import { can } from '@repo/core/permissions';
 import { listSocialMessages, SOCIAL_INTENTS, type SocialIntent, type SocialMessageRow } from '@repo/core/social';
 import styles from '@/components/contacts/contacts.module.css';
@@ -121,7 +121,7 @@ function MessageRow({ m }: { m: SocialMessageRow }) {
             <form action={linkSenderAction}>
               <input type="hidden" name="identityId" value={m.identityId} />
               <input type="hidden" name="email" value="" />
-              <button type="submit" className={styles.btn}>Untie</button>
+              <SubmitButton className={styles.btn} pending="Untying…">Untie</SubmitButton>
             </form>
           </>
         ) : (

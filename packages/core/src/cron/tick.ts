@@ -21,8 +21,11 @@ export type TickJob = {
   everyMinutes?: number;
   /** Parallel workers per round for a drain job (its claims are row-safe). Default 1. */
   concurrency?: number;
-  /** One batch. `more`: it was full, so there is probably more waiting. */
-  run: (round: number) => Promise<{ result: TickResult; more: boolean }>;
+  /**
+   * One batch. `more`: it was full, so there is probably more waiting. `signal` aborts when the tick's budget is
+   * spent: a job whose items can be slow (a model call) starts no item after it and cuts the one in flight.
+   */
+  run: (round: number, signal: AbortSignal) => Promise<{ result: TickResult; more: boolean }>;
 };
 
 export type TickJobReport = {
@@ -53,6 +56,8 @@ export async function runTick(jobs: readonly TickJob[], opts: { budgetMs: number
   const clock = opts.clock ?? Date.now;
   const start = clock();
   const deadline = start + opts.budgetMs;
+  // Real time, whatever the clock: it is what the platform kills the tick by.
+  const stop = AbortSignal.timeout(Math.max(1, opts.budgetMs));
   const minute = opts.minute ?? new Date(start).getUTCMinutes();
   const reports: Record<string, TickJobReport> = {};
   const slowest = new Map<string, number>();
@@ -62,7 +67,7 @@ export async function runTick(jobs: readonly TickJob[], opts: { budgetMs: number
     const workers = job.mode === 'drain' ? Math.max(1, job.concurrency ?? 1) : 1;
     const t0 = clock();
     try {
-      const outs = await Promise.all(Array.from({ length: workers }, () => job.run(r.rounds)));
+      const outs = await Promise.all(Array.from({ length: workers }, () => job.run(r.rounds, stop)));
       r.rounds += 1;
       for (const o of outs) merge(r.result, o.result);
       // More only if every worker came back full: one short batch means the queue ran dry.

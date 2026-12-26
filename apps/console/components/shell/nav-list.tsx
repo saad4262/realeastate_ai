@@ -6,6 +6,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { MY_AGENTS_SHOWN } from '@repo/core/ai-agents/catalog';
 import { SignOutButton } from '@/components/sign-out-button';
 import { SHELLS, type MyAgentLink, type NavCount, type NavItem, type ShellSurface } from './surfaces';
+import { useLiveCounts } from './live-counts';
 import styles from './console-shell.module.css';
 
 /**
@@ -86,7 +87,9 @@ export function NavList({
       return next;
     });
 
-  const counts: Record<NavCount, number> = { newOffers, unreadMail, unreadTeam };
+  // P1-3: the poll's numbers once it has some, so a badge moves without the page being drawn again.
+  const live = useLiveCounts();
+  const counts: Record<NavCount, number> = { newOffers: live?.newOffers ?? newOffers, unreadMail: live?.unreadMail ?? unreadMail, unreadTeam: live?.unreadTeam ?? unreadTeam };
   const countOf = (item: NavItem) => (item.count ? counts[item.count] : 0);
 
   const link = (item: NavItem) => {

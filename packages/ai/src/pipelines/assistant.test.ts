@@ -697,3 +697,59 @@ describe('a chat keeps to its job (ADR 0088)', () => {
     expect(source).toContain('...(request.conversationId ? { conversationId: request.conversationId } : request.chatScope ? { chatScope: request.chatScope } : {})');
   });
 });
+
+describe('the 60-second route (P0-2)', () => {
+  it('past answerByMs, the next request must answer in words', async () => {
+    const { client, requests } = fakeClient([msg([text('Here is what I have.')], 'end_turn')]);
+    const { deps, finished } = fakeDeps();
+    await run({ client, deps, time: { answerByMs: 0, stopAtMs: 60_000 } });
+    expect(requests[0]?.tool_choice).toEqual({ type: 'none' });
+    expect(finished[0]?.status).toBe('done');
+  });
+
+  it('at stopAtMs the call is cut, the turn stored as failed with what it wrote, and the conversation freed', async () => {
+    // A model that writes a little, then never finishes until it is cut.
+    const client = {
+      beta: {
+        messages: {
+          stream: (_params: unknown, options?: { signal?: AbortSignal }) => ({
+            async *[Symbol.asyncIterator]() {
+              yield delta('Working through');
+              await new Promise((_, fail) => options?.signal?.addEventListener('abort', () => fail(new Error('Request was aborted.'))));
+            },
+            finalMessage: async () => msg([], 'end_turn'),
+          }),
+        },
+      },
+    } as unknown as Anthropic;
+    const { deps, finished } = fakeDeps();
+    const events = await run({ client, deps, time: { answerByMs: 60_000, stopAtMs: 30 } });
+    expect(events).toContainEqual({ type: 'error', code: 'upstream', message: 'This needed more time than one answer has. Try asking for less at once.' });
+    expect(events.at(-1)).toEqual({ type: 'done' });
+    expect(finished).toHaveLength(1);
+    expect(finished[0]).toMatchObject({ status: 'failed', answer: 'Working through', error: 'This needed more time than one answer has. Try asking for less at once.' });
+    // Stored, so the conversation is free at once rather than "busy" for three minutes.
+    expect(deps.release).not.toHaveBeenCalled();
+  });
+
+  it('a person who stops is still "Stopped.", not out of time', async () => {
+    const stop = new AbortController();
+    const client = {
+      beta: {
+        messages: {
+          stream: (_params: unknown, options?: { signal?: AbortSignal }) => ({
+            async *[Symbol.asyncIterator]() {
+              stop.abort();
+              await new Promise((_, fail) => (options?.signal?.aborted ? fail(new Error('Request was aborted.')) : options?.signal?.addEventListener('abort', () => fail(new Error('aborted')))));
+            },
+            finalMessage: async () => msg([], 'end_turn'),
+          }),
+        },
+      },
+    } as unknown as Anthropic;
+    const { deps, finished } = fakeDeps();
+    const events = await run({ client, deps, signal: stop.signal, time: { answerByMs: 60_000, stopAtMs: 60_000 } });
+    expect(events.filter((e) => e.type === 'error')).toEqual([]);
+    expect(finished[0]).toMatchObject({ status: 'failed', error: 'Stopped.' });
+  });
+});

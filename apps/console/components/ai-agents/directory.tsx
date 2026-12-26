@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { TabLink } from '@/components/tab-link';
 import { cookies } from 'next/headers';
 import { AI_AGENT_FAVS_COOKIE, listAgentCards, parseAgentFavourites, type AgentCard } from '@repo/core/ai-agents';
 import { SKILL_GROUPS } from '@repo/core/skill-switches';
@@ -52,11 +53,11 @@ export async function AgentsDirectory({ surface, tab }: { surface: AgentsSurface
       <h1 className={s.pageTitle}>Agents</h1>
       <nav className={s.tabs} aria-label="Agent groups">
         {tabs.map((t) => (
-          <Link key={t.key} href={t.key === 'all' ? base : `${base}?tab=${t.key}`} className={`${s.tab} ${current === t.key ? s.tabOn : ''}`} aria-current={current === t.key ? 'page' : undefined}>
+          <TabLink key={t.key} href={t.key === 'all' ? base : `${base}?tab=${t.key}`} className={`${s.tab} ${current === t.key ? s.tabOn : ''}`} aria-current={current === t.key ? 'page' : undefined}>
             {t.label}
             {t.key === 'my' && favourites.length ? <span className={s.tabCount}>{favourites.length}</span> : null}
             {t.key === 'all' ? <span className={s.tabCount}>{onCount}/{list.agents.length} on</span> : null}
-          </Link>
+          </TabLink>
         ))}
       </nav>
 

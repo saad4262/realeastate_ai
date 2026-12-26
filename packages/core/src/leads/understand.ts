@@ -21,7 +21,8 @@ const WINDOW_HOURS = 24;
 /** A claim older than this was a job that died: taken again. */
 const CLAIM_MINUTES = 5;
 
-export type LeadUnderstander = (input: { text: string; agencyId: string; userId: string | null }) => Promise<RawUnderstanding>;
+/** `signal`: the minute tick's stop — the call is cut there and the lead left for the next tick. */
+export type LeadUnderstander = (input: { text: string; agencyId: string; userId: string | null; signal?: AbortSignal }) => Promise<RawUnderstanding>;
 
 export type LeadAiStatus = 'done' | 'not_sure' | 'off' | 'budget' | 'no_text' | 'failed';
 export type UnderstandReport = { off: number; claimed: number; done: number; skipped: number; failed: number };
@@ -38,7 +39,7 @@ export async function runLeadUnderstanding(
   understander: LeadUnderstander | null,
   now = new Date(),
   limit = 10,
-  opts: { env?: NodeJS.ProcessEnv; agencyId?: string } = {},
+  opts: { env?: NodeJS.ProcessEnv; agencyId?: string; signal?: AbortSignal } = {},
 ): Promise<UnderstandReport> {
   const report: UnderstandReport = { off: 0, claimed: 0, done: 0, skipped: 0, failed: 0 };
   const since = new Date(now.getTime() - WINDOW_HOURS * 3_600_000).toISOString();
@@ -69,8 +70,15 @@ export async function runLeadUnderstanding(
     returning l.id, l.agency_id, l.assigned_to`);
   report.claimed = claimed.length;
 
-  for (const l of claimed) {
-    const status = await understandOne(db, understander, { id: l.id, agencyId: l.agency_id, assignedTo: l.assigned_to }, now, opts.env ?? process.env);
+  for (const [i, l] of claimed.entries()) {
+    const status = opts.signal?.aborted ? 'stopped' : await understandOne(db, understander, { id: l.id, agencyId: l.agency_id, assignedTo: l.assigned_to }, now, opts.env ?? process.env, opts.signal);
+    if (status === 'stopped') {
+      // The tick ran out of time: this lead and the rest are released, not failed, so the next tick reads them.
+      const rest = claimed.slice(i).map((r) => sql`${r.id}::uuid`);
+      await db.execute(sql`update lead set ai_understood_at = null where ai_status is null and id in (${sql.join(rest, sql`, `)})`);
+      report.skipped += rest.length;
+      break;
+    }
     if (status === 'done' || status === 'not_sure') report.done++;
     else if (status === 'failed') report.failed++;
     else report.skipped++;
@@ -78,7 +86,7 @@ export async function runLeadUnderstanding(
   return report;
 }
 
-async function understandOne(db: Db, understander: LeadUnderstander, l: { id: string; agencyId: string; assignedTo: string | null }, now: Date, env: NodeJS.ProcessEnv): Promise<LeadAiStatus> {
+async function understandOne(db: Db, understander: LeadUnderstander, l: { id: string; agencyId: string; assignedTo: string | null }, now: Date, env: NodeJS.ProcessEnv, signal?: AbortSignal): Promise<LeadAiStatus | 'stopped'> {
   const mark = async (status: LeadAiStatus, u?: Understanding) => {
     const stored: StoredUnderstanding | null = u ? { intentWhy: u.intentWhy, urgencyWhy: u.urgencyWhy, facts: u.facts, dropped: u.dropped } : null;
     await db.execute(sql`
@@ -93,8 +101,9 @@ async function understandOne(db: Db, understander: LeadUnderstander, l: { id: st
   if (!(await workflowAiAllowed(db, l.agencyId, env, now))) return mark('budget');
   let raw: RawUnderstanding;
   try {
-    raw = rawUnderstandingSchema.parse(await understander({ text, agencyId: l.agencyId, userId: l.assignedTo }));
+    raw = rawUnderstandingSchema.parse(await understander({ text, agencyId: l.agencyId, userId: l.assignedTo, ...(signal ? { signal } : {}) }));
   } catch (err) {
+    if (signal?.aborted) return 'stopped';
     console.error('[leads] understanding failed', l.id, err instanceof Error ? err.message : err);
     return mark('failed');
   }

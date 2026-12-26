@@ -20,6 +20,7 @@
     "./leads/schema": "./src/leads/lead-schema.ts",
     "./mail": "./src/mail/index.ts",
     "./mail/schema": "./src/mail/mail-schema.ts",
+    "./mail/live-stamp": "./src/mail/live-stamp.ts",
     "./mail/reply-assist": "./src/mail/reply-assist.ts",
     "./listings": "./src/listings/index.ts",
     "./listings/schema": "./src/listings/listing-schema.ts",

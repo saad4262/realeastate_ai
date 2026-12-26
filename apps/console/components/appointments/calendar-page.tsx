@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { TabLink } from '@/components/tab-link';
 import {
   AppointmentError,
   appointmentListQuerySchema,
@@ -108,8 +108,8 @@ export async function CalendarPage({
       </div>
       <div className={contactStyles.inlineForm} style={{ justifyContent: 'space-between' }}>
         <nav className={contactStyles.inlineForm} aria-label="Which appointments">
-          <Link href={href('upcoming', query.agent)} className={`${contactStyles.tab} ${query.when === 'upcoming' ? contactStyles.tabOn : ''}`}>Upcoming</Link>
-          <Link href={href('past', query.agent)} className={`${contactStyles.tab} ${query.when === 'past' ? contactStyles.tabOn : ''}`}>Past</Link>
+          <TabLink href={href('upcoming', query.agent)} className={`${contactStyles.tab} ${query.when === 'upcoming' ? contactStyles.tabOn : ''}`}>Upcoming</TabLink>
+          <TabLink href={href('past', query.agent)} className={`${contactStyles.tab} ${query.when === 'past' ? contactStyles.tabOn : ''}`}>Past</TabLink>
         </nav>
         {page.seesAll && agents.length ? (
           <form method="get" action={basePath} className={contactStyles.inlineForm}>

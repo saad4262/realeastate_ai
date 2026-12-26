@@ -65,11 +65,15 @@ describe('the header counts stay in the chrome', () => {
       return statSync(p).isDirectory() ? walk(p) : /\.tsx?$/.test(n) ? [p] : [];
     });
 
-  it('only loadConsoleChrome loads them', () => {
+  // P1-3 (2026-12-26): api/live loads them too, but only when the stamp moved — the moment LiveRefresh used to redraw the
+  // whole page, chrome included — so the badges move alone. Never on an unchanged tick (live/route.ts).
+  it('only loadConsoleChrome loads them, and api/live when the stamp moved', () => {
     const callers = [...walk(join(CONSOLE, 'app')), ...walk(join(CONSOLE, 'lib')), ...walk(join(CONSOLE, 'components'))]
       .filter((f) => /\bloadHeaderCounts\(/.test(readFileSync(f, 'utf8')))
       .map((f) => relative(ROOT, f));
-    expect(callers).toEqual(['apps/console/lib/require-console-access.ts']);
+    expect(callers.sort()).toEqual(['apps/console/app/api/live/route.ts', 'apps/console/lib/require-console-access.ts']);
+    const live = readFileSync(join(CONSOLE, 'app', 'api', 'live', 'route.ts'), 'utf8');
+    expect(live).toMatch(/since !== null && since !== stamp\) \? await loadHeaderCounts\(/);
   });
 
   it('the actor is memberContext, with no count of its own', () => {

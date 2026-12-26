@@ -13977,8 +13977,9 @@ async function main() {
    * did the calling), and any reference to an import from a 'use server'
    * module on that path fails it.
    */
-  await check('no interval poll in the console calls a Server Action', () => {
-    const consoleDir = resolve(process.cwd(), '../../apps/console');
+  // P1-2 (2026-12-26): the buyer's messages polled syncMailAction every 5 s — the same bug, in apps/web. Both apps now.
+  await check('no interval poll in the console or the site calls a Server Action', () => {
+    const apps = ['console', 'web'].map((a) => resolve(process.cwd(), `../../apps/${a}`));
     const files: string[] = [];
     const walk = (dir: string) => {
       for (const entry of readdirSync(dir)) {
@@ -13988,10 +13989,11 @@ async function main() {
         else if (/\.tsx?$/.test(entry)) files.push(full);
       }
     };
-    for (const d of ['app', 'components', 'lib']) walk(join(consoleDir, d));
+    for (const appDir of apps) for (const d of ['app', 'components', 'lib']) walk(join(appDir, d));
+    const appOf = (file: string) => apps.find((a) => file.startsWith(`${a}/`)) ?? apps[0]!;
 
     const isServerModule = (spec: string, from: string): boolean => {
-      const base = spec.startsWith('@/') ? join(consoleDir, spec.slice(2)) : spec.startsWith('.') ? resolve(dirname(from), spec) : null;
+      const base = spec.startsWith('@/') ? join(appOf(from), spec.slice(2)) : spec.startsWith('.') ? resolve(dirname(from), spec) : null;
       if (!base) return false;
       for (const f of [`${base}.ts`, `${base}.tsx`, join(base, 'index.ts')]) {
         try {
@@ -14004,7 +14006,7 @@ async function main() {
     };
 
     const polling = files.filter((f) => readFileSync(f, 'utf8').includes('setInterval('));
-    assert(polling.length > 0, 'found no console poll — did the app move?');
+    for (const appDir of apps) assert(polling.some((f) => f.startsWith(`${appDir}/`)), `found no poll in ${appDir} — did the app move?`);
     const bad: string[] = [];
     for (const file of polling) {
       const src = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
@@ -14026,7 +14028,7 @@ async function main() {
       const seen = new Set<string>();
       const follow = (n: ts.Node) => {
         if (ts.isIdentifier(n)) {
-          if (actions.has(n.text)) bad.push(`${file.slice(consoleDir.length + 1)}: ${n.text}`);
+          if (actions.has(n.text)) bad.push(`${file.slice(resolve(appOf(file), '../..').length + 1)}: ${n.text}`);
           const d = decls.get(n.text);
           if (d && !seen.has(n.text)) {
             seen.add(n.text);

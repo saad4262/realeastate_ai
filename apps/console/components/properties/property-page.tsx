@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { TabLink } from '@/components/tab-link';
 import { notFound } from 'next/navigation';
 import { DEAL_STAGES, DEAL_STAGE_LABELS, stageIndex } from '@repo/core/deals/stages';
 import { getPropertyView, listingStatusWords, PropertyError, type PropertyEvent, type PropertyView, type RecordTab } from '@repo/core/properties';
@@ -130,10 +131,10 @@ export async function PropertyPage({ surface, id, tab }: { surface: 'agency' | '
 
       <nav className={contactStyles.tabs} aria-label="Property sections">
         {PROPERTY_TABS.map((t) => (
-          <Link key={t} href={href(t)} className={`${contactStyles.tab} ${tab === t ? contactStyles.tabOn : ''}`} aria-current={tab === t ? 'page' : undefined}>
+          <TabLink key={t} href={href(t)} className={`${contactStyles.tab} ${tab === t ? contactStyles.tabOn : ''}`} aria-current={tab === t ? 'page' : undefined}>
             {TAB_LABELS[t]}
             {counts[t] ? <span className={styles.tabCount}>{counts[t]}</span> : null}
-          </Link>
+          </TabLink>
         ))}
       </nav>
 

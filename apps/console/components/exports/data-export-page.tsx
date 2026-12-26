@@ -4,7 +4,7 @@ import { agencyTimeZone } from '@repo/core/widgets';
 import contactStyles from '@/components/contacts/contacts.module.css';
 import { getConsoleDb } from '../../lib/db';
 import { requestExportAction, sendExportCodeAction, verifyExportCodeAction } from '../../lib/export-actions';
-import { SubmitButton } from './submit-button';
+import { SubmitButton } from '@repo/ui';
 import styles from './data-export.module.css';
 
 const STATUS: Record<string, string> = { queued: 'Waiting to start', building: 'Being prepared', ready: 'Ready', failed: 'Failed', expired: 'Deleted' };

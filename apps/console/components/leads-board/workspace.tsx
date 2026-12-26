@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { TabLink } from '@/components/tab-link';
 import { notFound, redirect } from 'next/navigation';
 import {
   agoWords,
@@ -351,10 +352,10 @@ export async function LeadWorkspacePage({ surface, params, searchParams }: { sur
 
           <TabStrip className={s.wsTabs}>
             {WORKSPACE_TABS.map((t) => (
-              <Link key={t.key} href={tabPath(p.board, c.id, t.key) + (panelOff ? '?panel=off' : '')} className={t.key === tab ? s.wsTabOn : s.wsTab} aria-current={t.key === tab ? 'page' : undefined}>
+              <TabLink key={t.key} href={tabPath(p.board, c.id, t.key) + (panelOff ? '?panel=off' : '')} className={t.key === tab ? s.wsTabOn : s.wsTab} aria-current={t.key === tab ? 'page' : undefined}>
                 <Icon name={t.icon} size={15} />
                 {t.label}
-              </Link>
+              </TabLink>
             ))}
           </TabStrip>
         </header>

@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import { createLlm } from '../llm';
+import { createLlm, tickCall } from '../llm';
 import type { Db } from '@repo/db';
 import { LEAD_UNDERSTAND_FEATURE, rawUnderstandingSchema, type LeadUnderstander } from '@repo/core/leads';
 import { getModel } from '../models';
@@ -23,7 +23,7 @@ export function createLeadUnderstander(deps: LeadUnderstanderDeps): LeadUndersta
       maxTokens: Math.min(model.maxTokens, 700),
       system: [{ text: LEAD_UNDERSTAND_SYSTEM, cache: true }],
       messages: [{ role: 'user', content: `TEXT:\n${input.text}` }],
-    });
+    }, tickCall(input.signal));
     const usage = response.usage;
     await trackAiRunQuietly(deps.db, {
       feature: LEAD_UNDERSTAND_FEATURE,

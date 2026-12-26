@@ -1,4 +1,5 @@
-import { cache, Suspense } from 'react';
+import { cache } from 'react';
+import { Section } from '@/components/section';
 import Link from 'next/link';
 import { LocalTime } from '@repo/ui';
 import type { Actor } from '@repo/core/permissions';
@@ -32,25 +33,25 @@ export default async function PlatformHomePage() {
         <p className={styles.sub}>Every agency, agent and user. Every page you open and every change you make is recorded.</p>
       </div>
 
-      <Suspense fallback={<SectionSkeleton height={560} />}>
+      <Section fallback={<SectionSkeleton height={560} />}>
         <PeopleSection admin={admin} />
-      </Suspense>
+      </Section>
 
-      <Suspense fallback={<SectionSkeleton height={74} />}>
+      <Section fallback={<SectionSkeleton height={74} />}>
         <StatsSection admin={admin} />
-      </Suspense>
+      </Section>
 
-      <Suspense fallback={<SectionSkeleton height={260} />}>
+      <Section fallback={<SectionSkeleton height={260} />}>
         <AttentionSection admin={admin} />
-      </Suspense>
+      </Section>
 
-      <Suspense fallback={<SectionSkeleton height={260} />}>
+      <Section fallback={<SectionSkeleton height={260} />}>
         <InterestSection admin={admin} />
-      </Suspense>
+      </Section>
 
-      <Suspense fallback={<SectionSkeleton height={320} />}>
+      <Section fallback={<SectionSkeleton height={320} />}>
         <NewestAgenciesSection admin={admin} />
-      </Suspense>
+      </Section>
     </div>
   );
 }

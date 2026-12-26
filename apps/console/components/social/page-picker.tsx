@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { LocalTime } from '@repo/ui';
+import { LocalTime, SubmitButton } from '@repo/ui';
 import { tokenKeysFromEnv } from '@repo/core/integrations';
 import { listAvailablePages, listConnectedPages, SocialError, type AvailablePage, type PageOwner, type PagePlatform } from '@repo/core/social';
 import type { Actor } from '@repo/core/permissions';
@@ -64,7 +64,7 @@ export async function PagePicker({
                   <form action={disconnectPageAction}>
                     <input type="hidden" name="socialPageId" value={p.id} />
                     <input type="hidden" name="back" value={back} />
-                    <button type="submit" className={styles.btn}>Disconnect</button>
+                    <SubmitButton className={styles.btn} pending="Disconnecting…">Disconnect</SubmitButton>
                   </form>
                 </td>
               </tr>
@@ -91,7 +91,7 @@ export async function PagePicker({
                         <input type="hidden" name="ref" value={p.ref} />
                         <input type="hidden" name="owner" value={owner} />
                         <input type="hidden" name="back" value={back} />
-                        <button type="submit" className={styles.btn}>Connect</button>
+                        <SubmitButton className={styles.btn} pending="Connecting…">Connect</SubmitButton>
                       </form>
                     )}
                   </td>

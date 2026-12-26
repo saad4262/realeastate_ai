@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { SubmitButton } from '@repo/ui';
 import { AppFrame } from '../../../../../components/app-frame';
 import { requireWebUser } from '../../../../../lib/session';
 import { confirmVerificationAction } from '../actions';
@@ -44,9 +45,9 @@ export default async function VerifyPage({
         <form action={confirmVerificationAction}>
           <input type="hidden" name="t" value={token} />
           <input type="hidden" name="thread" value={thread} />
-          <button type="submit" className={styles.button}>
+          <SubmitButton className={styles.button} pending="Confirming…">
             Confirm and show my messages
-          </button>
+          </SubmitButton>
         </form>
       </main>
     </AppFrame>

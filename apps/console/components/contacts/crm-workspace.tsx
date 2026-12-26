@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { TabLink } from '@/components/tab-link';
 import type { ReactNode } from 'react';
 import { LocalTime } from '@repo/ui';
 import {
@@ -208,7 +209,7 @@ export function Chips({
   return (
     <nav className={s.chipRow} aria-label="Show">
       {items.map((i) => (
-        <Link
+        <TabLink
           key={i.label}
           href={i.href}
           className={`${s.fchip} ${i.on ? s.fchipOn : ''}`}
@@ -216,7 +217,7 @@ export function Chips({
         >
           {i.label}
           {i.count ? <span className={s.fchipCount}>{i.count}</span> : null}
-        </Link>
+        </TabLink>
       ))}
     </nav>
   );
@@ -392,14 +393,14 @@ export function Workspace({
           <div className={s.wsTabsBar}>
             <nav aria-label="Contact profile tabs" className={s.wsTabs}>
               {WORKSPACE_TABS.map((t) => (
-                <Link
+                <TabLink
                   key={t.key}
                   href={tabHref(basePath, c.id, t.key)}
                   aria-current={tab === t.key ? 'page' : undefined}
                   className={`${s.wsTab} ${tab === t.key ? s.wsTabOn : ''}`}
                 >
                   {t.label}
-                </Link>
+                </TabLink>
               ))}
             </nav>
             <form className={s.wsSearch} method="get" action={basePath} role="search">

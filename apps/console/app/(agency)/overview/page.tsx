@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { Section } from '@/components/section';
 import { AssistantHome } from '@/components/assistant/assistant-home';
 import { NeedsOwner } from '@/components/offboarding/needs-owner';
 import { OvernightFailures } from '@/components/safety/overnight-failures';
@@ -27,23 +28,23 @@ export default async function AgencyHomePage() {
         notices={
           <>
             {/* PLATFORM-PLAN 3.7: last night's failures, owners and admins; its own boundary. */}
-            <Suspense fallback={null}>
+            <Section fallback={null}>
               <OvernightFailures actor={session.actor} />
-            </Suspense>
-            <Suspense fallback={null}>
+            </Section>
+            <Section fallback={null}>
               <NeedsOwner actor={session.actor} />
-            </Suspense>
+            </Section>
           </>
         }
         below={
           <>
             {/* ADR 0054: what the hourly scan noticed for this person; its own boundary, so neither card waits on the other. */}
-            <Suspense fallback={null}>
+            <Section fallback={null}>
               <OpportunitiesPanel actor={session.actor} surface="agency" />
-            </Suspense>
-            <Suspense fallback={null}>
+            </Section>
+            <Section fallback={null}>
               <UpcomingMeetings actor={session.actor} surface="agency" />
-            </Suspense>
+            </Section>
           </>
         }
       />

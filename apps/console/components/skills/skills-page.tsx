@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { TabLink } from '@/components/tab-link';
 import { LocalTime } from '@repo/ui';
 import { listMySkills, listSkillLibrary, SkillError, SKILL_HANDLER_LABELS } from '@repo/core/skills';
 import { PROVIDERS } from '@repo/core/integrations';
@@ -70,9 +71,9 @@ export async function SkillsPage({ surface, tab = 'platform', show = 'all', runs
 
       <nav className={contactStyles.tabs} aria-label="Skills sections">
         {SKILL_TABS.map((t) => (
-          <Link key={t} href={tabHref(t)} className={`${contactStyles.tab} ${tab === t ? contactStyles.tabOn : ''}`} aria-current={tab === t ? 'page' : undefined}>
+          <TabLink key={t} href={tabHref(t)} className={`${contactStyles.tab} ${tab === t ? contactStyles.tabOn : ''}`} aria-current={tab === t ? 'page' : undefined}>
             {TAB_LABELS[t]}
-          </Link>
+          </TabLink>
         ))}
       </nav>
 

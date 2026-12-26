@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { SubmitButton } from '@repo/ui';
 import { can } from '@repo/core/permissions';
 import { getMetaDestination } from '@repo/core/adtech';
 import styles from '@/components/contacts/contacts.module.css';
@@ -42,7 +43,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
             <label>Access token {meta ? '(leave empty to keep the one saved)' : ''} <input name="accessToken" type="password" autoComplete="off" required={!meta} /></label>
             <label>Test event code (optional: events show under Test events and do not count) <input name="testEventCode" defaultValue={meta?.testEventCode ?? ''} /></label>
             <label><input type="checkbox" name="enabled" defaultChecked={meta?.enabled ?? true} /> Send</label>
-            <button type="submit" className={styles.btn}>Save</button>
+            <SubmitButton className={styles.btn} pending="Saving…">Save</SubmitButton>
           </form>
         </div>
       </section>

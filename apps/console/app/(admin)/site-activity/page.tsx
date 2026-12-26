@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { TabLink } from '@/components/tab-link';
 import { siteInsights, siteTrend, type SitePeriod, type SiteTrend } from '@repo/core/platform';
 import { BarList, ColumnChart, Stat } from '@/components/admin/tables';
 import styles from '@/components/admin/admin.module.css';
@@ -43,9 +44,9 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
         </div>
         <nav className={styles.tabs} aria-label="Period">
           {PERIODS.map((p) => (
-            <Link key={p.value} href={`/site-activity?days=${p.value}`} className={days === p.value ? styles.tabOn : styles.tab}>
+            <TabLink key={p.value} href={`/site-activity?days=${p.value}`} className={days === p.value ? styles.tabOn : styles.tab}>
               {p.label}
-            </Link>
+            </TabLink>
           ))}
         </nav>
       </div>
