@@ -30,7 +30,9 @@ export const EXPORT_EXCLUDED: Record<string, 'platform' | 'derived' | 'consumers
 export const EXPORT_REDACTED: Record<string, string[]> = {
   agent_invite: ['token'],
   integration_account: ['access_token_enc', 'refresh_token_enc'],
-  phone_account: ['api_key_secret', 'sip_password'],
+  phone_account: ['api_key_secret', 'sip_password', 'auth_token'],
+  ad_destination: ['token_enc'],
+  social_page: ['page_token_enc'],
 };
 const LOOKS_SECRET = /(^|_)(token|secret|password)$|_enc$/;
 
@@ -58,6 +60,7 @@ export const CHILD_TABLES: Record<string, { parent: string; column: string } | n
   platform_email_recipient: null, // platform
   property_watch: null, // a buyer's
   property_watch_event: null, // a buyer's
+  review_report: null, // a reader's report to the platform about a review (ADR 0128): who reported is not the agency's
   shortlist: null, // a buyer's
 };
 
