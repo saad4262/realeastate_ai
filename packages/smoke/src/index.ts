@@ -13482,6 +13482,8 @@ async function main() {
       const [other] = await t.execute<{ id: string }>(sql`insert into agency (name, slug) values (${`Smoke other ${f.tag}`}, ${`smoke-other-${f.tag}`}) returning id`);
       const [otherProp] = await t.execute<{ id: string }>(sql`insert into property (street_number, street, suburb, state, postcode) values ('9', 'Other Road', 'Perth', 'WA', '6000') returning id`);
       const [otherListing] = await t.execute<{ id: string }>(sql`insert into listing (property_id, agency_id, channel, status) values (${otherProp!.id}, ${other!.id}, 'sale', 'live') returning id`);
+      // Searches count everybody's in the agency's live suburbs, and DEV has real ones in Pakenham: measure the change.
+      const searchesBefore = (await getListingActivity(t, f.actor('owner'), { days: 7 })).totals.searches;
       await t.execute(sql`
         insert into site_activity (user_id, kind, suburb, state, channel, listing_id, agency_id, query) values
           (${buyer}, 'listing_view', 'Pakenham', 'VIC', 'sale', ${lst!.id}, ${f.agencyId}, null),
@@ -13507,7 +13509,7 @@ async function main() {
 
       // The page: the buyer by name, the anonymous view a count, A1 (the team) left out.
       const page = await getListingActivity(t, f.actor('owner'), { days: 7 });
-      assert(page.totals.views === 2 && page.totals.people === 1 && page.totals.anonymousViews === 1 && page.totals.searches === 1, `totals: ${JSON.stringify(page.totals)}`);
+      assert(page.totals.views === 2 && page.totals.people === 1 && page.totals.anonymousViews === 1 && page.totals.searches - searchesBefore === 1, `totals: ${JSON.stringify(page.totals)} (searches before: ${searchesBefore})`);
       assert(page.listings.length === 1 && page.listings[0]!.listingId === lst!.id && page.listings[0]!.saves === 1, `listings: ${JSON.stringify(page.listings)}`);
       assert(page.people.every((p) => p.userId === buyer) && page.people.some((p) => p.contactId === f.contacts.p1), `people: ${JSON.stringify(page.people)}`);
       assert((await getListingActivity(t, f.actor('a2'), { days: 7 })).totals.views === 0, 'an agent named on nothing saw views');
@@ -14899,7 +14901,7 @@ async function main() {
     });
   });
 
-  await check('the alerts page does not hand-roll a cadence label', async () => {
+  await check('Saved searches does not hand-roll a cadence label', async () => {
     /**
      * A duplication check, because the bug was a duplicate.
      *
@@ -14910,17 +14912,18 @@ async function main() {
      * one fact is how they drift, and nothing failed while they did.
      */
     const page = readFileSync(
-      resolve(process.cwd(), '../../apps/web/app/alerts/alert-sections.tsx'), // ADR 0110: the list moved off /alerts
+      // ADR 0126: saved-search alerts are listed in Property Hub → Saved searches (alert-sections.tsx is gone).
+      resolve(process.cwd(), '../../apps/web/app/(workspace)/account/hub/searches/page.tsx'),
       'utf8',
     );
 
     assert(
       page.includes('describeCadence'),
-      '/alerts no longer uses describeCadence — a second cadence formatter has come back',
+      'Saved searches no longer uses describeCadence — a second cadence formatter has come back',
     );
     assert(
-      !/function\s+cadenceLabel/.test(page),
-      '/alerts defines its own cadenceLabel again',
+      !/function\s+(cadenceLabel|alertWords|minuteText)/.test(page),
+      'Saved searches formats the cadence itself again',
     );
 
     return 'one cadence formatter, in core';

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { listSchedules, type ScheduleSummary } from '@repo/core/schedules';
+import { describeCadence, listSchedules, type ScheduleSummary } from '@repo/core/schedules';
 import { getWebDb } from '../../../../../lib/db';
 import { ensureConsumerAccount } from '../../../../../lib/account';
 import { requireWebUser } from '../../../../../lib/session';
@@ -10,20 +10,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Saved searches · Property Hub', robots: { index: false, follow: false } };
 
 const AUD = (n: number) => (n >= 1_000_000 ? `$${+(n / 1_000_000).toFixed(2)}M` : n >= 1000 ? `$${Math.round(n / 1000)}K` : `$${n}`);
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const CHANNEL: Record<string, string> = { sale: 'Buy', rent: 'Rent', sold: 'Sold', leased: 'Leased' };
-
-/** "8:00 am" from minutes past local midnight. */
-function minuteText(m: number): string {
-  const h = Math.floor(m / 60);
-  return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
-}
-
-function alertWords(s: ScheduleSummary): string {
-  if (s.cadence === 'weekly') return `Weekly summary, ${WEEKDAYS[s.sendOnWeekday ?? 1]} ${minuteText(s.sendAtMinute)}`;
-  if (s.cadence === 'interval') return `Every ${Math.round((s.intervalMinutes ?? 60) / 60)} h`;
-  return `Daily digest, ${minuteText(s.sendAtMinute)}`;
-}
 
 function priceWords(q: ScheduleSummary['query']): string | null {
   const per = q.channel === 'rent' ? ' pw' : '';
@@ -136,7 +123,8 @@ export default async function HubSearchesPage() {
                   <Meta label="Type">{types.length ? types.map(cap).join(', ') : 'Any'}</Meta>
                   <Meta label="Price">{price ?? 'Any'}</Meta>
                   {size ? <Meta label="Size">{size}</Meta> : null}
-                  <Meta label="Alerts">{alertWords(s)}</Meta>
+                  {/* One cadence formatter, in core: a copy here read a 30-minute interval as "Every 1 h". */}
+                  <Meta label="Alerts">{describeCadence(s)}</Meta>
                 </div>
               </SplitCard>
             </li>
