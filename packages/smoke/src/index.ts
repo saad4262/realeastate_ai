@@ -9938,7 +9938,8 @@ async function main() {
       const { a } = await openFixture(t);
       const owner = a.actor('owner');
       const handles: HandleMap = {};
-      const conv = await claimTurn(t, owner, { message: 'agents and replies', surface: 'agency' });
+      // ADR 0088: a dashboard card is approved in the dashboards chat only.
+      const conv = await claimTurn(t, owner, { message: 'agents and replies', surface: 'agency', chatScope: 'dashboards' });
       const ctx = () => proposeCtx(t, owner, handles, conv.conversationId);
       const narrow = 'select agent_id, count(*) as leads from leads where agent_id is not null group by agent_id';
       const told = await runAssistantTool(toolCtx(t, owner, handles), 'query_data', { sql: narrow });
@@ -10057,7 +10058,8 @@ async function main() {
       const naiveA1 = wrong.ok ? wrong.rows.find((r) => r[1] === 'a1')?.[2] : null;
       assert(typeof naiveA1 === 'number' && naiveA1 !== 900000, `the fanned-out query gave ${naiveA1} — the expectation could not tell`);
       // Ungrouped fan-out is caught in code: a per-agent tile naming a1 twice is refused.
-      const conv = await claimTurn(t, owner, { message: 'many parts', surface: 'agency' });
+      // ADR 0088: the dashboard it ends in is approved in the dashboards chat only.
+      const conv = await claimTurn(t, owner, { message: 'many parts', surface: 'agency', chatScope: 'dashboards' });
       const ctx = () => proposeCtx(t, owner, {}, conv.conversationId);
       const doubled = `select a.agent_id, a.name, l.suburb from agents a left join listings l on l.agent_id = a.agent_id where a.status = 'active'`;
       const refused = await runAssistantTool(ctx(), 'create_dashboard', { title: 'x', widgets: [{ widget: 'open', open: { title: 'Doubled', explanation: 'x', sql: doubled, rows_are: 'agents' } }] });
