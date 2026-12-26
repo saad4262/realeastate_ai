@@ -14,11 +14,11 @@ import { can, type Actor, type Resource } from '../permissions';
  *
  * A member who is not an admin sees a contact that is:
  *   - assigned to them, or
- *   - behind a NON-OFFER lead assigned to them or come through a listing they
- *     are named on (exactly the leads `lead:read` lets them open), or
+ *   - behind a lead assigned to them (an offer too, ADR 0137), or a NON-OFFER
+ *     lead come through a listing they are named on, or
  *   - tied by `contact_property` to an address where their agency has a
  *     listing they are named on.
- * Offers never make a contact visible: `lead:read_offer` is admin-only.
+ * An offer makes a contact visible only to the member it is assigned to (ADR 0137).
  */
 
 /** `select id from contact …` — the live contacts this actor may see. */
@@ -42,10 +42,10 @@ export function narrowedContactIdsSql(userId: string, agencyExpr: SQL): SQL {
     c.assigned_to = ${me}
     or exists (
       select 1 from lead l
-      where l.contact_id = c.id and l.kind <> 'offer'
+      where l.contact_id = c.id
         and (l.assigned_to = ${me}
-          or exists (select 1 from listing_agent la
-                     where la.listing_id = l.listing_id and la.user_id = ${me}))
+          or (l.kind <> 'offer' and exists (select 1 from listing_agent la
+                     where la.listing_id = l.listing_id and la.user_id = ${me})))
     )
     or exists (
       select 1 from contact_property cp
@@ -91,7 +91,7 @@ export function contactAccessColumns(idExpr: SQL | unknown, agencyExpr: SQL | un
   return {
     leadAssigneeIds: sql<string[] | string | null>`(
       select array_agg(distinct l.assigned_to) from lead l
-      where l.contact_id = ${idExpr} and l.kind <> 'offer' and l.assigned_to is not null
+      where l.contact_id = ${idExpr} and l.assigned_to is not null
     )`,
     listingAgentIds: sql<string[] | string | null>`(
       select array_agg(distinct la.user_id) from listing_agent la

@@ -3809,7 +3809,7 @@ async function main() {
     };
     const p1 = (await lead(`p1.${tag}@smoke.test`, 'P1', { listing: true })).contact_id; // A1: via listing
     const p2 = (await lead(`p2.${tag}@smoke.test`, 'P2', { assigned: people.a2 })).contact_id; // A2: assigned lead
-    const p3 = (await lead(`p3.${tag}@smoke.test`, 'P3', { kind: 'offer', assigned: people.a1 })).contact_id; // offer: admins only
+    const p3 = (await lead(`p3.${tag}@smoke.test`, 'P3', { kind: 'offer', assigned: people.a1 })).contact_id; // offer assigned to A1: admins and A1 (ADR 0137)
     const p4 = await contactRow('P4', people.viewer); // the read-only member's own
     const p5 = await contactRow('P5', null); // A1: tied to the address of A1's listing
     await t.execute(sql`insert into contact_property (contact_id, property_id, relation) values (${p5}, ${prop!.id}, 'owner')`);
@@ -3905,7 +3905,7 @@ async function main() {
         const c = f.contacts;
         const expected: Record<keyof typeof f.people, string[]> = {
           owner: Object.values(c),
-          a1: [c.p1, c.p5],
+          a1: [c.p1, c.p3, c.p5],
           a2: [c.p2],
           viewer: [c.p4],
         };
@@ -3929,8 +3929,8 @@ async function main() {
           }
         }
         const a1Page = await listContacts(t, f.actor('a1'));
-        assert(a1Page.total === 2, `A1's directory holds ${a1Page.total}, expected 2 (never the offer's)`);
-        summary = `${pairs} pairs agree; A1 sees 2 of 6, never the offer`;
+        assert(a1Page.total === 3, `A1's directory holds ${a1Page.total}, expected 3 (the offer assigned to A1 included)`);
+        summary = `${pairs} pairs agree; A1 sees 3 of 6, the offer's only because it is assigned to A1`;
         throw ROLLBACK;
       });
     } catch (err) {

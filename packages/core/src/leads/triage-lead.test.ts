@@ -180,8 +180,17 @@ describe('assignLead', () => {
     expect(sets).toEqual([]);
   });
 
-  it('will not hand a private offer to someone who cannot see offers', async () => {
-    const { db, sets } = fakeDb({ reads: [[offer()], [{ role: 'agent' }]] });
+  it('hands a private offer to an agent, who may then read it (ADR 0137)', async () => {
+    const { db, sets } = fakeDb({
+      reads: [[offer()], [{ role: 'agent' }]],
+      returns: [[{ id: leadId, status: 'new', assignedTo: agentId }]],
+    });
+    await expect(assignLead(db, owner, leadId, agentId)).resolves.toMatchObject({ assignedTo: agentId });
+    expect(sets[0]).toMatchObject({ assignedTo: agentId });
+  });
+
+  it('still refuses a private offer to someone who is not an active member', async () => {
+    const { db, sets } = fakeDb({ reads: [[offer()], []] });
     expect(await code(assignLead(db, owner, leadId, agentId))).toBe('invalid');
     expect(sets).toEqual([]);
   });

@@ -7,7 +7,9 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
 - `/property/<id>` with a sale redirects to that sale's `/listing/<id>` Sold look (buy/rent layout): "Last sold on", Watch,
   history with every sale's lead agent + agency and "Sold N times on this site", and on the latest sale "Make an offer" + form.
 - A private offer is now `assigned_to` the sale's lead agent and emailed to owners/admins + that agent. `lead:read_offer`:
-  admins all, any other member only an offer assigned to them; Offers tab, folder and badge stay admin-only. Contacts unchanged.
+  admins all, any other member only an offer assigned to them; Offers tab, folder and badge stay admin-only. Later the same day:
+  the offer's contact shows to its assignee, and an admin may (re)assign an offer to any active member (checked on DEV in a
+  rollback: X sees lead + contact, after reassign Y does and X does not).
 - Checks: tsc core/web/console/smoke, unit (core 2 failing already on main, web 22, ai 646), both `next build`, new tests
   break-tested red, new SQL run on DEV in a rolled-back transaction (agent sees own offer in leads + mail, another member does
   not, agent in recipients), local screenshot. NOT run: smoke (three offer checks edited, typechecked only), a real offer email.

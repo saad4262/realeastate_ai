@@ -94,9 +94,9 @@ function maySee(actor: Actor, row: Loaded): boolean {
   return row.kind !== 'offer' || can(actor, 'lead:read_offer', resourceFor(row));
 }
 
-/** Offer visibility alone, for judging somebody who does not hold the lead yet. */
+/** Offer visibility for somebody who does not hold the lead yet: asked as if it were theirs, since assigning makes it so (ADR 0137). */
 function maySeeKind(actor: Actor, row: Loaded): boolean {
-  return row.kind !== 'offer' || can(actor, 'lead:read_offer', { type: 'lead', agencyId: row.agencyId });
+  return row.kind !== 'offer' || can(actor, 'lead:read_offer', { type: 'lead', agencyId: row.agencyId, ownerId: actor.userId });
 }
 
 /** Where a lead stands after a write, for the UI to reconcile against. */

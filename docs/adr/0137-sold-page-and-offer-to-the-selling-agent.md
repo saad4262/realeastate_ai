@@ -11,5 +11,7 @@
 - **Permission.** Amends ADR 0012 / `lead:read_offer`: owners and admins read every offer; any other member reads an offer
   only while it is assigned to them (`ownerId`). The inbox-level answer for them stays "no", so the Offers tab and folder and
   the offer counts badge stay admin-only. Leads and mail lists show an agent offers assigned to them and no others.
-- **Not changed.** An offer still makes no contact visible to an agent (contacts/visibility.ts), and an admin still cannot
-  reassign an offer to a non-admin (`maySeeKind`). Widen those only if the user asks.
+- **Amended the same day (the user: "contacts mein bhi dikhao aur reassign bhi allow karo").** An offer makes its contact
+  visible to the member it is assigned to (contacts/visibility.ts, both the SQL and can()'s facts), and an admin may assign or
+  reassign an offer to any active member (`maySeeKind` and the picker ask as if it were theirs). Reassigning takes it away from
+  the previous agent. The assistant's lead tools still never return an offer.

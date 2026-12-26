@@ -66,7 +66,7 @@ describe('contactScopeFilters (ADR 0036 P2)', () => {
       expect(q.sql.startsWith('("contact"."agency_id" = $1 and "contact"."merged_into_id" is null and "contact"."id" in (select c.id from contact c')).toBe(true);
       expect(q.params[0]).toBe(agencyId);
       expect(q.params).toContain(a.userId);
-      // Offers never make a contact visible.
+      // An offer shows its contact only to its assignee (ADR 0137), never through a listing.
       expect(q.sql).toContain("l.kind <> 'offer'");
     }
   });

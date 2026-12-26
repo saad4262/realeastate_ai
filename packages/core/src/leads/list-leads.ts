@@ -373,7 +373,8 @@ export async function listLeadAssignees(db: Db, actor: Actor): Promise<LeadAssig
     return {
       userId: r.userId,
       name: r.displayName || r.name || r.email,
-      mayTakeOffers: can(them, 'lead:read_offer', resource),
+      // ADR 0137: asked as if the offer were theirs, since assigning makes it so.
+      mayTakeOffers: can(them, 'lead:read_offer', { ...resource, ownerId: r.userId }),
     };
   });
 }

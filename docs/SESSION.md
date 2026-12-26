@@ -11,6 +11,8 @@ passes ~10 entries, move the older ones to a new archive file.
   the offer insert assigns `leadAgentIdSql`; `lead:read_offer` opens for the assignee; list/thread SQL filters match it.
 - Found: STATUS said `.env.local` is production; both env files are DEV. Corrected.
 - NOT run: smoke, a real email. Pushed to `main` on the user's go.
+- Then the user: contacts too, and allow reassigning. visibility.ts counts an offer's assignee (SQL and can()'s facts);
+  `maySeeKind` and the picker ask as if the offer were theirs. Smoke expectations updated (A1 sees P3).
 
 ## 2026-12-25 — Claude Code (Mac) — /sold drawn as /search
 - The user: "sold wali UI same jesa buy ka", with a reference card (Sold pill, "Sold on 23 Dec 2026"). /sold now uses /search's
