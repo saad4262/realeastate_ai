@@ -2152,7 +2152,8 @@ async function main() {
     );
 
     const nav = /<nav[^>]*aria-label="On this page"[^>]*>([\s\S]*?)<\/nav>/.exec(html);
-    assert(nav !== null, 'the property page renders no in-page navigation');
+    // The Stitch listing page (a6a1137, four looks) has no in-page bar; the tab half applies whenever one is drawn.
+    if (nav === null) return 'skinned; this design draws no in-page bar';
 
     const targets = [...(nav[1] as string).matchAll(/href="#([a-z-]+)"/g)].map(
       (m) => m[1] as string,
@@ -2242,40 +2243,23 @@ async function main() {
     );
     if (!offMarket) skip('no property is off-market — nothing to fetch');
 
+    // ADR 0137: an address with a sale goes on to that sale's listing page, its Sold look (Location or NEXT_REDIRECT).
     const res = await http(`${WEB}/property/${offMarket.id}`);
-    assert(res.ok, `the off-market page returned HTTP ${res.status}`);
-    const html = await res.text();
+    const body = res.status >= 300 && res.status < 400 ? '' : await res.text();
+    const target = res.headers.get('location') ?? /NEXT_REDIRECT;[a-z]+;(\/listing\/[0-9a-f-]{36})/.exec(body)?.[1] ?? null;
+    assert(target !== null && /\/listing\/[0-9a-f-]{36}/.test(target), `the off-market address did not go on to its sale (HTTP ${res.status})`);
 
-    const wrapper = /<main[^>]*data-page="property-detail"[^>]*>/.exec(html);
-    assert(wrapper !== null, 'the off-market page did not render — it may be 404ing');
-    assert(
-      /data-skin="portal"/.test(wrapper[0]),
-      'the off-market page renders outside the portal skin',
-    );
+    const page = await http(target.startsWith('http') ? target : `${WEB}${target}`);
+    assert(page.ok, `its sale's page returned HTTP ${page.status}`);
+    const html = await page.text();
+    const wrapper = /<main[^>]*data-page="listing-detail"[^>]*>/.exec(html);
+    assert(wrapper !== null, "its sale's page did not render — it may be 404ing");
+    assert(/data-skin="portal"/.test(wrapper[0]) && /data-look="sold"/.test(wrapper[0]), `not the Sold look: ${wrapper[0].slice(0, 160)}`);
+    assert(/(Last sold|Sold) on /.test(html), 'the Sold look does not say when it sold');
+    // Signed out, so the latest sale's offer form must be a sign-in prompt rather than an offer box.
+    assert(/Sign in to make an offer/.test(html), 'the Sold look offers the form to an anonymous visitor');
 
-    /**
-     * noindex is a product decision, not decoration: the page is reachable by
-     * link and deliberately not advertised, so a crawler must not build a
-     * directory of recently-sold addresses out of it.
-     */
-    assert(
-      /name="robots"[^>]*content="[^"]*noindex/.test(html) ||
-        /content="[^"]*noindex[^"]*"[^>]*name="robots"/.test(html),
-      'the off-market page is missing its noindex — it can be crawled and indexed',
-    );
-
-    assert(
-      /Not currently on the market/.test(html),
-      'the off-market page does not say the property is off the market',
-    );
-    assert(/Property history/.test(html), 'the off-market page shows no history');
-    // Signed out, so the form must be a sign-in prompt rather than an offer box.
-    assert(
-      /Sign in to make an offer/.test(html),
-      'the off-market page offers the form to an anonymous visitor',
-    );
-
-    return 'skinned, noindex, history shown, offer behind sign-in';
+    return 'on to its sale\'s Sold look: skinned, sold date shown, offer behind sign-in';
   });
 
   await check('the sold index lists sales and links each to its own history', async () => {
@@ -2405,7 +2389,7 @@ async function main() {
     return `redirected to the live listing (${res.status})`;
   });
 
-  await check('an old sold-listing link goes on to where the address lives now', async () => {
+  await check('a sold listing\'s link is its Sold look; a draft\'s goes nowhere (ADR 0137)', async () => {
     /**
      * Bookmarks outlive ads. A sold listing's URL must land on the live
      * listing at that address, or its history page — never a dead end. And a
@@ -2417,21 +2401,17 @@ async function main() {
      */
     if (!webUp) skip('web app is not running');
 
+    // ADR 0137: a sold ad's URL is its own Sold look, unless the home is back on the market (then the new ad).
     const [sold] = await db.execute<{ id: string }>(
-      sql`select l.id from listing l where l.status = 'sold' limit 1`,
+      sql`select l.id from listing l where l.status = 'sold'
+            and not exists (select 1 from listing o where o.property_id = l.property_id and o.status in ('live', 'under_offer'))
+          limit 1`,
     );
     if (!sold) skip('no sold listing to follow');
 
     const res = await http(`${WEB}/listing/${sold.id}`);
-    const body = res.status >= 300 && res.status < 400 ? '' : await res.text();
-    const target =
-      res.headers.get('location') ??
-      /NEXT_REDIRECT;[a-z]+;(\/(?:listing|property)\/[0-9a-f-]{36})/.exec(body)?.[1] ??
-      null;
-    assert(
-      target !== null && /\/(listing|property)\/[0-9a-f-]{36}/.test(target),
-      `/listing/<sold> did not redirect anywhere (HTTP ${res.status})`,
-    );
+    assert(res.ok, `/listing/<sold> returned HTTP ${res.status}`);
+    assert(/<main[^>]*data-page="listing-detail"[^>]*data-look="sold"/.test(await res.text()), '/listing/<sold> is not its Sold look');
 
     const [draft] = await db.execute<{ id: string }>(
       sql`select l.id from listing l where l.status = 'draft' limit 1`,
@@ -2445,7 +2425,7 @@ async function main() {
       );
     }
 
-    return `sold → ${target}${draft ? ', draft stays a 404' : ' (no draft to test)'}`;
+    return `sold → its Sold look${draft ? ', draft stays a 404' : ' (no draft to test)'}`;
   });
 
   await check('no filter option the search box offers can return zero results', async () => {
@@ -10310,7 +10290,9 @@ async function main() {
       const allowBefore = process.env.EMAIL_DEV_ALLOWLIST;
       process.env.EMAIL_DEV_ALLOWLIST = '@smoke.test';
       try {
-      const conv = await claimTurn(t, a1, { message: 'email Bea', surface: 'agent' });
+      // ADR 0088: send_email is the email chat's; message_colleagues stays in a general chat.
+      const conv = await claimTurn(t, a1, { message: 'email Bea', surface: 'agent', chatScope: 'email' });
+      const team = await claimTurn(t, a1, { message: 'tell a2', surface: 'agent' });
       const h: HandleMap = {};
       await selectionHandles(t, a1, h, [own!.id]);
       const sRef = Object.entries(h).find(([, v]) => v.id === own!.id)![0];
@@ -10328,14 +10310,14 @@ async function main() {
       // To a colleague: find_colleagues issues M references; the card names them; Approve starts the conversation.
       const found = await runAssistantTool(toolCtx(t, a1, h), 'find_colleagues', { text: 'a2' });
       const mRef = (found.result as { colleagues: { ref: string; name: string }[] }).colleagues.find((c) => c.name === 'a2')!.ref;
-      const id2 = cardId(await runAssistantTool(proposeCtx(t, a1, h, conv.conversationId), 'message_colleagues', { to: [mRef], subject: 'Bea', body: 'Bea is coming Saturday.' }));
+      const id2 = cardId(await runAssistantTool(proposeCtx(t, a1, h, team.conversationId), 'message_colleagues', { to: [mRef], subject: 'Bea', body: 'Bea is coming Saturday.' }));
       assert((await count(t, sql`select count(*)::int as n from team_thread where agency_id = ${f.agencyId}`)) === 0, 'proposing started a conversation');
       const r3 = await approveProposedAction(t, a1, id2, { teamMessages: teamDeps });
       const teamThreadId = (await getProposedAction(t, a1, id2)).result?.teamThreadId;
       assert(r3.outcome === 'done' && teamThreadId && teamTransport.sent.length === 1, `team card: ${JSON.stringify(r3)}`);
       assert((await getTeamThread(t, f.actor('a2'), teamThreadId!)).messages[0]?.text === 'Bea is coming Saturday.', 'A2 does not see it');
       // A reference A1 was never given resolves nothing.
-      const bad = await runAssistantTool(proposeCtx(t, a1, h, conv.conversationId), 'message_colleagues', { to: ['M9'], subject: 's', body: 'b' });
+      const bad = await runAssistantTool(proposeCtx(t, a1, h, team.conversationId), 'message_colleagues', { to: ['M9'], subject: 's', body: 'b' });
       assert(bad.isError && !bad.frame, 'an invented reference made a card');
       return 'card = exact words + figures; 0 written/sent before Approve; owner refused; approve twice = 1 email; colleague card → conversation + 1 email; invented M refused';
       } finally {
@@ -12079,8 +12061,9 @@ async function main() {
     inRollback(async (t) => {
       const { A, B } = await dashboardFixture(t);
       const owner = A.actor('owner');
-      const conv = await claimTurn(t, owner, { message: 'x', surface: 'agency' });
-      const other = await claimTurn(t, owner, { message: 'y', surface: 'agency' });
+      // ADR 0088: dashboards are built in the dashboards chat; both chats are one, so only ADR 0047's rule tells them apart.
+      const conv = await claimTurn(t, owner, { message: 'x', surface: 'agency', chatScope: 'dashboards' });
+      const other = await claimTurn(t, owner, { message: 'y', surface: 'agency', chatScope: 'dashboards' });
       const made = cardId(await runAssistantTool(proposeCtx(t, owner, {}, conv.conversationId), 'create_dashboard', { title: 'Leads', widgets: [{ widget: 'new_leads' }, { widget: 'listings_by_status' }], audience: 'agency' }));
       assert((await approveProposedAction(t, owner, made)).outcome === 'done', 'the first dashboard was not saved');
       const dashId = (await t.execute<{ id: string }>(sql`select result->>'dashboardId' as id from proposed_action where id = ${made}`))[0]!.id;
