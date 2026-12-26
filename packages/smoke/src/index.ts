@@ -13358,7 +13358,8 @@ async function main() {
       const a2 = await x.search(f.actor('a2'), { query: `pool ${x.w}` });
       const owner = await x.search(f.actor('owner'), { query: `pool ${x.w}` });
       const viewer = await x.search(f.actor('viewer'), { query: `pool ${x.w}` });
-      assert(JSON.stringify(a1.contacts) === JSON.stringify([f.contacts.p1]) && a1.rows.length === 1, `A1 (P1 via listing) found: ${JSON.stringify(a1.kinds)}`);
+      // ADR 0137: P3's offer is assigned to A1, so A1 reads it; the note is P1's, theirs via the listing.
+      assert(JSON.stringify(a1.kinds) === JSON.stringify([`enquiry:${f.contacts.p3}`, `note:${f.contacts.p1}`].sort()), `A1 (P1 via listing, P3's offer assigned to them) found: ${JSON.stringify(a1.kinds)}`);
       assert(!JSON.stringify(a1.out.result).includes('Private to the owner'), 'A1 saw the owner’s private note');
       assert(JSON.stringify(a2.contacts) === JSON.stringify([f.contacts.p2]) && a2.kinds.length === 2, `A2 (their lead's enquiry + email) found: ${JSON.stringify(a2.kinds)}`);
       assert(!JSON.stringify(a2.out.result).includes('Offer for'), 'an agent saw a private offer');
@@ -13444,7 +13445,8 @@ async function main() {
       let embedded = 0;
       const counting: Embedder = { model: 'fake-embed', embed: async (texts) => ((embedded += texts.length), texts.map(() => new Array(1024).fill(0.03))) };
       const r = await x.search(a1, { query: `pool ${x.w}` }, { search: { embedder: counting, env: process.env } });
-      assert(embedded === 0 && (r.out.result as { search?: string }).search === 'words only' && r.rows.length === 1, `over the cap: embedded ${embedded}, ${JSON.stringify(r.out.result).slice(0, 100)}`);
+      // Two rows since ADR 0137: P1's note and P3's offer, assigned to A1.
+      assert(embedded === 0 && (r.out.result as { search?: string }).search === 'words only' && r.rows.length === 2, `over the cap: embedded ${embedded}, ${r.rows.length} rows, search ${(r.out.result as { search?: string }).search}`);
       return 'one ai_run row per full-text search (pipeline wiring); over the $1 cap: no embedding, full-text answered';
     }),
   );
