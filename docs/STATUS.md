@@ -11,9 +11,9 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
   (two sales + name-only agent: history, one /sold card, offers to the right person). NOT run: smoke, a real file import
   through the console (geocoding), a browser look.
 - Production: 0128 applied BY HAND 2026-12-26 11:29 UTC after backup `prod-20261226T112857Z.dump.enc`, no journal row.
-- **Production is MISSING migrations 0126 (lead.outcome) and 0127 (communication centre)** — neither in the journal nor
-  in the schema (checked read-only 2026-12-26), though their code is on main. Next `db:migrate` with CONFIRM_PRODUCTION
-  applies 0126, 0127 and re-runs 0128 as a no-op. Needs the user's go.
+- Production had been missing 0126 (lead.outcome) and 0127 (communication centre) though their code was on main. On the
+  user's go, after backup `prod-20261226T122008Z.dump.enc`, `db:migrate` with CONFIRM_PRODUCTION applied 0126, 0127, 0128
+  (12:2x UTC): journal 129 = repo, all objects present, RLS on the two new tables, row counts unchanged.
 
 ## SOLD PAGE + OFFER TO THE SELLING AGENT (the user, 2026-12-26, Claude Code Mac, ADR 0137): on `main`
 - `/property/<id>` with a sale redirects to that sale's `/listing/<id>` Sold look (buy/rent layout): "Last sold on", Watch,
