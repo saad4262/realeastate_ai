@@ -26,6 +26,8 @@ const OWN_AGENCY = [
   'export_job',
   // ADR 0108: the email code before an export — the member's own, never read by anyone else.
   'export_code',
+  // ADR 0139: the agency's last listing number, bumped only by the listing insert trigger; no app read or write.
+  'listing_counter',
   'office',
   'team',
   'membership',

@@ -8,6 +8,7 @@ import { mediaUrl } from '@repo/core/media/url';
 import { hubFontVars } from '@/components/live-hub/fonts';
 import { CrumbBar, Icon, isLand, landLabel, methodLabel, priceOf, shortAddress, STATUS_LABEL, StatusPill, typeLabel, whenLabel } from './stitch-ui';
 import { WorkspaceOverview, WorkspaceRail } from './workspace-overview';
+import { ActivityPanel, AgencyPanel, EnquiriesPanel, MarketingPanel, OffersPanel } from './workspace-tab-panels';
 import w from './stitch.module.css';
 import { MAX_LISTING_PHOTOS, editableExtras, listingPhotos } from '@repo/core/media';
 import { BuyerMatchError, listingBuyers, matchingBuyerCounts } from '@repo/core/buyer-matching';
@@ -27,16 +28,21 @@ import { BuyerPicker } from './buyer-picker';
 import { DealTab } from '@/components/deals/deal-tab';
 import styles from './matching-buyers.module.css';
 
-export const LISTING_TABS = ['overview', 'details', 'photos', 'open_homes', 'deal', 'documents', 'buyers'] as const;
+/** The mock's nine tabs in its order (ADR 0139), with the listing's own Photos and Matching Buyers where they belong. */
+export const LISTING_TABS = ['overview', 'details', 'agency', 'photos', 'marketing', 'enquiries', 'open_homes', 'deal', 'documents', 'buyers', 'activity'] as const;
 export type ListingTab = (typeof LISTING_TABS)[number];
 const TAB_LABELS: Record<ListingTab, string> = {
   overview: 'Overview',
   details: 'Property Details',
+  agency: 'Listing & Agency',
   photos: 'Photos',
+  marketing: 'Marketing & Campaigns',
+  enquiries: 'Enquiries & Leads',
   open_homes: 'Inspections & Auction',
   deal: 'Offers & Transactions',
   documents: 'Documents',
   buyers: 'Matching Buyers',
+  activity: 'Activity',
 };
 
 /** No tab (the old Edit link, and every link into a listing before the workspace) still opens the form. */
@@ -51,8 +57,8 @@ export function parseListingTab(raw: unknown): ListingTab {
  * Details), Photos, Inspections & auction, Deal, Documents (ADR 0053) and Matching buyers — which keep their own
  * look. Shared by `/live-listings/[id]/edit` and `/listings/[id]/edit`; the tab is in the URL.
  *
- * The header and Overview come from one read (listingWorkspace). Nothing the platform does not record is shown:
- * no campaign tier, no vendor, no portal figures, no offer terms.
+ * The header and Overview come from one read (listingWorkspace); each other tab is one more (ADR 0139). Nothing the
+ * platform does not record is shown as a figure: no campaign tier, no portal views, no ad spend.
  */
 export async function ListingPage({ surface, id, tab }: { surface: 'agency' | 'agent'; id: string; tab: ListingTab }) {
   const session = await requireConsoleAccess(surface);
@@ -79,6 +85,9 @@ export async function ListingPage({ surface, id, tab }: { surface: 'agency' | 'a
   const photo = mediaUrl(c.photoKey);
   const price = priceOf(c);
   const lead = ws.agents[0]?.name ?? null;
+  const rent = c.channel === 'rent' || c.channel === 'leased';
+  // ADR 0139: an agent logs an offer on a sale that is still on the market; can() again on the server.
+  const mayLogOffer = !rent && c.status !== 'sold' && c.status !== 'withdrawn' && can(session.actor, 'lead:create', { type: 'lead', agencyId: session.actor.agencyId as string });
 
   return (
     <div data-full-bleed className={`${w.root} ${hubFontVars}`}>
@@ -106,6 +115,12 @@ export async function ListingPage({ surface, id, tab }: { surface: 'agency' | 'a
                   {listing.listing.isNewBuild ? <span className={`${w.pill} ${w.pillWide} ${w.pBlueB}`}>New build</span> : null}
                 </div>
                 <div className={w.wsMeta}>
+                  {c.listingNumber ? (
+                    <>
+                      <span className={w.mono}>{c.listingNumber}</span>
+                      <span>·</span>
+                    </>
+                  ) : null}
                   <span>
                     {c.suburb}, {c.state} {c.postcode}
                   </span>
@@ -135,9 +150,9 @@ export async function ListingPage({ surface, id, tab }: { surface: 'agency' | 'a
                     <Icon name="event" size={16} />
                     <span>Schedule Inspection</span>
                   </Link>
-                  <Link href={href('deal')} className={`${w.btn} ${w.btnSm}`}>
+                  <Link href={mayLogOffer ? `${href('deal')}#log-offer` : href('deal')} className={`${w.btn} ${w.btnSm}`}>
                     <Icon name="gavel" size={16} />
-                    <span>Offers &amp; Deal</span>
+                    <span>{mayLogOffer ? 'Log Offer' : rent ? 'Applications & Lease' : 'Offers & Deal'}</span>
                   </Link>
                   <Link href={href('details')} className={`${w.btn} ${w.btnSm}`}>
                     <Icon name="edit" size={16} />
@@ -184,6 +199,26 @@ export async function ListingPage({ surface, id, tab }: { surface: 'agency' | 'a
           <div className={w.main}>
             {tab === 'overview' ? <WorkspaceOverview ws={ws} base={base} href={href} buyers={count} surface={surface} /> : null}
             {tab === 'details' ? <ListingForm backHref={base} initial={listing} /> : null}
+            {tab === 'agency' ? (
+              <Section fallback={<p className={styles.empty}>Loading the agency details…</p>}>
+                <AgencyPanel actor={session.actor} listingId={id} surface={surface} />
+              </Section>
+            ) : null}
+            {tab === 'marketing' ? (
+              <Section fallback={<p className={styles.empty}>Loading the campaign…</p>}>
+                <MarketingPanel actor={session.actor} listingId={id} status={c.status} timeZone={tz} />
+              </Section>
+            ) : null}
+            {tab === 'enquiries' ? (
+              <Section fallback={<p className={styles.empty}>Loading enquiries…</p>}>
+                <EnquiriesPanel actor={session.actor} listingId={id} surface={surface} timeZone={tz} />
+              </Section>
+            ) : null}
+            {tab === 'activity' ? (
+              <Section fallback={<p className={styles.empty}>Loading activity…</p>}>
+                <ActivityPanel actor={session.actor} listingId={id} />
+              </Section>
+            ) : null}
             {tab === 'photos' ? (
               <Section fallback={<ListingPhotosSkeleton />}>
                 <Photos listingId={id} />
@@ -206,9 +241,19 @@ export async function ListingPage({ surface, id, tab }: { surface: 'agency' | 'a
               </Section>
             ) : null}
             {tab === 'deal' ? (
-              <Section fallback={<p className={styles.empty}>Loading the deal…</p>}>
-                <DealTab actor={session.actor} listingId={id} surface={surface} />
-              </Section>
+              <div className={w.main}>
+                <Section fallback={<p className={styles.empty}>Loading offers…</p>}>
+                  <OffersPanel actor={session.actor} listingId={id} surface={surface} timeZone={tz} />
+                </Section>
+                {rent ? null : (
+                  <section className={w.card}>
+                    <h2 className={`${w.cardTitle} ${w.cardTitleSolo}`}>Contract, Exchange &amp; Settlement Milestones</h2>
+                    <Section fallback={<p className={styles.empty}>Loading the deal…</p>}>
+                      <DealTab actor={session.actor} listingId={id} surface={surface} />
+                    </Section>
+                  </section>
+                )}
+              </div>
             ) : null}
             {tab === 'buyers' ? (
               <Section fallback={<p className={styles.empty}>Finding buyers whose brief fits…</p>}>

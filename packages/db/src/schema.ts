@@ -493,9 +493,37 @@ export const listing = pgTable(
     yearBuilt: integer('year_built'),
     /** ADR 0099: the agent ticked "New home / house-and-land / off the plan". The Build tab searches it. */
     isNewBuild: boolean('is_new_build').notNull().default(false),
+    /**
+     * ADR 0139: the agency's own short number for the listing, shown as "AL-00248". Given by the `listing_number`
+     * insert trigger from `listing_counter` (one row per agency, so two inserts never take one number); unique per
+     * agency. Null only on a listing made before migration 0129 until `db:backfill-listing-numbers` runs. The id stays
+     * the key everywhere.
+     */
+    listingNumber: integer('listing_number'),
+    /** ADR 0139: what the agents note for each other. Console only: never selected by a public read (privacy test). */
+    internalDescription: text('internal_description'),
+    /** ADR 0139: the agency's interior and exterior features, beyond the three highlights. Null: none written. */
+    features: jsonb('features').$type<{ interior: string[]; exterior: string[] }>(),
+    /** ADR 0139: the NatHERS star rating the agency states (0–10, one decimal). Never derived. */
+    nathersRating: numeric('nathers_rating', { precision: 3, scale: 1 }),
+    /** ADR 0139: places nearby as the agency writes them ("Glenferrie station", "450 m"). Never computed. */
+    nearbyFacilities: jsonb('nearby_facilities').$type<{ label: string; detail: string }[]>(),
+    /**
+     * ADR 0139: the selling authority (agency agreement). `pending` (sent, not signed), `signed` (in force until it
+     * expires) or `ended` (ended early). Active and days left are worked out from the dates, never stored. Console
+     * only, like every authority field.
+     */
+    authorityStatus: varchar('authority_status', { length: 8 }),
+    authoritySignedOn: date('authority_signed_on'),
+    authorityExpiresOn: date('authority_expires_on'),
+    authorityRef: varchar('authority_ref', { length: 64 }),
     ...timestamps,
   },
   (t) => [
+    /** ADR 0139: "AL-00248" names one listing of the agency. */
+    uniqueIndex('listing_agency_number_idx').on(t.agencyId, t.listingNumber),
+    /** ADR 0139: the overview's "Expiring authorities" — signed ones by expiry, per agency. */
+    index('listing_authority_expiry_idx').on(t.agencyId, t.authorityExpiresOn).where(sql`authority_status = 'signed'`),
     /**
      * Postgres does not index a foreign key column, and every read that asks
      * "what has happened at this address" filters on this one — the public
@@ -507,6 +535,17 @@ export const listing = pgTable(
     index('listing_agency_status_sold_idx').on(t.agencyId, t.status, t.soldDate),
   ],
 );
+
+/**
+ * ADR 0139: the last listing number each agency gave. The `listing_number` trigger takes the next one with an upsert
+ * on this row, so two inserts at once wait for each other instead of taking one number. Server only (RLS on).
+ */
+export const listingCounter = pgTable('listing_counter', {
+  agencyId: uuid('agency_id')
+    .primaryKey()
+    .references(() => agency.id, { onDelete: 'cascade' }),
+  last: integer('last').notNull().default(0),
+});
 
 export const listingAgent = pgTable(
   'listing_agent',
@@ -678,6 +717,17 @@ export const lead = pgTable(
      * adds the enum value.
      */
     offerAmount: numeric('offer_amount', { precision: 14, scale: 2 }),
+    /**
+     * ADR 0139: an offer's terms and where it stands, on `kind = 'offer'` only (lead_offer_terms_check). The buyer's
+     * or the agent's own figures, as entered, never derived. Status: `under_review` (null on an offer made before
+     * migration 0129 reads the same), `accepted`, `countered` (with the counter figure) or `declined`.
+     */
+    offerStatus: varchar('offer_status', { length: 12 }),
+    offerCounterAmount: numeric('offer_counter_amount', { precision: 14, scale: 2 }),
+    offerUnconditional: boolean('offer_unconditional'),
+    offerDepositPct: numeric('offer_deposit_pct', { precision: 5, scale: 2 }),
+    offerFinanceDays: integer('offer_finance_days'),
+    offerSettlementDays: integer('offer_settlement_days'),
     assignedTo: uuid('assigned_to').references(() => user.id, { onDelete: 'set null' }),
     /** Flagged by an offboarding (ADR 0030 §5): its person left and it waits in the "Needs an owner" queue. */
     needsOwnerAt: timestamp('needs_owner_at', { withTimezone: true }),
@@ -3694,6 +3744,9 @@ export const document = pgTable(
     extractedAt: timestamp('extracted_at', { withTimezone: true }),
     /** Hidden everywhere; the file is removed after the row. */
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    /** ADR 0139: a member checked the document (signed, current). Who and when; null: not checked. */
+    verifiedAt: timestamp('verified_at', { withTimezone: true }),
+    verifiedBy: uuid('verified_by').references(() => user.id, { onDelete: 'set null' }),
     ...timestamps,
   },
   (t) => [

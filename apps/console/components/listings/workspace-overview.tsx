@@ -1,10 +1,11 @@
 import Link from 'next/link';
 import type { ListingWorkspace } from '@repo/core/listings';
 import { mediaUrl } from '@repo/core/media/url';
-import { agoLabel, AUD, dayLabel, Icon, LEAD_STATUS_LABEL, LEAD_STATUS_TONE, N, timeLabel } from './stitch-ui';
+import { agoLabel, AUD, authorityPill, dayLabel, Icon, N, OFFER_STATUS, termsLine, timeLabel } from './stitch-ui';
+import type { ListingTab } from './listing-page';
 import s from './stitch.module.css';
 
-type Href = (tab: 'overview' | 'details' | 'photos' | 'open_homes' | 'deal' | 'documents' | 'buyers') => string;
+type Href = (tab: ListingTab) => string;
 const KIND: Record<'open' | 'private' | 'auction', string> = { open: 'Open Home', private: 'Private Viewing', auction: 'Auction' };
 
 /**
@@ -87,9 +88,13 @@ export function WorkspaceOverview({ ws, href, buyers, surface }: { ws: ListingWo
                       {o.amount !== null ? `${AUD.format(o.amount)} · ` : ''}
                       {o.name}
                     </p>
-                    <p className={s.rowSub}>Received {dayLabel(o.createdAt, tz)}</p>
+                    <p className={s.rowSub}>
+                      {[`Received ${dayLabel(o.createdAt, tz)}`, termsLine(o), o.offerStatus === 'countered' && o.counterAmount !== null ? `Countered at ${AUD.format(o.counterAmount)}` : null]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
                   </div>
-                  <span className={`${s.pill} ${LEAD_STATUS_TONE[o.status] ?? s.pPaused}`}>{LEAD_STATUS_LABEL[o.status] ?? o.status}</span>
+                  <span className={`${s.pill} ${OFFER_STATUS[o.offerStatus].tone}`}>{OFFER_STATUS[o.offerStatus].text}</span>
                 </div>
               ))}
             </div>
@@ -145,7 +150,10 @@ export function WorkspaceOverview({ ws, href, buyers, surface }: { ws: ListingWo
         </section>
 
         <section className={s.card}>
-          <h2 className={`${s.cardTitle} ${s.cardTitleSolo}`}>Recent Activity</h2>
+          <div className={s.cardHead}>
+            <h2 className={s.cardTitle}>Recent Activity</h2>
+            <Link href={href('activity')} className={s.linkSm}>Full history →</Link>
+          </div>
           {ws.activity.length ? (
             <div className={s.rows}>
               {ws.activity.map((e, i) => (
@@ -221,6 +229,12 @@ export function WorkspaceRail({ ws, href, leadsHref }: { ws: ListingWorkspace; h
             <span>{co}</span>
           </div>
         ) : null}
+        {ws.authority ? (
+          <div className={s.ownRow}>
+            <span>Authority</span>
+            <span>{authorityPill(ws.authority).text.replace(/^Authority /, '')}</span>
+          </div>
+        ) : null}
         {ws.team ? (
           <div className={s.ownRow}>
             <span>Team</span>
@@ -271,6 +285,14 @@ function alertsFor(ws: ListingWorkspace, href: Href, surface: 'agency' | 'agent'
     c.status === 'draft' ? { title: 'Draft:', text: 'not on the public site until it is published.' } :
     c.status === 'withdrawn' ? { title: 'Withdrawn:', text: 'off the public site.' } : null;
   const tasks: { text: string; go: string; href: string; bad?: boolean }[] = [];
+  // ADR 0139: the authority, from its dates in the agency's clock — only once one is recorded.
+  const a = ws.authority;
+  const onMarket = c.status !== 'sold' && c.status !== 'withdrawn';
+  if (onMarket && a?.status === 'signed' && a.daysLeft !== null && a.daysLeft <= 14) {
+    tasks.push({ text: a.daysLeft < 0 ? 'The selling authority has expired' : `Authority expires in ${N.format(a.daysLeft)} ${a.daysLeft === 1 ? 'day' : 'days'}`, go: 'Renew →', href: href('details'), bad: a.daysLeft < 0 });
+  } else if (onMarket && a?.status === 'pending') {
+    tasks.push({ text: 'The selling authority is not signed yet', go: 'Authority →', href: href('agency') });
+  }
   if (ws.enquiries?.fresh) tasks.push({ text: `Reply to ${N.format(ws.enquiries.fresh)} new ${ws.enquiries.fresh === 1 ? 'enquiry' : 'enquiries'}`, go: 'Leads →', href: surface === 'agency' ? '/leads' : '/my-leads' });
   if (!ws.photoCount) tasks.push({ text: 'Add photos', go: 'Missing', href: href('photos'), bad: true });
   if (!ws.description?.trim()) tasks.push({ text: 'Write a description', go: 'Missing', href: href('details'), bad: true });

@@ -107,6 +107,11 @@ export function DocumentsPanel({
                     <StatusChip d={d} />
                     {d.isPrivate ? <span className={styles.chip} title="Only admins and the person who added it">Private</span> : null}
                     {d.fromEmail ? <span className={styles.chip} title="Arrived as an email attachment">From email</span> : null}
+                    {d.verifiedAt ? (
+                      <span className={styles.statusReady} title={`Checked${d.verifierName ? ` by ${d.verifierName}` : ''} — a mark a person set`}>
+                        Verified
+                      </span>
+                    ) : null}
                   </span>
                   <span className={styles.meta}>
                     {d.fromEmail ? 'Email attachment' : d.uploaderName ? `Added by ${d.uploaderName}` : 'Added'} · <LocalTime iso={d.createdAt.toISOString()} style="short" /> · {size(d.sizeBytes)}
@@ -114,7 +119,7 @@ export function DocumentsPanel({
                   </span>
                   {d.error ? <span className={d.status === 'failed' ? styles.failNote : styles.waitNote}>{d.error}</span> : null}
                 </div>
-                <DocumentRowActions id={d.id} title={d.title} mayDelete={d.mayDelete} failed={d.status === 'failed'} />
+                <DocumentRowActions id={d.id} title={d.title} mayDelete={d.mayDelete} failed={d.status === 'failed'} mayVerify={d.mayVerify} verified={Boolean(d.verifiedAt)} />
               </li>
             ))}
           </ul>

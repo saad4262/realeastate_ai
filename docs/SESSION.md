@@ -1289,3 +1289,19 @@ passes ~10 entries, move the older ones to a new archive file.
 - Gotchas: e2e global teardown deletes EVERY e2e world (slug `e2e…`), including a hand-seeded one; lvh.me needs
   `--host-resolver-rules=MAP *.lvh.me 127.0.0.1` here; `next dev` with NEXT_DIST_DIR rewrites next-env.d.ts (restored).
 - Not done: push/merge (needs the go); smoke groups not run.
+- Later the same day: pushed and fast-forwarded to main e6061783 on the user's go.
+
+## 2026-12-27 — Claude Code (Windows) — LISTINGS WORKSPACE PHASE 2 (ADR 0139, migration 0129)
+- Goal: the user's ask — every remaining Stitch Listings piece on real data, ADR + migration first, a public privacy test,
+  summary before any push.
+- Done (branch feat/listings-phase2, one commit, not pushed): migration 0129 applied on DEV + listing-number backfill;
+  core reads for the five new tabs, Log Offer / respond, document Verified, overview authorities; console tabs, header Log
+  Offer, number everywhere, form "Workspace details (console only)"; privacy test; unit tests for offers, workspace fields,
+  verify (each break-tested); e2e listing-workspace (Log Offer → Counter → DB + audit; authority KPI + tab + search by number).
+- Visual loop: Marketing tiles 5 → 4 as the mock; pills in divided lists centred (they stretched); enquiries table min width.
+- Decisions: Mark as Leased skipped (public leased = rent + sold reaches ~10 sold reads); answering an offer does not move the
+  lead's triage status; Verified follows the delete rule; features/NatHERS/nearby stay console-only for now; vendor and
+  commission are read from the deal.
+- Gotchas: the entrypoints isolation test flags ~260 actions on Windows (CRLF + `\` paths) — normalising both, it passes,
+  new actions included; apps/web tsc errors come only from stale gitignored `.next*/types`.
+- Not done: production migration 0129 + backfill (must precede the deploy), push/merge (need the go), smoke groups.

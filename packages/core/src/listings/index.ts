@@ -169,6 +169,24 @@ export {
   type WeekendOpenHome,
   type WorkspaceEvent,
   type WorkspaceOffer,
+  type WorkspaceAuthority,
+  type OfferTerms,
+  type OfferStatus,
   type WorkspaceSession,
 } from './listing-book';
 export { recordPastSale } from './past-sale';
+export { listingNumberLabel, parseListingNumber, workspaceColumns } from './workspace-fields';
+export { AUTHORITY_STATUSES, authoritySchema, featuresSchema, nearbyFacilitiesSchema, type AuthorityInput, type AuthorityStatus } from './listing-schema';
+export {
+  listingAgencyTab,
+  listingEnquiries,
+  listingMarketing,
+  listingOffers,
+  listingTimeline,
+  type AgencyTab,
+  type ListingEnquiry,
+  type ListingOffer,
+  type MarketingTab,
+  type TimelineEntry,
+  type TimelineKind,
+} from './workspace-tabs';

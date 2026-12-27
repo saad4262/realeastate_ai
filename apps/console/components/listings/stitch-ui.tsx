@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import type { OfferTerms, WorkspaceAuthority } from '@repo/core/listings';
 import s from './stitch.module.css';
 
 /**
@@ -149,6 +150,33 @@ export function agoLabel(d: Date, tz: string, now = new Date()): string {
   if (days < 30) return `${days} days ago`;
   return new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: tz }).format(d);
 }
+
+/** The authority's pill: active with days left, expired, pending, ended — or nothing recorded. */
+export function authorityPill(a: WorkspaceAuthority | null): { text: string; tone: string | undefined } {
+  if (!a) return { text: 'No authority recorded', tone: s.pGhost };
+  if (a.status === 'pending') return { text: 'Authority pending', tone: s.pWarn };
+  if (a.status === 'ended') return { text: 'Authority ended', tone: s.pPaused };
+  if (a.daysLeft === null) return { text: 'Authority signed', tone: s.pOk };
+  if (a.daysLeft < 0) return { text: `Authority expired ${N.format(-a.daysLeft)} ${a.daysLeft === -1 ? 'day' : 'days'} ago`, tone: s.pBad };
+  return { text: `Authority Active · ${N.format(a.daysLeft)} ${a.daysLeft === 1 ? 'day' : 'days'} left`, tone: a.daysLeft <= 14 ? s.pWarn : s.pOk };
+}
+
+/** "Unconditional · 20% deposit · 60-day settlement" / "Subject to finance (14 days)" — only the terms recorded. */
+export function termsLine(t: OfferTerms): string | null {
+  const parts = [
+    t.unconditional ? 'Unconditional' : t.financeDays ? `Subject to finance (${N.format(t.financeDays)} days)` : null,
+    t.depositPct !== null ? `${N.format(t.depositPct)}% deposit` : null,
+    t.settlementDays ? `${N.format(t.settlementDays)}-day settlement` : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(' · ') : null;
+}
+
+export const OFFER_STATUS: Record<OfferTerms['offerStatus'], { text: string; tone: string | undefined }> = {
+  under_review: { text: 'Under review', tone: s.pBlueB },
+  accepted: { text: 'Accepted', tone: s.pOk },
+  countered: { text: 'Countered', tone: s.pWarn },
+  declined: { text: 'Declined', tone: s.pPaused },
+};
 
 export const LEAD_STATUS_LABEL: Record<string, string> = { new: 'New', contacted: 'Contacted', qualified: 'Qualified', nurture: 'Nurture', closed: 'Closed' };
 export const LEAD_STATUS_TONE: Record<string, string | undefined> = { new: s.pOk, contacted: s.pBlue, qualified: s.pBlue, nurture: s.pWarn, closed: s.pPaused };

@@ -1,4 +1,5 @@
 import { and, sql, type SQL } from 'drizzle-orm';
+import { listingNumberLabel, parseListingNumber } from './workspace-fields';
 import type { Db } from '@repo/db';
 import { can, type Actor } from '../permissions';
 import { leadScopeFilters } from '../leads/list-leads';
@@ -20,12 +21,12 @@ import { formatAddress, ListingError, type ListingChannel, type ListingStatus } 
  *   it, and without `lead:read` neither is counted (null).
  */
 
-const FORBIDDEN = new ListingError('forbidden', 'You do not have permission to view listings for this agency');
+export const FORBIDDEN = new ListingError('forbidden', 'You do not have permission to view listings for this agency');
 const LAND = sql.raw(`coalesce(l.property_type, p.property_type) in ('land', 'acreage')`);
 const PHOTO = sql.raw(
   `(select m.storage_key from media m where m.listing_id = l.id and m.kind = 'photo' order by m.is_main desc, m.sort_order, m.created_at limit 1)`,
 );
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The All Listings segments. For sale / Land / For lease are live listings, like Active; Land by property type. */
 export const BOOK_TABS = ['all', 'active', 'sale', 'land', 'rent', 'under_offer', 'sold', 'draft', 'pending', 'withdrawn'] as const;
@@ -48,9 +49,9 @@ const TAB_WHERE: Record<BookTab, SQL> = {
 };
 export type BookTabCounts = Record<BookTab, number>;
 
-type Scope = { agencyId: string; where: SQL; views: boolean; leads: SQL | null };
+export type Scope = { agencyId: string; where: SQL; views: boolean; leads: SQL | null };
 
-function scopeOf(db: Db, actor: Actor, mine: boolean | undefined): Scope {
+export function scopeOf(db: Db, actor: Actor, mine: boolean | undefined): Scope {
   const agencyId = actor.agencyId;
   if (!agencyId || !can(actor, 'listing:read', { type: 'listing', agencyId })) throw FORBIDDEN;
   const where = mine
@@ -61,7 +62,7 @@ function scopeOf(db: Db, actor: Actor, mine: boolean | undefined): Scope {
 }
 
 /** A view of listing `l` by somebody outside the agency (ADR 0083), as a filter over site_activity `a`. */
-function viewOf(s: Scope): SQL {
+export function viewOf(s: Scope): SQL {
   return sql`a.listing_id = l.id and a.kind = 'listing_view' and a.agency_id = ${s.agencyId}
     and (a.user_id is null or not exists (select 1 from membership m where m.user_id = a.user_id and m.agency_id = ${s.agencyId}))`;
 }
@@ -73,21 +74,21 @@ function leadCountSql(s: Scope, offers: boolean): SQL {
   return sql`(select count(*) from lead where lead.listing_id = l.id and ${offers ? sql`lead.kind = 'offer'` : sql`lead.kind <> 'offer'`} and ${s.leads})`;
 }
 
-const n = (v: unknown): number => {
+export const n = (v: unknown): number => {
   const x = Number(v);
   return Number.isFinite(x) ? x : 0;
 };
 const nn = (v: unknown): number | null => (v === null || v === undefined ? null : n(v));
-const numOrNull = (v: unknown): number | null => {
+export const numOrNull = (v: unknown): number | null => {
   if (v === null || v === undefined || v === '') return null;
   const x = Number(v);
   return Number.isFinite(x) ? x : null;
 };
-const date = (v: unknown): Date | null => (v ? new Date(v as string) : null);
+export const date = (v: unknown): Date | null => (v ? new Date(v as string) : null);
 
 /** The columns a listing card or row needs, selected over `l` (listing) and `p` (property). */
 const CARD_COLUMNS = sql.raw(`l.id, l.channel, l.status, l.headline, l.price_display, l.price_from, l.price_to, l.rent_pw,
-  l.sold_price, l.sold_date, l.created_at, l.published_at, l.updated_at,
+  l.sold_price, l.sold_date, l.created_at, l.published_at, l.updated_at, l.listing_number,
   p.unit, p.street_number, p.street, p.suburb, p.state, p.postcode,
   coalesce(l.property_type, p.property_type) as property_type, coalesce(l.bedrooms, p.bedrooms) as bedrooms,
   coalesce(l.bathrooms, p.bathrooms) as bathrooms, coalesce(l.car_spaces, p.car_spaces) as car_spaces,
@@ -97,6 +98,7 @@ type CardRaw = {
   id: string; channel: string; status: string; headline: string | null; price_display: string | null;
   price_from: string | null; price_to: string | null; rent_pw: string | null; sold_price: string | null;
   sold_date: string | null; created_at: string; published_at: string | null; updated_at: string | null;
+  listing_number: number | null;
   unit: string | null; street_number: string | null; street: string | null; suburb: string; state: string; postcode: string;
   property_type: string | null; bedrooms: number | null; bathrooms: string | null; car_spaces: number | null;
   land_area_sqm: string | null; photo_key: string | null; agents: string[] | null;
@@ -105,6 +107,8 @@ type CardRaw = {
 
 export type ListingCard = {
   id: string;
+  /** ADR 0139: "AL-00248", or null before the backfill numbered it. */
+  listingNumber: string | null;
   address: string;
   suburb: string;
   state: string;
@@ -137,6 +141,7 @@ export type ListingCard = {
 function toCard(r: CardRaw): ListingCard {
   return {
     id: r.id,
+    listingNumber: listingNumberLabel(r.listing_number),
     address: formatAddress({ unit: r.unit, streetNumber: r.street_number, street: r.street, suburb: r.suburb, state: r.state, postcode: r.postcode }),
     suburb: r.suburb,
     state: r.state,
@@ -217,8 +222,11 @@ export async function listListingBook(db: Db, actor: Actor, opts: ListingBookOpt
   const like = q ? `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null;
   const filters: SQL[] = [TAB_WHERE[tab]];
   if (like) {
+    // ADR 0139: "AL-00248" (or just 248) finds that listing as well.
+    const number = parseListingNumber(q as string);
     filters.push(sql`(concat_ws(' ', p.unit, p.street_number, p.street, p.suburb, p.state, p.postcode, l.headline) ilike ${like}
-      or exists (select 1 from listing_agent la where la.listing_id = l.id and la.snapshot_name ilike ${like}))`);
+      or exists (select 1 from listing_agent la where la.listing_id = l.id and la.snapshot_name ilike ${like})
+      ${number !== null ? sql`or l.listing_number = ${number}` : sql``})`);
   }
   if (opts.type) filters.push(sql`coalesce(l.property_type, p.property_type) = ${opts.type.toLowerCase()}`);
   if (opts.agentId && UUID.test(opts.agentId)) {
@@ -277,7 +285,36 @@ export async function listListingBook(db: Db, actor: Actor, opts: ListingBookOpt
 // ─── Listings overview ─────────────────────────────────────────────────────
 
 export type WeekendOpenHome = { listingId: string; address: string; kind: 'open' | 'auction'; startsAt: Date; endsAt: Date; agent: string | null };
-export type RecentOffer = { leadId: string; listingId: string; address: string; name: string; amount: number | null; status: string; createdAt: Date };
+/** ADR 0139: an offer's terms as entered; nulls where nothing was said. `offerStatus` null on an old offer reads as under review. */
+export type OfferTerms = {
+  offerStatus: OfferStatus;
+  counterAmount: number | null;
+  unconditional: boolean | null;
+  depositPct: number | null;
+  financeDays: number | null;
+  settlementDays: number | null;
+};
+export type OfferStatus = 'under_review' | 'accepted' | 'countered' | 'declined';
+export type RecentOffer = { leadId: string; listingId: string; address: string; name: string; amount: number | null; status: string; createdAt: Date } & OfferTerms;
+
+export const OFFER_TERM_COLUMNS = (a: string) =>
+  sql.raw(`coalesce(${a}.offer_status, 'under_review') as offer_status, ${a}.offer_counter_amount, ${a}.offer_unconditional,
+    ${a}.offer_deposit_pct, ${a}.offer_finance_days, ${a}.offer_settlement_days`);
+export type OfferTermsRaw = {
+  offer_status: string | null; offer_counter_amount: string | number | null; offer_unconditional: boolean | null;
+  offer_deposit_pct: string | number | null; offer_finance_days: number | null; offer_settlement_days: number | null;
+};
+export function termsOf(r: OfferTermsRaw): OfferTerms {
+  const status = (['under_review', 'accepted', 'countered', 'declined'] as const).find((s) => s === r.offer_status) ?? 'under_review';
+  return {
+    offerStatus: status,
+    counterAmount: numOrNull(r.offer_counter_amount === null ? null : String(r.offer_counter_amount)),
+    unconditional: r.offer_unconditional,
+    depositPct: numOrNull(r.offer_deposit_pct === null ? null : String(r.offer_deposit_pct)),
+    financeDays: r.offer_finance_days,
+    settlementDays: r.offer_settlement_days,
+  };
+}
 
 export type ListingsOverview = {
   counts: { total: number; live: number; sale: number; land: number; rent: number; underOffer: number; pending: number; draft: number; sold: number };
@@ -293,6 +330,12 @@ export type ListingsOverview = {
   /** This weekend, Saturday 00:00 to Monday 00:00 in the agency's clock. */
   weekendFrom: Date | null;
   recentOffers: RecentOffer[];
+  /**
+   * ADR 0139: signed authorities on this book's listings still on the books (not sold or withdrawn). `expiring`: the
+   * expiry falls in the next 14 days of the agency's clock; `weeks`: how many expire in each of the next six weeks.
+   * `recorded` is false while no listing here has an authority at all — the card says so rather than show a zero.
+   */
+  authorities: { recorded: boolean; expiring: number; expired: number; weeks: number[] };
   timeZone: string;
 };
 
@@ -301,6 +344,7 @@ export async function listingsOverview(db: Db, actor: Actor, opts: { mine?: bool
   const tz = sql`(select time_zone from agency where id = ${s.agencyId})`;
   const sat = sql`((date_trunc('week', now() at time zone ${tz}) + interval '5 days') at time zone ${tz})`;
   const inBook = sql`(select l.id from listing l where ${s.where})`;
+  const today = sql`(now() at time zone ${tz})::date`;
 
   const views = s.views
     ? sql`(select json_build_object(
@@ -334,7 +378,7 @@ export async function listingsOverview(db: Db, actor: Actor, opts: { mine?: bool
 
   const recent = s.leads
     ? sql`(select coalesce(json_agg(x order by x.created_at desc), '[]'::json) from (
-          select lead.id as lead_id, lead.listing_id, lead.name, lead.offer_amount as amount, lead.status, lead.created_at,
+          select lead.id as lead_id, lead.listing_id, lead.name, lead.offer_amount as amount, lead.status, lead.created_at, ${OFFER_TERM_COLUMNS('lead')},
             concat_ws(' ', case when p.unit is not null and p.unit <> '' then p.unit || '/' || coalesce(p.street_number, '') else p.street_number end, p.street) as street_line,
             p.suburb
           from lead join listing l on l.id = lead.listing_id join property p on p.id = l.property_id
@@ -349,7 +393,8 @@ export async function listingsOverview(db: Db, actor: Actor, opts: { mine?: bool
     priority: CardRaw[] | null;
     weekend: { listing_id: string; kind: string; starts_at: string; ends_at: string; agent: string | null; unit: string | null; street_number: string | null; street: string | null; suburb: string; state: string; postcode: string }[] | null;
     weekend_from: string | null;
-    recent: { lead_id: string; listing_id: string; name: string; amount: string | null; status: string; created_at: string; street_line: string | null; suburb: string }[] | null;
+    recent: ({ lead_id: string; listing_id: string; name: string; amount: string | null; status: string; created_at: string; street_line: string | null; suburb: string } & OfferTermsRaw)[] | null;
+    authorities: { recorded: boolean; expiring: number; expired: number; weeks: number[] | null } | null;
     time_zone: string | null;
   }>(sql`
     select
@@ -387,6 +432,18 @@ export async function listingsOverview(db: Db, actor: Actor, opts: { mine?: bool
           order by i.starts_at limit 6) x) as weekend,
       ${sat} as weekend_from,
       ${recent} as recent,
+      (select json_build_object(
+          'recorded', count(*) filter (where l.authority_status is not null) > 0,
+          'expiring', count(*) filter (where l.authority_status = 'signed' and l.status not in ('sold', 'withdrawn')
+                                        and l.authority_expires_on >= ${today} and l.authority_expires_on < ${today} + 14),
+          'expired', count(*) filter (where l.authority_status = 'signed' and l.status in ('live', 'under_offer')
+                                        and l.authority_expires_on < ${today}),
+          'weeks', (select array_agg(c order by wk) from (
+             select wk, (select count(*) from listing l2 where l2.id in ${inBook}
+                           and l2.authority_status = 'signed' and l2.status not in ('sold', 'withdrawn')
+                           and l2.authority_expires_on >= ${today} + wk * 7 and l2.authority_expires_on < ${today} + (wk + 1) * 7) as c
+             from generate_series(0, 5) wk) t))
+        from listing l where ${s.where}) as authorities,
       ${tz} as time_zone`);
 
   const c = row?.counts ?? {};
@@ -418,7 +475,14 @@ export async function listingsOverview(db: Db, actor: Actor, opts: { mine?: bool
       amount: numOrNull(o.amount),
       status: o.status,
       createdAt: new Date(o.created_at),
+      ...termsOf(o),
     })),
+    authorities: {
+      recorded: Boolean(row?.authorities?.recorded),
+      expiring: n(row?.authorities?.expiring),
+      expired: n(row?.authorities?.expired),
+      weeks: (row?.authorities?.weeks ?? []).map(n),
+    },
     timeZone: row?.time_zone ?? 'Australia/Sydney',
   };
 }
@@ -426,7 +490,9 @@ export async function listingsOverview(db: Db, actor: Actor, opts: { mine?: bool
 // ─── One listing's workspace ───────────────────────────────────────────────
 
 export type WorkspaceSession = { id: string; kind: 'open' | 'private' | 'auction'; startsAt: Date; endsAt: Date };
-export type WorkspaceOffer = { leadId: string; name: string; amount: number | null; status: string; createdAt: Date };
+export type WorkspaceOffer = { leadId: string; name: string; amount: number | null; status: string; createdAt: Date } & OfferTerms;
+/** ADR 0139: the selling authority, with days left worked out in the agency's clock (negative once expired). */
+export type WorkspaceAuthority = { status: 'pending' | 'signed' | 'ended'; signedOn: string | null; expiresOn: string | null; ref: string | null; daysLeft: number | null };
 export type WorkspaceEvent = { kind: 'enquiry' | 'offer' | 'price' | 'status'; text: string; at: Date };
 
 export type ListingWorkspace = {
@@ -444,6 +510,7 @@ export type ListingWorkspace = {
   inspections: { upcoming: number; past: number; next: WorkspaceSession[] };
   photoCount: number;
   activity: WorkspaceEvent[];
+  authority: WorkspaceAuthority | null;
   timeZone: string;
 };
 
@@ -468,7 +535,7 @@ export async function listingWorkspace(db: Db, actor: Actor, listingId: string):
   const offers = s.leads
     ? sql`(select json_build_object('total', count(*), 'top', max(lead.offer_amount),
           'latest', (select coalesce(json_agg(o order by o.created_at desc), '[]'::json) from (
-             select lead.id as lead_id, lead.name, lead.offer_amount as amount, lead.status, lead.created_at
+             select lead.id as lead_id, lead.name, lead.offer_amount as amount, lead.status, lead.created_at, ${OFFER_TERM_COLUMNS('lead')}
              from lead where lead.listing_id = l.id and lead.kind = 'offer' and ${s.leads}
              order by lead.created_at desc limit 3) o))
         from lead where lead.listing_id = l.id and lead.kind = 'offer' and ${s.leads})`
@@ -483,13 +550,16 @@ export async function listingWorkspace(db: Db, actor: Actor, listingId: string):
     agent_list: { name: string; role: string }[] | null;
     views_json: { total: number; thisWeek: number } | null;
     enquiries_json: { total: number; fresh: number } | null;
-    offers_json: { total: number; top: string | null; latest: { lead_id: string; name: string; amount: string | null; status: string; created_at: string }[] | null } | null;
+    offers_json: { total: number; top: string | null; latest: ({ lead_id: string; name: string; amount: string | null; status: string; created_at: string } & OfferTermsRaw)[] | null } | null;
+    authority_status: string | null; authority_signed_on: string | null; authority_expires_on: string | null; authority_ref: string | null; days_left: number | null;
     sessions: { upcoming: number; past: number; next: { id: string; kind: string; starts_at: string; ends_at: string }[] | null };
     photo_count: string;
     events: { kind: string; a: string | null; b: string | null; at: string }[] | null;
   }>(sql`
     select ${CARD_COLUMNS}, ${cardExtras(s)},
       l.description,
+      l.authority_status, l.authority_signed_on::text, l.authority_expires_on::text, l.authority_ref,
+      (l.authority_expires_on - (now() at time zone (select ag.time_zone from agency ag where ag.id = l.agency_id))::date) as days_left,
       (select t.name from team t where t.id = l.team_id) as team,
       (select ag.time_zone from agency ag where ag.id = l.agency_id) as time_zone,
       (select coalesce(json_agg(json_build_object('name', la.snapshot_name, 'role', la.role) order by la.display_order), '[]'::json)
@@ -534,7 +604,7 @@ export async function listingWorkspace(db: Db, actor: Actor, listingId: string):
       ? {
           total: n(row.offers_json.total),
           top: numOrNull(row.offers_json.top),
-          latest: (row.offers_json.latest ?? []).map((o) => ({ leadId: o.lead_id, name: o.name, amount: numOrNull(o.amount), status: o.status, createdAt: new Date(o.created_at) })),
+          latest: (row.offers_json.latest ?? []).map((o) => ({ leadId: o.lead_id, name: o.name, amount: numOrNull(o.amount), status: o.status, createdAt: new Date(o.created_at), ...termsOf(o) })),
         }
       : null,
     inspections: {
@@ -543,6 +613,15 @@ export async function listingWorkspace(db: Db, actor: Actor, listingId: string):
       next: (row.sessions?.next ?? []).map((x) => ({ id: x.id, kind: (['open', 'private', 'auction'].includes(x.kind) ? x.kind : 'open') as WorkspaceSession['kind'], startsAt: new Date(x.starts_at), endsAt: new Date(x.ends_at) })),
     },
     photoCount: n(row.photo_count),
+    authority: row.authority_status
+      ? {
+          status: row.authority_status as WorkspaceAuthority['status'],
+          signedOn: row.authority_signed_on,
+          expiresOn: row.authority_expires_on,
+          ref: row.authority_ref,
+          daysLeft: row.days_left === null ? null : Number(row.days_left),
+        }
+      : null,
     activity: (row.events ?? []).map((e) => {
       const kind = (['enquiry', 'offer', 'price', 'status'].includes(e.kind) ? e.kind : e.kind === 'inspection' || e.kind === 'appraisal' ? 'enquiry' : 'status') as WorkspaceEvent['kind'];
       const text =

@@ -18,6 +18,7 @@ import {
   type RecordDocumentInput,
 } from './document-schema';
 import { documentScopeFilters } from './visibility';
+import { recordAudit } from '../audit';
 import {
   DocumentStorageError,
   deleteDocumentObject,
@@ -63,6 +64,11 @@ export type DocumentView = {
   fromEmail: boolean;
   /** Delete it — decided by can(), per row. */
   mayDelete: boolean;
+  /** ADR 0139: someone checked it is the right, signed document. A mark a person sets, never the AI. */
+  verifiedAt: Date | null;
+  verifierName: string | null;
+  /** Set or clear that mark: the delete rule (whoever added it, or an admin), on a record document. */
+  mayVerify: boolean;
 };
 
 /** Where a document is going, once can() said yes: everything the row needs, from the database. */
@@ -218,6 +224,8 @@ export async function listDocuments(db: Db, actor: Actor, target: DocumentTarget
       uploadedBy: document.uploadedBy,
       uploaderName: user.name,
       mailMessageId: document.mailMessageId,
+      verifiedAt: document.verifiedAt,
+      verifierName: sql<string | null>`(select v.name from "user" v where v.id = ${document.verifiedBy})`,
     })
     .from(document)
     .leftJoin(user, eq(user.id, document.uploadedBy))
@@ -240,6 +248,9 @@ export async function listDocuments(db: Db, actor: Actor, target: DocumentTarget
     uploaderName: r.uploaderName,
     fromEmail: Boolean(r.mailMessageId),
     mayDelete: mayDeleteRow(actor, r),
+    verifiedAt: r.verifiedAt,
+    verifierName: r.verifierName,
+    mayVerify: r.scope === 'record' && mayDeleteRow(actor, r),
   }));
 }
 
@@ -300,6 +311,24 @@ export async function deleteDocument(db: Db, actor: Actor, id: string): Promise<
       .where(and(eq(document.id, row.id), eq(document.agencyId, row.agencyId)));
   });
   await deleteDocumentObject(row.storageKey);
+}
+
+/**
+ * ADR 0139: mark a record document verified, or take the mark off. Who may: whoever may delete it (the person who
+ * added it, or an admin). The knowledge base has no such mark. The row and its audit line are one transaction.
+ */
+export async function setDocumentVerified(db: Db, actor: Actor, id: string, verified: boolean): Promise<void> {
+  const row = await visibleDocument(db, actor, id);
+  if (!row) throw NOT_FOUND();
+  if (row.scope !== 'record') throw new DocumentError('invalid', 'Only a document on a listing or a contact can be marked verified');
+  if (!mayDeleteRow(actor, row)) throw new DocumentError('forbidden', 'Only the person who added it, or an admin, can verify this document');
+  await db.transaction(async (tx) => {
+    await tx
+      .update(document)
+      .set(verified ? { verifiedAt: sql`now()`, verifiedBy: actor.userId, updatedAt: sql`now()` } : { verifiedAt: null, verifiedBy: null, updatedAt: sql`now()` })
+      .where(and(eq(document.id, row.id), eq(document.agencyId, row.agencyId)));
+    await recordAudit(tx, { agencyId: row.agencyId, actorUserId: actor.userId, action: 'document_verified', refId: row.id, detail: { verified } });
+  });
 }
 
 /** Read it again: a failed document goes back in the queue. Whoever may delete it may retry it. */

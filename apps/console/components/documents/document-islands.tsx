@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
-import { deleteDocumentAction, retryDocumentAction } from '@/lib/document-actions';
+import { deleteDocumentAction, retryDocumentAction, setDocumentVerifiedAction } from '@/lib/document-actions';
 import styles from './documents.module.css';
 
 /**
@@ -10,12 +10,27 @@ import styles from './documents.module.css';
  * can() says so; each action asks again on the server.
  */
 
-export function DocumentRowActions({ id, title, mayDelete, failed }: { id: string; title: string; mayDelete: boolean; failed: boolean }) {
+export function DocumentRowActions({
+  id,
+  title,
+  mayDelete,
+  failed,
+  mayVerify = false,
+  verified = false,
+}: {
+  id: string;
+  title: string;
+  mayDelete: boolean;
+  failed: boolean;
+  /** ADR 0139: set or clear the Verified mark on a record document. */
+  mayVerify?: boolean;
+  verified?: boolean;
+}) {
   const router = useRouter();
   const [busy, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  if (!mayDelete) return null;
+  if (!mayDelete && !mayVerify) return null;
 
   function run(action: () => Promise<{ ok: true } | { ok: false; error: string }>) {
     setError(null);
@@ -28,21 +43,28 @@ export function DocumentRowActions({ id, title, mayDelete, failed }: { id: strin
 
   return (
     <span className={styles.actions}>
-      {failed ? (
+      {mayVerify && !failed ? (
+        <button type="button" className={styles.linkBtn} disabled={busy} onClick={() => run(() => setDocumentVerifiedAction(id, !verified))}>
+          {verified ? 'Unverify' : 'Mark verified'}
+        </button>
+      ) : null}
+      {failed && mayDelete ? (
         <button type="button" className={styles.linkBtn} disabled={busy} onClick={() => run(() => retryDocumentAction(id))}>
           Try again
         </button>
       ) : null}
-      <button
-        type="button"
-        className={styles.danger}
-        disabled={busy}
-        onClick={() => {
-          if (window.confirm(`Delete “${title}”? The file is removed and the assistant can no longer read it.`)) run(() => deleteDocumentAction(id));
-        }}
-      >
-        Delete
-      </button>
+      {mayDelete ? (
+        <button
+          type="button"
+          className={styles.danger}
+          disabled={busy}
+          onClick={() => {
+            if (window.confirm(`Delete “${title}”? The file is removed and the assistant can no longer read it.`)) run(() => deleteDocumentAction(id));
+          }}
+        >
+          Delete
+        </button>
+      ) : null}
       {error ? <span className={styles.failNote} role="alert">{error}</span> : null}
     </span>
   );

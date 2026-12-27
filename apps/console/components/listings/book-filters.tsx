@@ -44,7 +44,7 @@ export function BookFilters({
           name="q"
           defaultValue={q}
           aria-label="Search listings"
-          placeholder="Search by address, suburb, postcode, headline or agent..."
+          placeholder="Search by address, suburb, Listing ID (AL-00248), headline or agent..."
           className={s.searchInput}
         />
       </div>

@@ -1,4 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm';
+import { workspaceColumns } from './workspace-fields';
 import { listing, type Db } from '@repo/db';
 import { can, type Actor } from '../permissions';
 import { attachListingAgents } from './listing-agents';
@@ -116,6 +117,8 @@ export async function updateListing(
         ...(l.auctionEstimate !== undefined ? { auctionEstimate: money(l.auctionEstimate ?? undefined) } : {}),
         // ADR 0129: the same rule; an empty list is stored as none.
         ...(l.highlights !== undefined ? { highlights: l.highlights?.length ? l.highlights : null } : {}),
+        // ADR 0139: the console-only facts, the same rule.
+        ...workspaceColumns(l),
         // ADR 0075: the facts as this ad states them — blanks clear them (the agent correcting their own ad).
         ...physicalFields(draft.property),
         updatedAt: sql`now()`,

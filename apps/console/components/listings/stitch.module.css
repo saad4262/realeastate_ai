@@ -1498,3 +1498,221 @@
 .ownBlue {
   color: var(--blue) !important;
 }
+
+/* ── Workspace tabs (ADR 0139): Listing & Agency, Marketing, Enquiries, Offers, Activity ── */
+.kvLabel, .kvValue, .tileValue, .bannerText { margin: 0; }
+/* The mock's "grid grid-cols-2 sm:grid-cols-4 gap-3 text-body-sm" of label / value pairs. */
+.kvGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  font-size: 12px;
+  line-height: 17px;
+}
+@media (min-width: 640px) {
+  .kvGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.kvLabel {
+  font-size: 11px;
+  line-height: 14px;
+  letter-spacing: 0.2px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.kvValue {
+  font-weight: 500;
+  color: var(--on-surface);
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+.kvMono {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+}
+.kvBlue { color: var(--blue); }
+.kvOk { color: var(--ok); }
+.kvWarn { color: var(--warn); }
+.kvBlue a { color: inherit; text-decoration: none; }
+.kvBlue a:hover { text-decoration: underline; }
+/* "flex flex-col gap-2 text-body-sm" of "flex justify-between" lines. */
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 17px;
+}
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.line > :first-child { color: var(--muted); }
+.line > :last-child { font-weight: 500; color: var(--on-surface); text-align: right; }
+/* Campaign tiles: "p-3 rounded-sm bg-surface-panel border", the figure in the display face. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  font-size: 12px;
+  line-height: 17px;
+}
+@media (min-width: 640px) {
+  .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.tile {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--surface-panel);
+  border: 1px solid var(--border);
+  min-width: 0;
+}
+.tileValue {
+  font-family: var(--f-display);
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: -0.3px;
+  color: var(--on-surface);
+  margin-top: 2px;
+}
+.tileNote {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 14px;
+  margin-top: 2px;
+}
+/* "py-2.5" divided rows of the channels, documents and activity lists. */
+.rowsLoose > .row { padding: 10px 0; }
+.lockPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+/* The blue "AI" panel (here: a summary from counts) and the amber approval banner. */
+.infoBlue {
+  border: 1px solid var(--blue-border);
+  border-radius: 12px;
+  background: rgba(239, 246, 255, 0.4);
+  padding: 16px;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--variant);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.infoBlue > .ic { color: var(--blue); }
+.infoBlue strong { color: var(--on-surface); font-weight: 600; }
+.banner {
+  border: 1px solid rgba(180, 83, 9, 0.3);
+  border-radius: 12px;
+  background: var(--warn-bg);
+  padding: 14px;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--warn);
+}
+.banner strong { font-weight: 700; }
+.panelSoft {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-panel);
+  padding: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+/* An offer: "p-3.5 rounded-sm bg-surface-panel border flex flex-wrap items-center justify-between gap-3". */
+.offer {
+  padding: 14px;
+  border-radius: 8px;
+  background: var(--surface-panel);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  line-height: 17px;
+}
+.offerSub {
+  color: var(--variant);
+  margin: 2px 0 0;
+}
+.offerActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.btnXsBlue, .btnXsGhost {
+  padding: 4px 10px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.btnXsBlue { background: var(--blue); color: var(--on-primary); border: 1px solid var(--blue); }
+.btnXsBlue:hover { background: var(--blue-hover); }
+.btnXsGhost { background: var(--surface); color: var(--on-surface); border: 1px solid var(--border); }
+.btnXsGhost:hover { border-color: var(--blue); }
+.btnXsBlue:disabled, .btnXsGhost:disabled { opacity: 0.5; cursor: default; }
+.counterInput {
+  width: 120px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  font: inherit;
+  font-size: 12px;
+  line-height: 17px;
+}
+.counterInput:focus { outline: none; border-color: var(--blue); }
+.errorText {
+  color: var(--bad);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 500;
+  margin: 0;
+}
+/* Enquiries: the design's table, min-width 760px in a scroller. */
+.tableScroll {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow-x: auto;
+}
+.tableScroll .table { min-width: 680px; }
+.tdBlue {
+  color: var(--blue);
+  font-size: 11px;
+  line-height: 14px;
+  text-decoration: none;
+}
+.tdBlue:hover { text-decoration: underline; }
+.pHot { background: var(--bad-bg); color: var(--bad); }
+.chartBars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 56px;
+  margin-top: 8px;
+}
+.chartBar {
+  flex: 1;
+  min-width: 2px;
+  background: var(--blue-border);
+  border-radius: 2px 2px 0 0;
+}
+.chartBarOn { background: var(--blue); }
+/* In these lists the pill sits centred at its own height, as the mock's "flex items-center justify-between" rows. */
+.rowsLoose > .row { align-items: center; }
+.rowsLoose > .row > .pill { display: inline-block; align-self: center; }
+.lockPill { white-space: nowrap; flex-shrink: 0; }

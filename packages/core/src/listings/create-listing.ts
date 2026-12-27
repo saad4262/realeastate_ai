@@ -1,4 +1,5 @@
 import { listing, type Db } from '@repo/db';
+import { workspaceColumns } from './workspace-fields';
 import { can, type Actor } from '../permissions';
 import { attachListingAgents } from './listing-agents';
 import {
@@ -96,6 +97,8 @@ export async function createListing(
         auctionEstimate: money(l.auctionEstimate ?? undefined),
         highlights: l.highlights?.length ? l.highlights : null,
         isNewBuild: l.isNewBuild ?? false,
+        // ADR 0139: the console-only facts the form sent.
+        ...workspaceColumns(l),
         source: 'portal',
         // ADR 0075: the facts as this ad states them.
         ...physicalFields(draft.property),

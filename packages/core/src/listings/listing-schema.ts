@@ -240,6 +240,65 @@ const priceDisplaySchema = trimmed(120).refine((v) => v === '' || /[A-Za-z$]/.te
     'Write the price as a buyer should read it — "$720,000", "Offers over $700,000" or "Contact agent". The searchable figures go in the price range fields below.',
 });
 
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const isoDay = z.string().regex(ISO_DAY, 'Use a date (YYYY-MM-DD)');
+
+/** ADR 0139: up to 40 interior and 40 exterior features, a short phrase each. */
+export const featuresSchema = z.object({
+  interior: z.array(z.string().trim().min(1).max(60, 'Keep a feature under 60 characters')).max(40, 'Up to 40 interior features'),
+  exterior: z.array(z.string().trim().min(1).max(60, 'Keep a feature under 60 characters')).max(40, 'Up to 40 exterior features'),
+});
+
+/** ADR 0139: places nearby as the agency writes them, never computed. */
+export const nearbyFacilitiesSchema = z
+  .array(z.object({
+    label: z.string().trim().min(1, 'Name the place').max(60, 'Keep a name under 60 characters'),
+    detail: z.string().trim().max(60, 'Keep the detail under 60 characters'),
+  }))
+  .max(12, 'Up to 12 places');
+
+export const AUTHORITY_STATUSES = ['pending', 'signed', 'ended'] as const;
+export type AuthorityStatus = (typeof AUTHORITY_STATUSES)[number];
+
+/**
+ * ADR 0139: the selling authority. A signed one carries both dates, so "expires in 14 days" has something to count;
+ * active and days left are worked out from the expiry, never stored.
+ */
+export const authoritySchema = z
+  .object({
+    status: z.enum(AUTHORITY_STATUSES),
+    signedOn: isoDay.nullable(),
+    expiresOn: isoDay.nullable(),
+    ref: z.string().trim().max(64, 'Keep the reference under 64 characters').nullable(),
+  })
+  .refine((a) => a.status !== 'signed' || (a.signedOn !== null && a.expiresOn !== null), {
+    message: 'A signed authority needs the date it was signed and the date it expires',
+    path: ['expiresOn'],
+  })
+  .refine((a) => !a.signedOn || !a.expiresOn || a.expiresOn >= a.signedOn, {
+    message: 'The expiry cannot be before the signing date',
+    path: ['expiresOn'],
+  });
+export type AuthorityInput = z.infer<typeof authoritySchema>;
+
+/**
+ * ADR 0139: the console-only workspace facts, beside the ad. Each one omitted is left as it is (the assistant and
+ * imports never send them); null clears it.
+ */
+const workspaceFieldsShape = {
+  internalDescription: z.string().trim().max(5_000, 'Keep the internal notes under 5,000 characters').nullable().optional(),
+  features: featuresSchema.nullable().optional(),
+  nathersRating: z.coerce
+    .number()
+    .min(0, 'A NatHERS rating is 0 to 10 stars')
+    .max(10, 'A NatHERS rating is 0 to 10 stars')
+    .refine((v) => Math.abs(v * 10 - Math.round(v * 10)) < 1e-9, 'One decimal place at most, like 7.5')
+    .nullable()
+    .optional(),
+  nearbyFacilities: nearbyFacilitiesSchema.nullable().optional(),
+  authority: authoritySchema.nullable().optional(),
+};
+
 /**
  * The ad over that property.
  *
@@ -285,6 +344,7 @@ const listingDraftBase = z
       .max(3, 'Up to three highlights')
       .nullable()
       .optional(),
+    ...workspaceFieldsShape,
   })
   .refine((v) => !(v.priceFrom && v.priceTo) || v.priceTo >= v.priceFrom, {
     message: 'Upper price cannot be below the lower price',
@@ -446,6 +506,15 @@ export type ListingForEdit = {
     isNewBuild: boolean;
     auctionEstimate: number | null;
     highlights: { title: string; detail: string }[];
+  };
+  /** ADR 0139: the console-only workspace facts. */
+  workspace: {
+    listingNumber: number | null;
+    internalDescription: string | null;
+    features: { interior: string[]; exterior: string[] };
+    nathersRating: number | null;
+    nearbyFacilities: { label: string; detail: string }[];
+    authority: AuthorityInput | null;
   };
   /** Address as one line, for the page heading. */
   address: string;

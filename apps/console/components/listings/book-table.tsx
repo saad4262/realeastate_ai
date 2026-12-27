@@ -219,7 +219,7 @@ export function BookTable({
                 )}
                 <div className={s.gridBody}>
                   <div className={s.between}>
-                    <span className={s.mono}>{r.state} {r.postcode}</span>
+                    <span className={s.mono}>{[r.listingNumber, `${r.state} ${r.postcode}`].filter(Boolean).join(' · ')}</span>
                     <StatusPill status={r.status} channel={r.channel} />
                   </div>
                   <p className={s.tdName}>{shortAddress(r.address)}</p>
@@ -290,9 +290,7 @@ export function BookTable({
                           <p className={s.tdName}>
                             <Link href={workspace(r)}>{shortAddress(r.address)}</Link>
                           </p>
-                          <p className={s.mono}>
-                            {r.state} {r.postcode}
-                          </p>
+                          <p className={s.mono}>{[r.listingNumber, `${r.state} ${r.postcode}`].filter(Boolean).join(' · ')}</p>
                         </div>
                       </div>
                     </td>

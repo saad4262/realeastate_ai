@@ -617,6 +617,17 @@ Off until `AGENCY_HOST_BASE` is set. Order (each step is safe alone; nobody is r
 3. Replying to Facebook and Instagram uses `pages_messaging` and `instagram_business_manage_messages` / `_comments`, which
    the apps already ask for (ADR 0115/0118) — Meta's App Review must have granted them for real Pages.
 
+## Listing workspace, phase 2 (ADR 0139, migration 0129)
+
+1. Migration 0129: listing number (`listing.listing_number`, table `listing_counter` with RLS on and no grants, the
+   `listing_assign_number` insert trigger), authority, internal description, features, NatHERS, nearby facilities, offer
+   terms on `lead`, `document.verified_at/by`. Additive; CHECKs and the FK are `NOT VALID`; re-runnable. Applied on DEV
+   2026-12-27. **Production: not yet** — a fresh encrypted dump, then `db:migrate` with `CONFIRM_PRODUCTION`.
+2. Then number the existing listings, once: `pnpm --filter @repo/db db:backfill-listing-numbers` (shows the count), then
+   again with `--confirm` (production also needs `CONFIRM_PRODUCTION`). A second run finds nothing to do.
+3. **Only then deploy the code**: it selects the new columns directly, so on a database without 0129 the listing pages
+   fail.
+
 ## Migrations
 
 Vercel does not run them. Migrate first, then deploy the code that reads the change:

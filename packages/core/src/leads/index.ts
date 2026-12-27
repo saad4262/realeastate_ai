@@ -66,3 +66,4 @@ export {
   type LeadBoard,
 } from './board';
 export { LEAD_OUTCOMES, type LeadOutcome } from './outcome';
+export { logOffer, logOfferSchema, offerTermsSchema, OFFER_RESPONSES, respondToOffer, type LogOfferInput, type OfferResponse } from './offers';

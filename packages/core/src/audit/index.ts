@@ -7,7 +7,7 @@ import { can, type Actor } from '../permissions';
  * The agency's audit log (PLATFORM-PLAN 1.20). Callers write inside the transaction that makes the change, so
  * a change and its record land together or not at all. `detail` holds field names and ids, never personal values.
  */
-export type AuditAction = 'member_removed' | 'member_restored' | 'member_edited' | 'invite_sent' | 'invite_withdrawn' | 'invite_claimed' | 'listing_deleted' | 'sends_paused' | 'sends_resumed' | 'agency_closed' | 'data_exported' | 'export_code_sent' | 'export_code_locked' | 'social_post_approved' | 'review_hidden';
+export type AuditAction = 'member_removed' | 'member_restored' | 'member_edited' | 'invite_sent' | 'invite_withdrawn' | 'invite_claimed' | 'listing_deleted' | 'sends_paused' | 'sends_resumed' | 'agency_closed' | 'data_exported' | 'export_code_sent' | 'export_code_locked' | 'social_post_approved' | 'review_hidden' | 'offer_logged' | 'offer_responded' | 'document_verified';
 
 export type AuditEntry = {
   agencyId: string;
@@ -85,6 +85,13 @@ export function auditSentence(r: Pick<AuditRow, 'action' | 'subjectName' | 'deta
     case 'review_hidden':
       // ADR 0128: done by a platform admin, never the agency; the reason is on the log so the agency sees why.
       return `The platform hid a review${typeof d.reason === 'string' ? `: ${d.reason}` : ''}`;
+    case 'offer_logged':
+      return 'Logged an offer on a listing';
+    case 'offer_responded':
+      // ADR 0139: the status only, never the figure.
+      return `Marked an offer ${d.status === 'under_review' ? 'under review' : typeof d.status === 'string' ? d.status : 'changed'}`;
+    case 'document_verified':
+      return d.verified === false ? 'Took the verified mark off a document' : 'Marked a document verified';
     case 'agency_closed':
       return 'Closed the agency';
     case 'data_exported': {

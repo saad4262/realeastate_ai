@@ -11,14 +11,14 @@ import {
   compact,
   dayLabel,
   Icon,
-  LEAD_STATUS_LABEL,
-  LEAD_STATUS_TONE,
   N,
+  OFFER_STATUS,
   PageHead,
   priceOf,
   shortAddress,
   Spark,
   StatusPill,
+  termsLine,
   Thumb,
   timeLabel,
   ViewsBar,
@@ -28,7 +28,8 @@ import s from './stitch.module.css';
 /**
  * The Listings overview (Stitch "Listings", docs/mocks/listings/listings.html): the portfolio at a glance, for the
  * agency's book or the agent's own. Every number is counted by core (listingsOverview, one statement). What the
- * platform does not record is shown empty rather than estimated: authority expiry, registrations, offer terms.
+ * platform does not record is shown empty rather than estimated: open-home registrations, portal figures; authority
+ * expiry and offer terms once agents record them (ADR 0139).
  */
 export async function ListingsOverviewPage({ surface }: { surface: 'agency' | 'agent' }) {
   const session = await requireConsoleAccess(surface);
@@ -90,9 +91,19 @@ export async function ListingsOverviewPage({ surface }: { surface: 'agency' | 'a
             <Kpi icon="pending_actions" tone={s.toneNeutral} label="Awaiting Approval" value={N.format(c.pending)}
               note={<p className={s.kpiNote}>{N.format(c.draft)} drafts</p>} spark={<Spark values={[]} color="" />} />
           )}
-          {/* Authority dates are not recorded yet, so there is nothing to count — an empty card, never a guess. */}
-          <Kpi icon="schedule" tone={s.toneWarn} label="Expiring Authorities" value="—"
-            note={<p className={`${s.kpiNote} ${s.noteMuted}`}>Not recorded yet</p>} spark={<Spark values={[]} color="" />} />
+          {/* ADR 0139: counted from the authority dates agents record — until one is recorded, an empty card, never a guess. */}
+          {o.authorities.recorded ? (
+            <Kpi icon="schedule" tone={s.toneWarn} label="Expiring Authorities" value={N.format(o.authorities.expiring)}
+              note={
+                <p className={`${s.kpiNote} ${o.authorities.expired ? s.noteWarn : s.noteMuted}`}>
+                  {o.authorities.expired ? `In 14 days · ${N.format(o.authorities.expired)} expired` : 'In the next 14 days'}
+                </p>
+              }
+              spark={<Spark values={o.authorities.weeks} color="var(--warn)" />} />
+          ) : (
+            <Kpi icon="schedule" tone={s.toneWarn} label="Expiring Authorities" value="—"
+              note={<p className={`${s.kpiNote} ${s.noteMuted}`}>No authority dates recorded yet</p>} spark={<Spark values={[]} color="" />} />
+          )}
         </section>
 
         <div className={s.split}>
@@ -149,11 +160,9 @@ export async function ListingsOverviewPage({ surface }: { surface: 'agency' | 'a
                             {r.address.split(', ')[0]}
                             {r.amount !== null ? ` · ${AUD.format(r.amount)}` : ''}
                           </p>
-                          <p className={s.rowSub}>
-                            {r.name} · {dayLabel(r.createdAt, tz)}
-                          </p>
+                          <p className={s.rowSub}>{[r.name, dayLabel(r.createdAt, tz), termsLine(r)].filter(Boolean).join(' · ')}</p>
                         </div>
-                        <span className={`${s.pill} ${LEAD_STATUS_TONE[r.status] ?? s.pPaused}`}>{LEAD_STATUS_LABEL[r.status] ?? r.status}</span>
+                        <span className={`${s.pill} ${OFFER_STATUS[r.offerStatus].tone ?? ''}`}>{OFFER_STATUS[r.offerStatus].text}</span>
                       </Link>
                     ))}
                   </div>
@@ -227,9 +236,7 @@ function PriorityCard({ l, href }: { l: ListingCard; href: string }) {
         <Thumb src={mediaUrl(l.photoKey)} alt={l.address} size={64} />
         <div className={s.grow}>
           <div className={s.between}>
-            <span className={s.mono}>
-              {l.state} {l.postcode}
-            </span>
+            <span className={s.mono}>{[l.listingNumber, `${l.state} ${l.postcode}`].filter(Boolean).join(' · ')}</span>
             <StatusPill status={l.status} channel={l.channel} />
           </div>
           <p className={s.prioName}>{shortAddress(l.address)}</p>

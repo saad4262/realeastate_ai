@@ -13,6 +13,7 @@ import { chunkPages, splitPages } from './chunk-pages';
 import { cleanPageText, extractTextLayer, visionRefusal, VISION_LIMITS } from './extract';
 import { documentScopeFilters } from './visibility';
 import { fuseDocumentHits, type DocumentHit } from './search';
+import { setDocumentVerified } from './documents';
 
 const A = '11111111-1111-1111-1111-111111111111';
 const B = '22222222-2222-2222-2222-222222222222';
@@ -154,5 +155,54 @@ describe('fusing document hits', () => {
   it('ranks a document found both ways first, once', () => {
     const fused = fuseDocumentHits([[hit('a'), hit('b')], [hit('b'), hit('c')]]);
     expect(fused.map((h) => h.documentId)).toEqual(['b', 'a', 'c']);
+  });
+});
+
+describe('the verified mark on a document (ADR 0139)', () => {
+  const AGENCY = '11111111-1111-1111-1111-111111111111';
+  const DOC = '66666666-6666-4666-8666-666666666666';
+
+  /** Answers the one visible-document read with `row`, and keeps what was updated and inserted. */
+  function docDb(row: Record<string, unknown> | null) {
+    const set: Record<string, unknown>[] = [];
+    const values: Record<string, unknown>[] = [];
+    const chain: Record<string, unknown> = {};
+    for (const m of ['select', 'from', 'where', 'update', 'insert']) chain[m] = () => chain;
+    chain.limit = () => Promise.resolve(row ? [row] : []);
+    chain.set = (v: Record<string, unknown>) => (set.push(v), chain);
+    chain.values = (v: Record<string, unknown>) => (values.push(v), chain);
+    chain.then = (res: (v: unknown) => unknown) => Promise.resolve(undefined).then(res);
+    chain.transaction = async (fn: (tx: unknown) => unknown) => fn(chain);
+    return { db: chain as never, set, values };
+  }
+  const doc = (over: Record<string, unknown> = {}) => ({ id: DOC, agencyId: AGENCY, scope: 'record', uploadedBy: 'u-agent', ...over });
+  const agent = { userId: 'u-agent', agencyId: AGENCY, membershipRole: 'agent' as const };
+
+  it('the person who added it sets and clears it, with an audit line each time', async () => {
+    const on = docDb(doc());
+    await setDocumentVerified(on.db, agent, DOC, true);
+    expect(on.set[0]).toMatchObject({ verifiedBy: 'u-agent' });
+    expect(on.set[0]).toHaveProperty('verifiedAt');
+    expect(on.values[0]).toMatchObject({ action: 'document_verified', refId: DOC, detail: { verified: true } });
+
+    const off = docDb(doc());
+    await setDocumentVerified(off.db, agent, DOC, false);
+    expect(off.set[0]).toMatchObject({ verifiedAt: null, verifiedBy: null });
+  });
+
+  it("another agent's document, the knowledge base and a missing one are refused, and nothing is written", async () => {
+    const other = docDb(doc({ uploadedBy: 'u-someone-else' }));
+    await expect(setDocumentVerified(other.db, agent, DOC, true)).rejects.toMatchObject({ code: 'forbidden' });
+    const knowledge = docDb(doc({ scope: 'knowledge' }));
+    await expect(setDocumentVerified(knowledge.db, agent, DOC, true)).rejects.toMatchObject({ code: 'invalid' });
+    const missing = docDb(null);
+    await expect(setDocumentVerified(missing.db, agent, DOC, true)).rejects.toMatchObject({ code: 'not_found' });
+    expect([...other.set, ...knowledge.set, ...missing.set]).toHaveLength(0);
+  });
+
+  it('an admin verifies anyone’s', async () => {
+    const { db, set } = docDb(doc({ uploadedBy: 'u-someone-else' }));
+    await setDocumentVerified(db, { ...agent, membershipRole: 'owner' }, DOC, true);
+    expect(set).toHaveLength(1);
   });
 });

@@ -64,6 +64,14 @@ function addressHeadline(a: { unit: string; streetNumber: string; street: string
 }
 
 /** Blank strings must not reach the schema as "" where a number is expected. */
+/** A textarea of features, one per line, blanks dropped. Commas stay: "Zoned heating, cooling" is one feature. */
+function lines(value: string): string[] {
+  return value
+    .split(/\r?\n/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
+
 function opt(value: string): string | undefined {
   const v = value.trim();
   return v === '' ? undefined : v;
@@ -170,6 +178,8 @@ export function ListingForm({
    * has its own panel under the form, which talks to the saved listing directly.
    */
   const [pendingPhotos, setPendingPhotos] = useState<PendingPhoto[]>([]);
+  // ADR 0139: as many place rows as were saved, three at least, twelve at most.
+  const [placeRows, setPlaceRows] = useState(() => Math.min(12, Math.max(3, initial?.workspace.nearbyFacilities.length ?? 0)));
   const [photoProgress, setPhotoProgress] = useState<{ done: number; total: number } | null>(null);
 
   function invalid(key: string) {
@@ -355,6 +365,25 @@ export function ListingForm({
         highlights: [0, 1, 2]
           .map((i) => ({ title: String(data.get(`highlightTitle${i}`) ?? '').trim(), detail: String(data.get(`highlightDetail${i}`) ?? '').trim() }))
           .filter((h) => h.title || h.detail),
+        // ADR 0139: console-only workspace facts. Each is always sent, so an empty box clears it.
+        internalDescription: get('internalDescription').trim() || null,
+        features: { interior: lines(get('featuresInterior')), exterior: lines(get('featuresExterior')) },
+        // A plot has no NatHERS box: not sent, so it is left as it is.
+        nathersRating: !data.has('nathersRating') ? undefined : get('nathersRating').trim() === '' ? null : get('nathersRating').trim(),
+        nearbyFacilities: Array.from({ length: placeRows }, (_, i) => ({
+          label: String(data.get(`placeLabel${i}`) ?? '').trim(),
+          detail: String(data.get(`placeDetail${i}`) ?? '').trim(),
+        })).filter((x) => x.label || x.detail),
+        authority: !data.has('authorityStatus')
+          ? undefined
+          : get('authorityStatus')
+          ? {
+              status: get('authorityStatus'),
+              signedOn: get('authoritySignedOn') || null,
+              expiresOn: get('authorityExpiresOn') || null,
+              ref: get('authorityRef').trim() || null,
+            }
+          : null,
       },
       ...(editing ? {} : { agentUserIds: [] }),
     };
@@ -374,7 +403,8 @@ export function ListingForm({
       // by their leaf, so flatten before showing them.
       const flat: ListingFieldErrors = {};
       for (const [key, message] of Object.entries(fieldErrors)) {
-        flat[key.split('.').pop() ?? key] = message;
+        // features.interior.3 → interior; nearbyFacilities.2.label → label.
+        flat[key.split('.').filter((part) => !/^\d+$/.test(part)).pop() ?? key] = message;
       }
       setErrors(flat);
       toast({
@@ -961,6 +991,130 @@ export function ListingForm({
             <Err name="detail" />
             <Err name="highlights" />
           </fieldset>
+        </div>
+      </section>
+
+      {/* ADR 0139: the workspace's own facts — Property Details and Listing & Agency read them. Never on the public site. */}
+      <section className={styles.section}>
+        <h2 className={styles.sectionTitle}>Workspace details (console only)</h2>
+        <p className={styles.sectionHint}>
+          Kept in the console for your agency — none of this is shown on the public listing. All optional.
+        </p>
+        <div className={styles.grid}>
+          <div className={`${styles.field} ${styles.wide}`}>
+            <label htmlFor="internalDescription">Internal agent description</label>
+            <textarea
+              id="internalDescription"
+              name="internalDescription"
+              className={`${styles.textarea} ${errors.internalDescription ? styles.invalid : ''}`}
+              style={{ minHeight: 88 }}
+              maxLength={5000}
+              placeholder="Vendor motivations, access notes, what to tell buyers on the phone."
+              defaultValue={initial?.workspace.internalDescription ?? ''}
+            />
+            <Err name="internalDescription" />
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="featuresInterior">Interior features</label>
+            <textarea
+              id="featuresInterior"
+              name="featuresInterior"
+              className={`${styles.textarea} ${errors.interior ? styles.invalid : ''}`}
+              style={{ minHeight: 96 }}
+              placeholder={'One per line\nHydronic heating\nTasmanian oak floors'}
+              defaultValue={initial?.workspace.features.interior.join('\n') ?? ''}
+            />
+            <Err name="interior" />
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="featuresExterior">Exterior &amp; additional features</label>
+            <textarea
+              id="featuresExterior"
+              name="featuresExterior"
+              className={`${styles.textarea} ${errors.exterior ? styles.invalid : ''}`}
+              style={{ minHeight: 96 }}
+              placeholder={'One per line\nNorth-facing deck\nPlunge pool'}
+              defaultValue={initial?.workspace.features.exterior.join('\n') ?? ''}
+            />
+            <Err name="exterior" />
+          </div>
+          {isLand ? null : (
+            <div className={styles.field}>
+              <label htmlFor="nathersRating">NatHERS rating (stars)</label>
+              <input
+                id="nathersRating"
+                name="nathersRating"
+                inputMode="decimal"
+                className={invalid('nathersRating')}
+                placeholder="6.5"
+                defaultValue={initial?.workspace.nathersRating ?? ''}
+              />
+              <Err name="nathersRating" />
+            </div>
+          )}
+          <fieldset className={`${styles.field} ${styles.wide}`} style={{ border: 0, padding: 0, margin: 0 }}>
+            <legend>Location &amp; nearby facilities</legend>
+            <p className={styles.sectionHint}>As you would tell a buyer: a place and how far, e.g. “Richmond Station” · “450 m”. Up to 12.</p>
+            {Array.from({ length: placeRows }, (_, i) => (
+              <div key={i} className={styles.highlight}>
+                <input
+                  name={`placeLabel${i}`}
+                  aria-label={`Nearby place ${i + 1}`}
+                  className={styles.input}
+                  maxLength={60}
+                  placeholder={['Richmond Station', 'Richmond Primary School', 'Swan St dining'][i] ?? 'Place'}
+                  defaultValue={initial?.workspace.nearbyFacilities[i]?.label ?? ''}
+                />
+                <input
+                  name={`placeDetail${i}`}
+                  aria-label={`Nearby place ${i + 1} distance or note`}
+                  className={styles.input}
+                  maxLength={60}
+                  placeholder={['450 m', '600 m', '220 m'][i] ?? 'Distance or note'}
+                  defaultValue={initial?.workspace.nearbyFacilities[i]?.detail ?? ''}
+                />
+              </div>
+            ))}
+            {placeRows < 12 ? (
+              <button type="button" className={styles.ghost} style={{ justifySelf: 'start' }} onClick={() => setPlaceRows((n) => Math.min(12, n + 1))}>
+                Add a place
+              </button>
+            ) : null}
+            <Err name="label" />
+            <Err name="nearbyFacilities" />
+          </fieldset>
+          {isSold && !editing ? null : (
+            <fieldset className={`${styles.field} ${styles.wide}`} style={{ border: 0, padding: 0, margin: 0 }}>
+              <legend>Selling authority</legend>
+              <p className={styles.sectionHint}>The agency agreement. A signed one needs both dates — the Listings overview counts the ones expiring in 14 days.</p>
+              <div className={styles.grid}>
+                <div className={styles.field}>
+                  <label htmlFor="authorityStatus">Status</label>
+                  <select id="authorityStatus" name="authorityStatus" className={styles.select} defaultValue={initial?.workspace.authority?.status ?? ''}>
+                    <option value="">Not recorded</option>
+                    <option value="pending">Pending signature</option>
+                    <option value="signed">Signed</option>
+                    <option value="ended">Ended</option>
+                  </select>
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="authoritySignedOn">Signed on</label>
+                  <input id="authoritySignedOn" name="authoritySignedOn" type="date" className={invalid('signedOn')} defaultValue={initial?.workspace.authority?.signedOn ?? ''} />
+                  <Err name="signedOn" />
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="authorityExpiresOn">Expires on</label>
+                  <input id="authorityExpiresOn" name="authorityExpiresOn" type="date" className={invalid('expiresOn')} defaultValue={initial?.workspace.authority?.expiresOn ?? ''} />
+                  <Err name="expiresOn" />
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="authorityRef">Agreement ref</label>
+                  <input id="authorityRef" name="authorityRef" className={invalid('ref')} maxLength={64} placeholder="ESA-2026-884" defaultValue={initial?.workspace.authority?.ref ?? ''} />
+                  <Err name="ref" />
+                </div>
+              </div>
+            </fieldset>
+          )}
         </div>
       </section>
 

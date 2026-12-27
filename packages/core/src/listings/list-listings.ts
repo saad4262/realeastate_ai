@@ -6,6 +6,7 @@ import {
   ListingError,
   type ListingChannel,
   type ListingForEdit,
+  type AuthorityStatus,
   type ListingStatus,
 } from './listing-schema';
 import { adFacts } from './facts';
@@ -315,6 +316,15 @@ export async function getListingForEdit(
       isNewBuild: listing.isNewBuild,
       auctionEstimate: listing.auctionEstimate,
       highlights: listing.highlights,
+      listingNumber: listing.listingNumber,
+      internalDescription: listing.internalDescription,
+      features: listing.features,
+      nathersRating: listing.nathersRating,
+      nearbyFacilities: listing.nearbyFacilities,
+      authorityStatus: listing.authorityStatus,
+      authoritySignedOn: listing.authoritySignedOn,
+      authorityExpiresOn: listing.authorityExpiresOn,
+      authorityRef: listing.authorityRef,
       propertyId: property.id,
       unit: property.unit,
       streetNumber: property.streetNumber,
@@ -378,6 +388,21 @@ export async function getListingForEdit(
       isNewBuild: row.isNewBuild,
       auctionEstimate: num(row.auctionEstimate),
       highlights: row.highlights ?? [],
+    },
+    workspace: {
+      listingNumber: row.listingNumber,
+      internalDescription: row.internalDescription,
+      features: { interior: row.features?.interior ?? [], exterior: row.features?.exterior ?? [] },
+      nathersRating: num(row.nathersRating),
+      nearbyFacilities: row.nearbyFacilities ?? [],
+      authority: row.authorityStatus
+        ? {
+            status: row.authorityStatus as AuthorityStatus,
+            signedOn: row.authoritySignedOn,
+            expiresOn: row.authorityExpiresOn,
+            ref: row.authorityRef,
+          }
+        : null,
     },
     address: formatAddress(row),
   };

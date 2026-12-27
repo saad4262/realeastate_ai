@@ -6,6 +6,7 @@ import {
   getListingForEdit,
 } from './list-listings';
 import { listListingBook, listingsOverview, listingWorkspace } from './listing-book';
+import { listingAgencyTab, listingEnquiries, listingMarketing, listingOffers, listingTimeline } from './workspace-tabs';
 import { searchPublicListings, liveSuburbs, livePropertyTypes, searchOpenInspections, searchPublicPins, getListingPage, suburbPicks, directoryListings } from './search-listings';
 import { agencyPage, agentPage } from './directory-pages';
 import { addressDestination } from './listing-detail';
@@ -162,6 +163,19 @@ describe('reads cost a fixed number of queries', () => {
       const { db, count } = countingDb();
       await read(db);
       expect(count()).toBe(1);
+    }
+  });
+
+  it('the workspace tabs are one query each: Listing & Agency, Offers, Enquiries, Marketing, Activity (ADR 0139)', async () => {
+    // Price and status history, posts, views by day and every timeline source are subselects of one statement. A
+    // read per offer, per enquiry or per timeline source is the regression this refuses.
+    const id = '33333333-3333-4333-8333-333333333333';
+    for (const who of [actor, { ...actor, membershipRole: 'agent' as const }]) {
+      for (const read of [listingAgencyTab, listingOffers, listingEnquiries, listingMarketing, listingTimeline]) {
+        const { db, count } = countingDb();
+        await read(db, who, id);
+        expect(count()).toBe(1);
+      }
     }
   });
 

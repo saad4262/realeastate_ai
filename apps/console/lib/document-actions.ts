@@ -7,6 +7,7 @@ import {
   prepareDocumentUpload,
   recordDocument,
   retryDocument,
+  setDocumentVerified,
   type DocumentFileInput,
   type DocumentTarget,
   type RecordDocumentInput,
@@ -81,6 +82,17 @@ export async function retryDocumentAction(id: string): Promise<DocumentDoneResul
   const actor = await actorOrThrow();
   try {
     await retryDocument(getConsoleDb(), actor, id);
+    return { ok: true };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/** ADR 0139: mark a listing or contact document verified, or take the mark off. Core decides who may. */
+export async function setDocumentVerifiedAction(id: string, verified: boolean): Promise<DocumentDoneResult> {
+  const actor = await actorOrThrow();
+  try {
+    await setDocumentVerified(getConsoleDb(), actor, id, verified);
     return { ok: true };
   } catch (err) {
     return fail(err);

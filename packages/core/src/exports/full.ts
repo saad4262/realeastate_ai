@@ -505,6 +505,8 @@ export const NOT_IN_MEMBER_EXPORT: Record<string, string> = {
   // ADR 0128.
   review: 'public reviews written by buyers, not the agency’s records; they stay on the site and on the Reviews page',
   review_report: 'reports go to the platform, not to the agency',
+  // ADR 0139.
+  listing_counter: 'a sequence the listing insert trigger bumps, not a record: nothing in it to keep or restore',
   office: 'agency structure, not records; members are in team.csv',
   team: 'agency structure, not records; members are in team.csv',
   team_member: 'agency structure, not records; members are in team.csv',

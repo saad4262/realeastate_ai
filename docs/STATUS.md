@@ -1,23 +1,25 @@
-# Status — 2026-12-27 (Claude Code, Windows: listings in the Stitch look + Already sold + flexible CSV, branch feat/listings-stitch-and-csv, not pushed; 2026-12-26 (Claude Code, Mac: ADR 0137/0138 sold history + offers to the selling agent, production migrated to 0128; 2026-12-25 Mac: user-side UI fixes + agent filters; Mac: sidebar reorder; Mac: Live Hub on the agent desk; 2026-12-24 Mac: Communication Centre; Windows: leads; Mac: Automation Agent)
+# Status — 2026-12-27 (Claude Code, Windows: listings workspace phase 2, ADR 0139 + migration 0129, branch feat/listings-phase2, NOT pushed; earlier 2026-12-27: Stitch listings + Already sold + flexible CSV, live on main e6061783; 2026-12-26 (Claude Code, Mac: ADR 0137/0138 sold history + offers to the selling agent, production migrated to 0128; 2026-12-25 Mac: user-side UI fixes + agent filters; Mac: sidebar reorder; Mac: Live Hub on the agent desk; 2026-12-24 Mac: Communication Centre; Windows: leads; Mac: Automation Agent)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
-## LISTINGS IN THE STITCH LOOK (the user, 2026-12-27, Claude Code Windows): branch `feat/listings-stitch-and-csv`, 2 commits, NOT pushed
-- Commit 1 c256aa44: form keeps available_from / building area / year built (were nulled on save); land ha kept to 6 decimals
-  (4 still moved 12,345.67 m²); a sold listing needs no asking price; CSV: DD/MM/YYYY, channel/status words, headline from the
-  address, land "2.5 ha"; money is never guessed ("850k" stays an error). ADR 0029 + 0138 amended. No migration.
-- Commit 2: mocks in `docs/mocks/listings/`. `/listings` + `/live-listings` = overview (KPIs, priority campaigns, weekend open
-  homes, recent offers); the table moved to `/…/all` (tabs All/Active/For Sale/Land/For Lease/Under Offer/Sold/…, list+grid,
-  status changes in the row's ⋯ menu); the listing page is the Stitch workspace (Overview tab + the old tabs, rail). Core
-  `listing-book.ts`: 3 reads, one statement each (query-count test). "Already sold" on Add Listing → `recordPastSale`
-  (ADR 0138 amended). Shown only when data exists: no Expiring Authorities number, no AI text, no listing number, no vendor.
-- Checks: core 528 listings/imports tests, tsc core/console/web/e2e, eslint, e2e on DEV (past-sale new, publish, land,
-  auction estimate pass; axe clean on the 4 new screens with a load wait), screenshots compared with the mocks.
-- Known: DA4 export e2e counts every listing of the world, so it fails after auction-estimate made one (order, not this change);
-  a11y specs wait for networkidle, which /api/live polling never reaches locally. Core: same 10 Windows-path failures.
-- NEXT: the user's go to push/merge; then the Stitch tabs not built (Listing & Agency, Marketing, Enquiries, Activity, Log Offer)
-  and fields needing a migration (authority dates, listing number, internal description, features, offer terms) — the user picks.
+## LISTINGS WORKSPACE PHASE 2 (the user, 2026-12-27, Claude Code Windows): branch `feat/listings-phase2` from main e6061783, 1 commit, NOT pushed
+- ADR 0139, migration 0129 (additive, NOT VALID checks, re-runnable): listing number AL-00248 (trigger + `listing_counter`,
+  unique per agency), authority (status/signed/expires/ref), internal description, features, NatHERS, nearby facilities,
+  offer terms on `lead`, `document.verified_at/by`. DEV migrated + `db:backfill-listing-numbers --confirm` (4,010 numbered).
+  **Production: not yet — migrate 0129, then the backfill, THEN deploy (the code reads the columns).**
+- Core: `workspace-tabs.ts` (Listing & Agency, offers, enquiries, marketing, timeline — one statement each, query-count
+  tested), `leads/offers.ts` (logOffer, respondToOffer), `setDocumentVerified`, overview `authorities` (expiring in 14 days).
+- Console: workspace tabs Overview · Property Details · Listing & Agency · Photos · Marketing & Campaigns · Enquiries &
+  Leads · Inspections & Auction · Offers & Transactions (offers + Log Offer + Accept/Counter/Decline, then the Deal) ·
+  Documents (Verified mark) · Matching Buyers · Activity. Header "Log Offer". Number in header, table, cards; search by it.
+  Overview KPI Expiring Authorities is real. Form: "Workspace details (console only)" section.
+- Privacy: `listings/public-privacy.test.ts` (public reads' SQL + apps/web source scan), break-tested.
+- Checks: core 3105 pass, 9 fail = the old Windows path/CRLF tests (entrypoints passes when CRLF/paths are normalised);
+  tsc core/console/web(src)/e2e/db; eslint; new e2e `listing-workspace.spec.ts` 2/2 on DEV; screenshots vs mocks, fixed.
+- Skipped on purpose: Mark as Leased (touches ~10 sold reads), REA/Domain/Meta sync and spend, AI summaries,
+  open-home registrations, marketing contribution, vendor marketing approval.
+- NEXT: the user's go to push/merge; production migration 0129 + backfill before that deploy.
 
 ## RESILIENCE BATCHES 0-5 (the user, 2026-12-26, Claude Code Mac): LIVE on main 136ea8a (2026-12-27, fast-forward, the user's go). No migration. 5 Vercel projects (realeastate-ai-console, -console-4tcz, -console-pcuv, realestate-ai-console, realestate-ai-web) fail on every commit since 0df1081 — not this change; admin, agencyy, agent, users deploy fine
 - Worktree `/Users/saadiii/Job/realestate_ai-resilience` from `origin/main` a700507, Node 22 (brew `node@22`; the 2 "known" core

@@ -14,6 +14,7 @@ export {
   recordDocument,
   resolveUploadTarget,
   retryDocument,
+  setDocumentVerified,
   MAX_READ_PAGES,
   type DocumentPages,
   type DocumentView,

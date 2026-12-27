@@ -24,7 +24,8 @@
     "db:census": "tsx src/census-load.ts",
     "db:zones": "tsx src/zones-load.ts",
     "db:concurrent-indexes": "tsx src/concurrent-indexes.ts",
-    "db:slow-queries": "tsx src/slow-queries.ts"
+    "db:slow-queries": "tsx src/slow-queries.ts",
+    "db:backfill-listing-numbers": "tsx src/backfill-listing-numbers.ts"
   },
   "dependencies": {
     "@repo/config": "workspace:*",
