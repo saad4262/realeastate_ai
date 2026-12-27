@@ -1073,6 +1073,18 @@ describe('offboarding (ADR 0030)', () => {
   });
 });
 
+describe('your own profile (ADR 0140)', () => {
+  const m = (membershipRole: Actor['membershipRole'], userId = 'u'): Actor => ({ userId, agencyId: agencyA, membershipRole });
+  const mine = { type: 'profile', agencyId: agencyA, ownerId: 'u' };
+  it('any member who may write edits their own profile, and nobody else’s', () => {
+    for (const r of ['owner', 'admin', 'agent', 'assistant', 'property_manager'] as const) expect(can(m(r), 'profile:edit_own', mine), r).toBe(true);
+    expect(can(m('read_only'), 'profile:edit_own', mine)).toBe(false);
+    expect(can(m('admin', 'someone-else'), 'profile:edit_own', mine)).toBe(false);
+    expect(can(m('agent'), 'profile:edit_own', { type: 'profile', agencyId: agencyA })).toBe(false);
+    expect(can({ userId: 'u', agencyId: agencyB, membershipRole: 'agent' }, 'profile:edit_own', mine)).toBe(false);
+  });
+});
+
 describe('workflows (ADR 0041 D2)', () => {
   const A = 'agency-a';
   const m = (userId: string, membershipRole: Actor['membershipRole'], agencyId = A): Actor => ({ userId, agencyId, membershipRole });

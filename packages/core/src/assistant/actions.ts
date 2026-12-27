@@ -66,7 +66,7 @@ import { createWorkflowDraft, type DraftWriter } from '../workflows/drafts';
 import type { SkillScheduleInput } from '../skills/skill-schema';
 import { ListingError } from '../listings/listing-schema';
 import { inviteAgent } from '../team/invite-agent';
-import { isInviteAgentError, type InviteAgentDraft } from '../team/invite-schema';
+import { isInviteAgentError, type InviteAgentDraft, type InviteDraftV2 } from '../team/invite-schema';
 
 /**
  * Proposed actions (ADR 0025 §1, §6, §7): the model proposes; a person
@@ -188,8 +188,8 @@ export type FrozenArgs =
   | { tool: 'draft_social_post'; caption: string; listingId: string | null }
   /** ADR 0119: the post as its card showed it — media already in the social bucket, `at` null = now. */
   | { tool: 'schedule_social_post'; caption: string; listingId: string | null; media: SocialPostMedia[]; targets: string[]; at: string | null }
-  /** ADR 0040 part 2 §3: the wizard's draft, parsed when the card was made and again when it runs. */
-  | { tool: 'invite_agent'; draft: InviteAgentDraft }
+  /** ADR 0040 part 2 §3: the invite's draft, parsed when the card was made and again when it runs (v1 cards made before ADR 0140 still run). */
+  | { tool: 'invite_agent'; draft: InviteAgentDraft | InviteDraftV2 }
   /**
    * ADR 0041 Part B: a workflow step — the AI writes an email to the contact from these instructions,
    * after the commit, as a DRAFT card for the workflow's owner to approve (D1). Never sent by itself.

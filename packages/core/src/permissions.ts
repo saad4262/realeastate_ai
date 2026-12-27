@@ -489,6 +489,12 @@ export type Action =
   /** See the agency's Google rating and reviews in the console: any active member. */
   | 'review:read'
   | 'team:manage'
+  /**
+   * ADR 0140: fill in or correct your OWN agent profile (mobile, licence, territory, languages, specialties, bio).
+   * Any member who may write, on the profile whose user is `ownerId`. Never commission, role or kind: those are
+   * `team:manage`'s.
+   */
+  | 'profile:edit_own'
   /** Remove (or restore) another OWNER (ADR 0030): owners only. Never yourself, never the last owner — checked in core. */
   | 'team:remove_owner'
   | 'agency:billing'
@@ -1134,6 +1140,9 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
     case 'team:manage':
     case 'agency:billing':
       return sameAgency(actor, resource) && isAgencyAdmin(actor);
+
+    case 'profile:edit_own':
+      return sameAgency(actor, resource) && mayWrite(actor) && Boolean(resource.ownerId) && resource.ownerId === actor.userId;
 
     case 'console:agency':
       // Surface gate: actor's own agency membership must be owner|admin

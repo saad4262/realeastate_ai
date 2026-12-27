@@ -72,18 +72,19 @@ describe('listings (§4)', () => {
   });
 });
 
-describe('inviting an agent (§3)', () => {
-  const ok = { first_name: 'Sara', last_name: 'Khan', email: 'sara@example.com', phone: '0418 920 441', licence_number: '20123456', territory_suburbs: ['Ryde'] };
-  it('needs the wizard’s required fields; role defaults to an agent', () => {
+describe('inviting an agent (§3, ADR 0140 quick invite)', () => {
+  const ok = { first_name: 'Sara', last_name: 'Khan', email: 'sara@example.com' };
+  it('needs legal names and email; an agent by default; never an owner, never the agent’s own details', () => {
     const r = ASSISTANT_TOOL_INPUTS.invite_agent.safeParse(ok);
-    expect(r.success && r.data.role).toBe('senior');
+    expect(r.success && r.data.kind).toBe('agent');
     for (const k of Object.keys(ok)) {
       const { [k]: _gone, ...without } = ok as Record<string, unknown>;
       expect(ASSISTANT_TOOL_INPUTS.invite_agent.safeParse(without).success, k).toBe(false);
     }
-    expect(ASSISTANT_TOOL_INPUTS.invite_agent.safeParse({ ...ok, territory_suburbs: [] }).success).toBe(false);
+    expect(ASSISTANT_TOOL_INPUTS.invite_agent.safeParse({ ...ok, kind: 'staff', role: 'read_only' }).success).toBe(true);
     expect(ASSISTANT_TOOL_INPUTS.invite_agent.safeParse({ ...ok, role: 'owner' }).success).toBe(false);
     expect(ASSISTANT_TOOL_INPUTS.invite_agent.safeParse({ ...ok, commission_tier: 't3' }).success).toBe(false);
+    expect(ASSISTANT_TOOL_INPUTS.invite_agent.safeParse({ ...ok, licence_number: '20123456' }).success).toBe(false);
   });
   it('is a team tool: owners and admins only', () => {
     expect(ASSISTANT_TEAM_TOOLS as readonly string[]).toContain('invite_agent');

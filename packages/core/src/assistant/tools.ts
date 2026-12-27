@@ -6,7 +6,7 @@ import { can, type Actor } from '../permissions';
 import { contactQueryFilters } from '../contacts/list-contacts';
 import { listContactAssignees } from '../contacts/write-contacts';
 import { listAgencyAgents } from '../team/list-agents';
-import { OPERATIONAL_ROLE_LABELS } from '../team/edit-member';
+import { OPERATIONAL_ROLE_LABELS, ROLE_LABELS } from '../team/edit-member';
 import type { OperationalRole } from '../team/invite-schema';
 import { visibleContactIdsSql } from '../contacts/visibility';
 import { leadScopeFilters } from '../leads/list-leads';
@@ -495,7 +495,10 @@ async function findAgents(ctx: ToolContext, input: z.infer<typeof ASSISTANT_TOOL
           licence_number: r.licenceNumber,
           licence_expiry: dayOf(r.licenceExpiry),
           territory: r.territorySuburbs?.join(', ') || null,
-          role: r.role === 'owner' ? 'Owner' : role && role in OPERATIONAL_ROLE_LABELS ? OPERATIONAL_ROLE_LABELS[role] : r.role,
+          role: r.role === 'owner' ? 'Owner' : role && role in OPERATIONAL_ROLE_LABELS ? OPERATIONAL_ROLE_LABELS[role] : ROLE_LABELS[r.role as keyof typeof ROLE_LABELS] ?? r.role,
+          // ADR 0139/0140: staff are colleagues, never given work by someone else; an agent may still owe their own details.
+          kind: r.memberKind,
+          ...(r.profileIncomplete ? { profile_incomplete: 'has not yet added their mobile, licence or territory' } : {}),
           ...(r.userId === ctx.actor.userId ? { you: true } : {}),
         };
       }),

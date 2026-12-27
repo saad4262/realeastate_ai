@@ -734,19 +734,20 @@ export const withdrawListingInput = z.object({ listing: listingHandleSchema }).s
 /** An agent sends a draft or withdrawn listing for an owner/admin to publish. The assistant never publishes. */
 export const submitListingInput = z.object({ listing: listingHandleSchema }).strict();
 
-/** Invite an agent (owners/admins, `team:manage`) — the Agents & Team wizard's required fields, from the person's words. */
+/**
+ * Invite an agent or a staff member (owners/admins, `team:manage`) — the quick invite's fields (ADR 0140), from the
+ * person's words. Mobile, licence and territory are the agent's to add after joining.
+ */
 export const inviteAgentInput = z
   .object({
+    kind: z.enum(['agent', 'staff']).default('agent'),
     first_name: z.string().trim().min(1).max(80),
     last_name: z.string().trim().min(1).max(80),
     display_name: z.string().trim().min(1).max(160).optional(),
     /** Where the invite link is sent — the address the person gave. Shown on the card before anything is sent. */
     email: z.string().trim().email('That does not look like an email address').max(320),
-    phone: z.string().trim().min(1).max(32),
-    licence_number: z.string().trim().min(1).max(64),
-    licence_expiry: dateString.optional(),
-    territory_suburbs: z.array(z.string().trim().min(1).max(80)).min(1).max(20),
-    role: z.enum(['senior', 'principal', 'pm', 'cadet', 'custom']).default('senior'),
+    /** ADR 0139 Q1: an agent is agent / property_manager / assistant / admin; staff are admin / assistant / read_only. */
+    role: z.enum(['agent', 'property_manager', 'assistant', 'admin', 'read_only']).optional(),
   })
   .strict();
 

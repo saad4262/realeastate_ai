@@ -35,7 +35,7 @@ import {
   type ToolOutcome,
 } from '@repo/core/assistant';
 import { getModel, type TokenUsage } from '../models';
-import { ASSISTANT_PROMPT_VERSION, ASSISTANT_SYSTEM } from '../prompts/assistant-v33';
+import { ASSISTANT_PROMPT_VERSION, ASSISTANT_SYSTEM } from '../prompts/assistant-v34';
 import { embedderFromEnv } from '../search/voyage';
 import { assistantToolsFor } from '../tools/assistant-tools';
 import type { ChatScope } from '@repo/core/assistant/chat-scopes';

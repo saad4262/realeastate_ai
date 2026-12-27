@@ -995,22 +995,19 @@ export const ASSISTANT_TOOLS: readonly ToolDefinition[] = Object.freeze([
   },
   {
     name: 'invite_agent',
-    description: `Propose inviting a new agent to the agency — owners and admins only. Ask for anything missing: legal first and last name, email, mobile, licence number and at least one territory suburb (all required); role defaults to senior. Use only what the person gave. The card shows every detail and the defaults that will apply; on approval the invite link is emailed to that address and they join when they accept. ${PROPOSES}`,
+    description: `Propose inviting someone to the agency — an agent, or staff (office, marketing, finance, reception) — owners and admins only. Ask for anything missing: legal first and last name and email (required). Don't ask for a mobile, licence or territory: an agent adds those after joining. Use only what the person gave. On approval the invite link is emailed to that address; it works for 72 hours and they join when they accept. ${PROPOSES}`,
     inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: {
+        kind: { type: 'string', enum: ['agent', 'staff'], description: 'agent (the default) sells, rents or manages property and can be given listings, leads and contacts; staff are colleagues only and are never given those.' },
         first_name: { type: 'string', description: 'Legal first name.' },
         last_name: { type: 'string', description: 'Legal last name.' },
         display_name: { type: 'string', description: 'The name shown in the console and on listings. Omit to use first and last name.' },
         email: { type: 'string', description: 'Their email address, as the person gave it — the invite link is sent here once they approve.' },
-        phone: { type: 'string', description: 'Mobile number, e.g. 0418 920 441.' },
-        licence_number: { type: 'string', description: 'Real estate licence number.' },
-        licence_expiry: { type: 'string', description: 'Licence expiry as YYYY-MM-DD, if given.' },
-        territory_suburbs: { type: 'array', items: { type: 'string' }, description: 'The suburbs they cover, 1 to 20.' },
-        role: { type: 'string', enum: ['senior', 'principal', 'pm', 'cadet', 'custom'], description: 'senior = agent (the default); principal = admin (runs the agency console); pm = property manager; cadet = assistant; custom = agent.' },
+        role: { type: 'string', enum: ['agent', 'property_manager', 'assistant', 'admin', 'read_only'], description: 'Omit unless the person names one. An agent: agent (the default), property_manager, assistant or admin. Staff: assistant (the default), admin or read_only. admin runs the agency console.' },
       },
-      required: ['first_name', 'last_name', 'email', 'phone', 'licence_number', 'territory_suburbs'],
+      required: ['first_name', 'last_name', 'email'],
     },
   },
   {

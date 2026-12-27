@@ -7125,7 +7125,8 @@ async function main() {
       const owner = f.actor('owner');
       const conv = await claimTurn(t, owner, { message: 'invite', surface: 'agency' });
       const handles: HandleMap = {};
-      const base = { first_name: 'Sara', last_name: 'Khan', phone: '0418 920 441', licence_number: '20123456', territory_suburbs: ['Ryde'] };
+      // ADR 0140: the quick invite — names, email, kind; the agent adds mobile, licence and territory after joining.
+      const base = { first_name: 'Sara', last_name: 'Khan' };
       const agent = await runAssistantTool(proposeCtx(t, f.actor('a1'), handles, conv.conversationId), 'invite_agent', { ...base, email: `sara.${f.tag}@smoke.test` });
       assert(agent.isError && /owner or admin/.test(JSON.stringify(agent.result)), `agent: ${JSON.stringify(agent.result)}`);
       const member = await runAssistantTool(proposeCtx(t, owner, handles, conv.conversationId), 'invite_agent', { ...base, email: `a2.${f.tag}@smoke.test` });
@@ -7133,7 +7134,7 @@ async function main() {
       const email = `sara.${f.tag}@smoke.test`;
       const id = cardId(await runAssistantTool(proposeCtx(t, owner, handles, conv.conversationId), 'invite_agent', { ...base, email }));
       const card = await getProposedAction(t, owner, id);
-      assert(card.card.lines.some((l) => /Email/.test(l.label) && l.value === email) && card.card.lines.some((l) => l.label === 'Commission'), `card: ${JSON.stringify(card.card.lines)}`);
+      assert(card.card.lines.some((l) => /Email/.test(l.label) && l.value === email) && card.card.lines.some((l) => l.label === 'Agent or staff' && l.value === 'Agent'), `card: ${JSON.stringify(card.card.lines)}`);
       assert((await count(t, sql`select count(*)::int as n from agent_invite where agency_id = ${f.agencyId}`)) === 0, 'an invite exists before Approve');
       assert(!card.scheduling, 'an invite was offered "later"');
       const transport = fakeTransport();
@@ -7143,6 +7144,8 @@ async function main() {
       assert(r1.outcome === 'done' && r2.outcome === 'already', `approve: ${JSON.stringify(r1)} / ${JSON.stringify(r2)}`);
       const [inv] = await t.execute<{ status: string; email: string }>(sql`select status, email from agent_invite where agency_id = ${f.agencyId}`);
       assert(inv?.status === 'pending' && inv.email === email, `invite: ${JSON.stringify(inv)}`);
+      const [d] = await t.execute<{ v: number; kind: string }>(sql`select (draft->>'v')::int as v, draft->>'memberKind' as kind from agent_invite where agency_id = ${f.agencyId}`);
+      assert(d?.v === 2 && d.kind === 'agent', `draft: ${JSON.stringify(d)}`);
       assert(transport.sent.length === 1 && JSON.stringify(transport.sent[0]).includes(email), `emails: ${transport.sent.length}`);
       return 'agent refused; existing member refused; card shows email and defaults; one invite, one email, second Approve ran nothing';
     }),

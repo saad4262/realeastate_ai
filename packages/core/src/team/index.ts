@@ -49,6 +49,7 @@ export {
   type InviteEmailOutcome,
 } from './invite-email';
 export { activeMemberActor } from './member-actor';
+export { loadOwnProfile, OwnProfileError, ownProfilePatchSchema, saveOwnProfile, type OwnProfile, type OwnProfilePatch } from './own-profile';
 export {
   changedFields,
   checkTeamEdit,

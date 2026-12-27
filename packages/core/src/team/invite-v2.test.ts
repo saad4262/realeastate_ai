@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agentProfile, listingAgent, membership, type Db } from '@repo/db';
+import { agentProfile, listingAgent, membership, user, type Db } from '@repo/db';
 import type { Actor } from '../permissions';
 import { seatsLeftForInvites } from '../billing/seats';
 import { attachListingAgents } from '../listings/listing-agents';
@@ -7,6 +7,7 @@ import { checkWorkflow } from '../workflows/manage';
 import { assignableMember } from '../contacts/write-contacts';
 import { claimAgentInvite } from './invite-agent';
 import { editTeamMember } from './edit-member';
+import { saveOwnProfile } from './own-profile';
 import { draftMembership, inviteDraftV2Schema, parseStoredInviteDraft } from './invite-schema';
 
 /**
@@ -182,5 +183,33 @@ describe('staff are not given work by someone else (ADR 0139)', () => {
     const id = '9b2e6c1d-4f3a-4e5b-8c7d-6a5b4c3d2e1f';
     expect(await assignableMember(fakeDb([[row]]).db, admin, id)).toBeNull();
     expect(await assignableMember(fakeDb([[row]]).db, { ...admin, userId: id, membershipRole: 'assistant' }, id)).toMatchObject({ userId: id });
+  });
+});
+
+describe('completing your own profile (ADR 0140)', () => {
+  const me: Actor = { userId: 'jess-1', agencyId: 'agency-a', membershipRole: 'agent' };
+
+  it('saves licence and territory on the profile and the mobile on the account, and audits field names only', async () => {
+    const { db, updates, inserts } = fakeDb([]);
+    await expect(saveOwnProfile(db, me, { phone: '0418 920 441', licenceNumber: '084921-L', territorySuburbs: ['Richmond'] })).resolves.toEqual({
+      changed: ['phone', 'licenceNumber', 'territorySuburbs'],
+    });
+    expect(updates.find((u) => u.table === agentProfile)?.set).toMatchObject({ licenceNumber: '084921-L', territorySuburbs: ['Richmond'] });
+    expect(updates.find((u) => u.table === agentProfile)?.set).not.toHaveProperty('phone');
+    expect(updates.find((u) => u.table === user)?.set).toMatchObject({ phone: '0418 920 441' });
+    expect(JSON.stringify(inserts.at(-1)?.values)).not.toContain('084921');
+  });
+
+  it('never takes commission, role or kind', async () => {
+    for (const patch of [{ commissionSplitAgent: 90 }, { role: 'admin' }, { memberKind: 'agent' }]) {
+      await expect(saveOwnProfile(fakeDb([]).db, me, patch)).rejects.toMatchObject({ code: 'invalid' });
+    }
+  });
+
+  it('refuses a read-only member, and someone with no agent profile', async () => {
+    await expect(saveOwnProfile(fakeDb([]).db, { ...me, membershipRole: 'read_only' }, { bio: 'x' })).rejects.toMatchObject({ code: 'forbidden' });
+    const none = fakeDb([]);
+    (none.db as unknown as { update: unknown }).update = () => ({ set: () => ({ where: () => ({ returning: () => Promise.resolve([]) }) }) });
+    await expect(saveOwnProfile(none.db, me, { bio: 'x' })).rejects.toMatchObject({ code: 'not_found' });
   });
 });

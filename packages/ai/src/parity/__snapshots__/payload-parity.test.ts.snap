@@ -2955,7 +2955,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -3028,7 +3028,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -3164,7 +3164,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -3237,7 +3237,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -3521,7 +3521,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -3594,7 +3594,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -3730,7 +3730,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -3803,7 +3803,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -4085,7 +4085,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -4158,7 +4158,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -4292,7 +4292,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -4365,7 +4365,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -4526,7 +4526,7 @@ exports[`group D — assistant > assistant: a refusal — defaults 1`] = `
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -4599,7 +4599,7 @@ exports[`group D — assistant > assistant: a refusal — defaults 1`] = `
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -4749,7 +4749,7 @@ exports[`group D — assistant > assistant: a refusal — opus-5-5 (effort, thin
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -4822,7 +4822,7 @@ exports[`group D — assistant > assistant: a refusal — opus-5-5 (effort, thin
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -4970,7 +4970,7 @@ exports[`group D — assistant > assistant: a refusal — sonnet-5 (effort, thin
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -5043,7 +5043,7 @@ exports[`group D — assistant > assistant: a refusal — sonnet-5 (effort, thin
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -5162,7 +5162,7 @@ Nothing is selected.
           },
           "system": [
             {
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
             {
@@ -5242,7 +5242,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -5361,7 +5361,7 @@ Nothing is selected.
           },
           "system": [
             {
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
             {
@@ -5441,7 +5441,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -5558,7 +5558,7 @@ Nothing is selected.
           },
           "system": [
             {
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
             {
@@ -5638,7 +5638,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -6412,7 +6412,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -6485,7 +6485,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -6611,7 +6611,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -6684,7 +6684,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -6836,7 +6836,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -6909,7 +6909,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -7087,7 +7087,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -7160,7 +7160,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -7364,7 +7364,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -7437,7 +7437,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -7667,7 +7667,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -7740,7 +7740,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -7996,7 +7996,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -8069,7 +8069,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -8351,7 +8351,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -8424,7 +8424,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -8732,7 +8732,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -8808,7 +8808,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -9143,7 +9143,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -9219,7 +9219,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -9581,7 +9581,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -9657,7 +9657,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -10541,7 +10541,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -10614,7 +10614,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -10740,7 +10740,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -10813,7 +10813,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -10965,7 +10965,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -11038,7 +11038,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -11216,7 +11216,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -11289,7 +11289,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -11493,7 +11493,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -11566,7 +11566,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -11796,7 +11796,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -11869,7 +11869,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -12125,7 +12125,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -12198,7 +12198,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -12480,7 +12480,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -12553,7 +12553,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -12861,7 +12861,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -12937,7 +12937,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -13272,7 +13272,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -13348,7 +13348,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -13710,7 +13710,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -13786,7 +13786,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -14668,7 +14668,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -14741,7 +14741,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -14865,7 +14865,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -14938,7 +14938,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -15088,7 +15088,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -15161,7 +15161,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -15337,7 +15337,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -15410,7 +15410,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -15612,7 +15612,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -15685,7 +15685,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -15913,7 +15913,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -15986,7 +15986,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -16240,7 +16240,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -16313,7 +16313,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -16593,7 +16593,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -16666,7 +16666,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -16972,7 +16972,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -17048,7 +17048,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -17381,7 +17381,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -17457,7 +17457,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
@@ -17817,7 +17817,7 @@ Nothing is selected.
               "cache_control": {
                 "type": "ephemeral",
               },
-              "text": "«sha256:e6436f9541121473 len:34880»",
+              "text": "«sha256:edaf4ca6444d8414 len:35282»",
               "type": "text",
             },
           ],
@@ -17893,7 +17893,7 @@ Nothing is selected.
               "message_colleagues",
               "schedule_team_meeting",
             ],
-            "sha256": "861faed6a7956947",
+            "sha256": "17de71b94fb1d8ba",
           },
         },
         {
