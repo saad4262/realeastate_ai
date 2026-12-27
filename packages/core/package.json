@@ -15,6 +15,7 @@
     "./adtech": "./src/adtech/index.ts",
     "./identity": "./src/identity/index.ts",
     "./team/schema": "./src/team/invite-schema.ts",
+    "./team/kinds": "./src/team/kinds.ts",
     "./team-messages": "./src/team-messages/index.ts",
     "./leads": "./src/leads/index.ts",
     "./leads/schema": "./src/leads/lead-schema.ts",

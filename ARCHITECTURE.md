@@ -554,9 +554,8 @@ Current, from `next build`. Treat a regression as a bug with a cause.
 | `/listing/[id]` | 4.85 kB | 124 kB |
 | `/chat` | 17.7 kB | 132 kB |
 | console shared | — | 107 kB |
-| `/team` | 5.39 kB | 134 kB |
+| `/team` | 9.4 kB | 138 kB |
 | listing form routes (edit) | 159 B | 165 kB |
-| `/team/onboarding` | 2.88 kB | 128 kB |
 
 `/listing/[id]` grew four times its content and still costs 109 kB, because
 all of it is Server Components. The one client island on it — the enquiry form
@@ -565,6 +564,11 @@ that cost 13 kB of First Load JS to save a round trip on a four-field form most
 visitors never open. The console's listing form makes the opposite trade, and
 should: it is behind a login, it has twenty fields, and it is the tool of
 someone's job.
+
+`/team` was 5.79 kB on `main` before ADR 0140 (measured 2026-12-27): the quick invite's popup and its confirmation,
+the Edit form with kind and role, and the invite rows' actions are the 3.6 kB. Their role lists and labels come from
+`@repo/core/team/kinds`, which has no zod: importing them from `team/schema` cost another 1 kB for a check the server
+already makes and names the field of.
 
 Error monitoring (ADR 0082) costs 2 to 3 kB here because the SDK loads late: imported at the top it cost 37 kB on every
 public page. Do not import `@sentry/nextjs` from code that reaches the browser; use `lib/browser-monitoring.ts`.

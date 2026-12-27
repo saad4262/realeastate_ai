@@ -47,6 +47,8 @@ export type AgencyAgentRow = {
   memberKind: MemberKind;
   /** ADR 0140: an agent who has not yet given a mobile, licence or territory. */
   profileIncomplete: boolean;
+  /** Whether an agent_profile row exists (staff and an owner who never was an agent have none). */
+  hasProfile: boolean;
 };
 
 /** ADR 0140: what "Complete your profile" asks for. An owner with no profile row is not an agent to complete. */
@@ -137,6 +139,7 @@ export async function listAgencyAgents(
     publicProfile: r.publicProfile ?? false,
     isAgencyAdmin: isAgencyAdminRole(r.role as MembershipRole),
     profileIncomplete: agentProfileIncomplete({ ...r, hasProfile: Boolean(profileId) }),
+    hasProfile: Boolean(profileId),
   }));
 
   const memberEmails = new Set(members.map((m) => m.email.toLowerCase()));
@@ -157,7 +160,7 @@ export async function listAgencyAgents(
         territorySuburbs: null, territoryRadiusKm: null, specialties: null, languages: null, operationalRole: null,
         commissionTier: null, commissionSplitAgent: null, commissionSplitAgency: null, permissionFlags: null,
         publicProfile: false, joinedAt: inv.createdAt ? inv.createdAt.toISOString() : null,
-        isAgencyAdmin: isAgencyAdminRole(role), memberKind, profileIncomplete: false,
+        isAgencyAdmin: isAgencyAdminRole(role), memberKind, profileIncomplete: false, hasProfile: false,
       });
       continue;
     }
@@ -201,6 +204,7 @@ export async function listAgencyAgents(
       isAgencyAdmin: false,
       memberKind,
       profileIncomplete: false,
+      hasProfile: true,
     });
   }
 

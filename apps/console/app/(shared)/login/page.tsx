@@ -39,7 +39,8 @@ export default async function LoginPage({
   // An agent who already has an account claims by signing in, so the invite
   // has to survive the hop from /signup to here.
   const invite = inviteToken ? await peekAgentInvite(getConsoleDb(), inviteToken) : null;
-  const agentHome = await agentDeskUrl('/listings');
+  // ADR 0140: a just-claimed invite goes to "Complete your profile", which sends staff and complete agents on.
+  const agentHome = await agentDeskUrl('/my-profile?from=join');
   // ADR 0113: an agency's own host names the agency; a host no agency has is not a sign-in page at all.
   const hostSlug = await hostAgencySlug();
   const hostAgencyName = hostSlug ? await agencyNameBySlug(getConsoleDb(), hostSlug) : null;

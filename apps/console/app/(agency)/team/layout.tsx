@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { can, refusedForMfa } from '@repo/core/permissions';
+import { hubFontVars } from '@/components/live-hub/fonts';
 import { requireConsoleAccess } from '../../../lib/require-console-access';
 
 /** Team directory — owner|admin via can(team:manage). */
@@ -15,5 +16,6 @@ export default async function TeamLayout({ children }: { children: React.ReactNo
   ) {
     redirect('/overview');
   }
-  return children;
+  // The Stitch type (Alata, Instrument Sans) for the Add/Edit forms, as LIVE HUB and CRM load it (ADR 0140).
+  return <div className={hubFontVars}>{children}</div>;
 }

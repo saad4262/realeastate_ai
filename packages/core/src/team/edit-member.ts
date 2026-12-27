@@ -58,6 +58,9 @@ export const TEAM_EDIT_FIELDS = [
   // ADR 0139/0140: the membership itself.
   'role',
   'memberKind',
+  // ADR 0140: the agency's decision, set here and never by the agent.
+  'commissionSplitAgent',
+  'commissionSplitAgency',
 ] as const;
 export type TeamEditField = (typeof TEAM_EDIT_FIELDS)[number];
 
@@ -73,19 +76,11 @@ export const TEAM_FIELD_LABELS: Record<TeamEditField, string> = {
   operationalRole: 'Role preset',
   role: 'Role',
   memberKind: 'Agent or staff',
+  commissionSplitAgent: 'Agent’s commission share',
+  commissionSplitAgency: 'Agency’s commission share',
 };
 
-/** The two kinds, as the Team page names them. */
-export const MEMBER_KIND_LABELS: Record<MemberKind, string> = { agent: 'Agent', staff: 'Staff' };
-
-/** Roles as the Team page names them (owner is never chosen here). */
-export const ROLE_LABELS: Record<Exclude<MembershipRole, 'owner'>, string> = {
-  agent: 'Sales agent',
-  property_manager: 'Property manager',
-  assistant: 'Assistant',
-  admin: 'Admin',
-  read_only: 'Read-only',
-};
+export { MEMBER_KIND_LABELS, ROLE_LABELS } from './invite-schema';
 
 export const OPERATIONAL_ROLE_LABELS: Record<OperationalRole, string> = {
   senior: 'Senior agent',
@@ -112,6 +107,8 @@ export const teamMemberPatchSchema = z
     operationalRole: operationalRoleSchema,
     role: assignableRoleSchema,
     memberKind: memberKindSchema,
+    commissionSplitAgent: draft.commissionSplitAgent.removeDefault(),
+    commissionSplitAgency: draft.commissionSplitAgency.removeDefault(),
   })
   .partial()
   .strict()
@@ -130,6 +127,8 @@ export type TeamMemberDetails = {
   operationalRole: OperationalRole | null;
   role: MembershipRole;
   memberKind: MemberKind;
+  commissionSplitAgent: number | null;
+  commissionSplitAgency: number | null;
 };
 
 export type LoadedTeamTarget = {
@@ -185,6 +184,8 @@ export async function loadTeamTarget(db: Db, actor: Actor, target: TeamTarget): 
         licenceExpiry: agentProfile.licenceExpiry,
         territorySuburbs: agentProfile.territorySuburbs,
         operationalRole: agentProfile.operationalRole,
+        commissionSplitAgent: agentProfile.commissionSplitAgent,
+        commissionSplitAgency: agentProfile.commissionSplitAgency,
       })
       .from(membership)
       .innerJoin(user, eq(user.id, membership.userId))
@@ -216,6 +217,8 @@ export async function loadTeamTarget(db: Db, actor: Actor, target: TeamTarget): 
         operationalRole: asRole(r.operationalRole),
         role: r.role as MembershipRole,
         memberKind: r.memberKind,
+        commissionSplitAgent: r.commissionSplitAgent ?? null,
+        commissionSplitAgency: r.commissionSplitAgency ?? null,
       },
     };
   }
@@ -251,6 +254,8 @@ export async function loadTeamTarget(db: Db, actor: Actor, target: TeamTarget): 
         operationalRole: null,
         role,
         memberKind,
+        commissionSplitAgent: null,
+        commissionSplitAgency: null,
       },
     };
   }
@@ -274,6 +279,8 @@ export async function loadTeamTarget(db: Db, actor: Actor, target: TeamTarget): 
       operationalRole: d.data.operationalRole,
       role,
       memberKind,
+      commissionSplitAgent: d.data.commissionSplitAgent,
+      commissionSplitAgency: d.data.commissionSplitAgency,
     },
   };
 }
@@ -316,7 +323,7 @@ export async function workHeldBy(db: DbOrTx, agencyId: string, userId: string): 
   return parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }
 
-const V2_ABSENT: readonly TeamEditField[] = ['phone', 'licenceNumber', 'licenceExpiry', 'territorySuburbs', 'operationalRole'];
+const V2_ABSENT: readonly TeamEditField[] = ['phone', 'licenceNumber', 'licenceExpiry', 'territorySuburbs', 'operationalRole', 'commissionSplitAgent', 'commissionSplitAgency'];
 
 /**
  * Every refusal that does not need a write, so the assistant's card and the
@@ -349,6 +356,12 @@ export async function checkTeamEdit(db: Db, actor: Actor, t: LoadedTeamTarget, f
   }
   if (t.target.kind === 'invite' && t.draftVersion === 2 && fields.some((f) => V2_ABSENT.includes(f))) {
     throw new TeamEditError('invalid', `${t.name} adds their mobile, licence and territory themselves once they join`);
+  }
+  // Commission: a whole split, agent's share and agency's adding up to 100.
+  if (fields.includes('commissionSplitAgent') || fields.includes('commissionSplitAgency')) {
+    const agentShare = patch.commissionSplitAgent ?? t.details.commissionSplitAgent ?? 0;
+    const agencyShare = patch.commissionSplitAgency ?? t.details.commissionSplitAgency ?? 0;
+    if (agentShare + agencyShare !== 100) throw new TeamEditError('invalid', 'The agent’s and the agency’s commission shares must add up to 100%');
   }
   // ADR 0139 Q1: the kind and role they end with must go together.
   if (roleChange) {
@@ -444,6 +457,8 @@ export async function editTeamMember(
         ...(has('licenceExpiry') ? { licenceExpiry: patch.licenceExpiry ? new Date(`${patch.licenceExpiry}T00:00:00.000Z`) : null } : {}),
         ...(has('territorySuburbs') ? { territorySuburbs: patch.territorySuburbs } : {}),
         ...(has('operationalRole') ? { operationalRole: patch.operationalRole } : {}),
+        ...(has('commissionSplitAgent') ? { commissionSplitAgent: patch.commissionSplitAgent } : {}),
+        ...(has('commissionSplitAgency') ? { commissionSplitAgency: patch.commissionSplitAgency } : {}),
       };
       if (Object.keys(profileSet).length && t.hasProfile) {
         await tx.update(agentProfile).set({ ...profileSet, updatedAt: sql`now()` }).where(eq(agentProfile.userId, target.userId));

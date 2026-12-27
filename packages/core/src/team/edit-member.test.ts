@@ -84,7 +84,7 @@ async function refusal(p: Promise<unknown>): Promise<TeamEditError> {
 describe('teamMemberPatchSchema', () => {
   it('needs at least one field and rejects anything else', () => {
     expect(teamMemberPatchSchema.safeParse({}).success).toBe(false);
-    expect(teamMemberPatchSchema.safeParse({ commissionSplitAgent: 90 }).success).toBe(false);
+    expect(teamMemberPatchSchema.safeParse({ permissionFlags: { trust: true } }).success).toBe(false);
     expect(teamMemberPatchSchema.safeParse({ licenceNumber: '123' }).success).toBe(true);
   });
 
@@ -99,7 +99,7 @@ describe('teamMemberPatchSchema', () => {
 describe('changedFields', () => {
   const now: TeamMemberDetails = {
     firstName: 'Ali', lastName: 'Asad', displayName: 'Ali Asad', email: 'ali@x.com', phone: null,
-    licenceNumber: '1', licenceExpiry: null, territorySuburbs: ['Berwick'], operationalRole: 'senior', role: 'agent', memberKind: 'agent',
+    licenceNumber: '1', licenceExpiry: null, territorySuburbs: ['Berwick'], operationalRole: 'senior', role: 'agent', memberKind: 'agent', commissionSplitAgent: 70, commissionSplitAgency: 30,
   };
   it('drops values that are already so, compares suburbs as lists and emails without case', () => {
     expect(changedFields(now, { licenceNumber: '1', territorySuburbs: ['Berwick'], email: 'ALI@x.com' })).toEqual([]);

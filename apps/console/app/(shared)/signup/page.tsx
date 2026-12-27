@@ -17,7 +17,8 @@ export const metadata: Metadata = {
 
 /** Where a claimed agent belongs — never the agency host they were sent from (on an agency's own host: this one). */
 function agentHome(): Promise<string> {
-  return agentDeskUrl('/listings');
+  // ADR 0140: first stop is "Complete your profile"; it sends staff and an already complete agent on.
+  return agentDeskUrl('/my-profile?from=join');
 }
 
 export default async function SignupPage({

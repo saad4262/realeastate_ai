@@ -109,7 +109,7 @@ describe('editing kind and role (ADR 0139)', () => {
   const member = (over: Record<string, unknown> = {}) => ({
     role: 'agent', memberKind: 'agent', status: 'active', email: 'ali@x.com', name: 'Ali Asad', phone: null, profileId: 'p1',
     firstName: 'Ali', lastName: 'Asad', displayName: 'Ali Asad', licenceNumber: '1', licenceExpiry: null, territorySuburbs: ['Berwick'],
-    operationalRole: 'senior', ...over,
+    operationalRole: 'senior', commissionSplitAgent: 70, commissionSplitAgency: 30, ...over,
   });
   const target = { kind: 'member' as const, userId: '7f1c1a52-6f7b-4a43-9b7e-0d3a1f0b2c11' };
   const refusal = (p: Promise<unknown>) => p.then(() => { throw new Error('expected a refusal'); }, (err: { code: string; message: string }) => err);
@@ -138,6 +138,14 @@ describe('editing kind and role (ADR 0139)', () => {
     const { db, inserts } = fakeDb([[member({ role: 'assistant', memberKind: 'staff', profileId: null })], []]);
     await editTeamMember(db, admin, target, { memberKind: 'agent' });
     expect(inserts.find((i) => i.table === agentProfile)?.values).toMatchObject({ displayName: 'Ali Asad', public: false });
+  });
+
+  it('sets commission as a whole split, on the agent’s profile', async () => {
+    const bad = fakeDb([[member()]]);
+    expect((await refusal(editTeamMember(bad.db, admin, target, { commissionSplitAgent: 60 }))).message).toContain('add up to 100%');
+    const ok = fakeDb([[member()]]);
+    await editTeamMember(ok.db, admin, target, { commissionSplitAgent: 60, commissionSplitAgency: 40 });
+    expect(ok.updates.find((u) => u.table === agentProfile)?.set).toMatchObject({ commissionSplitAgent: 60, commissionSplitAgency: 40 });
   });
 
   it('leaves a quick invite’s profile fields to the person who joins', async () => {

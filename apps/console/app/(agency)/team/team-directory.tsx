@@ -5,6 +5,7 @@ import { mediaUrl } from '@repo/core/media/url';
 import { AgentPhoto } from '@/components/photo-uploader';
 import { LinkPending } from './link-pending';
 import { MemberEdit } from './member-edit';
+import { QuickInvite } from './quick-invite';
 import styles from './team.module.css';
 
 /**
@@ -26,6 +27,8 @@ const TABS = [
   { id: 'all', label: 'All Agents' },
   { id: 'active', label: 'Active' },
   { id: 'invited', label: 'Pending invite' },
+  // ADR 0139: office, marketing, finance — colleagues, never given work by someone else.
+  { id: 'staff', label: 'Staff' },
 ] as const;
 
 type Agent = {
@@ -57,8 +60,10 @@ function mapRow(row: AgencyAgentRow): Agent {
         : row.role === 'property_manager'
           ? 'Property Manager'
           : row.role === 'assistant'
-            ? 'Associate'
-            : 'Sales Agent');
+            ? row.memberKind === 'staff' ? 'Staff assistant' : 'Associate'
+            : row.role === 'read_only'
+              ? 'Read-only'
+              : 'Sales Agent');
 
   return {
     id: row.userId,
@@ -67,13 +72,13 @@ function mapRow(row: AgencyAgentRow): Agent {
     // An uploaded portrait first, then whatever URL the wizard was given.
     // A default stock photo made every agent look like the same person.
     avatar: mediaUrl(row.photoKey) ?? row.photoUrl ?? null,
-    license: row.licenceNumber ? `Lic #${row.licenceNumber}` : 'Licence pending',
+    license: row.memberKind === 'staff' ? 'Staff' : row.licenceNumber ? `Lic #${row.licenceNumber}` : 'Licence pending',
     suburbs: row.territorySuburbs?.length ? row.territorySuburbs : ['—'],
     status: row.status,
     email: row.email,
-    aiLabel: row.status === 'invited' ? 'Invite pending' : 'Rostered',
-    aiTone: row.status === 'invited' ? 'amber' : 'blue',
-    aiIcon: row.status === 'invited' ? 'schedule' : 'verified',
+    aiLabel: row.status === 'invited' ? 'Invite pending' : row.profileIncomplete ? 'Profile incomplete' : row.memberKind === 'staff' ? 'Staff' : 'Rostered',
+    aiTone: row.status === 'invited' || row.profileIncomplete ? 'amber' : row.memberKind === 'staff' ? 'gray' : 'blue',
+    aiIcon: row.status === 'invited' ? 'schedule' : row.profileIncomplete ? 'badge' : row.memberKind === 'staff' ? 'support_agent' : 'verified',
     aiHint: row.specialties?.join(', ') || 'No specialties set',
     isAgencyAdmin: row.isAgencyAdmin,
     row,
@@ -206,7 +211,8 @@ function Chips({ items }: { items: string[] | null }) {
 function Dossier({ row }: { row: AgencyAgentRow }) {
   const legalName = [row.firstName, row.lastName].filter(Boolean).join(' ');
   const expiry = expiryNote(row.licenceExpiry);
-  const flags = Object.entries(row.permissionFlags ?? {}).filter(([, on]) => on);
+  // ADR 0139: staff hold no licence, territory or commission.
+  const agent = row.memberKind === 'agent';
 
   return (
     <>
@@ -218,6 +224,8 @@ function Dossier({ row }: { row: AgencyAgentRow }) {
         <Row label="Joined" value={formatDate(row.joinedAt)} />
       </div>
 
+      {agent ? (
+      <>
       <div className={styles.sectionLabel}>Licensing</div>
       <div className={styles.credBox}>
         <Row label="Licence" value={row.licenceNumber ? `#${row.licenceNumber}` : null} />
@@ -260,17 +268,15 @@ function Dossier({ row }: { row: AgencyAgentRow }) {
 
       <div className={styles.sectionLabel}>Languages</div>
       <Chips items={row.languages} />
-
-      {flags.length ? (
-        <>
-          <div className={styles.sectionLabel}>Permissions</div>
-          <Chips items={flags.map(([name]) => name.replace(/[_-]/g, ' '))} />
-        </>
+      </>
       ) : null}
 
+      {/* ADR 0142: the old wizard's permission toggles were never enforced, so they are no longer shown. */}
       <div className={styles.sectionLabel}>Status</div>
       <div className={styles.credBox}>
         <Row label="Membership" value={row.status} />
+        <Row label="Kind" value={agent ? 'Agent' : 'Staff'} />
+        <Row label="Profile" value={row.profileIncomplete ? 'Waiting for their mobile, licence and territory' : null} />
         <Row label="Operational role" value={row.operationalRole} />
         <Row label="Public profile" value={row.publicProfile ? 'Visible' : 'Hidden'} />
       </div>
@@ -291,7 +297,7 @@ export type TeamTab = (typeof TABS)[number]['id'];
 
 /** Anything unrecognised in the URL is 'all', never a crash. */
 export function teamTabOf(value: string | undefined): TeamTab {
-  return value === 'active' || value === 'invited' ? value : 'all';
+  return value === 'active' || value === 'invited' || value === 'staff' ? value : 'all';
 }
 
 export function TeamDirectory({
@@ -311,20 +317,25 @@ export function TeamDirectory({
   selectedId: string;
 }) {
   const everyone = rows.map(mapRow);
-  // Owner/admin run the agency — they are not part of the sales roster.
-  const admins = everyone.filter((a) => a.isAgencyAdmin);
-  const agents = everyone.filter((a) => !a.isAgencyAdmin);
+  // Owner/admin run the agency — they are not part of the sales roster. Staff (ADR 0139) have their own tab.
+  const staff = everyone.filter((a) => a.row.memberKind === 'staff');
+  const admins = everyone.filter((a) => a.isAgencyAdmin && a.row.memberKind === 'agent');
+  const agents = everyone.filter((a) => !a.isAgencyAdmin && a.row.memberKind === 'agent');
 
-  const filtered = agents.filter((a) => {
-    if (tab === 'active') return a.status === 'active';
-    if (tab === 'invited') return a.status === 'invited';
-    return true;
-  });
+  const filtered =
+    tab === 'staff'
+      ? staff
+      : agents.filter((a) => {
+          if (tab === 'active') return a.status === 'active';
+          if (tab === 'invited') return a.status === 'invited';
+          return true;
+        });
 
   const selected =
-    filtered.find((a) => a.id === selectedId) ??
+    everyone.find((a) => a.id === selectedId) ??
     filtered[0] ??
     agents[0] ??
+    staff[0] ??
     admins[0] ??
     null;
 
@@ -346,7 +357,9 @@ export function TeamDirectory({
         ? agents.length
         : t.id === 'active'
           ? agents.filter((a) => a.status === 'active').length
-          : agents.filter((a) => a.status === 'invited').length,
+          : t.id === 'staff'
+            ? staff.length
+            : agents.filter((a) => a.status === 'invited').length,
   }));
 
   return (
@@ -364,16 +377,11 @@ export function TeamDirectory({
               </span>
             </div>
             <p className={styles.sub}>
-              Sales roster from membership + agent_profile. Agency admins are listed separately.
+              Agents sell, rent and manage; staff are the office around them. Agency admins are listed separately.
             </p>
           </div>
           <div className={styles.actions}>
-            <Link href="/team/onboarding" className={styles.btnPrimary}>
-              <span className={styles.glyphSm} aria-hidden>
-                person_add
-              </span>
-              + Add Agent (Onboarding Wizard)
-            </Link>
+            <QuickInvite />
           </div>
         </div>
 
@@ -480,11 +488,10 @@ export function TeamDirectory({
         {filtered.length === 0 ? (
           <div className={styles.card} style={{ padding: 32, textAlign: 'center' }}>
             <p className={styles.sub} style={{ marginBottom: 12 }}>
-              No agents on the roster yet. Run the onboarding wizard to invite your first agent.
+              {tab === 'staff'
+                ? 'No staff yet. Use Add Staff to invite someone from the office.'
+                : 'No agents on the roster yet. Use Add Agent to invite your first agent.'}
             </p>
-            <Link href="/team/onboarding" className={styles.btnPrimary}>
-              Add first agent
-            </Link>
           </div>
         ) : (
           <div className={styles.card}>
@@ -492,8 +499,8 @@ export function TeamDirectory({
               <table className={styles.table}>
                 <thead>
                   <tr>
-                    <th>Agent</th>
-                    <th>Licence</th>
+                    <th>{tab === 'staff' ? 'Staff member' : 'Agent'}</th>
+                    <th>{tab === 'staff' ? 'Kind' : 'Licence'}</th>
                     <th>Territory</th>
                     <th>Status</th>
                     <th>Email</th>
@@ -570,7 +577,7 @@ export function TeamDirectory({
               on the same block. Invited rows have no agent_profile yet, so
               setAgentPhoto would refuse — show a read-only head instead.
             */}
-            {selected.status !== 'invited' ? (
+            {selected.status !== 'invited' && selected.row.hasProfile ? (
               <div className={styles.drawerHead}>
                 <AgentPhoto
                   agentUserId={selected.row.userId}
@@ -608,6 +615,9 @@ export function TeamDirectory({
                     : { kind: 'member', userId: selected.row.userId }
                 }
                 isOwner={selected.row.role === 'owner'}
+                hasProfile={selected.row.hasProfile}
+                // A v1 draft always carries its wizard preset; a quick invite (v2) never does (ADR 0140).
+                oldInvite={selected.status === 'invited' && selected.row.userId === selected.row.membershipId && Boolean(selected.row.operationalRole)}
                 initial={{
                   firstName: selected.row.firstName ?? '',
                   lastName: selected.row.lastName ?? '',
@@ -618,6 +628,9 @@ export function TeamDirectory({
                   licenceExpiry: selected.row.licenceExpiry ? selected.row.licenceExpiry.slice(0, 10) : '',
                   territory: (selected.row.territorySuburbs ?? []).join(', '),
                   operationalRole: selected.row.operationalRole ?? '',
+                  commissionSplitAgent: selected.row.commissionSplitAgent === null ? '' : String(selected.row.commissionSplitAgent),
+                  role: selected.row.role,
+                  memberKind: selected.row.memberKind,
                 }}
               />
             ) : null}

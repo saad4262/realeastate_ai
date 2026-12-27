@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { storageKeySchema } from '../media/storage-key';
 import type { MembershipRole } from '../permissions';
+import { ASSIGNABLE_ROLES, MEMBER_KINDS, roleFitsKind, type MemberKind } from './kinds';
 
 /** Maps wizard operational presets → membership.role (never check role strings in UI). */
 export const operationalRoleSchema = z.enum([
@@ -145,23 +146,19 @@ export const inviteAgentDraftSchema = z.object({
 
 export type InviteAgentDraft = z.infer<typeof inviteAgentDraftSchema>;
 
-/** ADR 0139: who is offered as an agent. Not a permission — `can()` reads the role. */
-export const memberKindSchema = z.enum(['agent', 'staff']);
-export type MemberKind = z.infer<typeof memberKindSchema>;
-
-/** Every role but owner: nobody is invited or edited into owning an agency. */
-export const assignableRoleSchema = z.enum(['agent', 'property_manager', 'assistant', 'admin', 'read_only']);
-export type AssignableRole = z.infer<typeof assignableRoleSchema>;
-
-/** ADR 0139 Q1 (the user, 2026-12-27): the roles each kind may hold. */
-export const ROLES_FOR_KIND: Record<MemberKind, readonly AssignableRole[]> = {
-  agent: ['agent', 'property_manager', 'assistant', 'admin'],
-  staff: ['admin', 'assistant', 'read_only'],
-};
-
-export function roleFitsKind(kind: MemberKind, role: MembershipRole): boolean {
-  return (ROLES_FOR_KIND[kind] as readonly MembershipRole[]).includes(role);
-}
+/** ADR 0139: who is offered as an agent. Not a permission — `can()` reads the role. Values live in kinds.ts (no zod). */
+export {
+  ASSIGNABLE_ROLES,
+  MEMBER_KIND_LABELS,
+  MEMBER_KINDS,
+  ROLE_LABELS,
+  ROLES_FOR_KIND,
+  roleFitsKind,
+  type AssignableRole,
+  type MemberKind,
+} from './kinds';
+export const memberKindSchema = z.enum(MEMBER_KINDS);
+export const assignableRoleSchema = z.enum(ASSIGNABLE_ROLES);
 
 /**
  * The quick invite (ADR 0140). Same names and email rules as v1; licence, territory and phone are the agent's to fill
