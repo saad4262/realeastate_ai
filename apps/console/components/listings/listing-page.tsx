@@ -3,12 +3,16 @@ import { TabLink } from '@/components/tab-link';
 import { Section } from '@/components/section';
 import { notFound } from 'next/navigation';
 import { can, type Actor } from '@repo/core/permissions';
-import { getListingForEdit } from '@repo/core/listings';
+import { getListingForEdit, listingWorkspace } from '@repo/core/listings';
+import { mediaUrl } from '@repo/core/media/url';
+import { hubFontVars } from '@/components/live-hub/fonts';
+import { CrumbBar, Icon, isLand, landLabel, methodLabel, priceOf, shortAddress, STATUS_LABEL, StatusPill, typeLabel, whenLabel } from './stitch-ui';
+import { WorkspaceOverview, WorkspaceRail } from './workspace-overview';
+import w from './stitch.module.css';
 import { MAX_LISTING_PHOTOS, editableExtras, listingPhotos } from '@repo/core/media';
 import { BuyerMatchError, listingBuyers, matchingBuyerCounts } from '@repo/core/buyer-matching';
 import { listingFieldsUsed, listingSnapshotFor, listTemplates, mergeValuesFor, SKIP_REASON_LABELS } from '@repo/core/template-email';
 import { holderOf, isPairedSkillOn, isSkillOn, skillOffMessage } from '@repo/core/skill-switches';
-import contactStyles from '@/components/contacts/contacts.module.css';
 import { ListingForm } from '@/components/listing-form';
 import { ListingPhotosSkeleton } from '@/components/listing-form-skeleton';
 import { ListingPhotos } from '@/components/photo-uploader';
@@ -23,19 +27,32 @@ import { BuyerPicker } from './buyer-picker';
 import { DealTab } from '@/components/deals/deal-tab';
 import styles from './matching-buyers.module.css';
 
-export const LISTING_TABS = ['details', 'photos', 'open_homes', 'documents', 'buyers', 'deal'] as const;
+export const LISTING_TABS = ['overview', 'details', 'photos', 'open_homes', 'deal', 'documents', 'buyers'] as const;
 export type ListingTab = (typeof LISTING_TABS)[number];
-const TAB_LABELS: Record<ListingTab, string> = { details: 'Details', photos: 'Photos', open_homes: 'Inspections & auction', documents: 'Documents', buyers: 'Matching buyers', deal: 'Deal' };
+const TAB_LABELS: Record<ListingTab, string> = {
+  overview: 'Overview',
+  details: 'Property Details',
+  photos: 'Photos',
+  open_homes: 'Inspections & Auction',
+  deal: 'Offers & Transactions',
+  documents: 'Documents',
+  buyers: 'Matching Buyers',
+};
 
+/** No tab (the old Edit link, and every link into a listing before the workspace) still opens the form. */
 export function parseListingTab(raw: unknown): ListingTab {
   const v = Array.isArray(raw) ? raw[0] : raw;
   return (LISTING_TABS as readonly string[]).includes(v as string) ? (v as ListingTab) : 'details';
 }
 
 /**
- * A listing's page, in tabs (ADR 0060, the user's decision 1): Details (the form), Photos, Documents
- * (ADR 0053), Matching buyers and Deal (ADR 0063). Shared by the agency's `/live-listings/[id]/edit` and the agent's
- * `/listings/[id]/edit`; the tab is in the URL. Offers and more fit in later.
+ * A listing's workspace (Stitch "Listing Workspace", docs/mocks/listings/workspace.html; ADR 0060's tabs): the
+ * property header, the tab bar and the persistent rail around the listing's own panels — the form (Property
+ * Details), Photos, Inspections & auction, Deal, Documents (ADR 0053) and Matching buyers — which keep their own
+ * look. Shared by `/live-listings/[id]/edit` and `/listings/[id]/edit`; the tab is in the URL.
+ *
+ * The header and Overview come from one read (listingWorkspace). Nothing the platform does not record is shown:
+ * no campaign tier, no vendor, no portal figures, no offer terms.
  */
 export async function ListingPage({ surface, id, tab }: { surface: 'agency' | 'agent'; id: string; tab: ListingTab }) {
   const session = await requireConsoleAccess(surface);
@@ -46,72 +63,172 @@ export async function ListingPage({ surface, id, tab }: { surface: 'agency' | 'a
   if (!listing) notFound();
   const base = surface === 'agency' ? '/live-listings' : '/listings';
   const href = (t: ListingTab) => (t === 'details' ? `${base}/${id}/edit` : `${base}/${id}/edit?tab=${t}`);
-  // One statement: the same count the Listings table shows.
-  const [counts, openHomeCount, listingActor] = await Promise.all([
+  // One statement each: the same count the Listings table shows, and the workspace's header and Overview.
+  const [counts, openHomeCount, listingActor, ws] = await Promise.all([
     matchingBuyerCounts(db, session.actor, [id]).catch(() => ({}) as Record<string, number>),
     upcomingOpenHomeCount(db, id),
     // The session's actor carries no listing links, so `listing:edit` needs this one (ADR 0081: no edit rights, no tab).
     loadListingActor(session.actor.userId),
+    listingWorkspace(db, session.actor, id),
   ]);
+  if (!ws) notFound();
   const count = counts[id] ?? 0;
   const mayEdit = listingActor !== null && can(listingActor, 'listing:edit', { type: 'listing', id, agencyId: session.actor.agencyId });
+  const c = ws.card;
+  const tz = ws.timeZone;
+  const photo = mediaUrl(c.photoKey);
+  const price = priceOf(c);
+  const lead = ws.agents[0]?.name ?? null;
 
   return (
-    <div style={{ display: 'grid', gap: '1rem' }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: '0.75rem' }}>
-        <div>
-          <h1 style={{ margin: 0, fontFamily: 'var(--font-display, inherit)', fontSize: '1.5rem', letterSpacing: '-0.02em' }}>Edit listing</h1>
-          <p style={{ margin: '0.25rem 0 0', fontSize: '0.8125rem', color: 'var(--text-secondary)' }}>{listing.address}</p>
+    <div data-full-bleed className={`${w.root} ${hubFontVars}`}>
+      <CrumbBar
+        base={base}
+        here="PROPERTY"
+        chip={<span className={`${w.statusChip} ${c.status === 'live' ? '' : w.statusChipQuiet}`}>{c.status === 'live' ? 'Active Listing' : STATUS_LABEL[c.status]}</span>}
+      />
+      <div className={w.wsHead}>
+        <div className={w.wsHeadInner}>
+          <div className={w.wsRow}>
+            <div className={w.wsLeft}>
+              {photo ? (
+                // eslint-disable-next-line @next/next/no-img-element -- the media host's URL
+                <img src={photo} alt={listing.address} className={w.wsPhoto} />
+              ) : (
+                <div className={`${w.wsPhoto} ${w.thumbEmpty}`}>
+                  <Icon name="home" size={26} />
+                </div>
+              )}
+              <div style={{ minWidth: 0 }}>
+                <div className={w.wsTitleRow}>
+                  <h1 className={w.h1}>{shortAddress(listing.address)}</h1>
+                  <StatusPill status={c.status} channel={c.channel} wide />
+                  {listing.listing.isNewBuild ? <span className={`${w.pill} ${w.pillWide} ${w.pBlueB}`}>New build</span> : null}
+                </div>
+                <div className={w.wsMeta}>
+                  <span>
+                    {c.suburb}, {c.state} {c.postcode}
+                  </span>
+                  <span>·</span>
+                  <span>{[isLand(c.propertyType) ? 'Land' : 'Residential', typeLabel(c.propertyType), methodLabel(c)].join(' · ')}</span>
+                </div>
+                <div className={w.wsSpecs}>
+                  {isLand(c.propertyType) ? null : (
+                    <>
+                      {c.bedrooms !== null ? <Spec icon="bed" value={String(c.bedrooms)} label="Bedrooms" /> : null}
+                      {c.bathrooms !== null ? <Spec icon="bathtub" value={String(c.bathrooms)} label="Bathrooms" /> : null}
+                      {c.carSpaces !== null ? <Spec icon="directions_car" value={String(c.carSpaces)} label="Parking" /> : null}
+                    </>
+                  )}
+                  {landLabel(c.landAreaSqm) ? <Spec icon="square_foot" value={landLabel(c.landAreaSqm) as string} label="Land size" /> : null}
+                </div>
+              </div>
+            </div>
+            <div className={w.wsRight}>
+              <div className={w.wsActionsRow}>
+                <div className={w.priceBox}>
+                  <p className={w.priceLabel}>{c.status === 'sold' ? 'Sold for' : c.channel === 'rent' ? 'Rent' : 'Price guide'}</p>
+                  <p className={w.priceValue}>{price.main}</p>
+                </div>
+                <div className={w.wsButtons}>
+                  <Link href={href('open_homes')} className={`${w.btnBlue} ${w.btnSm}`}>
+                    <Icon name="event" size={16} />
+                    <span>Schedule Inspection</span>
+                  </Link>
+                  <Link href={href('deal')} className={`${w.btn} ${w.btnSm}`}>
+                    <Icon name="gavel" size={16} />
+                    <span>Offers &amp; Deal</span>
+                  </Link>
+                  <Link href={href('details')} className={`${w.btn} ${w.btnSm}`}>
+                    <Icon name="edit" size={16} />
+                    <span>Edit</span>
+                  </Link>
+                </div>
+              </div>
+              <div className={w.wsOwner}>
+                <span>
+                  Assigned agent: <strong>{lead ?? 'Nobody'}</strong>
+                </span>
+                {ws.updatedAt ? (
+                  <>
+                    <span>·</span>
+                    <span>
+                      Last updated: <strong>{whenLabel(ws.updatedAt, tz)}</strong>
+                    </span>
+                  </>
+                ) : null}
+                <span>·</span>
+                {/* ADR 0065: everything the agency has on the address — owners, enquiries, appraisals, the deal. */}
+                <Link href={`${surface === 'agency' ? '/properties' : '/my-properties'}/${listing.propertyId}`} className={w.link}>
+                  Property page
+                </Link>
+              </div>
+            </div>
+          </div>
         </div>
-        {/* ADR 0065: everything the agency has on the address — owners, enquiries, appraisals, the deal. */}
-        <Link href={`${surface === 'agency' ? '/properties' : '/my-properties'}/${listing.propertyId}`} className={contactStyles.btnGhost}>
-          Property page
-        </Link>
+        <div className={w.wsTabsBar}>
+          <nav aria-label="Listing sections" className={w.wsTabs}>
+            {LISTING_TABS.map((t) => (
+              <TabLink key={t} href={href(t)} className={`${w.wsTab} ${tab === t ? w.wsTabOn : ''}`} aria-current={tab === t ? 'page' : undefined}>
+                {TAB_LABELS[t]}
+                {t === 'buyers' && count ? <span className={w.tabCount}>{count}</span> : null}
+                {t === 'open_homes' && openHomeCount ? <span className={w.tabCount}>{openHomeCount}</span> : null}
+              </TabLink>
+            ))}
+          </nav>
+        </div>
       </div>
 
-      <nav className={contactStyles.tabs} aria-label="Listing sections">
-        {LISTING_TABS.map((t) => (
-          <TabLink key={t} href={href(t)} className={`${contactStyles.tab} ${tab === t ? contactStyles.tabOn : ''}`} aria-current={tab === t ? 'page' : undefined}>
-            {TAB_LABELS[t]}
-            {t === 'buyers' && count ? <span className={styles.tabCount}>{count}</span> : null}
-            {t === 'open_homes' && openHomeCount ? <span className={styles.tabCount}>{openHomeCount}</span> : null}
-          </TabLink>
-        ))}
-      </nav>
-
-      {tab === 'details' ? <ListingForm backHref={base} initial={listing} /> : null}
-      {tab === 'photos' ? (
-        <Section fallback={<ListingPhotosSkeleton />}>
-          <Photos listingId={id} />
-        </Section>
-      ) : null}
-      {tab === 'open_homes' && mayEdit && listingActor ? (
-        <Section fallback={<ListingPhotosSkeleton />}>
-          <OpenHomes listingId={id} actor={listingActor} />
-        </Section>
-      ) : null}
-      {/* ADR 0081: times are set by this listing's agents or an agency admin. The tab stays, so another agent sees why rather than no tab. */}
-      {tab === 'open_homes' && !mayEdit ? (
-        <p role="note" className={styles.empty}>
-          Inspection and auction times on this listing are set by its listing agent or an agency admin. Ask one of them, or ask an admin to add you to this listing.
-        </p>
-      ) : null}
-      {tab === 'documents' ? (
-        <Section fallback={<p className={styles.empty}>Loading documents…</p>}>
-          <ListingDocuments listingId={id} userId={session.actor.userId} />
-        </Section>
-      ) : null}
-      {tab === 'deal' ? (
-        <Section fallback={<p className={styles.empty}>Loading the deal…</p>}>
-          <DealTab actor={session.actor} listingId={id} surface={surface} />
-        </Section>
-      ) : null}
-      {tab === 'buyers' ? (
-        <Section fallback={<p className={styles.empty}>Finding buyers whose brief fits…</p>}>
-          <MatchingBuyers actor={session.actor} surface={surface} listingId={id} live={listing.status === 'live'} />
-        </Section>
-      ) : null}
+      <div className={w.wsBody}>
+        <div className={w.split}>
+          <div className={w.main}>
+            {tab === 'overview' ? <WorkspaceOverview ws={ws} base={base} href={href} buyers={count} surface={surface} /> : null}
+            {tab === 'details' ? <ListingForm backHref={base} initial={listing} /> : null}
+            {tab === 'photos' ? (
+              <Section fallback={<ListingPhotosSkeleton />}>
+                <Photos listingId={id} />
+              </Section>
+            ) : null}
+            {tab === 'open_homes' && mayEdit && listingActor ? (
+              <Section fallback={<ListingPhotosSkeleton />}>
+                <OpenHomes listingId={id} actor={listingActor} />
+              </Section>
+            ) : null}
+            {/* ADR 0081: times are set by this listing's agents or an agency admin. The tab stays, so another agent sees why rather than no tab. */}
+            {tab === 'open_homes' && !mayEdit ? (
+              <p role="note" className={styles.empty}>
+                Inspection and auction times on this listing are set by its listing agent or an agency admin. Ask one of them, or ask an admin to add you to this listing.
+              </p>
+            ) : null}
+            {tab === 'documents' ? (
+              <Section fallback={<p className={styles.empty}>Loading documents…</p>}>
+                <ListingDocuments listingId={id} userId={session.actor.userId} />
+              </Section>
+            ) : null}
+            {tab === 'deal' ? (
+              <Section fallback={<p className={styles.empty}>Loading the deal…</p>}>
+                <DealTab actor={session.actor} listingId={id} surface={surface} />
+              </Section>
+            ) : null}
+            {tab === 'buyers' ? (
+              <Section fallback={<p className={styles.empty}>Finding buyers whose brief fits…</p>}>
+                <MatchingBuyers actor={session.actor} surface={surface} listingId={id} live={listing.status === 'live'} />
+              </Section>
+            ) : null}
+          </div>
+          <WorkspaceRail ws={ws} href={href} leadsHref={surface === 'agency' ? '/leads' : '/my-leads'} />
+        </div>
+      </div>
     </div>
+  );
+}
+
+function Spec({ icon, value, label }: { icon: string; value: string; label: string }) {
+  return (
+    <span className={w.wsSpec}>
+      <Icon name={icon} size={15} />
+      <strong>{value}</strong> {label}
+    </span>
   );
 }
 

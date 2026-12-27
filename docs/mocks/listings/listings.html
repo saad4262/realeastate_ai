@@ -1,0 +1,396 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Property AI — Listings</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#202124',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#F1F0F4',
+        'on-primary-container': '#202124',
+        'secondary': '#5F5E5F',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#EBE7E7',
+        'on-secondary-container': '#202124',
+        'background': '#FFFFFF',
+        'on-background': '#202124',
+        'surface': '#FFFFFF',
+        'on-surface': '#202124',
+        'surface-panel': '#F7F7F7',
+        'on-surface-panel': '#202124',
+        'surface-container-low': '#F7F7F7',
+        'surface-container': '#F1F0F4',
+        'surface-container-high': '#EBE7E7',
+        'on-surface-variant': '#5F5E5E',
+        'muted-text': '#777777',
+        'border-subtle': '#E5E5E5',
+        'outline': '#777777',
+        'outline-variant': '#E5E5E5',
+        'action-blue': '#1D4ED8',
+        'action-blue-bg': '#EFF6FF',
+        'action-blue-border': '#BFDBFE',
+        'status-confirmed-bg': '#EEF6F0',
+        'status-confirmed-text': '#1E5631',
+        'status-tentative-bg': '#FFF7ED',
+        'status-tentative-text': '#B45309',
+        'status-urgent-bg': '#FCE8E6',
+        'status-urgent-text': '#A50E0E',
+        'status-paused-bg': '#F1F0F4',
+        'status-paused-text': '#5F5E5E',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'xs': '6px',
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'panel-gap': '20px',
+        'section-gap': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '400' }],
+        'headline-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Newsreader:opsz,wght@6..72,600&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; font-variation-settings: 'wght' 350; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-screen w-full flex bg-surface">
+
+    <!-- LEFT SIDEBAR (Shared Property AI App Shell) -->
+    <aside id="manus-sidebar" class="w-[232px] shrink-0 bg-surface-panel border-r border-border-subtle flex flex-col justify-between min-h-screen select-none sticky top-0 h-screen">
+      <div class="flex flex-col px-gutter-sm pt-gutter-md pb-gutter-md gap-gutter-md overflow-y-auto">
+        <div class="flex items-center justify-between px-gutter-sm py-1">
+          <a href="../property-ai-home-variant-3/PropertyAiHomeVariant3-copy-b2f052.html" class="flex items-center gap-gutter-sm text-on-surface">
+            <svg class="w-5 h-5 text-on-surface" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v0"></path>
+              <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"></path>
+              <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"></path>
+              <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+            </svg>
+            <span class="text-headline-md font-semibold tracking-tight" style="font-family: &#39;Newsreader&#39;, serif;">Property AI</span>
+          </a>
+          <button id="collapse-sidebar-btn" type="button" aria-label="Toggle sidebar" class="w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
+          </button>
+        </div>
+
+        <nav aria-label="Primary navigation" class="flex flex-col gap-0.5">
+          <a href="../property-ai-home-variant-3/PropertyAiHomeVariant3-copy-b2f052.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">sensors</span>
+            <span>LIVE HUB</span>
+          </a>
+          <a href="../messages-hub/MessagesHub-copy-1578eb.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">forum</span>
+            <span>Communication Centre</span>
+          </a>
+          <a href="../leads-opportunities/LeadsOpportunities.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">person_search</span>
+            <span>Leads &amp; Opportunities</span>
+          </a>
+          <a href="../property-front-page-variant-2.7-1/PropertyFrontPageVariant271.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">edit_square</span>
+            <span>New Task</span>
+          </a>
+          <a href="../scheduled-timeline/ScheduledTimeline-copy-f4b288.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">hub</span>
+            <span>Schedule Tasks</span>
+          </a>
+          <a href="../leads-opportunities/LeadsOpportunities-copy-90bfee.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">contacts</span>
+            <span>CRM and Contacts</span>
+          </a>
+          <a href="ListingsOverview.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface bg-surface-container transition-colors">
+            <span class="material-symbols-outlined text-[17px] text-on-surface" aria-hidden="true">home_work</span>
+            <span>Property Listings</span>
+          </a>
+          <a href="../your-ai-workforce/YourAiWorkforce-copy-d1f883.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">smart_toy</span>
+            <span>AI Agents</span>
+          </a>
+        </nav>
+
+        <div class="flex flex-col gap-0.5">
+          <span class="px-gutter-sm pb-0.5 text-label-sm font-label text-on-surface-variant">My Agents</span>
+          <a href="../property-comparison-ai/PropertyComparisonAi.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">apps</span>
+            <span>Comparison AI</span>
+          </a>
+          <a href="../property-property-monitor-variant-1/PropertyPropertyMonitorVariant1.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">newsstand</span>
+            <span>Property Monitor</span>
+          </a>
+          <a href="../property-make-an-offer-ai-variant-1/PropertyMakeAnOfferAiVariant1.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container transition-colors">
+            <span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">desktop_windows</span>
+            <span>Make an Offer AI</span>
+          </a>
+        </div>
+
+        <div class="flex flex-col gap-0.5">
+          <span class="px-gutter-sm pb-0.5 text-label-sm font-label text-on-surface-variant">Searches</span>
+          <a href="../property-listing-workspace/PropertyListingWorkspace.html" class="px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container truncate">12 Smith Street, Richmond</a>
+          <a href="AllListings.html" class="px-gutter-sm py-1 rounded-sm text-body-md text-on-surface hover:bg-surface-container truncate">All active Richmond listings</a>
+        </div>
+      </div>
+
+      <div class="px-gutter-md py-gutter-md border-t border-border-subtle flex items-center justify-between">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <div class="w-7 h-7 rounded-full bg-error text-on-error text-label-md font-semibold flex items-center justify-center shrink-0">W</div>
+          <span class="text-body-md font-medium text-on-surface truncate">Wahid Najibi</span>
+        </div>
+        <div class="flex items-center gap-gutter-xs text-on-surface-variant shrink-0">
+          <button type="button" aria-label="Connected devices" class="w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center"><span class="material-symbols-outlined text-[17px]">devices</span></button>
+          <button type="button" aria-label="Notifications" class="relative w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center"><span class="material-symbols-outlined text-[17px]">notifications</span><span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-error"></span></button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="flex-1 min-w-0 flex flex-col min-h-screen bg-surface">
+
+      <!-- Top Workspace Tabs Bar -->
+      <header class="w-full border-b border-border-subtle px-page-margin h-12 flex items-center justify-between bg-surface shrink-0">
+        <div class="flex items-center gap-gutter-md h-full min-w-0">
+          <button id="expand-sidebar-btn" type="button" aria-label="Expand sidebar" hidden class="w-8 h-8 rounded-sm border border-border-subtle hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
+          </button>
+          <nav aria-label="Listings views" class="flex items-center gap-panel-gap h-full overflow-x-auto">
+            <a href="ListingsOverview.html" aria-current="page" class="h-full inline-flex items-center gap-gutter-xs text-label-lg font-label text-action-blue border-b-2 border-action-blue whitespace-nowrap shrink-0">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">home_work</span>
+              <span>LISTINGS</span>
+            </a>
+            <a href="AllListings.html" class="h-full inline-flex items-center gap-gutter-xs text-label-lg font-label text-on-surface-variant hover:text-on-surface border-b-2 border-transparent whitespace-nowrap shrink-0">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">format_list_bulleted</span>
+              <span>ALL LISTINGS</span>
+            </a>
+          </nav>
+        </div>
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <span class="px-2.5 py-1 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-label inline-flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-status-confirmed-text"></span>
+            <span>45 Live Listings</span>
+          </span>
+        </div>
+      </header>
+
+      <!-- Page Content -->
+      <div class="flex-1 flex flex-col px-page-margin py-section-gap gap-panel-gap max-w-[1600px] w-full mx-auto">
+
+        <!-- Page Header -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <div class="w-10 h-10 rounded-md bg-action-blue-bg border border-action-blue-border text-action-blue flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">home_work</span>
+            </div>
+            <div>
+              <h1 class="font-display text-display-md text-on-surface tracking-tight">Listings</h1>
+              <p class="text-body-md text-on-surface-variant">Portfolio command centre for active campaigns, open homes, and incoming offers.</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <a href="AllListings.html" class="inline-flex items-center gap-gutter-xs px-3 py-1.5 rounded-sm border border-border-subtle bg-surface hover:bg-surface-panel text-label-lg font-label text-on-surface transition-colors">
+              <span class="material-symbols-outlined text-[17px] text-on-surface-variant">format_list_bulleted</span>
+              <span>View All Listings (184)</span>
+            </a>
+            <button type="button" class="inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded-sm bg-action-blue hover:bg-blue-800 text-on-primary text-label-lg font-label transition-colors">
+              <span class="material-symbols-outlined text-[17px]">add</span>
+              <span>New Listing</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 KPI Cards -->
+        <section aria-label="Listings KPIs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+          <div class="bg-surface border border-border-subtle rounded-md p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div class="flex items-start gap-gutter-md min-w-0">
+              <div class="w-9 h-9 rounded-sm bg-action-blue-bg border border-action-blue-border text-action-blue flex items-center justify-center shrink-0 mt-0.5"><span class="material-symbols-outlined text-[19px]">real_estate_agent</span></div>
+              <div>
+                <p class="text-label-md font-label text-on-surface-variant">Active Listings</p>
+                <p class="font-display text-display-md text-on-surface mt-0.5">45</p>
+                <p class="text-body-sm text-status-confirmed-text mt-0.5">31 Sale · 14 Lease</p>
+              </div>
+            </div>
+            <svg class="w-16 h-10 shrink-0 text-action-blue" viewBox="0 0 64 40" fill="none"><path d="M2 34L14 26L26 29L38 17L50 20L62 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </div>
+
+          <div class="bg-surface border border-border-subtle rounded-md p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div class="flex items-start gap-gutter-md min-w-0">
+              <div class="w-9 h-9 rounded-sm bg-status-confirmed-bg border border-border-subtle text-status-confirmed-text flex items-center justify-center shrink-0 mt-0.5"><span class="material-symbols-outlined text-[19px]">gavel</span></div>
+              <div>
+                <p class="text-label-md font-label text-on-surface-variant">Under Offer / Contract</p>
+                <p class="font-display text-display-md text-on-surface mt-0.5">12</p>
+                <p class="text-body-sm text-on-surface-variant mt-0.5">$11.4M total volume</p>
+              </div>
+            </div>
+            <svg class="w-16 h-10 shrink-0 text-status-confirmed-text" viewBox="0 0 64 40" fill="none"><path d="M2 32L14 28L26 21L38 23L50 14L62 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </div>
+
+          <div class="bg-surface border border-border-subtle rounded-md p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div class="flex items-start gap-gutter-md min-w-0">
+              <div class="w-9 h-9 rounded-sm bg-surface-container border border-border-subtle text-on-surface flex items-center justify-center shrink-0 mt-0.5"><span class="material-symbols-outlined text-[19px]">visibility</span></div>
+              <div>
+                <p class="text-label-md font-label text-on-surface-variant">Total Campaign Views</p>
+                <p class="font-display text-display-md text-on-surface mt-0.5">64.2k</p>
+                <p class="text-body-sm text-status-confirmed-text mt-0.5">+18% this week</p>
+              </div>
+            </div>
+            <svg class="w-16 h-10 shrink-0 text-secondary" viewBox="0 0 64 40" fill="none"><path d="M2 33L16 27L28 24L40 26L52 14L62 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </div>
+
+          <div class="bg-surface border border-border-subtle rounded-md p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div class="flex items-start gap-gutter-md min-w-0">
+              <div class="w-9 h-9 rounded-sm bg-status-tentative-bg border border-border-subtle text-status-tentative-text flex items-center justify-center shrink-0 mt-0.5"><span class="material-symbols-outlined text-[19px]">schedule</span></div>
+              <div>
+                <p class="text-label-md font-label text-on-surface-variant">Expiring Authorities</p>
+                <p class="font-display text-display-md text-on-surface mt-0.5">4</p>
+                <p class="text-body-sm text-status-tentative-text mt-0.5">Within 14 days</p>
+              </div>
+            </div>
+            <svg class="w-16 h-10 shrink-0 text-status-tentative-text" viewBox="0 0 64 40" fill="none"><path d="M2 30L16 25L28 28L40 22L52 24L62 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </div>
+        </section>
+
+        <!-- Main 2-Column Listings Hub -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 flex flex-col gap-5">
+            <!-- Priority Active Listings -->
+            <section class="border border-border-subtle rounded-md bg-surface p-4">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="text-title-sm text-on-surface">Priority Active Campaigns</h2>
+                <a href="AllListings.html" class="text-label-md font-label text-action-blue hover:underline">Open All Listings →</a>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-body-sm">
+                <a href="../property-listing-workspace/PropertyListingWorkspace.html" class="p-3.5 rounded-md bg-surface-panel border border-border-subtle hover:border-action-blue transition-colors flex flex-col gap-2.5">
+                  <div class="flex items-start gap-3">
+                    <img src="IMG" alt="12 Smith Street, Richmond" class="w-16 h-16 rounded-sm object-cover border border-border-subtle shrink-0" data-stitch-original-src="1f388ddcded4aced===../../images/image_1.png">
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="font-mono text-mono-sm text-muted-text">AL-00248</span>
+                        <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm">Active</span>
+                      </div>
+                      <p class="font-medium text-on-surface mt-0.5 truncate">12 Smith Street, Richmond</p>
+                      <p class="text-on-surface-variant">$850,000 – $920,000 · 3 Bed · 2 Bath</p>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between pt-2 border-t border-border-subtle text-label-sm text-on-surface-variant">
+                    <span>8,420 views · 42 enquiries · 2 offers</span>
+                    <span class="text-action-blue font-medium">Open workspace →</span>
+                  </div>
+                </a>
+
+                <a href="../property-listing-workspace/PropertyListingWorkspace.html" class="p-3.5 rounded-md bg-surface-panel border border-border-subtle hover:border-action-blue transition-colors flex flex-col gap-2.5">
+                  <div class="flex items-start gap-3">
+                    <div class="w-16 h-16 rounded-sm bg-surface-container border border-border-subtle flex items-center justify-center shrink-0 text-on-surface-variant"><span class="material-symbols-outlined text-[24px]">home</span></div>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="font-mono text-mono-sm text-muted-text">AL-00247</span>
+                        <span class="px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue text-label-sm">Under Offer</span>
+                      </div>
+                      <p class="font-medium text-on-surface mt-0.5 truncate">24 Park Ave, South Yarra</p>
+                      <p class="text-on-surface-variant">$1,300,000 – $1,420,000 · 4 Bed · 2 Bath</p>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between pt-2 border-t border-border-subtle text-label-sm text-on-surface-variant">
+                    <span>6,110 views · 29 enquiries · 3 offers</span>
+                    <span class="text-action-blue font-medium">Open workspace →</span>
+                  </div>
+                </a>
+              </div>
+            </section>
+
+            <!-- Upcoming Open Homes & Recent Offers -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <section class="border border-border-subtle rounded-md bg-surface p-4">
+                <h2 class="text-title-sm text-on-surface mb-3">This Weekend&#39;s Open Homes</h2>
+                <div class="divide-y divide-border-subtle text-body-sm">
+                  <div class="py-2 flex justify-between"><div><p class="font-medium text-on-surface">12 Smith Street, Richmond</p><p class="text-muted-text">Sat 28 Dec 11:00am · 9 registered</p></div><span class="text-action-blue">Sarah W.</span></div>
+                  <div class="py-2 flex justify-between"><div><p class="font-medium text-on-surface">19 Barkly St, St Kilda</p><p class="text-muted-text">Sat 28 Dec 12:15pm · 6 registered</p></div><span class="text-action-blue">Daniel S.</span></div>
+                  <div class="py-2 flex justify-between"><div><p class="font-medium text-on-surface">142 High St, Prahran</p><p class="text-muted-text">Sat 28 Dec 1:30pm · 4 registered</p></div><span class="text-action-blue">Mark W.</span></div>
+                </div>
+              </section>
+
+              <section class="border border-border-subtle rounded-md bg-surface p-4">
+                <h2 class="text-title-sm text-on-surface mb-3">Recent Offers &amp; Applications</h2>
+                <div class="divide-y divide-border-subtle text-body-sm">
+                  <div class="py-2 flex justify-between"><div><p class="font-medium text-on-surface">12 Smith St · $910,000</p><p class="text-muted-text">James Anderson · Unconditional</p></div><span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm">Review</span></div>
+                  <div class="py-2 flex justify-between"><div><p class="font-medium text-on-surface">24 Park Ave · $1,385,000</p><p class="text-muted-text">Elena Rostova · 14d finance</p></div><span class="px-2 py-0.5 rounded-full bg-status-tentative-bg text-status-tentative-text text-label-sm">Countered</span></div>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <!-- Right Rail: AI Listings Intelligence -->
+          <aside class="lg:col-span-1 flex flex-col gap-4">
+            <div class="border border-border-subtle rounded-md bg-surface-panel p-4 flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[17px] text-action-blue">auto_awesome</span><h2 class="text-title-sm text-on-surface">AI Portfolio Intelligence</h2></div>
+                <span class="px-2 py-0.5 rounded-full bg-surface border border-border-subtle text-label-sm">AI generated</span>
+              </div>
+              <p class="text-body-sm text-on-surface-variant leading-relaxed">
+                <strong>12 Smith Street, Richmond</strong> is outperforming the Richmond median by +14% in enquiry velocity and has 2 active offers. Meanwhile, 4 listings have authorities expiring within 14 days.
+              </p>
+              <a href="../property-listing-workspace/PropertyListingWorkspace.html" class="w-full py-2 rounded-sm bg-action-blue hover:bg-blue-800 text-on-primary text-center text-label-md font-label transition-colors">Inspect 12 Smith St Workspace</a>
+            </div>
+          </aside>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const sidebar = document.getElementById("manus-sidebar");
+      const collapseBtn = document.getElementById("collapse-sidebar-btn");
+      const expandBtn = document.getElementById("expand-sidebar-btn");
+      if (collapseBtn && expandBtn && sidebar) {
+        collapseBtn.addEventListener("click", () => { sidebar.hidden = true; expandBtn.hidden = false; });
+        expandBtn.addEventListener("click", () => { sidebar.hidden = false; expandBtn.hidden = true; });
+      }
+    })();
+  </script>
+
+</body></html>

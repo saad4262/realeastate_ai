@@ -10,8 +10,10 @@ test('Land asks for its size first, hides the rooms, and saves a sale typed land
   await page.goto(`${urls.agency}/live-listings/new`);
   await page.getByRole('button', { name: /^Land/ }).click();
   await expect(page.locator('#bedrooms')).toHaveCount(0);
-  await expect(page.locator('#propertyType option')).toHaveText(['Land', 'Acreage']);
-  await expect(page.getByLabel('Land size (m²)')).toBeVisible();
+  await expect(page.locator('#propertyType option')).toHaveText(['Residential land', 'Acreage']);
+  // Land takes its size in m², ha or acres (ADR 0127 amended), so the label carries no unit.
+  await expect(page.getByLabel('Land size', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Land size unit')).toBeVisible();
   await expect(page.locator('#isNewBuild')).toHaveCount(0);
 
   await page.locator('#streetNumber').fill('7');

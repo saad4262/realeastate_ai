@@ -1276,3 +1276,16 @@ passes ~10 entries, move the older ones to a new archive file.
   working before its migration (checked: a missing key reads null). Board: seven pills as drawn, Closed only when needed.
   Checks: core/console/db/smoke/e2e typecheck, eslint, leads 95 tests + break-tests red, db 37, migration rules, e2e green on DEV
   (closes a lead as Converted through the control). Production migration 0126: not run (no production credentials here).
+
+## 2026-12-27 — Claude Code (Windows) — LISTINGS: STITCH LOOK, ALREADY SOLD, FLEXIBLE CSV
+- Goal: the user's ask — connect the Stitch "Listings" screens (overview, All Listings, workspace) to our listings without losing
+  any field; Buy / Rent / Land (land = sale + property_type, never a channel); Sold two ways (Mark as sold, and Already sold from
+  the form or CSV); flexible CSV; the form restyled in the same look ("Raasta 2": our form, not a Stitch one — Stitch drew none).
+- Done: commit 1 (4 form/data fixes + CSV rules, tests) and commit 2 (screens, core reads, recordPastSale, e2e updates, ADR 0138
+  amendment, help lines for /all). Visual loop against the mocks: fixed row height, one-line rows, KPI tones, For Lease pill,
+  "/ week", ownership spacing, menu opening upward near the window bottom, muted grey #777 → #6b6b6b (axe 4.5:1).
+- Decisions: the table's quick Publish button moved into the ⋯ menu (rows stay one line); Buyers count rides in the Workspace
+  cell; the checkbox column shows only when approvals wait; an agent may record a past sale of their own (listing:sell).
+- Gotchas: e2e global teardown deletes EVERY e2e world (slug `e2e…`), including a hand-seeded one; lvh.me needs
+  `--host-resolver-rules=MAP *.lvh.me 127.0.0.1` here; `next dev` with NEXT_DIST_DIR rewrites next-env.d.ts (restored).
+- Not done: push/merge (needs the go); smoke groups not run.

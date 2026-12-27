@@ -5,6 +5,7 @@ import {
   listAgencyListingsPage,
   getListingForEdit,
 } from './list-listings';
+import { listListingBook, listingsOverview, listingWorkspace } from './listing-book';
 import { searchPublicListings, liveSuburbs, livePropertyTypes, searchOpenInspections, searchPublicPins, getListingPage, suburbPicks, directoryListings } from './search-listings';
 import { agencyPage, agentPage } from './directory-pages';
 import { addressDestination } from './listing-detail';
@@ -146,6 +147,22 @@ describe('reads cost a fixed number of queries', () => {
     const { db, count } = countingDb();
     await listAgencyListingsPage(db, actor, { mine: true, limit: 25 });
     expect(count()).toBe(1);
+  });
+
+  it('the Stitch listings screens are one query each: All Listings (tabs, filters, views, enquiries, offers), the overview, a workspace', async () => {
+    // Each figure is a subselect or a CTE of the same statement. A second read for the tab counts, or one per row for
+    // views or enquiries, is the regression this refuses.
+    for (const read of [
+      (db: Db) => listListingBook(db, actor, { tab: 'land', q: 'pakenham', type: 'land', agentId: '22222222-2222-4222-8222-222222222222', limit: 25, offset: 25 }),
+      (db: Db) => listListingBook(db, { ...actor, membershipRole: 'agent' }, { mine: true, limit: 25 }),
+      (db: Db) => listingsOverview(db, actor),
+      (db: Db) => listingsOverview(db, { ...actor, membershipRole: 'agent' }, { mine: true }),
+      (db: Db) => listingWorkspace(db, actor, '33333333-3333-4333-8333-333333333333'),
+    ]) {
+      const { db, count } = countingDb();
+      await read(db);
+      expect(count()).toBe(1);
+    }
   });
 
   /**

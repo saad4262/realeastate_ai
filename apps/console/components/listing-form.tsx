@@ -7,11 +7,13 @@ import { useState, useTransition, type FormEvent } from 'react';
 import {
   AU_STATES,
   createListingInputSchema,
+  createPastSaleInputSchema,
   landInputValue,
   landSqm,
   PROPERTY_TYPES,
   propertyTypeLabel,
   listingFieldErrors,
+  soldDetailsSchema,
   updateListingInputSchema,
   updateSoldListingInputSchema,
   type LandUnit,
@@ -20,7 +22,7 @@ import {
   type ListingForEdit,
 } from '@repo/core/listings/schema';
 import type { ResolvedPlace } from '@repo/core/geo/schema';
-import { createListingAction, updateListingAction } from '@/lib/listing-actions';
+import { createListingAction, recordPastSaleAction, updateListingAction } from '@/lib/listing-actions';
 import { AddressAutocomplete } from '@/components/address-autocomplete';
 import { PinField } from '@/components/pin-field';
 import {
@@ -33,13 +35,18 @@ import styles from './listing-form.module.css';
 
 /**
  * ADR 0127: what the agent is listing. Land is a sale whose type is land or acreage, not a new column,
- * so a sold plot and the Build tab both read the facts already stored. Sold is not picked here.
+ * so a sold plot and the Build tab both read the facts already stored.
+ *
+ * ADR 0138 (amended 2026-12-27): "Already sold" records a past sale — a sale (`channel` sale, a home or a plot)
+ * written and turned `sold` in one step by recordPastSale, with its price and date. Only when adding: a live
+ * listing is marked sold from All Listings, and an existing listing's kind is what it was saved as.
  */
-type ListingKind = 'buy' | 'rent' | 'land';
+type ListingKind = 'buy' | 'rent' | 'land' | 'sold';
 const KINDS: { id: ListingKind; label: string; hint: string }[] = [
   { id: 'buy', label: 'Buy', hint: 'A home for sale' },
   { id: 'rent', label: 'Rent', hint: 'A home for rent' },
   { id: 'land', label: 'Land', hint: 'A plot for sale' },
+  { id: 'sold', label: 'Already sold', hint: 'A past sale, for the record' },
 ];
 const LAND_TYPES = ['land', 'acreage'] as const;
 
@@ -47,6 +54,13 @@ function kindOf(initial: ListingForEdit | null): ListingKind {
   if (initial?.listing.channel === 'rent') return 'rent';
   const type = initial?.property.propertyType?.toLowerCase();
   return type === 'land' || type === 'acreage' ? 'land' : 'buy';
+}
+
+/** "3/12 Smith Street, Richmond" — the headline of a past sale that kept none (the CSV import's rule). */
+function addressHeadline(a: { unit: string; streetNumber: string; street: string; suburb: string }): string {
+  const street = [a.streetNumber, a.street].map((x) => x.trim()).filter(Boolean).join(' ');
+  const line = a.unit.trim() && street ? `${a.unit.trim()}/${street}` : street;
+  return [line, a.suburb.trim()].filter(Boolean).join(', ');
 }
 
 /** Blank strings must not reach the schema as "" where a number is expected. */
@@ -133,6 +147,7 @@ export function ListingForm({
   const [kind, setKind] = useState<ListingKind>(() => kindOf(initial));
   const channel: ListingChannel = kind === 'rent' ? 'rent' : 'sale';
   const isLand = kind === 'land';
+  const isSold = kind === 'sold';
   const initialType = initial?.property.propertyType?.toLowerCase() ?? '';
   const [address, setAddress] = useState<AddressState>(() => addressFrom(initial));
   const [errors, setErrors] = useState<ListingFieldErrors>({});
@@ -324,7 +339,8 @@ export function ListingForm({
       },
       listing: {
         channel,
-        headline: get('headline'),
+        // A past sale rarely kept its ad copy: a blank headline is the address, as the CSV import does.
+        headline: get('headline').trim() || (isSold ? addressHeadline(address) : ''),
         description: opt(get('description')),
         priceDisplay: opt(get('priceDisplay')),
         priceFrom: opt(get('priceFrom')),
@@ -346,10 +362,14 @@ export function ListingForm({
     // Same contract the server enforces, so a bad draft never needs a round
     // trip to come back as an error.
     // A recorded sale keeps its edit without an asking price, as the server does (soldListingDraftSchema).
-    const schema = editing ? (initial.status === 'sold' ? updateSoldListingInputSchema : updateListingInputSchema) : createListingInputSchema;
+    const schema = editing
+      ? initial.status === 'sold' ? updateSoldListingInputSchema : updateListingInputSchema
+      : isSold ? createPastSaleInputSchema : createListingInputSchema;
     const parsed = schema.safeParse(input);
-    if (!parsed.success) {
-      const fieldErrors = listingFieldErrors(parsed.error.issues);
+    // The sale's own figures, checked here by the same schema Mark sold and the server use.
+    const sale = isSold ? soldDetailsSchema.safeParse({ soldPrice: opt(get('soldPrice')), soldDate: opt(get('soldDate')) }) : null;
+    if (!parsed.success || (sale && !sale.success)) {
+      const fieldErrors = listingFieldErrors([...(parsed.success ? [] : parsed.error.issues), ...(sale && !sale.success ? sale.error.issues : [])]);
       // Paths arrive as property.suburb / listing.priceTo; the inputs are named
       // by their leaf, so flatten before showing them.
       const flat: ListingFieldErrors = {};
@@ -370,7 +390,9 @@ export function ListingForm({
     startSaving(async () => {
       const result = editing
         ? await updateListingAction(initial.id, parsed.data)
-        : await createListingAction(parsed.data);
+        : isSold && sale?.success
+          ? await recordPastSaleAction(parsed.data, { soldPrice: sale.data.soldPrice, soldDate: get('soldDate') })
+          : await createListingAction(parsed.data);
 
       if (!result.ok) {
         if ('field' in result && result.field) {
@@ -415,6 +437,14 @@ export function ListingForm({
         }
       }
 
+      // A recorded sale is finished: it opens on its workspace, where the sale is on the address's history.
+      if (isSold && 'listingId' in result) {
+        toast({ variant: 'success', title: 'Sale recorded', description: 'It is on the address’s sale history now. Nothing else was published.' });
+        router.push(`${backHref}/${result.listingId}/edit?tab=overview`);
+        router.refresh();
+        return;
+      }
+
       // ADR 0124: a new listing goes straight to its Open homes tab, where inspection and auction times are added.
       if (!editing && 'listingId' in result) {
         toast({ variant: 'success', title: 'Listing saved as a draft', description: 'Now add its open homes and auction time. Nothing is public until it is published.' });
@@ -444,7 +474,7 @@ export function ListingForm({
   const landField = (
     <div className={styles.field}>
       <label htmlFor="landAreaSqm">{isLand ? 'Land size' : 'Land (m²)'}</label>
-      <div className="flex gap-2">
+      <div className={styles.inline}>
         <input
           id="landAreaSqm"
           name="landAreaSqm"
@@ -453,7 +483,8 @@ export function ListingForm({
           placeholder={isLand ? '54.23' : '420'}
           defaultValue={savedLand === null ? '' : landInputValue(savedLand, savedInHa ? 'ha' : 'sqm')}
         />
-        {isLand && (
+        {/* A plot, or a past sale that may be one: the size can be typed in ha or acres. */}
+        {(isLand || isSold) && (
           <select name="landUnit" aria-label="Land size unit" className={styles.select} defaultValue={savedInHa ? 'ha' : 'sqm'}>
             <option value="sqm">m²</option>
             <option value="ha">ha</option>
@@ -471,10 +502,12 @@ export function ListingForm({
         <h2 className={styles.sectionTitle}>What are you listing?</h2>
         <p className={styles.sectionHint}>
           This decides which fields and prices apply. Land is shown in the public Build search.
-          A listing becomes sold later, from the listing.
+          {editing
+            ? ' A listing becomes sold from All Listings (Mark sold).'
+            : ' Already sold records a past sale for the address’s history; a live listing is marked sold later, from All Listings.'}
         </p>
         <div className={styles.channels}>
-          {KINDS.map((k) => (
+          {KINDS.filter((k) => !editing || k.id !== 'sold').map((k) => (
             <button
               key={k.id}
               type="button"
@@ -624,7 +657,7 @@ export function ListingForm({
               key={kind}
               id="propertyType"
               name="propertyType"
-              className={invalid('propertyType')}
+              className={`${invalid('propertyType')} ${styles.select}`}
               defaultValue={
                 isLand
                   ? (LAND_TYPES as readonly string[]).includes(initialType) ? initialType : 'land'
@@ -743,19 +776,42 @@ export function ListingForm({
         />
       </section>
 
+      {isSold ? (
+        <section className={`${styles.section} ${styles.saleBox}`}>
+          <h2 className={styles.sectionTitle}>The sale</h2>
+          <p className={styles.sectionHint}>
+            What it sold for and when. Recorded as sold straight away and added to the address&apos;s public sale history; it is
+            never shown as an ad. The same address and sold date can be recorded once.
+          </p>
+          <div className={styles.grid}>
+            <div className={styles.field}>
+              <label htmlFor="soldPrice">Sold price ($) *</label>
+              <input id="soldPrice" name="soldPrice" inputMode="decimal" required className={invalid('soldPrice')} placeholder="925000" aria-invalid={Boolean(errors.soldPrice)} />
+              <Err name="soldPrice" />
+            </div>
+            <div className={styles.field}>
+              <label htmlFor="soldDate">Sold date *</label>
+              <input id="soldDate" name="soldDate" type="date" required max={new Date().toLocaleDateString('en-CA')} className={invalid('soldDate')} aria-invalid={Boolean(errors.soldDate)} />
+              <Err name="soldDate" />
+            </div>
+          </div>
+        </section>
+      ) : null}
+
       <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>The advertisement</h2>
+        <h2 className={styles.sectionTitle}>{isSold ? 'The listing (optional)' : 'The advertisement'}</h2>
         <p className={styles.sectionHint}>
-          The price shown to buyers and the numbers used for filtering are stored separately —
-          write the copy you want, and give the range you want it to match on.
+          {isSold
+            ? 'What the ad said, if you have it. A blank headline is the address. The asking price is optional for a past sale.'
+            : 'The price shown to buyers and the numbers used for filtering are stored separately — write the copy you want, and give the range you want it to match on.'}
         </p>
         <div className={styles.grid}>
           <div className={`${styles.field} ${styles.wide}`}>
-            <label htmlFor="headline">Headline *</label>
+            <label htmlFor="headline">{isSold ? 'Headline' : 'Headline *'}</label>
             <input
               id="headline"
               name="headline"
-              required
+              required={!isSold}
               className={invalid('headline')}
               placeholder="Beachfront three bedder with district views"
               aria-invalid={Boolean(errors.headline)}
@@ -767,7 +823,7 @@ export function ListingForm({
           {/* ADR 0099: the public site's Build ("New homes") tab searches this. Land is always there (ADR 0127). */}
           {!isLand && (
             <div className={`${styles.field} ${styles.wide}`}>
-              <label htmlFor="isNewBuild" className="flex items-center gap-2">
+              <label htmlFor="isNewBuild" className={styles.check}>
                 <input
                   id="isNewBuild"
                   name="isNewBuild"
@@ -844,6 +900,7 @@ export function ListingForm({
                 />
                 <Err name="priceTo" />
               </div>
+              {isSold ? null : (
               <div className={styles.field}>
                 <label htmlFor="auctionEstimate">Reserve price ($)</label>
                 <input
@@ -861,6 +918,7 @@ export function ListingForm({
                 </p>
                 <Err name="auctionEstimate" />
               </div>
+              )}
             </>
           )}
 
@@ -880,7 +938,7 @@ export function ListingForm({
             <legend>Property highlights</legend>
             <p className={styles.sectionHint}>Up to three, shown on the public listing. A short title and one line each.</p>
             {[0, 1, 2].map((i) => (
-              <div key={i} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 2fr)', gap: '0.5rem', marginTop: '0.5rem' }}>
+              <div key={i} className={styles.highlight}>
                 <input
                   name={`highlightTitle${i}`}
                   aria-label={`Highlight ${i + 1} title`}
@@ -927,15 +985,19 @@ export function ListingForm({
               : 'Saving…'
             : editing
               ? 'Save changes'
-              : 'Save as draft'}
+              : isSold
+                ? 'Record the sale'
+                : 'Save as draft'}
         </button>
         <button type="button" className={styles.ghost} onClick={() => router.push(backHref)}>
           Cancel
         </button>
         <p className={styles.note}>
           {editing
-            ? 'Editing never changes whether a listing is public. Publish and withdraw stay on the listings table.'
-            : 'Saved listings start as drafts. Nothing reaches the public site until it is published.'}
+            ? 'Editing never changes whether a listing is public. Publish and withdraw stay on All Listings.'
+            : isSold
+              ? 'A recorded sale is never an ad: it goes straight to the address’s sale history.'
+              : 'Saved listings start as drafts. Nothing reaches the public site until it is published.'}
         </p>
       </div>
     </form>

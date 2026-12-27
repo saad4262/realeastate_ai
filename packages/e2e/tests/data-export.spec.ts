@@ -220,7 +220,7 @@ test('DA4, DA5: listings — the owner’s book, the agent’s own; the file goe
   await codeEntered(w.a.owner.id);
   await sql`insert into export_code (agency_id, user_id, code_hash, expires_at, verified_at) values (${w.b.agencyId}, ${w.b.agent.id}, 'e2e', now() + interval '10 minutes', now())`;
   const owner = await as(browser, urls.agency, w.a.owner.email);
-  await owner.goto(`${urls.agency}/live-listings`);
+  await owner.goto(`${urls.agency}/live-listings/all`);
   const book = rows((await download(owner, () => owner.getByRole('link', { name: /Export CSV/ }).click())).bytes);
   expect(ids(book)).toEqual([w.a.liveListingId, w.a.draftListingId].sort());
   const live = book.find((x) => x.id === w.a.liveListingId)!;
@@ -228,7 +228,7 @@ test('DA4, DA5: listings — the owner’s book, the agent’s own; the file goe
   expect(live.price_from).toBe('900000');
 
   const other = await as(browser, urls.agent, w.b.agent.email);
-  await other.goto(`${urls.agent}/listings`);
+  await other.goto(`${urls.agent}/listings/all`);
   const empty = rows((await download(other, () => other.getByRole('link', { name: /Export CSV/ }).click())).bytes);
   expect(empty).toEqual([]);
   // DA5: the owner's file into agency B, through the import's own screens.

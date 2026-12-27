@@ -34,9 +34,15 @@ test('publish a listing: the owner publishes a draft and it is live', async ({ p
   const w = world();
   // The owner sees every listing of the agency on the agency surface (their own "My Listings" holds only theirs).
   await signIn(page, urls.agency, w.a.owner.email);
-  await page.goto(`${urls.agency}/live-listings`);
+  await page.goto(`${urls.agency}/live-listings/all`);
   const row = page.locator('tr', { hasText: /2 E2E Street/ });
-  await row.getByRole('button', { name: /publish/i }).click();
+  // A row's status moves live in its ⋯ menu (the Stitch table keeps one line a row).
+  // Clicked again until the menu shows: a dev server can hand over the page before React has wired the button.
+  await expect(async () => {
+    await row.getByRole('button', { name: /more actions/i }).click();
+    await expect(page.getByRole('menuitem', { name: /^publish$/i })).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 90_000 });
+  await page.getByRole('menuitem', { name: /^publish$/i }).click();
   const sql = sqlClient();
   await expect.poll(async () => (await sql`select status::text as s from listing where id = ${w.a.draftListingId}`)[0]?.s, { timeout: 60_000 }).toBe('live');
   await sql.end();

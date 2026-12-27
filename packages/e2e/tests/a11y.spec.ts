@@ -42,8 +42,11 @@ test('the agent desk: contacts, leads, a contacts import', async ({ page }) => {
   }
 });
 
-test('the agency console: listings', async ({ page }) => {
-  await signIn(page, urls.agency, world().a.owner.email);
-  await page.goto(`${urls.agency}/live-listings`, { waitUntil: 'networkidle' });
-  expect.soft(await serious(page)).toEqual([]);
+test('the agency console: listings — the overview, the book, a workspace and the form', async ({ page }) => {
+  const w = world();
+  await signIn(page, urls.agency, w.a.owner.email);
+  for (const path of ['/live-listings', '/live-listings/all', `/live-listings/${w.a.liveListingId}/edit?tab=overview`, '/live-listings/new']) {
+    await page.goto(`${urls.agency}${path}`, { waitUntil: 'networkidle' });
+    expect.soft(await serious(page), path).toEqual([]);
+  }
 });

@@ -5,6 +5,7 @@ import {
   approveListings,
   createListing,
   deleteListing,
+  recordPastSale,
   setListingStatus,
   toListingError,
   updateListing,
@@ -54,6 +55,8 @@ export async function createListingAction(
 
     revalidatePath('/live-listings');
     revalidatePath('/listings');
+    revalidatePath('/listings/all');
+    revalidatePath('/live-listings/all');
     // A draft is not public, so nothing to clear there yet — but the suburb and
     // property-type filter lists are built from live listings and this may be
     // the first one in a new suburb once it is published.
@@ -62,6 +65,30 @@ export async function createListingAction(
     return { ok: true, listingId: result.listingId, propertyId: result.propertyId };
   } catch (err) {
     // Never hand a raw ZodError to the UI — it serialises as a JSON issue array.
+    const e = toListingError(err);
+    return { ok: false, error: e.message, code: e.code, field: e.field };
+  }
+}
+
+/**
+ * "Already sold" from the Add listing form (ADR 0138, amended 2026-12-27): a past sale typed in, written as a listing
+ * and recorded `sold` in one transaction by core's recordPastSale, which also refuses a lease and the same sale twice.
+ * The sale history of the address is public from here on, which is why it asks `listing:sell` like Mark as sold.
+ */
+export async function recordPastSaleAction(input: unknown, sold: unknown): Promise<CreateListingActionResult> {
+  const userId = await requireActionUserId();
+  try {
+    const actor = await loadListingActor(userId);
+    if (!actor) return { ok: false, error: 'Database is not configured — listings cannot be saved.', code: 'unknown' };
+    const result = await recordPastSale(getConsoleDb(), actor, input, sold);
+    revalidatePath('/live-listings');
+    revalidatePath('/listings');
+    revalidatePath('/listings/all');
+    revalidatePath('/live-listings/all');
+    // The sale is on the address's public history now.
+    await revalidateWeb();
+    return { ok: true, listingId: result.listingId, propertyId: result.propertyId };
+  } catch (err) {
     const e = toListingError(err);
     return { ok: false, error: e.message, code: e.code, field: e.field };
   }
@@ -98,6 +125,8 @@ export async function setListingStatusAction(
 
     revalidatePath('/live-listings');
     revalidatePath('/listings');
+    revalidatePath('/listings/all');
+    revalidatePath('/live-listings/all');
     /**
      * Publishing, withdrawing and selling are exactly the moments the public
      * site is wrong until it is told.
@@ -137,6 +166,8 @@ export async function approveListingsAction(ids?: string[]): Promise<ApproveList
 
     revalidatePath('/live-listings');
     revalidatePath('/listings');
+    revalidatePath('/listings/all');
+    revalidatePath('/live-listings/all');
     if (result.approved) await revalidateWeb();
 
     return { ok: true, ...result };
@@ -175,6 +206,8 @@ export async function updateListingAction(
 
     revalidatePath('/live-listings');
     revalidatePath('/listings');
+    revalidatePath('/listings/all');
+    revalidatePath('/live-listings/all');
     revalidatePath(`/live-listings/${listingId}/edit`);
     revalidatePath(`/listings/${listingId}/edit`);
     await revalidateWeb(listingId);
@@ -212,6 +245,8 @@ export async function deleteListingAction(
 
     revalidatePath('/live-listings');
     revalidatePath('/listings');
+    revalidatePath('/listings/all');
+    revalidatePath('/live-listings/all');
     await revalidateWeb(listingId);
 
     return { ok: true, listingId: result.listingId };
