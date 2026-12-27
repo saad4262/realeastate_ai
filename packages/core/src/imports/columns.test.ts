@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CsvError, csvCell, MAX_IMPORT_ROWS, parseCsv } from './csv';
-import { autoMap, IMPORT_FIELDS, normalizeRow, parseMoney } from './columns';
+import { autoMap, headlineFromAddress, IMPORT_FIELDS, normalizeRow, parseImportDate, parseLandArea, parseMoney, REQUIRED_FIELDS } from './columns';
 
 const TEMPLATE = readFileSync(join(__dirname, '..', '..', '..', '..', 'docs', 'import', 'listings-template.csv'), 'utf8');
 
@@ -102,8 +102,11 @@ describe('row checks — the form’s own rules, every problem at once, never gu
     expect(out.row).toBeNull();
     expect(out.errors[0]!.message).toMatch(/whole dollars/);
   });
-  it('dates are YYYY-MM-DD; 03/04/2026 is never guessed', () => {
-    expect(normalizeRow(row({ listed_on: '03/04/2026' }), mapping, 'UTC').errors[0]!.message).toMatch(/YYYY-MM-DD/);
+  it('dates are YYYY-MM-DD or day-first as Australian exports write them; 03/04/2026 is 3 April, never March 4', () => {
+    expect(normalizeRow(row({ listed_on: '03/04/2026' }), mapping, 'UTC').row?.listedOn).toBe('2026-04-03');
+    expect(normalizeRow(row({ listed_on: '2026-04-03' }), mapping, 'UTC').row?.listedOn).toBe('2026-04-03');
+    expect(normalizeRow(row({ listed_on: '04/13/2026' }), mapping, 'UTC').errors[0]!.message).toMatch(/DD\/MM\/YYYY/);
+    expect(normalizeRow(row({ listed_on: 'April 2026' }), mapping, 'UTC').row).toBeNull();
   });
   it('ADR 0138: a past sale may name its agent; only a sold row may', () => {
     const sold = normalizeRow(row({ status: 'sold', sold_price: '100000', sold_date: '2015-12-01', agent_name: ' Saad Khan ' }), mapping, 'Australia/Melbourne');
@@ -121,13 +124,99 @@ describe('row checks — the form’s own rules, every problem at once, never gu
   it('rent needs weekly rent; sale needs some price statement; unknown status, type, state refused', () => {
     expect(normalizeRow(row({ channel: 'rent', price_display: '' }), mapping, 'UTC').row).toBeNull();
     expect(normalizeRow(row({ price_display: '' }), mapping, 'UTC').row).toBeNull();
-    expect(normalizeRow(row({ status: 'Current' }), mapping, 'UTC').row).toBeNull();
+    expect(normalizeRow(row({ status: 'Pending approval' }), mapping, 'UTC').row).toBeNull();
+    expect(normalizeRow(row({ status: 'Leased' }), mapping, 'UTC').errors[0]!.message).toMatch(/finished lease cannot be imported/);
     expect(normalizeRow(row({ property_type: 'castle' }), mapping, 'UTC').row).toBeNull();
     expect(normalizeRow(row({ state: 'XYZ' }), mapping, 'UTC').row).toBeNull();
   });
   it('photo links must be web links; agent emails must be emails; all errors reported together', () => {
-    const out = normalizeRow(row({ photo_urls: 'file:///etc/passwd|https://ok.example/a.jpg', agent_emails: 'not-an-email', headline: '' }), mapping, 'UTC');
+    const out = normalizeRow(row({ photo_urls: 'file:///etc/passwd|https://ok.example/a.jpg', agent_emails: 'not-an-email', bedrooms: 'three' }), mapping, 'UTC');
     expect(out.row).toBeNull();
-    expect(out.errors.map((e) => e.column)).toEqual(expect.arrayContaining(['Headline', 'Photo links', 'Agent emails']));
+    expect(out.errors.map((e) => e.column)).toEqual(expect.arrayContaining(['Bedrooms', 'Photo links', 'Agent emails']));
+  });
+});
+
+describe('every agency’s own export (2026-12-27): the address is the only column a file must have', () => {
+  const PAST = readFileSync(join(__dirname, '..', '..', '..', '..', 'docs', 'import', 'past-sales-template.csv'), 'utf8');
+  const past = parseCsv(PAST);
+  const pastMap = autoMap(past.headers);
+  const asAdmin = { pastSaleWithoutPrice: true };
+  const headers = [...IMPORT_FIELDS];
+  const mapping = autoMap(headers);
+  const row = (over: Partial<Record<(typeof IMPORT_FIELDS)[number], string>>) => {
+    const base: Record<string, string> = { suburb: 'Pakenham', state: 'VIC', postcode: '3810', street_number: '1', street: 'Main St', channel: 'sale', status: 'live', headline: 'Home', price_display: 'Contact agent' };
+    const all = { ...base, ...over };
+    return headers.map((h) => all[h] ?? '');
+  };
+
+  it('only suburb, state and postcode must be mapped', () => {
+    expect([...REQUIRED_FIELDS]).toEqual(['suburb', 'state', 'postcode']);
+  });
+
+  it('the past-sales template imports on an admin’s import as written: sold, a sale, headed by its address', () => {
+    const [a, b, c] = past.rows.map((r) => normalizeRow(r, pastMap, 'Australia/Melbourne', asAdmin));
+    for (const out of [a, b, c]) expect(out!.errors).toEqual([]);
+    expect(a!.row).toMatchObject({ status: 'sold', sold: { soldPrice: 925000 }, listing: { channel: 'sale', headline: '3 Golden Wattle Court, Berwick' } });
+    expect(a!.row!.sold!.soldDate.slice(0, 10)).toBe('2026-01-18');
+    expect(b!.row).toMatchObject({ status: 'sold', agentName: 'Sam Former' });
+    expect(c!.row!.property).toMatchObject({ propertyType: 'land', landAreaSqm: 25_000 });
+  });
+
+  it('an agent’s past sale goes to approval as an ad, so it still needs an asking price', () => {
+    const out = normalizeRow(past.rows[0]!, pastMap, 'Australia/Melbourne');
+    expect(out.row).toBeNull();
+    expect(out.errors.map((e) => e.message)).toEqual(expect.arrayContaining([expect.stringMatching(/needs a price/)]));
+  });
+
+  it('a past sale needs its street; a rental cannot be sold', () => {
+    expect(normalizeRow(row({ status: 'sold', street: '', street_number: '', sold_price: '900000', sold_date: '01/02/2020' }), mapping, 'UTC', asAdmin).errors.map((e) => e.message)).toContain('is required for a past sale');
+    expect(normalizeRow(row({ channel: 'rent', rent_pw: '500', status: 'sold', sold_price: '900000', sold_date: '01/02/2020' }), mapping, 'UTC', asAdmin).row).toBeNull();
+  });
+
+  it('reads the words exports use for channel and status, and refuses one it does not know', () => {
+    const read = (channel: string, status: string) => normalizeRow(row({ channel, status, rent_pw: '500' }), mapping, 'UTC').row;
+    expect(read('For Sale', 'Active')).toMatchObject({ status: 'live', listing: { channel: 'sale' } });
+    expect(read('Buy', 'Under Contract')).toMatchObject({ status: 'under_offer', listing: { channel: 'sale' } });
+    expect(read('Lease', 'Current')).toMatchObject({ status: 'live', listing: { channel: 'rent' } });
+    expect(read('Rental', 'Off market')).toMatchObject({ status: 'withdrawn', listing: { channel: 'rent' } });
+    expect(read('Commercial', 'live')).toBeNull();
+  });
+
+  it('a live row must say sale or rent; a blank status is a draft, never something public', () => {
+    expect(normalizeRow(row({ channel: '' }), mapping, 'UTC').errors.map((e) => e.message)).toContain('is required — write sale or rent');
+    expect(normalizeRow(row({ status: '' }), mapping, 'UTC').row?.status).toBe('draft');
+  });
+
+  it('a blank headline is the street address, or the type and suburb without one; never empty', () => {
+    expect(normalizeRow(row({ headline: '', unit: '2', street_number: '6E', street: 'Main Street' }), mapping, 'UTC').row?.listing.headline).toBe('2/6E Main Street, Pakenham');
+    expect(headlineFromAddress({ suburb: 'Pakenham', propertyType: 'land' })).toBe('Residential land in Pakenham');
+    expect(headlineFromAddress({ suburb: 'Pakenham' })).toBe('Property in Pakenham');
+  });
+
+  it('money is still never guessed: 850k and $1.2m are refused', () => {
+    for (const bad of ['850k', '$1.2m']) expect(normalizeRow(row({ price_from: bad }), mapping, 'UTC').row).toBeNull();
+  });
+
+  it('day-first dates: a day that does not exist is refused, not rolled into the next month', () => {
+    expect(parseImportDate('2/3/2019')).toBe('2019-03-02');
+    expect(parseImportDate('02.03.2019')).toBe('2019-03-02');
+    expect(parseImportDate('31/02/2026')).toBeNull();
+    expect(parseImportDate('2026-02-30')).toBeNull();
+  });
+
+  it('an auction takes a day-first date and a 24-hour time, on the property’s clock', () => {
+    const out = normalizeRow(row({ auction_at: '14/11/2026 11:00' }), mapping, 'UTC');
+    expect(out.row?.listing.auctionDate).toBe('2026-11-14T00:00:00.000Z');
+    expect(normalizeRow(row({ auction_at: '14/11/2026 11am' }), mapping, 'UTC').row).toBeNull();
+  });
+
+  it('land in m², ha or acres, stored in m²; anything else is refused', () => {
+    expect(parseLandArea('450')).toBe(450);
+    expect(parseLandArea('450 m²')).toBe(450);
+    expect(parseLandArea('2.5 ha')).toBe(25_000);
+    expect(parseLandArea('1 acre')).toBe(4046.86);
+    expect(parseLandArea('1,200sqm')).toBe(1200);
+    expect(parseLandArea('big')).toBe('invalid');
+    expect(parseLandArea('')).toBeUndefined();
   });
 });

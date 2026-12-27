@@ -6,6 +6,7 @@ import {
   ListingError,
   toListingError,
   updateListingInputSchema,
+  updateSoldListingInputSchema,
   type UpdateListingInput,
 } from './listing-schema';
 import { money, physicalFields, resolvePin, upsertProperty, type ResolvedPin } from './property-resolver';
@@ -73,7 +74,8 @@ export async function updateListing(
     throw new ListingError('forbidden', 'You do not have permission to edit this listing');
   }
 
-  const parsed = updateListingInputSchema.safeParse(input);
+  // A recorded sale is edited without an asking price: what it sold for is its price (soldListingDraftSchema).
+  const parsed = (target.status === 'sold' ? updateSoldListingInputSchema : updateListingInputSchema).safeParse(input);
   if (!parsed.success) throw toListingError(parsed.error);
   const draft: UpdateListingInput = parsed.data;
 

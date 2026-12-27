@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MAX_FLOORPLANS, parseMediaLink } from '../media/links';
-import { listingDraftSchema, propertyDraftSchema, propertyTypeSchema, soldDetailsSchema } from '../listings/listing-schema';
+import { LAND_UNITS, listingDraftSchema, propertyDraftSchema, propertyTypeLabel, propertyTypeSchema, soldDetailsSchema, soldListingDraftSchema } from '../listings/listing-schema';
 import { localInputToInstant } from '../time/local-input';
 import { parseOpenHomesCell } from '../inspections/open-home-rules';
 import { stateTimeZone } from '../inspections/plan';
@@ -26,8 +26,13 @@ export const IMPORT_FIELDS = [
 ] as const;
 export type ImportField = (typeof IMPORT_FIELDS)[number];
 
-/** Columns without which no row can be imported. */
-export const REQUIRED_FIELDS: readonly ImportField[] = ['suburb', 'state', 'postcode', 'channel', 'status', 'headline'];
+/**
+ * Columns a file must have before it can be checked. Only the address: every agency's export is different, and a
+ * past-sales file has no channel, status or headline column at all. Each row still answers for what it needs — a
+ * live row its channel and its price, a past sale its street, price and date (normalizeRow) — and a blank status
+ * or headline is filled from facts on the row, never guessed.
+ */
+export const REQUIRED_FIELDS: readonly ImportField[] = ['suburb', 'state', 'postcode'];
 
 export const FIELD_LABELS: Record<ImportField, string> = {
   external_id: 'Your listing id', unit: 'Unit', street_number: 'Street number', street: 'Street', suburb: 'Suburb',
@@ -110,12 +115,70 @@ export function parseMoney(v: string): number | null | 'invalid' {
 }
 
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
+/** Australian day-first dates: 2/3/2019, 02/03/2019, 02-03-2019, 02.03.2019. Never month-first. */
+const dayFirstDate = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/;
+
+/**
+ * A file's date as YYYY-MM-DD, or null when it is not one. ISO as written, or day-first as Australian agencies
+ * export it. A day that does not exist (31/02) is refused rather than rolled into March.
+ */
+export function parseImportDate(v: string): string | null {
+  const t = v.trim();
+  let y: number, m: number, d: number;
+  const dmy = dayFirstDate.exec(t);
+  if (isoDate.test(t)) [y, m, d] = t.split('-').map(Number) as [number, number, number];
+  else if (dmy) [d, m, y] = [Number(dmy[1]), Number(dmy[2]), Number(dmy[3])];
+  else return null;
+  const at = new Date(Date.UTC(y, m - 1, d));
+  if (at.getUTCFullYear() !== y || at.getUTCMonth() !== m - 1 || at.getUTCDate() !== d) return null;
+  return at.toISOString().slice(0, 10);
+}
+
+/** The words agencies' exports use for sale and rent. A word not here is an error, never a guess. */
+const CHANNEL_WORDS: Record<string, 'sale' | 'rent'> = {
+  sale: 'sale', sales: 'sale', for_sale: 'sale', buy: 'sale', selling: 'sale', residential_sale: 'sale', sold: 'sale',
+  rent: 'rent', rental: 'rent', rentals: 'rent', for_rent: 'rent', lease: 'rent', for_lease: 'rent', leasing: 'rent', residential_lease: 'rent',
+};
+
+/** The same for status. "Leased" is not here on purpose: a finished lease has no status yet (only sales do). */
+const STATUS_WORDS: Record<string, ImportStatus> = {
+  live: 'live', active: 'live', current: 'live', available: 'live', listed: 'live', on_market: 'live', for_sale: 'live', for_lease: 'live',
+  under_offer: 'under_offer', under_contract: 'under_offer', contract: 'under_offer', offer: 'under_offer', conditional: 'under_offer',
+  sold: 'sold', settled: 'sold',
+  withdrawn: 'withdrawn', off_market: 'withdrawn', offmarket: 'withdrawn', expired: 'withdrawn', inactive: 'withdrawn',
+  draft: 'draft',
+};
+const word = (v: string) => v.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+
+/** A land size with its unit, as files write it: "450", "450 m²", "450sqm", "2.5 ha", "3 acres". Always m² out. */
+export function parseLandArea(v: string): number | 'invalid' | undefined {
+  const t = v.trim().toLowerCase().replace(/,/g, '');
+  if (!t) return undefined;
+  const m = /^(\d+(?:\.\d+)?)\s*(m2|m²|sqm|sq m|square metres|square meters|ha|hectares?|ac|acres?)?$/.exec(t);
+  if (!m) return 'invalid';
+  const unit = m[2] ?? 'm2';
+  const factor = unit.startsWith('h') ? LAND_UNITS.ha : unit.startsWith('ac') ? LAND_UNITS.acres : 1;
+  return Math.round(Number(m[1]) * factor * 100) / 100;
+}
+
+/** A headline for a row that came without one, from facts on the row: the street address, else "House in Pakenham". */
+export function headlineFromAddress(p: { unit?: string; streetNumber?: string; street?: string; suburb: string; propertyType?: string }): string {
+  const street = [p.streetNumber, p.street].filter(Boolean).join(' ').trim();
+  if (street) return `${p.unit ? `${p.unit}/` : ''}${street}, ${p.suburb}`;
+  return `${p.propertyType ? propertyTypeLabel(p.propertyType) : 'Property'} in ${p.suburb}`;
+}
 
 /**
  * One row's cells → a NormalizedRow, or the reasons it cannot be one. Every
  * problem is reported at once, in plain words, against the column it is in.
  */
-export function normalizeRow(cells: readonly string[], mapping: ImportMapping, timeZone: string): { row: NormalizedRow | null; errors: CellError[]; warnings: CellError[] } {
+export function normalizeRow(
+  cells: readonly string[],
+  mapping: ImportMapping,
+  timeZone: string,
+  /** pastSaleWithoutPrice: this import writes sold rows straight to `sold` (an owner or admin's, mode `live`). */
+  opts: { pastSaleWithoutPrice?: boolean } = {},
+): { row: NormalizedRow | null; errors: CellError[]; warnings: CellError[] } {
   const errors: CellError[] = [];
   const get = (f: ImportField) => {
     const i = mapping[f];
@@ -143,20 +206,30 @@ export function normalizeRow(cells: readonly string[], mapping: ImportMapping, t
   const date = (f: ImportField) => {
     const v = get(f);
     if (!v) return undefined;
-    if (!isoDate.test(v) || Number.isNaN(Date.parse(`${v}T00:00:00Z`))) {
-      err(f, `“${v}” — dates are written YYYY-MM-DD, e.g. 2026-11-14`);
-      return undefined;
-    }
-    return v;
+    const iso = parseImportDate(v);
+    if (!iso) err(f, `“${v}” — write the date as DD/MM/YYYY or YYYY-MM-DD, e.g. 14/11/2026`);
+    return iso ?? undefined;
   };
 
   for (const f of REQUIRED_FIELDS) if (!get(f)) err(f, 'is required');
 
-  const channel = get('channel').toLowerCase();
-  if (channel && channel !== 'sale' && channel !== 'rent') err('channel', `“${get('channel')}” — use sale or rent`);
-  const statusRaw = get('status').toLowerCase().replace(/[\s-]+/g, '_');
-  const status = (IMPORT_STATUSES as readonly string[]).includes(statusRaw) ? (statusRaw as ImportStatus) : null;
-  if (get('status') && !status) err('status', `“${get('status')}” — use live, under_offer, sold, withdrawn or draft`);
+  // Status: the file's word, mapped; blank is a past sale when the row carries a sale, else a draft (nothing goes
+  // public by accident). "Leased" has no status yet, so it is named rather than turned into something else.
+  const statusCell = get('status');
+  const statusWord = word(statusCell);
+  const isPastSale = !statusCell && Boolean(get('sold_price') || get('sold_date'));
+  const status: ImportStatus | null = statusCell ? (STATUS_WORDS[statusWord] ?? null) : isPastSale ? 'sold' : 'draft';
+  if (statusCell && !status) {
+    err('status', statusWord === 'leased' ? 'a finished lease cannot be imported yet — leave the row out' : `“${statusCell}” — use live, under_offer, sold, withdrawn or draft`);
+  }
+
+  // Channel: the file's word, mapped. A sale on file is a sale; a live row must say which it is.
+  const channelCell = get('channel');
+  const mappedChannel = channelCell ? CHANNEL_WORDS[word(channelCell)] : undefined;
+  if (channelCell && !mappedChannel) err('channel', `“${channelCell}” — use sale or rent`);
+  if (!channelCell && status !== 'sold') err('channel', 'is required — write sale or rent');
+  const channel = mappedChannel ?? 'sale';
+  if (status === 'sold' && channel === 'rent') err('status', 'a rental cannot be sold — use sale as the channel, or leave the row out');
 
   let propertyType: string | undefined;
   if (get('property_type')) {
@@ -164,6 +237,10 @@ export function normalizeRow(cells: readonly string[], mapping: ImportMapping, t
     if (pt.success) propertyType = pt.data;
     else err('property_type', `“${get('property_type')}” is not one of the property types`);
   }
+
+  const landParsed = parseLandArea(get('land_area_sqm'));
+  if (landParsed === 'invalid') err('land_area_sqm', `“${get('land_area_sqm')}” — write a number, in m² unless it says ha or acres (e.g. 450, 2.5 ha, 3 acres)`);
+  const land = landParsed === 'invalid' ? undefined : landParsed;
 
   const property = {
     ...(get('unit') ? { unit: get('unit') } : {}),
@@ -176,7 +253,7 @@ export function normalizeRow(cells: readonly string[], mapping: ImportMapping, t
     ...(num('bedrooms') !== undefined ? { bedrooms: num('bedrooms') } : {}),
     ...(num('bathrooms') !== undefined ? { bathrooms: num('bathrooms') } : {}),
     ...(num('car_spaces') !== undefined ? { carSpaces: num('car_spaces') } : {}),
-    ...(num('land_area_sqm') !== undefined ? { landAreaSqm: num('land_area_sqm') } : {}),
+    ...(land !== undefined ? { landAreaSqm: land } : {}),
     ...(num('building_area_sqm') !== undefined ? { buildingAreaSqm: num('building_area_sqm') } : {}),
     ...(num('year_built') !== undefined ? { yearBuilt: num('year_built') } : {}),
   };
@@ -185,13 +262,17 @@ export function normalizeRow(cells: readonly string[], mapping: ImportMapping, t
   if (auctionRaw) {
     // ADR 0081: on the property's clock; the file's zone only when the state is missing (a row refused anyway).
     const auctionZone = get('state') ? stateTimeZone(get('state')) : timeZone;
-    const at = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(auctionRaw) ? localInputToInstant(auctionRaw.replace(' ', 'T'), auctionZone) : null;
+    // A date (either way round parseImportDate takes) and a 24-hour time.
+    const parts = /^(\S+)[ T](\d{1,2}):(\d{2})$/.exec(auctionRaw);
+    const day = parts ? parseImportDate(parts[1]!) : null;
+    const at = parts && day ? localInputToInstant(`${day}T${parts[2]!.padStart(2, '0')}:${parts[3]}`, auctionZone) : null;
     if (at) auctionDate = at.toISOString();
-    else err('auction_at', `“${auctionRaw}” — write it YYYY-MM-DD HH:mm, e.g. 2026-11-14 11:00`);
+    else err('auction_at', `“${auctionRaw}” — write the day and a 24-hour time, e.g. 14/11/2026 11:00`);
   }
   const listing = {
-    channel: (channel || 'sale') as 'sale' | 'rent',
-    headline: get('headline'),
+    channel,
+    // A blank headline is the address (or "House in Pakenham"), never left empty and never written for them.
+    headline: get('headline') || (get('suburb') ? headlineFromAddress({ ...property, suburb: property.suburb }) : ''),
     ...(get('description') ? { description: get('description') } : {}),
     ...(get('price_display') ? { priceDisplay: get('price_display') } : {}),
     ...(money('price_from') !== undefined ? { priceFrom: money('price_from') } : {}),
@@ -204,9 +285,13 @@ export function normalizeRow(cells: readonly string[], mapping: ImportMapping, t
   // The form's own rules, word for word.
   const p = propertyDraftSchema.safeParse(property);
   if (!p.success) for (const i of p.error.issues) errors.push({ column: String(i.path[0] ?? 'Address'), message: i.message });
-  const l = listingDraftSchema.safeParse(listing);
+  // A past sale an owner or admin imports straight to `sold` needs no asking price: its sold price is its price.
+  // Anywhere else (an agent's import goes to approval first) it is an ad, and an ad says something about price.
+  const asSale = status === 'sold' && opts.pastSaleWithoutPrice === true;
+  const l = (asSale ? soldListingDraftSchema : listingDraftSchema).safeParse(listing);
   if (!l.success) for (const i of l.error.issues) errors.push({ column: String(i.path[0] ?? 'Listing'), message: i.message });
   if (!get('street') && get('street_number')) err('street', 'is required when there is a street number');
+  if (!get('street') && status === 'sold') err('street', 'is required for a past sale');
 
   let sold: NormalizedRow['sold'] = null;
   const soldPrice = money('sold_price');

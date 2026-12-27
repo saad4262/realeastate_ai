@@ -16,3 +16,12 @@
   an offer on it reaches the agency's admins (`leadAgentIdSql` finds no one). History and /sold show the name. The
   "no listing without an agent" smoke check allows exactly this case.
 - **Order of deploy:** the code reads `sold_by_name`, so migration 0128 runs on production before the push.
+
+## Amended 2026-12-27 — a recorded sale needs no asking price (the user's decision)
+
+A past sale rarely kept its asking copy, so a file of address + sold price + date could not be imported, and a sold
+listing could not be edited without inventing a price. `soldListingDraftSchema` is the listing rules minus "a sale
+says something about price"; it applies only where the row IS a sale: editing a listing whose status is `sold`, and a
+sold row on an owner's or admin's import (mode `live`, `createListing(…, { pastSale: true })`, sold in the same
+savepoint). An agent's import goes to approval as an ad, so it still needs a price — a priceless draft could
+otherwise be published as a live ad showing "Contact agent". No migration. Unit tests and a smoke check, break-tested.

@@ -1,0 +1,4 @@
+street_number,street,suburb,state,postcode,sold_price,sold_date,property_type,bedrooms,bathrooms,car_spaces,land_area_sqm,agent_emails,agent_name
+3,Golden Wattle Court,Berwick,VIC,3806,925000,18/01/2026,house,3,2,2,540,jane.citizen@example.com,
+3,Golden Wattle Court,Berwick,VIC,3806,610000,02/03/2019,house,3,2,2,540,,Sam Former
+22,Ridge Road,Officer,VIC,3809,455000,14/07/2021,land,,,,2.5 ha,,

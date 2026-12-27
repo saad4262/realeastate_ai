@@ -17,9 +17,23 @@ The three example rows (all fictional — `example.com` addresses):
    on an owner's or admin's import, with no agent attached, so no one present is credited and an offer goes to
    the agency's admins. An agent email that matches a member wins over the name.
 
-Rules a file must follow: UTF-8, comma-separated, a header row, dates `YYYY-MM-DD`
-(auction `YYYY-MM-DD HH:mm`, open homes `YYYY-MM-DD HH:mm-HH:mm` separated by `;`, both in the property's time
-zone), money in whole dollars without `$` or commas in the number columns, text with commas in double quotes,
-photos separated by `|`. A bad open-home time is a warning and the listing still imports; importing adds times and
+`past-sales-template.csv` is the short form for an agency's sold history (1,000s of rows): `street_number`,
+`street`, `suburb`, `state`, `postcode`, `sold_price`, `sold_date`, and any of the other columns. A row with a sold
+price or date and no status is a sale; no channel means sale; no headline means the street address. On an owner's
+or admin's import the sold price is the price (no asking price needed); an agent's import goes to approval as an
+ad, so it still needs one.
+
+What each row needs (2026-12-27): the file must map `suburb`, `state` and `postcode`. A live, under-offer,
+withdrawn or draft row also needs a `channel` and a price (`price_display` / `price_from` / `price_to` for a sale,
+`rent_pw` for a rental). A blank `status` is `draft` (nothing goes public by accident) unless the row carries a
+sale. A blank `headline` becomes the street address, or "House in Pakenham" without one. Words agencies' exports
+use are read: channel `For Sale`, `Buy`, `Lease`, `Rental`…; status `Active`, `Current`, `Under Contract`,
+`Off market`, `Settled`…. A finished lease cannot be imported yet. `land_area_sqm` takes `450`, `450 m²`,
+`2.5 ha` or `3 acres` (stored in m²).
+
+Rules a file must follow: UTF-8, comma-separated, a header row, dates `DD/MM/YYYY` or `YYYY-MM-DD` (never
+month-first; auction a date and a 24-hour time, e.g. `14/11/2026 11:00`; open homes `YYYY-MM-DD HH:mm-HH:mm`
+separated by `;`, both in the property's time zone), money in whole dollars (`$` and commas are fine; `850k` and
+`$1.2m` are refused, never guessed), text with commas in double quotes, photos separated by `|`. A bad open-home time is a warning and the listing still imports; importing adds times and
 never deletes them (ADR 0081).
 Column order does not matter (the mapping screen matches by header); extra columns are ignored.

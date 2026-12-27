@@ -83,6 +83,16 @@ export function landSqm(value: string, unit: LandUnit): string | undefined {
 }
 
 /**
+ * A saved land size as the form shows it again, in m² or ha. The column holds m² to two decimals, so m²/10,000 has at
+ * most six — shown whole, `landSqm` turns it back into the very same figure. Rounding it for display (it was two
+ * decimals of a hectare) rewrote the land size of every plot that was saved without being touched: 12,345.67 m² came
+ * back as 1.23 ha and was stored as 12,300 m².
+ */
+export function landInputValue(sqm: number, unit: 'sqm' | 'ha'): number {
+  return unit === 'ha' ? Number((sqm / LAND_UNITS.ha).toFixed(6)) : sqm;
+}
+
+/**
  * How a result set is ordered. Another closed vocabulary, so it lives here.
  *
  * It was declared in ./search-listings.ts, which imports `@repo/db`. Six call
@@ -238,7 +248,7 @@ const priceDisplaySchema = trimmed(120).refine((v) => v === '' || /[A-Za-z$]/.te
  * "Contact agent"); the numbers are what search filters and medians use. The
  * string is never parsed at query time.
  */
-export const listingDraftSchema = z
+const listingDraftBase = z
   .object({
     channel: listingChannelSchema,
     headline: headlineSchema,
@@ -283,7 +293,9 @@ export const listingDraftSchema = z
   .refine((v) => v.channel !== 'rent' || v.rentPw !== undefined, {
     message: 'Weekly rent is required for a rental listing',
     path: ['rentPw'],
-  })
+  });
+
+export const listingDraftSchema = listingDraftBase
   /**
    * A sale listing has to say something about price.
    *
@@ -306,6 +318,14 @@ export const listingDraftSchema = z
   );
 
 export type ListingDraft = z.infer<typeof listingDraftSchema>;
+
+/**
+ * A recorded sale's ad: every rule above except the asking price. What it sold for is its price (soldDetailsSchema),
+ * and a past sale on file rarely kept the old asking copy. Used only where the row IS a sale: editing a listing whose
+ * status is already `sold`, and a past sale an owner or admin imports straight to `sold` (ADR 0138). Never for a live
+ * ad, so the public card can still never fall back to a silent "Contact agent".
+ */
+export const soldListingDraftSchema = listingDraftBase;
 
 /**
  * What an agency has to say to record a sale.
@@ -370,6 +390,10 @@ export const updateListingInputSchema = z.object({
 
 export type UpdateListingInput = z.infer<typeof updateListingInputSchema>;
 
+/** The same two contracts for a row that is a sale (see soldListingDraftSchema). */
+export const createPastSaleInputSchema = createListingInputSchema.extend({ listing: soldListingDraftSchema });
+export const updateSoldListingInputSchema = updateListingInputSchema.extend({ listing: soldListingDraftSchema });
+
 /**
  * Everything the edit form needs, which is more than a table row shows.
  *
@@ -417,6 +441,8 @@ export type ListingForEdit = {
     priceFrom: number | null;
     priceTo: number | null;
     rentPw: number | null;
+    /** A rental's move-in day, YYYY-MM-DD as stored (UTC midnight, as the import and form write it). */
+    availableFrom: string | null;
     isNewBuild: boolean;
     auctionEstimate: number | null;
     highlights: { title: string; detail: string }[];

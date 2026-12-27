@@ -51,6 +51,15 @@ export async function ImportStart({ surface, kind = 'listings' }: { surface: 'ag
               Download the template
             </a>{' '}
             {contacts ? '— name, email, phone and address, with example rows.' : '— it shows every column and example rows.'}
+            {contacts ? null : (
+              <>
+                {' '}Uploading past sales? The{' '}
+                <a href="/past-sales-template.csv" download>
+                  past sales template
+                </a>{' '}
+                needs only the address, the sold price and the date.
+              </>
+            )}
           </p>
         </div>
       </div>

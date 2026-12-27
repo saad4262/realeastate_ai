@@ -348,3 +348,14 @@ be the ones asked for, and the suburb or the postcode. The unit is not compared 
 with no number matches "Smith Road". A row that fails is ✗ "Google found “…”, not this address — check the street number,
 street and suburb". The same check now guards the listing form's server-side geocode (`resolvePin`: no pin rather than the
 wrong one) and the backfill script. Unit tests (the four answers above), smoke check, break-tests red.
+
+## Amended 2026-12-27 — every agency's own export (the user's decision)
+
+The user: every agency's CSV is different, and strict rules stop them. A file now must map only `suburb`, `state` and
+`postcode`; each row still answers for what it needs (`normalizeRow`). A live row needs a channel and a price; a
+blank status is `draft`, or `sold` when the row carries a sold price or date; a blank headline is the street address
+("House in Pakenham" without one) — derived from the row, never written for them. Channel and status words exports use
+are read (`For Sale`, `Lease`, `Active`, `Under Contract`, `Off market`, `Settled`…); a word not on the list is an error.
+Dates are `YYYY-MM-DD` or day-first `DD/MM/YYYY` (never month-first; 31/02 refused); an auction is such a date and a
+24-hour time. `land_area_sqm` takes `ha` and `acres` and stores m². Money is unchanged: `850k` and `$1.2m` are refused.
+A second template, `past-sales-template.csv` (address, sold price, date), sits beside the full one. No migration.

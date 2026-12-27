@@ -7,11 +7,13 @@ import { useState, useTransition, type FormEvent } from 'react';
 import {
   AU_STATES,
   createListingInputSchema,
+  landInputValue,
   landSqm,
   PROPERTY_TYPES,
   propertyTypeLabel,
   listingFieldErrors,
   updateListingInputSchema,
+  updateSoldListingInputSchema,
   type LandUnit,
   type ListingChannel,
   type ListingFieldErrors,
@@ -309,6 +311,9 @@ export function ListingForm({
         carSpaces: opt(get('carSpaces')),
         // A plot may be typed in ha or acres; the column is m². A home's box has no unit picker, so m².
         landAreaSqm: landSqm(get('landAreaSqm'), (get('landUnit') || 'sqm') as LandUnit),
+        // Both were missing from the form, so every save wrote them as null over what an import had set.
+        buildingAreaSqm: opt(get('buildingAreaSqm')),
+        yearBuilt: opt(get('yearBuilt')),
         // Only sent when the picker actually resolved this exact address, so
         // the server geocodes a hand-typed one instead of trusting a stale pin.
         latitude: address.latitude ?? undefined,
@@ -325,6 +330,8 @@ export function ListingForm({
         priceFrom: opt(get('priceFrom')),
         priceTo: opt(get('priceTo')),
         rentPw: opt(get('rentPw')),
+        // A rental's move-in day. Missing from the form, so a save cleared the one an import had set.
+        availableFrom: opt(get('availableFrom')),
         // ADR 0124: sale only; an empty box (or a rental) clears it.
         auctionEstimate: channel === 'sale' ? (opt(get('auctionEstimate')) ?? null) : null,
         isNewBuild: data.get('isNewBuild') === 'on',
@@ -338,7 +345,8 @@ export function ListingForm({
 
     // Same contract the server enforces, so a bad draft never needs a round
     // trip to come back as an error.
-    const schema = editing ? updateListingInputSchema : createListingInputSchema;
+    // A recorded sale keeps its edit without an asking price, as the server does (soldListingDraftSchema).
+    const schema = editing ? (initial.status === 'sold' ? updateSoldListingInputSchema : updateListingInputSchema) : createListingInputSchema;
     const parsed = schema.safeParse(input);
     if (!parsed.success) {
       const fieldErrors = listingFieldErrors(parsed.error.issues);
@@ -443,7 +451,7 @@ export function ListingForm({
           inputMode="decimal"
           className={invalid('landAreaSqm')}
           placeholder={isLand ? '54.23' : '420'}
-          defaultValue={savedInHa ? Math.round((savedLand as number) / 100) / 100 : (savedLand ?? '')}
+          defaultValue={savedLand === null ? '' : landInputValue(savedLand, savedInHa ? 'ha' : 'sqm')}
         />
         {isLand && (
           <select name="landUnit" aria-label="Land size unit" className={styles.select} defaultValue={savedInHa ? 'ha' : 'sqm'}>
@@ -671,6 +679,37 @@ export function ListingForm({
             <Err name="carSpaces" />
           </div>
           {landField}
+          <div className={styles.field}>
+            <label htmlFor="buildingAreaSqm">Building (m²)</label>
+            <input
+              id="buildingAreaSqm"
+              name="buildingAreaSqm"
+              inputMode="decimal"
+              className={invalid('buildingAreaSqm')}
+              placeholder="215"
+              defaultValue={initial?.property.buildingAreaSqm ?? ''}
+            />
+            <Err name="buildingAreaSqm" />
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="yearBuilt">Year built</label>
+            <input
+              id="yearBuilt"
+              name="yearBuilt"
+              inputMode="numeric"
+              className={invalid('yearBuilt')}
+              placeholder="1998"
+              defaultValue={initial?.property.yearBuilt ?? ''}
+            />
+            <Err name="yearBuilt" />
+          </div>
+            </>
+          )}
+          {/* A plot has no building, but a figure already on file is carried through a save, never wiped. */}
+          {isLand && (
+            <>
+              <input type="hidden" name="buildingAreaSqm" value={initial?.property.buildingAreaSqm ?? ''} />
+              <input type="hidden" name="yearBuilt" value={initial?.property.yearBuilt ?? ''} />
             </>
           )}
         </div>
@@ -753,6 +792,19 @@ export function ListingForm({
                 defaultValue={initial?.listing.rentPw ?? ''}
               />
               <Err name="rentPw" />
+            </div>
+          ) : null}
+          {channel === 'rent' ? (
+            <div className={styles.field}>
+              <label htmlFor="availableFrom">Available from</label>
+              <input
+                id="availableFrom"
+                name="availableFrom"
+                type="date"
+                className={invalid('availableFrom')}
+                defaultValue={initial?.listing.availableFrom ?? ''}
+              />
+              <Err name="availableFrom" />
             </div>
           ) : (
             <>

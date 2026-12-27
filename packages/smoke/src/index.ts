@@ -12462,8 +12462,10 @@ async function main() {
       csvRow({ external_id: 'AG-2', unit: '2', street_number: '6E', street: 'Main Street', suburb: 'Officer', state: 'VIC', postcode: '3809', channel: 'rent', status: 'live', headline: 'Unit', rent_pw: '520' }),
       csvRow({ external_id: 'AG-3', street_number: '3', street: 'Golden Wattle Court', suburb: 'Berwick', state: 'VIC', postcode: '3806', channel: 'sale', status: 'sold', headline: 'Sold home', price_display: 'Sold', sold_price: '925000', sold_date: '2026-01-18' }),
       csvRow({ street_number: '5', street: 'Bad Price Rd', suburb: 'Pakenham', state: 'VIC', postcode: '3810', channel: 'sale', status: 'live', headline: 'x', price_from: '$1.2m' }),
-      csvRow({ street_number: '6', street: 'No Headline Rd', suburb: 'Pakenham', state: 'VIC', postcode: '3810', channel: 'sale', status: 'live', price_display: 'Contact agent' }),
-      csvRow({ street_number: '7', street: 'Date Rd', suburb: 'Pakenham', state: 'VIC', postcode: '3810', channel: 'sale', status: 'live', headline: 'x', price_display: 'Contact agent', listed_on: '03/04/2026' }),
+      // 2026-12-27: a blank headline is now the address, and 03/04/2026 is 3 April; a live row with no channel and a
+      // month-first date are what is still refused.
+      csvRow({ street_number: '6', street: 'No Channel Rd', suburb: 'Pakenham', state: 'VIC', postcode: '3810', status: 'live', headline: 'x', price_display: 'Contact agent' }),
+      csvRow({ street_number: '7', street: 'Date Rd', suburb: 'Pakenham', state: 'VIC', postcode: '3810', channel: 'sale', status: 'live', headline: 'x', price_display: 'Contact agent', listed_on: '04/13/2026' }),
       csvRow({ street_number: '8', street: 'NOWHERE Rd', suburb: 'Pakenham', state: 'VIC', postcode: '3810', channel: 'sale', status: 'live', headline: 'x', price_display: 'Contact agent' }),
       // The fixture's own live listing is at 1 Smoke Street, Pakenham.
       csvRow({ street_number: '1', street: 'Smoke Street', suburb: 'Pakenham', state: 'VIC', postcode: '3810', channel: 'sale', status: 'live', headline: 'Updated from file', price_display: 'Contact agent' }),
@@ -12486,10 +12488,46 @@ async function main() {
       assert(v.counts.valid === 4 && v.counts.error === 4 && v.counts.duplicate === 2, `counts: ${JSON.stringify(v.counts)}`);
       const report = await importReport(t, owner, id, { onlyProblems: true });
       const msg = (n: number) => JSON.stringify(report.find((r) => r.rowNumber === n));
-      assert(/whole dollars/.test(msg(5)) && /required/.test(msg(6)) && /YYYY-MM-DD/.test(msg(7)) && /could not find/.test(msg(8)), `errors: ${JSON.stringify(report.map((r) => [r.rowNumber, r.errors]))}`);
+      assert(/whole dollars/.test(msg(5)) && /write sale or rent/.test(msg(6)) && /DD\/MM\/YYYY/.test(msg(7)) && /could not find/.test(msg(8)), `errors: ${JSON.stringify(report.map((r) => [r.rowNumber, r.errors]))}`);
       assert(/active listings/.test(msg(9)) && /row 2/.test(msg(10)), `duplicates: ${msg(9)} / ${msg(10)}`);
       assert((await listingCount(t, x.f.agencyId)) === before, 'the dry run wrote listings');
-      return '4 valid, 4 errors (price, headline, date, address), 2 duplicates (active listing, same as row 2); 0 listings written';
+      return '4 valid, 4 errors (price, channel, date, address), 2 duplicates (active listing, same as row 2); 0 listings written';
+    }),
+  );
+
+  await check('past sales (2026-12-27): an admin’s file of address, sold price and day-first date imports as sales headed by the address; an agent’s still needs an asking price', async () =>
+    inRollback(async (t) => {
+      const f = await contactFixture(t);
+      const owner = f.actor('owner');
+      const text = [
+        'street_number,street,suburb,state,postcode,sold_price,sold_date,property_type,land_area_sqm',
+        '3,Golden Wattle Court,Berwick,VIC,3806,925000,18/01/2026,house,540',
+        '3,Golden Wattle Court,Berwick,VIC,3806,610000,02/03/2019,house,540',
+        '22,Ridge Road,Officer,VIC,3809,455000,14/07/2021,land,2.5 ha',
+      ].join('\n');
+      const { id } = await createImport(t, owner, { fileName: 'past-sales.csv', text, mode: 'live' });
+      await startDryRun(t, owner, id);
+      await driveImport(t, owner, id, importDeps(), ['validated']);
+      const v = await getImport(t, owner, id);
+      assert(v.counts.valid === 3 && v.counts.error === 0, `owner dry run: ${JSON.stringify(v.counts)} ${JSON.stringify((await importReport(t, owner, id, { onlyProblems: true })).map((r) => r.errors))}`);
+      await startImport(t, owner, id);
+      await driveImport(t, owner, id, importDeps(), ['done']);
+      const rows = await t.execute<{ status: string; channel: string; headline: string; sold_price: string; sold_date: string; price_display: string | null; land: string | null }>(sql`
+        select l.status, l.channel, l.headline, l.sold_price, to_char(l.sold_date at time zone 'UTC', 'YYYY-MM-DD') as sold_date, l.price_display, l.land_area_sqm as land
+        from listing l join property p on p.id = l.property_id where l.agency_id = ${f.agencyId} and p.street in ('Golden Wattle Court', 'Ridge Road') order by l.sold_date`);
+      assert(rows.length === 3 && rows.every((r) => r.status === 'sold' && r.channel === 'sale' && r.price_display === null), `rows: ${JSON.stringify(rows)}`);
+      assert(rows[0]!.sold_date === '2019-03-02' && Number(rows[0]!.sold_price) === 610000 && rows[0]!.headline === '3 Golden Wattle Court, Berwick', `2019 sale: ${JSON.stringify(rows[0])}`);
+      assert(Number(rows[1]!.land) === 25000, `2.5 ha: ${JSON.stringify(rows[1])}`);
+
+      // An agent's import goes to approval as an ad, so the same row is refused for want of a price.
+      const a1 = f.actor('a1');
+      const y = await createImport(t, a1, { fileName: 'past-sales-agent.csv', text });
+      await startDryRun(t, a1, y.id);
+      await driveImport(t, a1, y.id, importDeps(), ['validated']);
+      const w = await getImport(t, a1, y.id);
+      const problems = JSON.stringify((await importReport(t, a1, y.id, { onlyProblems: true })).map((r) => r.errors));
+      assert(w.counts.valid === 0 && /needs a price/.test(problems), `agent dry run: ${JSON.stringify(w.counts)} ${problems}`);
+      return '3 sold rows from a 9-column file (no channel, status, headline or asking price); 2019 and 2026 sales of one address both kept; 2.5 ha → 25,000 m²; an agent’s file refused for want of a price';
     }),
   );
 

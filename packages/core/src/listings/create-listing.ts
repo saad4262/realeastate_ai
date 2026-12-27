@@ -3,6 +3,7 @@ import { can, type Actor } from '../permissions';
 import { attachListingAgents } from './listing-agents';
 import {
   createListingInputSchema,
+  createPastSaleInputSchema,
   ListingError,
   toListingError,
   type CreateListingInput,
@@ -44,13 +45,14 @@ export async function createListing(
   /**
    * A pin already worked out before this call (the assistant's card resolves it when the card
    * is made, ADR 0040 part 2 §4, so its run makes no network call inside the claim). `null`
-   * means "no pin" — not "go and find one".
+   * means "no pin" — not "go and find one". `pastSale`: the caller turns this draft into a
+   * recorded sale in the same transaction, so no asking price is needed (soldListingDraftSchema).
    */
-  opts: { pin?: ResolvedPin } = {},
+  opts: { pin?: ResolvedPin; pastSale?: boolean } = {},
 ): Promise<CreateListingResult> {
   const agencyId = requireAgency(actor);
 
-  const parsed = createListingInputSchema.safeParse(input);
+  const parsed = (opts.pastSale ? createPastSaleInputSchema : createListingInputSchema).safeParse(input);
   if (!parsed.success) throw toListingError(parsed.error);
   const draft: CreateListingInput = parsed.data;
 

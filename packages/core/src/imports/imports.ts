@@ -397,7 +397,7 @@ async function validateChunk(db: Db, actor: Actor, imp: ImportRow, deps: ImportD
   type Checked = { id: string; rowNumber: number; row: NormalizedRow | null; errors: { column: string; message: string }[]; cellWarnings: { column: string; message: string }[]; key: string | null; pin: { latitude: number; longitude: number; placeId: string | null; formatted: string } | null };
   const checked: Checked[] = [];
   for (const r of rows) {
-    const { row, errors, warnings: cellWarnings } = normalizeRow((r.raw as string[]) ?? [], imp.mapping as ImportMapping, tz);
+    const { row, errors, warnings: cellWarnings } = normalizeRow((r.raw as string[]) ?? [], imp.mapping as ImportMapping, tz, { pastSaleWithoutPrice: imp.mode === 'live' });
     if (!row) {
       checked.push({ id: r.id, rowNumber: r.rowNumber, row: null, errors, cellWarnings: [], key: null, pin: null });
       continue;
@@ -561,7 +561,9 @@ async function importChunk(db: Db, actor: Actor, imp: ImportRow, deps: ImportDep
               await setImportedListingFields(sp, imp.agencyId, r.duplicateOfListingId, { externalId: n.externalId, listedOn: null });
               return { status: 'updated' as const, listingId: r.duplicateOfListingId };
             }
-            const created = await createListing(spDb, actor, { property: n.property, listing: n.listing, agentUserIds: [...new Set(agents)] });
+            // A past sale an owner or admin imports becomes `sold` in this same savepoint, so it needs no asking price.
+            const pastSale = n.status === 'sold' && imp.mode === 'live';
+            const created = await createListing(spDb, actor, { property: n.property, listing: n.listing, agentUserIds: [...new Set(agents)] }, { pastSale });
             await setImportedListingFields(sp, imp.agencyId, created.listingId, { externalId: n.externalId, listedOn: n.listedOn });
             const asAgent: Actor = { ...actor, listingAgentOf: [...(actor.listingAgentOf ?? []), created.listingId] };
             if (imp.mode === 'pending') {
