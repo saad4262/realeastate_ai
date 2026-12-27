@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
-import { MEMBER_KIND_LABELS, ROLE_LABELS, ROLES_FOR_KIND, type AssignableRole, type MemberKind } from '@repo/core/team/kinds';
+import { DEFAULT_ROLE, MEMBER_KIND_LABELS, ROLE_LABELS, ROLES_FOR_KIND, type AssignableRole, type MemberKind } from '@repo/core/team/kinds';
 import { copyText } from '@/lib/copy-text';
 import s from '@/components/team/stitch-forms.module.css';
 import { inviteAgentAction } from './actions';
@@ -13,7 +13,6 @@ const AGENT_ORIGIN = process.env.NEXT_PUBLIC_AGENT_URL?.replace(/\/$/, '') ?? 'h
 type Form = { memberKind: MemberKind; firstName: string; lastName: string; displayName: string; email: string; role: AssignableRole };
 type Sent = { name: string; email: string; memberKind: MemberKind; role: AssignableRole; url: string; emailed: boolean; expiresAt: string };
 
-const DEFAULT_ROLE: Record<MemberKind, AssignableRole> = { agent: 'agent', staff: 'assistant' };
 const ROLE_HINT: Partial<Record<AssignableRole, string>> = {
   admin: 'Runs the agency console, manages the team and sees every contact and lead.',
   read_only: 'Looks, never changes anything.',

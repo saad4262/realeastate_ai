@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import { MEMBER_KIND_LABELS, ROLE_LABELS, ROLES_FOR_KIND, type AssignableRole, type MemberKind } from '@repo/core/team/kinds';
+import { DEFAULT_ROLE, MEMBER_KIND_LABELS, ROLE_LABELS, ROLES_FOR_KIND, type AssignableRole, type MemberKind } from '@repo/core/team/kinds';
 import { useToast } from '@/components/toast';
 import s from '@/components/team/stitch-forms.module.css';
 import { editTeamMemberAction, withdrawInviteAction } from './actions';
@@ -81,9 +81,9 @@ export function MemberEdit({
     const value = e.target.value;
     setForm((f) => {
       if (k !== 'memberKind') return { ...f, [k]: value };
-      // A kind keeps the role if it may hold it, else the kind's first.
+      // A kind keeps the role if it may hold it, else its least-privileged default — switching kind never makes an admin.
       const kind = value as MemberKind;
-      return { ...f, memberKind: kind, role: (ROLES_FOR_KIND[kind] as readonly string[]).includes(f.role) ? f.role : (ROLES_FOR_KIND[kind][0] as string) };
+      return { ...f, memberKind: kind, role: (ROLES_FOR_KIND[kind] as readonly string[]).includes(f.role) ? f.role : DEFAULT_ROLE[kind] };
     });
   };
 

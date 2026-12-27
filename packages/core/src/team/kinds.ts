@@ -11,11 +11,14 @@ export type MemberKind = (typeof MEMBER_KINDS)[number];
 export const ASSIGNABLE_ROLES = ['agent', 'property_manager', 'assistant', 'admin', 'read_only'] as const;
 export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
 
-/** ADR 0139 Q1 (the user, 2026-12-27): the roles each kind may hold. */
+/** ADR 0139 Q1 (the user, 2026-12-27): the roles each kind may hold. Admin last: a list's first is never a promotion. */
 export const ROLES_FOR_KIND: Record<MemberKind, readonly AssignableRole[]> = {
   agent: ['agent', 'property_manager', 'assistant', 'admin'],
-  staff: ['admin', 'assistant', 'read_only'],
+  staff: ['assistant', 'read_only', 'admin'],
 };
+
+/** The role a kind starts at when none is chosen, or when switching kind drops the old one: never admin. */
+export const DEFAULT_ROLE: Record<MemberKind, AssignableRole> = { agent: 'agent', staff: 'assistant' };
 
 export function roleFitsKind(kind: MemberKind, role: MembershipRole): boolean {
   return (ROLES_FOR_KIND[kind] as readonly MembershipRole[]).includes(role);

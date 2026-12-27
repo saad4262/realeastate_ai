@@ -11,7 +11,7 @@ import { issueHandle, resolveHandle } from './handles';
 import { propose, type FrozenArgs } from './actions';
 import { NOTHING_YET, refused, UNKNOWN_REF, visibleContact } from './write-tools';
 import { proposePlanTask } from './plan-task';
-import { inviteDraftV2Schema, type InviteDraftV2 } from '../team/invite-schema';
+import { DEFAULT_ROLE, inviteDraftV2Schema, type InviteDraftV2 } from '../team/invite-schema';
 import { formatRemaining, inviteMemberProblem, invitePendingProblem, inviteTtlMinutes } from '../team/invite-agent';
 import { MEMBER_KIND_LABELS, ROLE_LABELS } from '../team/edit-member';
 import type {
@@ -275,7 +275,7 @@ export async function proposeInviteAgent(ctx: ToolContext, input: z.infer<typeof
     displayName: input.display_name ?? `${input.first_name} ${input.last_name}`,
     email: input.email.toLowerCase(),
     // ADR 0139 Q1: an agent is a sales agent and staff an assistant unless the person said otherwise.
-    role: input.role ?? (input.kind === 'staff' ? 'assistant' : 'agent'),
+    role: input.role ?? DEFAULT_ROLE[input.kind],
   });
   if (!parsed.success) return refused(`${parsed.error.issues[0]?.message ?? 'Those details are not valid'}. Ask the person; nothing was proposed.`, label);
   const draft: InviteDraftV2 = parsed.data;

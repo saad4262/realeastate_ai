@@ -221,3 +221,14 @@ describe('completing your own profile (ADR 0140)', () => {
     await expect(saveOwnProfile(none.db, me, { bio: 'x' })).rejects.toMatchObject({ code: 'not_found' });
   });
 });
+
+describe('defaults never promote (ADR 0139)', () => {
+  it('starts each kind, and each list, at a role that is not admin', async () => {
+    const { DEFAULT_ROLE, ROLES_FOR_KIND } = await import('./kinds');
+    for (const k of ['agent', 'staff'] as const) {
+      expect(DEFAULT_ROLE[k]).not.toBe('admin');
+      expect(ROLES_FOR_KIND[k][0]).not.toBe('admin');
+      expect(ROLES_FOR_KIND[k]).toContain(DEFAULT_ROLE[k]);
+    }
+  });
+});

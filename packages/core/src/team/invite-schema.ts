@@ -149,6 +149,7 @@ export type InviteAgentDraft = z.infer<typeof inviteAgentDraftSchema>;
 /** ADR 0139: who is offered as an agent. Not a permission — `can()` reads the role. Values live in kinds.ts (no zod). */
 export {
   ASSIGNABLE_ROLES,
+  DEFAULT_ROLE,
   MEMBER_KIND_LABELS,
   MEMBER_KINDS,
   ROLE_LABELS,
