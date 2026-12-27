@@ -406,11 +406,16 @@ export type ClaimInviteResult = {
    * case — the signup screen has to say so instead of sending the agent
    * off to register an agency of their own.
    */
-  reason?: 'none' | 'expired' | 'other_agency';
+  /** 'needs_link': a live invite exists for this email, but the request did not carry its token (ADR 0141). */
+  reason?: 'none' | 'expired' | 'other_agency' | 'needs_link';
 };
 
 /**
- * After signup/login: claim a pending invite for this email / token and create membership.
+ * After signup/login: claim the pending invite whose token this request carries, for this session's email.
+ *
+ * ADR 0141: never by email alone. Sign-up does not confirm an address, so the token (which only reached that
+ * mailbox) is the proof; without it, whoever registered first with an invited email would join as that person.
+ * The one exception is an invite provisioned server-side for this user id.
  */
 export async function claimAgentInvite(
   db: Db,
@@ -438,13 +443,15 @@ export async function claimAgentInvite(
       .where(inArray(agentInvite.id, ids));
   }
 
-  const invite =
-    (opts.token ? rows.find((r) => r.token === opts.token) : undefined) ??
-    rows.find((r) => r.expiresAt.getTime() > now);
+  // `rows` are this session's email only, so a matching token also proves the email matches.
+  const invite = opts.token
+    ? rows.find((r) => r.token === opts.token)
+    : rows.find((r) => r.membershipId && r.userId === opts.userId);
 
   if (!invite) {
     const lapsed = rows.filter((r) => r.expiresAt.getTime() <= now);
     await retire(lapsed.map((r) => r.id));
+    if (rows.length > lapsed.length) return { claimed: false, reason: 'needs_link' };
     return { claimed: false, reason: lapsed.length ? 'expired' : 'none' };
   }
 

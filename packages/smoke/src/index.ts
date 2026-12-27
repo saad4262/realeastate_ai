@@ -13217,10 +13217,14 @@ async function main() {
 
       // One agency per person: an invite from agency B to someone active in agency A is refused.
       const other = await contactFixture(t);
+      const inviteToken = `smoke-${randomUUID()}`;
       await t.execute(sql`insert into agent_invite (agency_id, email, token, status, expires_at, draft)
-        select ${other.agencyId}, lower(email), ${`smoke-${randomUUID()}`}, 'pending', now() + interval '1 day', '{}'::jsonb from "user" where id = ${x.f.people.a2}`);
+        select ${other.agencyId}, lower(email), ${inviteToken}, 'pending', now() + interval '1 day', '{}'::jsonb from "user" where id = ${x.f.people.a2}`);
       const [a2] = await t.execute<{ email: string }>(sql`select email from "user" where id = ${x.f.people.a2}`);
-      const claim = await claimAgentInvite(t, { userId: x.f.people.a2, email: a2!.email });
+      // ADR 0141: without its token the invite is not claimed at all.
+      const tokenless = await claimAgentInvite(t, { userId: x.f.people.a2, email: a2!.email });
+      assert(!tokenless.claimed && tokenless.reason === 'needs_link', `tokenless claim: ${JSON.stringify(tokenless)}`);
+      const claim = await claimAgentInvite(t, { userId: x.f.people.a2, email: a2!.email, token: inviteToken });
       assert(!claim.claimed && claim.reason === 'other_agency', `claim: ${JSON.stringify(claim)}`);
       const dup = await t.transaction(async (sp) => {
         await sp.execute(sql`insert into membership (user_id, agency_id, role, status) values (${x.f.people.a2}, ${other.agencyId}, 'agent', 'active')`);

@@ -69,6 +69,11 @@ export function LoginForm({
           setLoading(false);
           return;
         }
+        if (!sync.hasMembership && sync.inviteNeedsLink) {
+          setError('You have an invite waiting. Open the link in the invite email to accept it, or ask your agency to send it again.');
+          setLoading(false);
+          return;
+        }
         if (!sync.hasMembership) {
           destination = '/get-started';
         } else if (sync.claimed) {

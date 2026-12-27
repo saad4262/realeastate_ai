@@ -17,6 +17,8 @@ export type SyncAccountResult =
       inviteExpired: boolean;
       /** The invite was refused: this person already belongs to another agency (ADR 0030, decided Q4). */
       inviteRefused: boolean;
+      /** A live invite waits for this email, but only its link can accept it (ADR 0141). */
+      inviteNeedsLink: boolean;
     }
   | { ok: false; error: string };
 
@@ -59,6 +61,7 @@ export async function syncAccountAction(opts?: {
       claimed: claim.claimed,
       inviteExpired: claim.reason === 'expired',
       inviteRefused: claim.reason === 'other_agency',
+      inviteNeedsLink: claim.reason === 'needs_link',
     };
   } catch (err) {
     return {

@@ -89,6 +89,12 @@ export function SignupForm({
         setLoading(false);
         return;
       }
+      // ADR 0141: only the invite's own link accepts it — never "register your own agency" instead.
+      if (!sync.hasMembership && sync.inviteNeedsLink) {
+        setError('You have an invite waiting. Open the link in the invite email to accept it — your account is created, so the link is all you need.');
+        setLoading(false);
+        return;
+      }
 
       // Invited agents belong on the agent host, not the agency host the link
       // was sent from; everyone else registers an agency of their own.

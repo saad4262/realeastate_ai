@@ -267,6 +267,35 @@ describe('claiming a lapsed invite', () => {
   });
 });
 
+describe('claiming needs the invite link (ADR 0141)', () => {
+  const claimer = { userId: 'agent-1', email: 'd.vance@agency.com.au' };
+  const live = { id: 'invite-1', agencyId: 'agency-a', token: 'tok', expiresAt: new Date(Date.now() + 60_000), status: 'pending' };
+  // The second query is the one-agency check: a row there stops the claim before any write, proving the invite was accepted.
+  const activeElsewhere = [{ id: 'membership-b' }];
+
+  it('refuses a live invite when the sign-in carries no token', async () => {
+    await expect(claimAgentInvite(fakeDb([[live]]), claimer)).resolves.toEqual({ claimed: false, reason: 'needs_link' });
+  });
+
+  it('refuses a live invite when the token is wrong', async () => {
+    await expect(claimAgentInvite(fakeDb([[live]]), { ...claimer, token: 'other' })).resolves.toEqual({ claimed: false, reason: 'needs_link' });
+  });
+
+  it('accepts the invite whose token the request carries', async () => {
+    await expect(claimAgentInvite(fakeDb([[live], activeElsewhere]), { ...claimer, token: 'tok' })).resolves.toEqual({ claimed: false, reason: 'other_agency' });
+  });
+
+  it('still accepts an invite provisioned server-side for this user, without a token', async () => {
+    const provisioned = { ...live, userId: 'agent-1', membershipId: 'membership-a' };
+    await expect(claimAgentInvite(fakeDb([[provisioned], activeElsewhere]), claimer)).resolves.toEqual({ claimed: false, reason: 'other_agency' });
+  });
+
+  it('does not let one user claim an invite provisioned for another', async () => {
+    const provisioned = { ...live, userId: 'someone-else', membershipId: 'membership-a' };
+    await expect(claimAgentInvite(fakeDb([[provisioned]]), claimer)).resolves.toEqual({ claimed: false, reason: 'needs_link' });
+  });
+});
+
 
 describe('peekAgentInvite', () => {
   const row = (expiresAt: Date, status = 'pending') => [
