@@ -11,6 +11,8 @@ import {
   resendAgentInvite,
   toInviteAgentError,
   type InviteAgentDraft,
+  type InviteDraftField,
+  type InviteDraftV2,
   type InviteErrorCode,
 } from '@repo/core/team';
 import { requireConsoleAccess } from '../../../lib/require-console-access';
@@ -58,12 +60,12 @@ export type InviteAgentActionResult =
       ok: false;
       error: string;
       code: InviteErrorCode;
-      /** Draft field at fault, so the wizard can send the user back to it. */
-      field?: keyof InviteAgentDraft;
+      /** Draft field at fault, so the form can point at it. */
+      field?: InviteDraftField;
     };
 
 export async function inviteAgentAction(
-  draft: InviteAgentDraft,
+  draft: InviteAgentDraft | InviteDraftV2,
 ): Promise<InviteAgentActionResult> {
   // Outside the try: requireConsoleAccess redirects by throwing, and catching
   // that would turn a redirect into a fake "invite failed".

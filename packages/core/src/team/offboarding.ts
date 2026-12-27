@@ -158,7 +158,8 @@ export async function offboardingPreview(db: Db, actor: Actor, userId: string, n
     .select({ userId: membership.userId, role: membership.role, name: user.name, email: user.email })
     .from(membership)
     .innerJoin(user, eq(user.id, membership.userId))
-    .where(and(eq(membership.agencyId, a), eq(membership.status, 'active'), ne(membership.userId, userId)))
+    // ADR 0139: a leaver's listings, leads and contacts go to an agent, never to staff.
+    .where(and(eq(membership.agencyId, a), eq(membership.status, 'active'), eq(membership.memberKind, 'agent'), ne(membership.userId, userId)))
     .orderBy(asc(user.name));
   return {
     member: { userId, name: t.name, email: t.email, role: t.role },
@@ -200,11 +201,12 @@ export async function removeMember(db: Db, actor: Actor, userId: string, rawChoi
   if (receiverId) {
     if (receiverId === userId) throw new OffboardError('invalid', 'The person being removed cannot receive their own work');
     const [r] = await db
-      .select({ role: membership.role })
+      .select({ role: membership.role, memberKind: membership.memberKind })
       .from(membership)
       .where(and(eq(membership.userId, receiverId), eq(membership.agencyId, agencyId), eq(membership.status, 'active')))
       .limit(1);
-    if (!r || !WRITE_ROLES.has(r.role as MembershipRole)) throw new OffboardError('invalid', 'That person cannot receive work in this agency');
+    // ADR 0139: never staff — they are not given listings, leads or contacts.
+    if (!r || !WRITE_ROLES.has(r.role as MembershipRole) || r.memberKind === 'staff') throw new OffboardError('invalid', 'That person cannot receive work in this agency');
     receiverIsAdmin = r.role === 'owner' || r.role === 'admin';
   }
   if (t.role === 'owner' && (await activeOwners(db, agencyId)) <= 1) {
@@ -639,11 +641,11 @@ export async function assignNeedsOwner(
   const agencyId = actor.agencyId;
   if (!z.string().uuid().safeParse(item.id).success || !z.string().uuid().safeParse(item.userId).success) throw NOT_FOUND();
   const [member] = await db
-    .select({ role: membership.role })
+    .select({ role: membership.role, memberKind: membership.memberKind })
     .from(membership)
     .where(and(eq(membership.userId, item.userId), eq(membership.agencyId, agencyId), eq(membership.status, 'active')))
     .limit(1);
-  if (!member || !WRITE_ROLES.has(member.role as MembershipRole)) throw new OffboardError('invalid', 'That person cannot take work in this agency');
+  if (!member || !WRITE_ROLES.has(member.role as MembershipRole) || member.memberKind === 'staff') throw new OffboardError('invalid', 'That person cannot take work in this agency');
 
   if (item.kind === 'contact') {
     await assignContact(db, actor, item.id, item.userId);

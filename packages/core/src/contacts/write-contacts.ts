@@ -156,7 +156,7 @@ async function assertAssignable(db: DbOrTx, actor: Actor, userId: string): Promi
 export async function assignableMember(db: DbOrTx, actor: Actor, userId: string): Promise<ContactAssignee | null> {
   if (!actor.agencyId || !/^[0-9a-f-]{36}$/i.test(userId)) return null;
   const [row] = await db
-    .select({ role: membership.role, name: user.name, email: user.email, displayName: agentProfile.displayName })
+    .select({ role: membership.role, memberKind: membership.memberKind, name: user.name, email: user.email, displayName: agentProfile.displayName })
     .from(membership)
     .innerJoin(user, eq(user.id, membership.userId))
     .leftJoin(agentProfile, eq(agentProfile.userId, membership.userId))
@@ -169,6 +169,8 @@ export async function assignableMember(db: DbOrTx, actor: Actor, userId: string)
     )
     .limit(1);
   if (!row) return null;
+  // ADR 0139: staff are never given someone else's contacts; staff who may write still keep their own.
+  if (row.memberKind === 'staff' && userId !== actor.userId) return null;
   const them: Actor = { userId, agencyId: actor.agencyId, membershipRole: row.role as MembershipRole };
   if (!can(them, 'contact:update', { type: 'contact', id: 'probe', agencyId: actor.agencyId, ownerId: userId })) return null;
   return { userId, name: row.displayName || row.name || row.email };

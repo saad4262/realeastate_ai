@@ -180,6 +180,12 @@ describe('assignLead', () => {
     expect(sets).toEqual([]);
   });
 
+  it('refuses to give someone else’s lead to staff (ADR 0139)', async () => {
+    const { db, sets } = fakeDb({ reads: [[enquiry()], [{ role: 'assistant', memberKind: 'staff' }]] });
+    expect(await code(assignLead(db, owner, leadId, agentId))).toBe('invalid');
+    expect(sets).toEqual([]);
+  });
+
   it('hands a private offer to an agent, who may then read it (ADR 0137)', async () => {
     const { db, sets } = fakeDb({
       reads: [[offer()], [{ role: 'agent' }]],

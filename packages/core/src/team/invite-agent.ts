@@ -1,25 +1,28 @@
-import { and, eq, gt, inArray, like, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, like, ne, sql } from 'drizzle-orm';
 import { recordAudit } from '../audit';
-import { assertSeatFree } from '../billing/seats';
+import { assertSeatFree, seatsLeftForInvites } from '../billing/seats';
 import { randomBytes } from 'node:crypto';
 import {
   agency,
   agentInvite,
   agentProfile,
   membership,
+  office,
   user,
   type Db,
   type DbOrTx,
 } from '@repo/db';
 import { can, membershipRolePhrase, type Actor } from '../permissions';
 import {
+  draftMembership,
   InviteAgentError,
   inviteAgentDraftSchema,
-  membershipRoleFromOperational,
+  inviteDraftV2Schema,
+  parseStoredInviteDraft,
   slugifyAgentName,
   toInviteAgentError,
   TIER_SPLITS,
-  type InviteAgentDraft,
+  type StoredInviteDraft,
 } from './invite-schema';
 
 export type InviteAgentResult = {
@@ -59,12 +62,12 @@ function newToken(): string {
 }
 
 /**
- * Invite lifetime — 2 hours. Long enough for the agent to open the email and
- * set a password, short enough that a leaked link goes stale. A lapsed link is
- * re-sent from the wizard, never extended. Override per environment with
+ * Invite lifetime — 72 hours (ADR 0140; was 2 hours). Long enough to reach
+ * someone over a weekend; safe because only the link's token can claim it
+ * (ADR 0141). A lapsed link is re-sent from the Team page, never extended. Override per environment with
  * AGENT_INVITE_TTL_MINUTES (see packages/config/src/env.ts).
  */
-const DEFAULT_INVITE_TTL_MINUTES = 120;
+const DEFAULT_INVITE_TTL_MINUTES = 72 * 60;
 const MAX_INVITE_TTL_MINUTES = 60 * 24 * 14;
 
 export function inviteTtlMinutes(env: NodeJS.ProcessEnv = process.env): number {
@@ -97,7 +100,7 @@ export function formatRemaining(expiresAt: Date, now = Date.now()): string {
  * is the correct outcome: an error the caller can retry, not a half-written
  * agent.
  */
-async function pickSlug(db: DbOrTx, base: string): Promise<string> {
+export async function pickSlug(db: DbOrTx, base: string): Promise<string> {
   const taken = new Set(
     (
       await db
@@ -134,35 +137,33 @@ async function materialiseAgent(
     agencyId: string;
     userId: string;
     invitedBy?: string;
-    draft: InviteAgentDraft;
+    stored: StoredInviteDraft;
   },
 ) {
-  const { agencyId, userId, invitedBy, draft } = opts;
-  const tier = TIER_SPLITS[draft.commissionTier];
-  const role = membershipRoleFromOperational(draft.operationalRole);
-  const fullName = `${draft.firstName} ${draft.lastName}`.trim();
-  const slugBase = slugifyAgentName(draft.displayName || fullName, draft.licenceNumber);
+  const { agencyId, userId, invitedBy, stored } = opts;
+  const { role, memberKind } = draftMembership(stored);
+  const fullName = `${stored.draft.firstName} ${stored.draft.lastName}`.trim();
+  const name = stored.draft.displayName || fullName;
+  const email = stored.draft.email.toLowerCase();
+  // v1 carried phone and photo; a v2 invite has neither, and must not blank what the account already holds.
+  const userFields = stored.v === 1 ? { phone: stored.draft.phone, avatarUrl: stored.draft.photoUrl ?? null } : {};
 
   {
     await tx
       .insert(user)
-      .values({
-        id: userId,
-        email: draft.email.toLowerCase(),
-        name: draft.displayName || fullName,
-        phone: draft.phone,
-        avatarUrl: draft.photoUrl ?? null,
-      })
+      .values({ id: userId, email, name, ...userFields })
       .onConflictDoUpdate({
         target: user.id,
-        set: {
-          email: draft.email.toLowerCase(),
-          name: draft.displayName || fullName,
-          phone: draft.phone,
-          avatarUrl: draft.photoUrl ?? null,
-          updatedAt: sql`now()`,
-        },
+        set: { email, name, ...userFields, updatedAt: sql`now()` },
       });
+
+    // The agency's office (one per agency today); v1 left it unset, which left every invited member without one.
+    const [firstOffice] = await tx
+      .select({ id: office.id })
+      .from(office)
+      .where(eq(office.agencyId, agencyId))
+      .orderBy(asc(office.createdAt), asc(office.id))
+      .limit(1);
 
     // One membership per (user, agency) — a re-claim updates instead of
     // duplicating.
@@ -171,17 +172,22 @@ async function materialiseAgent(
       .values({
         userId,
         agencyId,
+        officeId: firstOffice?.id ?? null,
         role,
+        memberKind,
         status: 'invited',
         invitedBy: invitedBy ?? null,
       })
       .onConflictDoUpdate({
         target: [membership.userId, membership.agencyId],
-        set: { role, updatedAt: sql`now()` },
+        set: { role, memberKind, updatedAt: sql`now()` },
       })
       .returning();
 
     if (!mem) throw new Error('Failed to create membership');
+
+    // ADR 0139: staff get no agent profile, so they never reach an agent list or a public page.
+    if (memberKind === 'staff') return { membershipId: mem.id };
 
     const [existingProfile] = await tx
       .select({ id: agentProfile.id })
@@ -191,6 +197,25 @@ async function materialiseAgent(
 
     if (existingProfile) return { membershipId: mem.id };
 
+    if (stored.v === 2) {
+      // ADR 0140: names only. Licence, territory and mobile are the agent's to complete after joining.
+      await tx.insert(agentProfile).values({
+        userId,
+        slug: await pickSlug(tx, slugifyAgentName(name, '')),
+        firstName: stored.draft.firstName,
+        lastName: stored.draft.lastName,
+        displayName: name,
+        languages: ['en'],
+        specialties: [],
+        territorySuburbs: [],
+        public: false,
+      });
+      return { membershipId: mem.id };
+    }
+
+    const draft = stored.draft;
+    const tier = TIER_SPLITS[draft.commissionTier];
+    const slugBase = slugifyAgentName(name, draft.licenceNumber);
     await tx.insert(agentProfile).values({
       userId,
       slug: await pickSlug(tx, slugBase),
@@ -294,12 +319,17 @@ export async function inviteAgent(
   auth?: AuthProvisioner,
 ): Promise<InviteAgentResult> {
   const agencyId = requireAgency(actor);
-  const parsed = inviteAgentDraftSchema.safeParse(rawDraft);
+  // ADR 0140: the quick invite (v2) or a v1 wizard draft — an old wizard tab still open must keep working.
+  const parsed =
+    (rawDraft as { v?: unknown } | null)?.v === 2
+      ? inviteDraftV2Schema.safeParse(rawDraft)
+      : inviteAgentDraftSchema.safeParse(rawDraft);
   if (!parsed.success) {
     throw toInviteAgentError(parsed.error);
   }
   const draft = parsed.data;
   draft.email = draft.email.toLowerCase();
+  const stored = ('v' in draft ? { v: 2, draft } : { v: 1, draft }) as StoredInviteDraft;
 
   const memberProblem = await inviteMemberProblem(db, agencyId, actor.userId, draft.email);
   if (memberProblem) throw memberProblem;
@@ -320,6 +350,10 @@ export async function inviteAgent(
 
   const pendingProblem = await invitePendingProblem(db, agencyId, draft.email);
   if (pendingProblem) throw pendingProblem;
+
+  if ((await seatsLeftForInvites(db, agencyId)) === 0) {
+    throw new InviteAgentError('no_seats', 'Every seat on your plan is taken by a member or a waiting invite. Withdraw an invite, or the owner can add a seat in Billing.');
+  }
 
   const token = newToken();
   const expiresAt = new Date(Date.now() + inviteTtlMinutes() * 60_000);
@@ -370,7 +404,7 @@ export async function inviteAgent(
       agencyId,
       userId,
       invitedBy: actor.userId,
-      draft,
+      stored,
     });
 
     await tx
@@ -470,7 +504,8 @@ export async function claimAgentInvite(
     .limit(1);
   if (elsewhere) return { claimed: false, reason: 'other_agency' };
 
-  const draft = inviteAgentDraftSchema.parse(invite.draft);
+  const stored = parseStoredInviteDraft(invite.draft);
+  if (!stored) throw new Error('This invite cannot be read; ask the agency to send a new one');
 
   // Already provisioned under another path
   if (invite.membershipId && invite.userId === opts.userId) {
@@ -514,7 +549,7 @@ export async function claimAgentInvite(
       agencyId: invite.agencyId,
       userId: opts.userId,
       invitedBy: invite.invitedBy ?? undefined,
-      draft,
+      stored,
     });
 
     await tx

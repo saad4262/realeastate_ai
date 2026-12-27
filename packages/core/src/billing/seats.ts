@@ -21,3 +21,18 @@ export async function assertSeatFree(tx: DbOrTx, agencyId: string, env: NodeJS.P
   const [c] = await tx.execute<{ n: number }>(sql`select count(*)::int as n from membership where agency_id = ${agencyId} and status = 'active'`);
   if (Number(c?.n ?? 0) >= seats) throw new SeatLimitError();
 }
+
+/**
+ * ADR 0140: the seats an invite may still promise. An active member and a live invite each hold one, so an invite that
+ * lasts 72 hours cannot be sent past the plan. Null = no limit. Advisory (no lock): the claim's `assertSeatFree` stays
+ * the guard.
+ */
+export async function seatsLeftForInvites(db: DbOrTx, agencyId: string, env: NodeJS.ProcessEnv = process.env): Promise<number | null> {
+  const [a] = await db.execute<{ plan: string | null; used: number }>(sql`select plan,
+    (select count(*)::int from membership where agency_id = ${agencyId} and status = 'active')
+    + (select count(*)::int from agent_invite where agency_id = ${agencyId} and status = 'pending' and expires_at > now()) as used
+    from agency where id = ${agencyId}`);
+  if (!isPaidPlan(a?.plan)) return null;
+  const seats = planNumbers(a.plan, env).seats;
+  return seats === null ? null : Math.max(0, seats - Number(a.used ?? 0));
+}

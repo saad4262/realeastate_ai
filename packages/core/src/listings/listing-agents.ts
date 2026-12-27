@@ -18,7 +18,8 @@ export async function attachListingAgents(
   agencyId: string,
   listingId: string,
   agentUserIds: string[],
-  opts: { replace?: boolean } = {},
+  /** `self`: the person making the change — staff may name themselves (ADR 0139), never be named by someone else. */
+  opts: { replace?: boolean; self?: string } = {},
 ): Promise<void> {
   if (!agentUserIds.length) {
     throw new ListingError('invalid_draft', 'A listing needs at least one agent', 'agentUserIds');
@@ -31,6 +32,7 @@ export async function attachListingAgents(
       email: user.email,
       phone: user.phone,
       displayName: agentProfile.displayName,
+      memberKind: membership.memberKind,
     })
     .from(user)
     .innerJoin(membership, eq(membership.userId, user.id))
@@ -38,6 +40,19 @@ export async function attachListingAgents(
     .where(and(eq(membership.agencyId, agencyId), inArray(user.id, agentUserIds)));
 
   const byId = new Map(contacts.map((c) => [c.userId, c]));
+
+  // ADR 0139: staff are never chosen as a listing's agent by someone else. One already on this listing may stay, so
+  // an admin can still save a listing a staff assistant created.
+  const staff = contacts.filter((c) => c.memberKind === 'staff' && c.userId !== opts.self);
+  if (staff.length) {
+    const already = new Set(
+      (await tx.select({ userId: listingAgent.userId }).from(listingAgent).where(eq(listingAgent.listingId, listingId))).map((r) => r.userId),
+    );
+    const added = staff.find((c) => !already.has(c.userId));
+    if (added) {
+      throw new ListingError('invalid_draft', `${added.displayName || added.name || added.email} is staff, so they cannot be named as a listing's agent`, 'agentUserIds');
+    }
+  }
 
   // Order is the caller's: the first id is the lead, and the display order on
   // the public ad follows it.

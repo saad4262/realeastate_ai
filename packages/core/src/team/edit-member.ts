@@ -2,16 +2,24 @@ import { and, eq, gt, inArray, ne, sql } from 'drizzle-orm';
 import { recordAudit } from '../audit';
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
-import { agentInvite, agentProfile, membership, user, type Db } from '@repo/db';
+import { agentInvite, agentProfile, membership, user, type Db, type DbOrTx } from '@repo/db';
 import { can, type Actor, type MembershipRole } from '../permissions';
 import {
+  assignableRoleSchema,
+  draftMembership,
   inviteAgentDraftSchema,
+  inviteDraftV2Schema,
+  memberKindSchema,
   membershipRoleFromOperational,
   operationalRoleSchema,
+  parseStoredInviteDraft,
   phoneSchema,
+  roleFitsKind,
+  slugifyAgentName,
+  type MemberKind,
   type OperationalRole,
 } from './invite-schema';
-import { inviteTtlMinutes } from './invite-agent';
+import { inviteTtlMinutes, pickSlug } from './invite-agent';
 
 /**
  * Correct a team member's details, or a pending invite's (ADR 0033). One
@@ -47,6 +55,9 @@ export const TEAM_EDIT_FIELDS = [
   'licenceExpiry',
   'territorySuburbs',
   'operationalRole',
+  // ADR 0139/0140: the membership itself.
+  'role',
+  'memberKind',
 ] as const;
 export type TeamEditField = (typeof TEAM_EDIT_FIELDS)[number];
 
@@ -59,7 +70,21 @@ export const TEAM_FIELD_LABELS: Record<TeamEditField, string> = {
   licenceNumber: 'Licence number',
   licenceExpiry: 'Licence expiry',
   territorySuburbs: 'Territory',
-  operationalRole: 'Role',
+  operationalRole: 'Role preset',
+  role: 'Role',
+  memberKind: 'Agent or staff',
+};
+
+/** The two kinds, as the Team page names them. */
+export const MEMBER_KIND_LABELS: Record<MemberKind, string> = { agent: 'Agent', staff: 'Staff' };
+
+/** Roles as the Team page names them (owner is never chosen here). */
+export const ROLE_LABELS: Record<Exclude<MembershipRole, 'owner'>, string> = {
+  agent: 'Sales agent',
+  property_manager: 'Property manager',
+  assistant: 'Assistant',
+  admin: 'Admin',
+  read_only: 'Read-only',
 };
 
 export const OPERATIONAL_ROLE_LABELS: Record<OperationalRole, string> = {
@@ -85,6 +110,8 @@ export const teamMemberPatchSchema = z
     licenceExpiry: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Licence expiry must be a date as YYYY-MM-DD').nullable(),
     territorySuburbs: draft.territorySuburbs,
     operationalRole: operationalRoleSchema,
+    role: assignableRoleSchema,
+    memberKind: memberKindSchema,
   })
   .partial()
   .strict()
@@ -101,6 +128,8 @@ export type TeamMemberDetails = {
   licenceExpiry: string | null;
   territorySuburbs: string[];
   operationalRole: OperationalRole | null;
+  role: MembershipRole;
+  memberKind: MemberKind;
 };
 
 export type LoadedTeamTarget = {
@@ -111,6 +140,8 @@ export type LoadedTeamTarget = {
   membershipRole: MembershipRole;
   /** A member with no agent_profile row (an owner who never was an agent) has no profile fields. */
   hasProfile: boolean;
+  /** An invite's draft shape (ADR 0140): a v2 quick invite has no profile fields until the person joins. */
+  draftVersion?: 1 | 2;
   details: TeamMemberDetails;
 };
 
@@ -141,6 +172,7 @@ export async function loadTeamTarget(db: Db, actor: Actor, target: TeamTarget): 
     const [r] = await db
       .select({
         role: membership.role,
+        memberKind: membership.memberKind,
         status: membership.status,
         email: user.email,
         name: user.name,
@@ -182,6 +214,8 @@ export async function loadTeamTarget(db: Db, actor: Actor, target: TeamTarget): 
         licenceExpiry: isoDay(r.licenceExpiry),
         territorySuburbs: r.territorySuburbs ?? [],
         operationalRole: asRole(r.operationalRole),
+        role: r.role as MembershipRole,
+        memberKind: r.memberKind,
       },
     };
   }
@@ -193,14 +227,41 @@ export async function loadTeamTarget(db: Db, actor: Actor, target: TeamTarget): 
     .where(and(eq(agentInvite.id, target.inviteId), eq(agentInvite.agencyId, agencyId), eq(agentInvite.status, 'pending')))
     .limit(1);
   if (!inv) throw NOT_FOUND();
-  const d = inviteAgentDraftSchema.safeParse(inv.draft);
-  if (!d.success) throw new TeamEditError('conflict', 'This invite’s details cannot be read; withdraw it and send a new one');
+  const stored = parseStoredInviteDraft(inv.draft);
+  if (!stored) throw new TeamEditError('conflict', 'This invite’s details cannot be read; withdraw it and send a new one');
+  const { role, memberKind } = draftMembership(stored);
+  if (stored.v === 2) {
+    const v2 = stored.draft;
+    return {
+      target,
+      name: v2.displayName || `${v2.firstName} ${v2.lastName}`.trim() || inv.email,
+      status: 'invited',
+      membershipRole: role,
+      hasProfile: false,
+      draftVersion: 2,
+      details: {
+        firstName: v2.firstName,
+        lastName: v2.lastName,
+        displayName: v2.displayName || null,
+        email: inv.email,
+        phone: null,
+        licenceNumber: null,
+        licenceExpiry: null,
+        territorySuburbs: [],
+        operationalRole: null,
+        role,
+        memberKind,
+      },
+    };
+  }
+  const d = { data: stored.draft };
   return {
     target,
     name: d.data.displayName || `${d.data.firstName} ${d.data.lastName}`.trim() || inv.email,
     status: 'invited',
-    membershipRole: membershipRoleFromOperational(d.data.operationalRole),
+    membershipRole: role,
     hasProfile: true,
+    draftVersion: 1,
     details: {
       firstName: d.data.firstName,
       lastName: d.data.lastName,
@@ -211,6 +272,8 @@ export async function loadTeamTarget(db: Db, actor: Actor, target: TeamTarget): 
       licenceExpiry: d.data.licenceExpiry ?? null,
       territorySuburbs: d.data.territorySuburbs,
       operationalRole: d.data.operationalRole,
+      role,
+      memberKind,
     },
   };
 }
@@ -231,6 +294,31 @@ export function changedFields(now: TeamMemberDetails, patch: TeamMemberPatch): T
 }
 
 /**
+ * ADR 0139: what an agent still holds that staff may not — listings they are named on, open leads and contacts assigned
+ * to them, and active workflows that give them leads or contacts. One statement; null when nothing.
+ */
+export async function workHeldBy(db: DbOrTx, agencyId: string, userId: string): Promise<string | null> {
+  const [c] = await db.execute<{ listings: number; leads: number; contacts: number; workflows: number }>(sql`select
+    (select count(*)::int from listing_agent la join listing l on l.id = la.listing_id where l.agency_id = ${agencyId} and la.user_id = ${userId}) as listings,
+    (select count(*)::int from lead where agency_id = ${agencyId} and assigned_to = ${userId} and status <> 'closed') as leads,
+    (select count(*)::int from contact where agency_id = ${agencyId} and assigned_to = ${userId} and merged_into_id is null and archived_at is null) as contacts,
+    (select count(*)::int from workflow w where w.agency_id = ${agencyId} and w.status <> 'archived' and (
+      jsonb_path_exists(w.spec, '$.** ? ((@.type == "assign_lead" || @.type == "assign_contact") && @.to == $u)', jsonb_build_object('u', ${userId}::text))
+      or jsonb_path_exists(w.spec, '$.** ? (@.type == "assign_in_turn").among[*] ? (@ == $u)', jsonb_build_object('u', ${userId}::text)))) as workflows`);
+  const n = (k: keyof NonNullable<typeof c>) => Number(c?.[k] ?? 0);
+  const parts = [
+    n('listings') && `${n('listings')} listing${n('listings') === 1 ? '' : 's'}`,
+    n('leads') && `${n('leads')} open lead${n('leads') === 1 ? '' : 's'}`,
+    n('contacts') && `${n('contacts')} contact${n('contacts') === 1 ? '' : 's'}`,
+    n('workflows') && `${n('workflows')} workflow${n('workflows') === 1 ? '' : 's'} that give${n('workflows') === 1 ? 's' : ''} them work`,
+  ].filter(Boolean) as string[];
+  if (!parts.length) return null;
+  return parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+}
+
+const V2_ABSENT: readonly TeamEditField[] = ['phone', 'licenceNumber', 'licenceExpiry', 'territorySuburbs', 'operationalRole'];
+
+/**
  * Every refusal that does not need a write, so the assistant's card and the
  * screen say the same sentence before anything is stored.
  */
@@ -242,18 +330,40 @@ export async function checkTeamEdit(db: Db, actor: Actor, t: LoadedTeamTarget, f
         `${t.name}’s email is how they sign in, so only they can change it. Nothing was changed.`,
       );
     }
-    const profileFields = fields.filter((f) => f !== 'displayName' && f !== 'phone');
+    const profileFields = fields.filter((f) => f !== 'displayName' && f !== 'phone' && f !== 'role' && f !== 'memberKind');
     if (profileFields.length && !t.hasProfile) {
       throw new TeamEditError('invalid', `${t.name} has no agent profile, so only their name and phone can change here`);
     }
   }
-  if (fields.includes('operationalRole')) {
+  const roleChange = fields.some((f) => f === 'operationalRole' || f === 'role' || f === 'memberKind');
+  if (roleChange) {
     if (t.target.kind === 'member' && t.target.userId === actor.userId) {
       throw new TeamEditError('forbidden', 'You cannot change your own role');
     }
     if (t.membershipRole === 'owner') {
       throw new TeamEditError('forbidden', 'An owner’s role is not changed here');
     }
+  }
+  if (t.target.kind === 'invite' && t.draftVersion === 1 && (fields.includes('role') || fields.includes('memberKind'))) {
+    throw new TeamEditError('invalid', 'This invite was sent with the old form. Withdraw it and send a new one to change its role or kind.');
+  }
+  if (t.target.kind === 'invite' && t.draftVersion === 2 && fields.some((f) => V2_ABSENT.includes(f))) {
+    throw new TeamEditError('invalid', `${t.name} adds their mobile, licence and territory themselves once they join`);
+  }
+  // ADR 0139 Q1: the kind and role they end with must go together.
+  if (roleChange) {
+    const kind = patch.memberKind ?? t.details.memberKind;
+    const role = patch.role ?? (patch.operationalRole ? membershipRoleFromOperational(patch.operationalRole) : t.membershipRole);
+    if (!roleFitsKind(kind, role)) {
+      throw new TeamEditError(
+        'invalid',
+        kind === 'staff' ? 'Staff can be an admin, an assistant or read-only' : 'An agent can be a sales agent, a property manager, an assistant or an admin',
+      );
+    }
+  }
+  if (t.target.kind === 'member' && fields.includes('memberKind') && patch.memberKind === 'staff') {
+    const held = await workHeldBy(db, actor.agencyId as string, t.target.userId);
+    if (held) throw new TeamEditError('conflict', `${t.name} still has ${held}. Move it to an agent first, then make them staff.`);
   }
   if (fields.includes('email') && t.target.kind === 'invite') {
     const email = (patch.email as string).toLowerCase();
@@ -338,11 +448,21 @@ export async function editTeamMember(
       if (Object.keys(profileSet).length && t.hasProfile) {
         await tx.update(agentProfile).set({ ...profileSet, updatedAt: sql`now()` }).where(eq(agentProfile.userId, target.userId));
       }
-      if (has('operationalRole')) {
+      const roleTo = has('role') ? patch.role : has('operationalRole') ? membershipRoleFromOperational(patch.operationalRole as OperationalRole) : undefined;
+      const kindTo = has('memberKind') ? patch.memberKind : undefined;
+      if (roleTo || kindTo) {
         await tx
           .update(membership)
-          .set({ role: membershipRoleFromOperational(patch.operationalRole as OperationalRole), updatedAt: sql`now()` })
+          .set({ ...(roleTo ? { role: roleTo } : {}), ...(kindTo ? { memberKind: kindTo } : {}), updatedAt: sql`now()` })
           .where(and(eq(membership.userId, target.userId), eq(membership.agencyId, actor.agencyId as string)));
+      }
+      // ADR 0139: staff made an agent get the profile agents have (names only; they complete the rest, ADR 0140).
+      if (kindTo === 'agent' && !t.hasProfile) {
+        const name = t.details.displayName || t.name;
+        await tx
+          .insert(agentProfile)
+          .values({ userId: target.userId, slug: await pickSlug(tx, slugifyAgentName(name, '')), displayName: name, languages: ['en'], specialties: [], territorySuburbs: [], public: false })
+          .onConflictDoNothing({ target: agentProfile.userId });
       }
       // Field names only: what changed, never the values (a phone number is not audit material).
       await recordAudit(tx, {
@@ -350,18 +470,19 @@ export async function editTeamMember(
         actorUserId: actor.userId,
         action: 'member_edited',
         subjectUserId: target.userId,
-        detail: { fields, ...(has('operationalRole') ? { roleTo: membershipRoleFromOperational(patch.operationalRole as OperationalRole) } : {}) },
+        detail: { fields, ...(roleTo ? { roleTo } : {}), ...(kindTo ? { kindTo } : {}) },
       });
     });
     return { changed: fields, claim: null };
   }
 
-  // A pending invite: the wizard's draft is the profile until it is claimed.
+  // A pending invite: the draft is the profile until it is claimed, in the shape it was sent with (ADR 0140).
   const [row] = await db.select({ draft: agentInvite.draft }).from(agentInvite).where(eq(agentInvite.id, target.inviteId)).limit(1);
-  const next = inviteAgentDraftSchema.parse({
+  const merged = {
     ...(row?.draft as Record<string, unknown>),
     ...Object.fromEntries(fields.map((f) => [f, f === 'email' ? (patch.email as string).toLowerCase() : patch[f]])),
-  });
+  };
+  const next = t.draftVersion === 2 ? inviteDraftV2Schema.parse(merged) : inviteAgentDraftSchema.parse(merged);
   const rotate = has('email');
   const token = randomBytes(24).toString('hex');
   const expiresAt = new Date(Date.now() + inviteTtlMinutes() * 60_000);

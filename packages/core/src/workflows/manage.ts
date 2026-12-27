@@ -45,13 +45,15 @@ export async function checkWorkflow(db: DbOrTx, actor: Actor, scope: WorkflowSco
   const problem = specProblem(spec, scope);
   if (problem) return { problem };
   const members = new Set<string>();
+  /** ADR 0139: whoever the workflow gives leads or contacts to must be an agent. */
+  const assignees = new Set<string>();
   const templates = new Set<string>();
   const smsTemplates = new Set<string>();
   for (const a of allActions(spec)) {
     if (a.type === 'send_template_sms') smsTemplates.add(a.template_id);
-    if (a.type === 'assign_lead' || a.type === 'assign_contact') members.add(a.to);
+    if (a.type === 'assign_lead' || a.type === 'assign_contact') [members, assignees].forEach((s) => s.add(a.to));
     if (a.type === 'message_colleagues') a.to.forEach((m) => members.add(m));
-    if (a.type === 'assign_in_turn') a.among.forEach((m) => members.add(m));
+    if (a.type === 'assign_in_turn') a.among.forEach((m) => [members, assignees].forEach((s) => s.add(m)));
     if (a.type === 'send_template_email') templates.add(a.template_id);
   }
   const listings = new Set<string>();
@@ -65,10 +67,11 @@ export async function checkWorkflow(db: DbOrTx, actor: Actor, scope: WorkflowSco
     if (rows.length !== listings.size) return { problem: 'A listing the workflow names is not one of the agency’s' };
   }
   if (members.size) {
-    const rows = await db.execute<{ id: string }>(sql`
-      select m.user_id as id from membership m
+    const rows = await db.execute<{ id: string; member_kind: string }>(sql`
+      select m.user_id as id, m.member_kind from membership m
       where m.agency_id = ${actor.agencyId} and m.status = 'active' and m.user_id in (${sql.join([...members].map((m) => sql`${m}::uuid`), sql`, `)})`);
     if (rows.length !== members.size) return { problem: 'Someone the workflow names is not an active member of the agency' };
+    if (rows.some((r) => r.member_kind === 'staff' && assignees.has(r.id))) return { problem: 'Leads and contacts are given to agents, and someone the workflow would give them to is staff' };
   }
   if (templates.size) {
     const rows = await db

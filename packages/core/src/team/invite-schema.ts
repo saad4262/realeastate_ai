@@ -145,6 +145,67 @@ export const inviteAgentDraftSchema = z.object({
 
 export type InviteAgentDraft = z.infer<typeof inviteAgentDraftSchema>;
 
+/** ADR 0139: who is offered as an agent. Not a permission — `can()` reads the role. */
+export const memberKindSchema = z.enum(['agent', 'staff']);
+export type MemberKind = z.infer<typeof memberKindSchema>;
+
+/** Every role but owner: nobody is invited or edited into owning an agency. */
+export const assignableRoleSchema = z.enum(['agent', 'property_manager', 'assistant', 'admin', 'read_only']);
+export type AssignableRole = z.infer<typeof assignableRoleSchema>;
+
+/** ADR 0139 Q1 (the user, 2026-12-27): the roles each kind may hold. */
+export const ROLES_FOR_KIND: Record<MemberKind, readonly AssignableRole[]> = {
+  agent: ['agent', 'property_manager', 'assistant', 'admin'],
+  staff: ['admin', 'assistant', 'read_only'],
+};
+
+export function roleFitsKind(kind: MemberKind, role: MembershipRole): boolean {
+  return (ROLES_FOR_KIND[kind] as readonly MembershipRole[]).includes(role);
+}
+
+/**
+ * The quick invite (ADR 0140). Same names and email rules as v1; licence, territory and phone are the agent's to fill
+ * in after joining. `v: 2` tells it apart from a v1 draft stored before it.
+ */
+export const inviteDraftV2Schema = z
+  .object({
+    v: z.literal(2),
+    memberKind: memberKindSchema,
+    firstName: inviteAgentDraftSchema.shape.firstName,
+    lastName: inviteAgentDraftSchema.shape.lastName,
+    /** Defaults to the legal names. */
+    displayName: z.string().trim().max(160, 'Display name is too long').default(''),
+    email: inviteAgentDraftSchema.shape.email,
+    role: assignableRoleSchema,
+  })
+  .refine((d) => roleFitsKind(d.memberKind, d.role), { message: 'That role is not available for this kind of member', path: ['role'] });
+export type InviteDraftV2 = z.infer<typeof inviteDraftV2Schema>;
+
+/** A stored draft of either shape — every reader of `agent_invite.draft` goes through this (ADR 0140). */
+export type StoredInviteDraft = { v: 1; draft: InviteAgentDraft } | { v: 2; draft: InviteDraftV2 };
+
+export function parseStoredInviteDraft(raw: unknown): StoredInviteDraft | null {
+  if ((raw as { v?: unknown } | null)?.v === 2) {
+    const r = inviteDraftV2Schema.safeParse(raw);
+    return r.success ? { v: 2, draft: r.data } : null;
+  }
+  const r = inviteAgentDraftSchema.safeParse(raw);
+  return r.success ? { v: 1, draft: r.data } : null;
+}
+
+/** The name an invite shows: display name, else the legal names, else the fallback. Read loosely, like the email. */
+export function inviteDraftName(raw: unknown, fallback: string): string {
+  const d = (raw ?? {}) as { firstName?: string; lastName?: string; displayName?: string };
+  return d.displayName?.trim() || [d.firstName, d.lastName].filter(Boolean).join(' ').trim() || fallback;
+}
+
+/** The membership a stored draft creates: v1 maps its wizard preset, v2 names the role and kind itself. */
+export function draftMembership(stored: StoredInviteDraft): { role: MembershipRole; memberKind: MemberKind } {
+  return stored.v === 2
+    ? { role: stored.draft.role, memberKind: stored.draft.memberKind }
+    : { role: membershipRoleFromOperational(stored.draft.operationalRole), memberKind: 'agent' };
+}
+
 export const TIER_SPLITS: Record<
   z.infer<typeof commissionTierSchema>,
   { agent: number; agency: number; label: string }
@@ -175,14 +236,19 @@ export type InviteErrorCode =
   | 'self_invite'
   | 'already_member'
   | 'invite_pending'
+  /** ADR 0140: active members and live invites already fill the plan's seats. */
+  | 'no_seats'
   | 'unknown';
+
+/** A field of either draft shape. */
+export type InviteDraftField = keyof InviteAgentDraft | keyof InviteDraftV2;
 
 export class InviteAgentError extends Error {
   readonly code: InviteErrorCode;
-  /** Draft field the message belongs to, so the wizard can jump to it. */
-  readonly field?: keyof InviteAgentDraft;
+  /** Draft field the message belongs to, so the form can point at it. */
+  readonly field?: InviteDraftField;
 
-  constructor(code: InviteErrorCode, message: string, field?: keyof InviteAgentDraft) {
+  constructor(code: InviteErrorCode, message: string, field?: InviteDraftField) {
     super(message);
     this.name = 'InviteAgentError';
     this.code = code;
@@ -241,7 +307,7 @@ export function toInviteAgentError(err: unknown): InviteAgentError {
     return new InviteAgentError(
       'invalid_draft',
       first?.message ?? 'This agent dossier is incomplete',
-      typeof key === 'string' ? (key as keyof InviteAgentDraft) : undefined,
+      typeof key === 'string' ? (key as InviteDraftField) : undefined,
     );
   }
 

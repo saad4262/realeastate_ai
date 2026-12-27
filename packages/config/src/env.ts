@@ -68,8 +68,8 @@ export const envSchema = z.object({
    */
   NEXT_PUBLIC_R2_PUBLIC_URL: z.string().url().optional(),
   RESEND_API_KEY: z.string().optional(),
-  /** Agent invite link lifetime. Read in packages/core/src/team/invite-agent.ts. */
-  AGENT_INVITE_TTL_MINUTES: z.coerce.number().int().positive().max(20160).default(120),
+  /** Agent invite link lifetime: 72 hours (ADR 0140, safe once ADR 0141 requires the token). Read in packages/core/src/team/invite-agent.ts. */
+  AGENT_INVITE_TTL_MINUTES: z.coerce.number().int().positive().max(20160).default(4320),
 
   /**
    * Scheduled search alerts. See docs/adr/0010.

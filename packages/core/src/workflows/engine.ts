@@ -406,7 +406,8 @@ async function activeInOrder(db: Db, agencyId: string, among: readonly string[])
   const rows = await db
     .select({ id: membership.userId })
     .from(membership)
-    .where(and(eq(membership.agencyId, agencyId), eq(membership.status, 'active'), inArray(membership.userId, [...among])));
+    // ADR 0139: someone made staff after the workflow was saved drops out of the turn, as a removed member does.
+    .where(and(eq(membership.agencyId, agencyId), eq(membership.status, 'active'), eq(membership.memberKind, 'agent'), inArray(membership.userId, [...among])));
   const active = new Set(rows.map((r) => r.id));
   return among.filter((id) => active.has(id));
 }

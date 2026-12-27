@@ -20,8 +20,8 @@
   are named: already a member, already invited (with time left), not enough seats. At claim, the joining person is told
   when they are active in another agency (ADR 0030, one active agency per person), as today.
 - **Pending invites:** resend (new expiry), edit (an email change rotates the token, as today), withdraw.
-- **Expiry: 72 hours** (`AGENT_INVITE_TTL_MINUTES=4320`), set only after ADR 0141 is live. Pending invites keep the
-  expiry they were sent with.
+- **Expiry: 72 hours**, the code's default (`AGENT_INVITE_TTL_MINUTES` still overrides it). It ships in the same
+  release as ADR 0141, never before it. Pending invites keep the expiry they were sent with.
 - **Seats:** the invite is also refused when active members plus live pending invites already fill the plan's seats.
   The claim keeps its own check.
 - **Removed with this:** the wizard folder, its six help entries (`help/pages.ts`) and the two Team page links to it.

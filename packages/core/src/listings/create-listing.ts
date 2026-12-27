@@ -110,7 +110,7 @@ export async function createListing(
     // The creator is the lead agent unless named agents were supplied, so no
     // listing is left with nobody to answer an enquiry.
     const agentIds = draft.agentUserIds.length ? draft.agentUserIds : [actor.userId];
-    await attachListingAgents(tx, agencyId, created.id, agentIds);
+    await attachListingAgents(tx, agencyId, created.id, agentIds, { self: actor.userId });
 
     return { listingId: created.id, propertyId, status: 'draft' as const };
   });

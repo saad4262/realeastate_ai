@@ -45,6 +45,7 @@ function fakeDb(results: unknown[][]) {
 
 const memberRow = {
   role: 'agent',
+  memberKind: 'agent',
   status: 'active',
   email: 'ali@agency.com.au',
   name: 'Ali Asad',
@@ -98,7 +99,7 @@ describe('teamMemberPatchSchema', () => {
 describe('changedFields', () => {
   const now: TeamMemberDetails = {
     firstName: 'Ali', lastName: 'Asad', displayName: 'Ali Asad', email: 'ali@x.com', phone: null,
-    licenceNumber: '1', licenceExpiry: null, territorySuburbs: ['Berwick'], operationalRole: 'senior',
+    licenceNumber: '1', licenceExpiry: null, territorySuburbs: ['Berwick'], operationalRole: 'senior', role: 'agent', memberKind: 'agent',
   };
   it('drops values that are already so, compares suburbs as lists and emails without case', () => {
     expect(changedFields(now, { licenceNumber: '1', territorySuburbs: ['Berwick'], email: 'ALI@x.com' })).toEqual([]);

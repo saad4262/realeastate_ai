@@ -145,6 +145,7 @@ export async function updateListing(
     if (draft.agentUserIds) {
       await attachListingAgents(tx, target.agencyId, listingId, draft.agentUserIds, {
         replace: true,
+        self: actor.userId,
       });
     }
 

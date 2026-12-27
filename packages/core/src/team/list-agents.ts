@@ -1,7 +1,7 @@
 import { asc, eq } from 'drizzle-orm';
 import { agentInvite, agentProfile, membership, user, type Db } from '@repo/db';
 import { can, isAgencyAdminRole, type Actor, type MembershipRole } from '../permissions';
-import { inviteAgentDraftSchema, membershipRoleFromOperational } from './invite-schema';
+import { draftMembership, parseStoredInviteDraft, type MemberKind } from './invite-schema';
 
 export type AgencyAgentRow = {
   userId: string;
@@ -43,7 +43,22 @@ export type AgencyAgentRow = {
   joinedAt: string | null;
   /** Owner/admin run the agency — they are team, not part of the agent roster. */
   isAgencyAdmin: boolean;
+  /** ADR 0139: staff are colleagues, never offered as an agent. */
+  memberKind: MemberKind;
+  /** ADR 0140: an agent who has not yet given a mobile, licence or territory. */
+  profileIncomplete: boolean;
 };
+
+/** ADR 0140: what "Complete your profile" asks for. An owner with no profile row is not an agent to complete. */
+export function agentProfileIncomplete(r: {
+  memberKind: MemberKind;
+  hasProfile: boolean;
+  phone: string | null;
+  licenceNumber: string | null;
+  territorySuburbs: string[] | null;
+}): boolean {
+  return r.memberKind === 'agent' && r.hasProfile && (!r.phone || !r.licenceNumber || !r.territorySuburbs?.length);
+}
 
 /**
  * List agents for the actor's agency. Requires team:manage (agency console).
@@ -68,7 +83,9 @@ export async function listAgencyAgents(
       email: user.email,
       phone: user.phone,
       role: membership.role,
+      memberKind: membership.memberKind,
       status: membership.status,
+      profileId: agentProfile.id,
       firstName: agentProfile.firstName,
       lastName: agentProfile.lastName,
       displayName: agentProfile.displayName,
@@ -109,7 +126,7 @@ export async function listAgencyAgents(
   // Dates and numerics come back as Date / string from the driver; the row is
   // rendered in a client component, so both are normalised here rather than at
   // the boundary where a Date would silently become an object.
-  const members: AgencyAgentRow[] = rows.map((r) => ({
+  const members: AgencyAgentRow[] = rows.map(({ profileId, ...r }) => ({
     ...r,
     name: r.displayName || r.name || r.email,
     licenceExpiry: r.licenceExpiry ? r.licenceExpiry.toISOString() : null,
@@ -119,6 +136,7 @@ export async function listAgencyAgents(
     // for an admin who has no agent profile at all.
     publicProfile: r.publicProfile ?? false,
     isAgencyAdmin: isAgencyAdminRole(r.role as MembershipRole),
+    profileIncomplete: agentProfileIncomplete({ ...r, hasProfile: Boolean(profileId) }),
   }));
 
   const memberEmails = new Set(members.map((m) => m.email.toLowerCase()));
@@ -126,9 +144,24 @@ export async function listAgencyAgents(
   for (const inv of invites) {
     if (inv.status !== 'pending') continue;
     if (memberEmails.has(inv.email.toLowerCase())) continue;
-    const draft = inviteAgentDraftSchema.safeParse(inv.draft);
-    if (!draft.success) continue;
-    const d = draft.data;
+    const stored = parseStoredInviteDraft(inv.draft);
+    if (!stored) continue;
+    const { role, memberKind } = draftMembership(stored);
+    if (stored.v === 2) {
+      // ADR 0140: a quick invite carries names, email, kind and role; the rest arrives once they complete their profile.
+      const d = stored.draft;
+      members.push({
+        userId: inv.id, membershipId: inv.id, name: d.displayName || `${d.firstName} ${d.lastName}`.trim(), email: inv.email,
+        phone: null, role, status: 'invited', firstName: d.firstName, lastName: d.lastName, displayName: d.displayName || null,
+        photoUrl: null, photoKey: null, bio: null, licenceNumber: null, licenceClass: null, licenceExpiry: null,
+        territorySuburbs: null, territoryRadiusKm: null, specialties: null, languages: null, operationalRole: null,
+        commissionTier: null, commissionSplitAgent: null, commissionSplitAgency: null, permissionFlags: null,
+        publicProfile: false, joinedAt: inv.createdAt ? inv.createdAt.toISOString() : null,
+        isAgencyAdmin: isAgencyAdminRole(role), memberKind, profileIncomplete: false,
+      });
+      continue;
+    }
+    const d = stored.draft;
     // A pending invite has no profile row yet, so the wizard draft stands in
     // for one — the directory shows the same fields either way.
     members.push({
@@ -137,7 +170,7 @@ export async function listAgencyAgents(
       name: d.displayName || `${d.firstName} ${d.lastName}`.trim(),
       email: inv.email,
       phone: d.phone,
-      role: membershipRoleFromOperational(d.operationalRole),
+      role,
       status: 'invited',
       firstName: d.firstName,
       lastName: d.lastName,
@@ -166,6 +199,8 @@ export async function listAgencyAgents(
       publicProfile: false,
       joinedAt: inv.createdAt ? inv.createdAt.toISOString() : null,
       isAgencyAdmin: false,
+      memberKind,
+      profileIncomplete: false,
     });
   }
 

@@ -2,11 +2,7 @@ import { and, desc, eq, sql } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import { agentInvite, membership, user, type Db } from '@repo/db';
 import { can, type Actor } from '../permissions';
-import {
-  InviteAgentError,
-  inviteAgentDraftSchema,
-  type InviteAgentDraft,
-} from './invite-schema';
+import { InviteAgentError, inviteDraftName } from './invite-schema';
 import { inviteTtlMinutes, type InviteState } from './invite-agent';
 
 const FORBIDDEN = new InviteAgentError(
@@ -41,10 +37,6 @@ function rowState(status: string, expiresAt: Date): InviteState {
 
 function claimPathFor(token: string, email: string): string {
   return `/signup?invite=${token}&email=${encodeURIComponent(email)}`;
-}
-
-function nameFromDraft(draft: InviteAgentDraft, fallback: string): string {
-  return draft.displayName || `${draft.firstName} ${draft.lastName}`.trim() || fallback;
 }
 
 /**
@@ -89,11 +81,11 @@ export async function listAgencyInvites(
     if (state === 'accepted' || state === 'revoked') continue;
     if (memberEmails.has(r.email.toLowerCase())) continue;
 
-    const parsed = inviteAgentDraftSchema.safeParse(r.draft);
     out.push({
       id: r.id,
       email: r.email,
-      name: parsed.success ? nameFromDraft(parsed.data, r.email) : r.email,
+      // Either draft shape (ADR 0140): only the name is read here.
+      name: inviteDraftName(r.draft, r.email),
       claimPath: claimPathFor(r.token, r.email),
       expiresAt: r.expiresAt,
       state,

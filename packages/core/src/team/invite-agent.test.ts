@@ -219,12 +219,12 @@ describe('inviteAgent guards', () => {
 });
 
 describe('invite lifetime', () => {
-  it('defaults to 2 hours and clamps a bad or huge override', () => {
-    expect(inviteTtlMinutes({})).toBe(120);
+  it('defaults to 72 hours (ADR 0140) and clamps a bad or huge override', () => {
+    expect(inviteTtlMinutes({})).toBe(4320);
     expect(inviteTtlMinutes({ AGENT_INVITE_TTL_MINUTES: '30' })).toBe(30);
-    expect(inviteTtlMinutes({ AGENT_INVITE_TTL_MINUTES: 'soon' })).toBe(120);
-    expect(inviteTtlMinutes({ AGENT_INVITE_TTL_MINUTES: '0' })).toBe(120);
-    expect(inviteTtlMinutes({ AGENT_INVITE_TTL_MINUTES: '-9' })).toBe(120);
+    expect(inviteTtlMinutes({ AGENT_INVITE_TTL_MINUTES: 'soon' })).toBe(4320);
+    expect(inviteTtlMinutes({ AGENT_INVITE_TTL_MINUTES: '0' })).toBe(4320);
+    expect(inviteTtlMinutes({ AGENT_INVITE_TTL_MINUTES: '-9' })).toBe(4320);
     expect(inviteTtlMinutes({ AGENT_INVITE_TTL_MINUTES: '999999' })).toBe(60 * 24 * 14);
   });
 

@@ -14,6 +14,15 @@ export {
   type InviteAgentDraft,
   type InviteErrorCode,
   type OperationalRole,
+  assignableRoleSchema,
+  inviteDraftV2Schema,
+  memberKindSchema,
+  ROLES_FOR_KIND,
+  roleFitsKind,
+  type AssignableRole,
+  type InviteDraftField,
+  type InviteDraftV2,
+  type MemberKind,
 } from './invite-schema';
 export {
   inviteAgent,
@@ -33,7 +42,7 @@ export {
   type AgencyInviteRow,
   type ResendInviteResult,
 } from './manage-invites';
-export { listAgencyAgents, type AgencyAgentRow } from './list-agents';
+export { agentProfileIncomplete, listAgencyAgents, type AgencyAgentRow } from './list-agents';
 export {
   emailAgentInvite,
   type InviteEmailDeps,
@@ -45,7 +54,10 @@ export {
   checkTeamEdit,
   editTeamMember,
   loadTeamTarget,
+  MEMBER_KIND_LABELS,
   OPERATIONAL_ROLE_LABELS,
+  ROLE_LABELS,
+  workHeldBy,
   TEAM_EDIT_FIELDS,
   TEAM_FIELD_LABELS,
   TeamEditError,
