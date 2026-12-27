@@ -1,6 +1,28 @@
-# Status — 2026-12-28 (Claude Code, Windows: listings frontend audit + fixes, branch fix/listings-frontend, NOT pushed; 2026-12-27/28: listings workspace phase 2 LIVE on main 40d21761, production migrated to 0129 + 43 listings numbered; earlier 2026-12-27: Stitch listings + Already sold + flexible CSV; 2026-12-26 Mac: ADR 0137/0138; 2026-12-25 Mac: user-side UI fixes)
+# Status — 2026-12-27 (Claude Code, Mac: ADR 0139–0142 quick invite on feat/invite-v2, local; 2026-12-26 Mac: ADR 0137/0138 sold history + offers to the selling agent, production migrated to 0128; 2026-12-25 Mac: user-side UI fixes + agent filters; Mac: sidebar reorder; Mac: Live Hub on the agent desk; 2026-12-24 Mac: Communication Centre; Windows: leads; Mac: Automation Agent)
+
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
+
+## QUICK INVITE, AGENT OR STAFF (ADR 0139–0142, the user, 2026-12-27, Claude Code Mac): branch `feat/invite-v2`, LOCAL ONLY
+- Worktree `/Users/saadiii/Job/realestate_ai-invite-v2` from `origin/main` 53ae9cd. 7 commits, not pushed. Client design: Stitch
+  project 394350011575160205 ("Remix of Agency and Team Management"; only a small "Create New User" popup, the rest drawn here).
+- **Migration NOT written:** `membership.member_kind` (enum agent|staff, default agent) is in schema.ts only. 0129/0130 are
+  taken on DEV by `feat/buyer-notifications` (local, unmerged), so 0131 is generated after those reach main (the user's call).
+  This branch cannot run against any database until 0131 exists; migrate before pushing code (the code selects the column).
+- ADR 0141 (security): an invite is claimed only with its token. Before, any sign-in with the invited email claimed it
+  (sign-up does not confirm email). Invites now last 72 h (code default), safe only with 0141 in the same release.
+- ADR 0139/0140: quick invite v2 beside v1 (every draft reader takes both); staff get no agent_profile and are never chosen by
+  someone else for a lead, contact, listing, workflow assignment/round-robin, import match or offboarding receiver; agent→staff
+  refused while they hold work; Edit sets role/kind (Q1: staff = admin/assistant/read_only) and the commission split;
+  `profile:edit_own` + My profile on the agent desk; seats counted at invite. Assistant `invite_agent` is v2, prompt v34.
+- ADR 0142: wizard permission toggles no longer written or shown (never enforced); column kept. Wizard folder deleted.
+- Checks: core 3074, AI 645, typecheck (core, ai, db, console, smoke, web), console lint, console + web builds; 15+ guards
+  broken on purpose and red. New SQL checked READ ONLY on DEV. Screens screenshotted against Stitch (temporary preview, removed).
+- NOT run: smoke (one check updated, typechecked), any browser click-through (needs 0131), live model, TEST-PLAN DQ1–DQ13.
+- `/team` page JS 5.79 → 9.4 kB (recorded in ARCHITECTURE.md § 11 with the cause).
+- Not built: `update_agent` (assistant) still edits via the old role presets; handover without removal; teams.
+
+## LISTINGS WORKSPACE PHASE 2 (the user, 2026-12-27, Claude Code Windows): branch `feat/listings-phase2` from main e6061783, 1 commit, NOT pushed
 
 ## LISTINGS FRONTEND AUDIT (the user, 2026-12-28, Claude Code Windows): branch `fix/listings-frontend` from main 40d21761, 1 commit, NOT pushed. No migration
 - Production data checked read-only: 43 listings (sale live 26 / draft 2 / sold 5, rent live 10), no bad rows (sold price+date,
