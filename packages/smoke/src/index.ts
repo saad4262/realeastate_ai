@@ -400,6 +400,7 @@ import { loadBackup } from '@repo/core/exports/viewer';
 import type { JobRow } from '@repo/core/jobs';
 import { strToU8, strFromU8, unzipSync } from 'fflate';
 import { parseCsv as parseExportCsv } from '@repo/core/imports';
+import { loadRoster } from '@repo/core/team-workspace';
 import { activeMemberActor, assignNeedsOwner, claimAgentInvite, listNeedsOwner, offboardingPreview, removedFromAgency, removeMember, restoreMember, setBookingLink } from '@repo/core/team';
 import { runEmbeddingTick, type Embedder } from '@repo/core/assistant-search';
 import type { ToolContext } from '@repo/core/assistant';
@@ -11630,6 +11631,65 @@ async function main() {
         order by 1`);
       assert(rows.length === 0, `agency_id without an index: ${rows.map((r) => r.tbl).join(', ')} — add index('<table>_agency_id_fk_idx') in schema.ts`);
       return 'every agency_id foreign key is indexed';
+    }),
+  );
+
+  group('Agency & Team workspace (ADR 0144, 0145)');
+  await check('0144: every member has a member number, unique in their agency, and the counter is never behind', async () =>
+    inRollback(async (t) => {
+      const [r] = await t.execute<{ unnumbered: number; dupes: number; behind: number; trigger: boolean }>(sql`
+        select (select count(*)::int from membership where member_number is null) as unnumbered,
+          (select count(*)::int from (select agency_id, member_number from membership where member_number is not null
+             group by 1, 2 having count(*) > 1) d) as dupes,
+          (select count(*)::int from (select agency_id, max(member_number) as mx from membership group by 1) m
+             left join member_counter c using (agency_id) where m.mx is not null and coalesce(c.last, 0) < m.mx) as behind,
+          exists (select 1 from pg_trigger where tgname = 'membership_assign_number' and not tgisinternal) as trigger`);
+      assert(r!.trigger, 'the membership_assign_number trigger is missing — new members would get no number');
+      assert(r!.unnumbered === 0 && r!.dupes === 0 && r!.behind === 0, `unnumbered ${r!.unnumbered}, duplicated ${r!.dupes}, counters behind ${r!.behind}`);
+      return 'numbered, unique, counters ahead; the insert trigger is there';
+    }),
+  );
+  await check('0145: the HR vault holds only ciphertext in its encrypted columns', async () =>
+    inRollback(async (t) => {
+      const [r] = await t.execute<{ rows: number; plain: number }>(sql`
+        select count(*)::int as rows, count(*) filter (where
+          (home_address_enc is not null and home_address_enc not like 'v1.%') or (emergency_phone_enc is not null and emergency_phone_enc not like 'v1.%')
+          or (bank_bsb_enc is not null and bank_bsb_enc not like 'v1.%') or (bank_account_enc is not null and bank_account_enc not like 'v1.%'))::int as plain
+        from member_hr`);
+      assert(r!.plain === 0, `${r!.plain} vault row(s) hold a value that is not encrypted`);
+      return `${r!.rows} vault row(s), all encrypted at rest`;
+    }),
+  );
+  await check('0144/0145: the new tables are server-only (RLS on, no client grants) and out of the AI schema', async () =>
+    inRollback(async (t) => {
+      const tables = ['member_counter', 'agent_target', 'member_task', 'member_hr', 'hr_document'];
+      const rls = await t.execute<{ relname: string }>(sql`select relname::text from pg_class where relnamespace = 'public'::regnamespace
+        and relname in (${sql.join(tables.map((x) => sql`${x}`), sql`, `)}) and not relrowsecurity`);
+      const grants = await t.execute<{ tbl: string }>(sql`select table_name::text as tbl from information_schema.role_table_grants
+        where table_schema = 'public' and grantee in ('anon', 'authenticated') and table_name in (${sql.join(tables.map((x) => sql`${x}`), sql`, `)})`);
+      const ai = await t.execute<{ v: string }>(sql`select viewname::text as v from pg_views where schemaname = 'ai'
+        and (definition ilike '%member_hr%' or definition ilike '%hr_document%' or definition ilike '%member_task%')`);
+      assert(!rls.length, `RLS off on: ${rls.map((x) => x.relname).join(', ')}`);
+      assert(!grants.length, `client grants on: ${[...new Set(grants.map((x) => x.tbl))].join(', ')}`);
+      assert(!ai.length, `an ai view reads the vault or tasks: ${ai.map((x) => x.v).join(', ')}`);
+      return `${tables.length} tables: RLS on, no anon/authenticated grants, no ai view reads them`;
+    }),
+  );
+  await check('0144: the roster is one agency\'s members exactly, with no one from another agency', async () =>
+    inRollback(async (t) => {
+      const [a] = await t.execute<{ agency_id: string; n: number }>(sql`select agency_id, count(*)::int as n from membership
+        where removed_at is null group by 1 order by 2 desc limit 1`);
+      if (!a) skip('no agency with members');
+      const [owner] = await t.execute<{ user_id: string }>(sql`select user_id from membership where agency_id = ${a.agency_id}
+        and role in ('owner', 'admin') and removed_at is null limit 1`);
+      if (!owner) skip('no owner/admin to read the roster as');
+      const rows = await loadRoster(t, { userId: owner.user_id, agencyId: a.agency_id, membershipRole: 'owner' });
+      const ids = rows.map((r) => r.userId);
+      const [mine] = await t.execute<{ n: number }>(sql`select count(*)::int as n from membership where agency_id = ${a.agency_id}
+        and removed_at is null and user_id in (${sql.join(ids.map((x) => sql`${x}`), sql`, `)})`);
+      assert(rows.length === a.n, `roster has ${rows.length}, the agency has ${a.n} members`);
+      assert(mine!.n === ids.length, `${ids.length - mine!.n} roster row(s) are not members of this agency`);
+      return `${rows.length} members, all of agency ${a.agency_id.slice(0, 8)}…`;
     }),
   );
 
