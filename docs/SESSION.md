@@ -13,7 +13,10 @@ passes ~10 entries, move the older ones to a new archive file.
 - Fixed on the way: a closure-export regression the vault's *_enc columns would have caused (excluded + files deleted
   with the agency); View file now a checked redirect route (a window opened after an await is a blocked popup).
 - My mistakes: committed a test file with a quote error (amended before moving on); a weak smoke assertion that
-  could not fail (rewritten); a prettier run that reformatted an old file (restored, only the change kept).
+  could not fail (rewritten); a prettier run that reformatted an old file (restored, only the change kept); a crawler
+  error printed a DEV test owner's session cookie (all its sessions ended).
+- Then (the user's go): Agency closure smoke 1/1; read-only may no longer edit listings/leads (can()); DEV test data
+  cleaned; polish pass (Handover Records, Team on invite, chat card, a 404 listing link) and final checks green.
 
 ## 2026-12-28 — Claude Code (Mac) — buyer notifications into local main; invite v2 rebased; migration 0132 on DEV
 - The user's go: `feat/buyer-notifications` fast-forwarded into local `main` (b3f581f, not pushed: prod migrations first).

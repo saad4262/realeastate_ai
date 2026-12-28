@@ -2835,3 +2835,5 @@ Needs migrations 0133 and 0134. Compare each screen with the client's Stitch pro
 | DT13 | Add document with a PDF → View file → Remove | The row with its renewal warning; View downloads it through a short link; Remove asks first and deletes it |
 | DT14 | As an admin: Documents tab; then the owner ticks "May open the HR vault" on the admin's Access tab; admin again | First "only the owner…"; after the owner's tick the admin opens it; an agent never can |
 | DT15 | Agency Settings tab | Profile, plan and seats, MFA coverage, AI policy, the latest audit lines; each link opens its settings page |
+| DT16 | An agent's workspace → Handover Records → give contacts, leads and listings to another agent | The receiver holds them (listing ads show the receiver); the giver stays in the agency with nothing; an offer stays with the giver when the receiver is not an owner or admin; appointments stay |
+| DT17 | Add User with a Team chosen; they join with the link | They are in that team on Teams & Office; a team deleted before they join is simply skipped |

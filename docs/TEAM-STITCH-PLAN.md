@@ -72,7 +72,9 @@ reports = reports_to), Assigned Responsibilities (have: tasks), Teams, Access, A
 
 ## Built (2026-12-28, branch feat/team-stitch, local)
 All 24 screens' content is on real data, except: GCI (commission amounts are not recorded), the Agent Access tab's
-"Revoke all sessions" (sessions are listed, not revoked), and custom roles (the user's decision). Added beyond the
+"Revoke all sessions" (sessions are listed, not revoked), and custom roles (the user's decision). The polish pass
+added Handover Records (work moves, both stay), Team on Create New User, the Dashboard's latest-conversation card;
+a production-build crawl of all 20 team pages and 63 links found 0 broken. Added beyond the
 first plan: `member_task` (migration 0134) for staff responsibilities and Create Task from Chat; `team_changed` and
 the HR audit actions; /team/hr-file for opening a vault file. Found on the way: `can()` lets a read-only member who
 is named on a listing or assigned a lead edit it (`listing:edit`, `lead:update` lack the write check) — shown

@@ -21,8 +21,12 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
 - Fixed on the user's go: can() no longer lets a read-only member edit, submit or sell a listing they are named on, or
   update a lead / write to its buyer (listing:edit|submit|sell, lead:update|mail:send now need write rights); guard
   tests break-tested.
-- DEV test data from these runs removed (vault row, 3 HR files and their storage objects, task, target, Liam's job
-  facts/REIV/CPD); audit entries kept. Earlier DQ invites/members in Harbour (TEST) still there.
+- DEV test data removed: vault row, HR files and objects, task, target, Liam's job facts; the DQ test accounts (3) and
+  invites (10); the polish pass's QA team and invite. Audit entries kept. A tool log printed the Harbour owner's DEV
+  session cookie once: all 55 of that test account's sessions were ended.
+- Polish pass (2026-12-28): Handover Records, Team on Create New User, Dashboard chat card, listing links fixed;
+  deleteAgency HR-file test (break-tested). Final: 7 tsc clean, lint, core 3184 / ai 651 / db 45 / web 22, console +
+  web builds; crawl 20 pages / 63 links / 0 broken on a production build.
 
 ## QUICK INVITE, AGENT OR STAFF (ADR 0140–0143, the user, 2026-12-27/28, Claude Code Mac): LIVE on main (pushed 2026-12-28, the user's go)
 - **Production:** backed up first (`prod-20261228T115551Z.dump.enc`, 161 tables), then migrations 0130, 0131, 0132 applied
