@@ -911,6 +911,13 @@
       "when": 1798393114035,
       "tag": "0129_listing_phase2",
       "breakpoints": true
+    },
+    {
+      "idx": 130,
+      "version": "7",
+      "when": 1798446623904,
+      "tag": "0130_ai_listing_facts",
+      "breakpoints": true
     }
   ]
 }
