@@ -123,15 +123,18 @@ export async function listContactAssignees(db: Db, actor: Actor): Promise<Contac
       email: user.email,
       displayName: agentProfile.displayName,
       role: membership.role,
+      memberKind: membership.memberKind,
     })
     .from(membership)
     .innerJoin(user, eq(user.id, membership.userId))
     .leftJoin(agentProfile, eq(agentProfile.userId, membership.userId))
     .where(and(eq(membership.agencyId, actor.agencyId), eq(membership.status, 'active')))
     .orderBy(asc(user.name), asc(user.id));
+  // ADR 0140: staff are never given contacts by someone else, so they are offered only to themselves.
   // Only somebody who could edit a contact of their own: a read-only member
   // given a contact would own a thing they may not touch.
   return rows
+    .filter((r) => r.memberKind === 'agent' || r.userId === actor.userId)
     .filter((r) =>
       can(
         { userId: r.userId, agencyId: actor.agencyId, membershipRole: r.role as MembershipRole },

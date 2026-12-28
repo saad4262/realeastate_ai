@@ -357,6 +357,7 @@ export async function listLeadAssignees(db: Db, actor: Actor): Promise<LeadAssig
       email: user.email,
       displayName: agentProfile.displayName,
       role: membership.role,
+      memberKind: membership.memberKind,
     })
     .from(membership)
     .innerJoin(user, eq(user.id, membership.userId))
@@ -364,7 +365,8 @@ export async function listLeadAssignees(db: Db, actor: Actor): Promise<LeadAssig
     .where(and(eq(membership.agencyId, actor.agencyId), eq(membership.status, 'active')))
     .orderBy(asc(user.name), asc(user.id));
 
-  return rows.map((r) => {
+  // ADR 0140: staff are never given work by someone else, so they are offered only to themselves.
+  return rows.filter((r) => r.memberKind === 'agent' || r.userId === actor.userId).map((r) => {
     const them: Actor = {
       userId: r.userId,
       agencyId: actor.agencyId,
