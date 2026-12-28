@@ -775,7 +775,8 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
     // Grouped with edit because the rule is the same, not because the
     // decision is. See the Action union for why it is its own member.
     case 'listing:sell':
-      if (!sameAgency(actor, resource)) return false;
+      // A read-only member never changes a listing, even one they are named on (they look and never touch).
+      if (!sameAgency(actor, resource) || !mayWrite(actor)) return false;
       if (isAgencyAdmin(actor)) return true;
       return isListingAgent(actor, resource.id);
 
@@ -826,7 +827,8 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
 
     case 'lead:update':
     case 'mail:send':
-      if (!sameAgency(actor, resource) || !actor.membershipRole) return false;
+      // A read-only member never works a lead or writes to its buyer, even one assigned to them.
+      if (!sameAgency(actor, resource) || !mayWrite(actor)) return false;
       if (isAgencyAdmin(actor)) return true;
       if (resource.ownerId) return Boolean(actor.userId) && actor.userId === resource.ownerId;
       // Unassigned: the agent whose listing it came through may work it — they

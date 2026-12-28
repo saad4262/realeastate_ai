@@ -1418,3 +1418,25 @@ describe('ADR 0145: the owner-only HR vault', () => {
     expect(can(who('owner'), 'hr:delegate', { type: 'hr', agencyId: b })).toBe(false);
   });
 });
+
+describe('read-only never changes a listing or a lead, even one that is theirs (they look and never touch)', () => {
+  const a = '11111111-1111-1111-1111-111111111111';
+  const viewer = { userId: 'u-view', agencyId: a, membershipRole: 'read_only' as const, listingAgentOf: ['l-1'] };
+  const agent = { userId: 'u-agent', agencyId: a, membershipRole: 'agent' as const, listingAgentOf: ['l-1'] };
+  it('named on the listing: may read it, may not edit, submit or sell it', () => {
+    expect(can(viewer, 'listing:read', { type: 'listing', id: 'l-1', agencyId: a })).toBe(true);
+    for (const action of ['listing:edit', 'listing:submit', 'listing:sell'] as const) {
+      expect(can(viewer, action, { type: 'listing', id: 'l-1', agencyId: a })).toBe(false);
+      expect(can(agent, action, { type: 'listing', id: 'l-1', agencyId: a })).toBe(true);
+    }
+  });
+  it('assigned the lead, or its listing’s agent: may read it, may not update it or write to the buyer', () => {
+    const assigned = { type: 'lead', id: 'd-1', agencyId: a, ownerId: 'u-view', listingId: 'l-1' };
+    expect(can(viewer, 'lead:read', assigned)).toBe(true);
+    for (const action of ['lead:update', 'mail:send'] as const) {
+      expect(can(viewer, action, assigned)).toBe(false);
+      expect(can(viewer, action, { ...assigned, ownerId: undefined })).toBe(false);
+      expect(can(agent, action, { ...assigned, ownerId: 'u-agent' })).toBe(true);
+    }
+  });
+});

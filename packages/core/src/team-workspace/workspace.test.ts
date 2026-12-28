@@ -160,9 +160,10 @@ describe('role matrix (ADR 0144): read from can(), never written by hand', () =>
         expect(['No', '—']).toContain(r.cells[c]);
   });
 
-  it('shows what can() does today: read-only named on a listing or given a lead may still edit it (reported, not changed here)', () => {
-    expect(cell('read_only', 'listings', 'edit')).toBe('Own');
-    expect(cell('read_only', 'leads', 'edit')).toBe('Assigned');
+  it('read-only edits nothing, not even a listing they are named on or a lead given to them', () => {
+    expect(cell('read_only', 'listings', 'edit')).toBe('No');
+    expect(cell('read_only', 'leads', 'edit')).toBe('No');
+    expect(cell('read_only', 'offers', 'edit')).toBe('No');
   });
 });
 
