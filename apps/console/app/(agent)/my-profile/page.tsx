@@ -7,7 +7,7 @@ import { ProfileForm } from './profile-form';
 export const dynamic = 'force-dynamic';
 
 /**
- * Complete your profile (ADR 0140): after a quick invite the agent gives their own mobile, licence and territory —
+ * Complete your profile (ADR 0141): after a quick invite the agent gives their own mobile, licence and territory —
  * the client's Stitch "Personal & Professional Details" tab, as a form. Staff (no agent profile) go to their desk.
  */
 export default async function MyProfilePage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {

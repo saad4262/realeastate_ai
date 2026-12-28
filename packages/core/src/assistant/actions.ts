@@ -188,7 +188,7 @@ export type FrozenArgs =
   | { tool: 'draft_social_post'; caption: string; listingId: string | null }
   /** ADR 0119: the post as its card showed it — media already in the social bucket, `at` null = now. */
   | { tool: 'schedule_social_post'; caption: string; listingId: string | null; media: SocialPostMedia[]; targets: string[]; at: string | null }
-  /** ADR 0040 part 2 §3: the invite's draft, parsed when the card was made and again when it runs (v1 cards made before ADR 0140 still run). */
+  /** ADR 0040 part 2 §3: the invite's draft, parsed when the card was made and again when it runs (v1 cards made before ADR 0141 still run). */
   | { tool: 'invite_agent'; draft: InviteAgentDraft | InviteDraftV2 }
   /**
    * ADR 0041 Part B: a workflow step — the AI writes an email to the contact from these instructions,

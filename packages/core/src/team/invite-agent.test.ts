@@ -219,7 +219,7 @@ describe('inviteAgent guards', () => {
 });
 
 describe('invite lifetime', () => {
-  it('defaults to 72 hours (ADR 0140) and clamps a bad or huge override', () => {
+  it('defaults to 72 hours (ADR 0141) and clamps a bad or huge override', () => {
     expect(inviteTtlMinutes({})).toBe(4320);
     expect(inviteTtlMinutes({ AGENT_INVITE_TTL_MINUTES: '30' })).toBe(30);
     expect(inviteTtlMinutes({ AGENT_INVITE_TTL_MINUTES: 'soon' })).toBe(4320);
@@ -267,7 +267,7 @@ describe('claiming a lapsed invite', () => {
   });
 });
 
-describe('claiming needs the invite link (ADR 0141)', () => {
+describe('claiming needs the invite link (ADR 0142)', () => {
   const claimer = { userId: 'agent-1', email: 'd.vance@agency.com.au' };
   const live = { id: 'invite-1', agencyId: 'agency-a', token: 'tok', expiresAt: new Date(Date.now() + 60_000), status: 'pending' };
   // The second query is the one-agency check: a row there stops the claim before any write, proving the invite was accepted.

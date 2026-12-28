@@ -1073,7 +1073,7 @@ describe('offboarding (ADR 0030)', () => {
   });
 });
 
-describe('your own profile (ADR 0140)', () => {
+describe('your own profile (ADR 0141)', () => {
   const m = (membershipRole: Actor['membershipRole'], userId = 'u'): Actor => ({ userId, agencyId: agencyA, membershipRole });
   const mine = { type: 'profile', agencyId: agencyA, ownerId: 'u' };
   it('any member who may write edits their own profile, and nobody else’s', () => {

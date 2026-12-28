@@ -18,15 +18,17 @@ passes ~10 entries, move the older ones to a new archive file.
 - Full smoke found 18 failures, mostly main's: two real DB gaps (migrations now 0130, 0131), the export catalog, a duplicate cadence
   formatter, missing loaders, and stale checks. All fixed; re-runs green until DEV stopped answering. Nothing pushed.
 
-## 2026-12-27 — Claude Code (Mac) — Stitch "Agency & Team" audit; ADR 0139–0142 quick invite, agent or staff (`feat/invite-v2`, local)
+## 2026-12-27 — Claude Code (Mac) — Stitch "Agency & Team" audit; ADR 0140–0143 quick invite, agent or staff (`feat/invite-v2`, local)
 - The user connected the client's Stitch project, asked for a read-only conflict audit, then a product verdict, then locked a
   plan: replace the 5-step wizard with a quick invite, Agent vs Staff kind, legal names kept apart, 72 h invites, no custom roles
   or data scope. Q1 (the user): staff hold admin, assistant or read_only.
-- Found during the audit: tokenless invite claim by email (fixed, ADR 0141); permission toggles never enforced (ADR 0142); HR
+- Found during the audit: tokenless invite claim by email (fixed, ADR 0142); permission toggles never enforced (ADR 0143); HR
   documents would be admin-wide and AI-readable in `document` (not built; any HR vault needs its own ADR).
 - Built in a worktree, committed locally: ADRs, token claim, member kind + v2 beside v1, staff kept out of assignment, Edit with
   role/kind/commission, My profile, assistant v34, Stitch-styled popup/edit/invites/profile, wizard removed, TEST-PLAN DQ.
-- Migration deferred: DEV already holds 0129/0130 from `feat/buyer-notifications`; generate 0131 after that merges.
+- Migration deferred: DEV already holds 0129/0130 from `feat/buyer-notifications`; generate ours after that merges.
+- 2026-12-28: main took ADR 0139 and migration 0129 (listing workspace phase 2), so the ADRs became 0140–0143 and
+  buyer-notifications' 0129/0130 now clash with main's 0129 by number and by date order (see STATUS).
 - My mistakes, told to the user: printed 8 Stitch screens into the chat early on (CLAUDE.md rule); Edit first defaulted a
   switched-to-staff member to admin (caught in review, fixed, tested).
 - NOT run: smoke, browser run, live model. Nothing pushed; production untouched; `feat/hybrid-twilio` untouched.

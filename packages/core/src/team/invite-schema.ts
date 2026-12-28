@@ -146,7 +146,7 @@ export const inviteAgentDraftSchema = z.object({
 
 export type InviteAgentDraft = z.infer<typeof inviteAgentDraftSchema>;
 
-/** ADR 0139: who is offered as an agent. Not a permission — `can()` reads the role. Values live in kinds.ts (no zod). */
+/** ADR 0140: who is offered as an agent. Not a permission — `can()` reads the role. Values live in kinds.ts (no zod). */
 export {
   ASSIGNABLE_ROLES,
   DEFAULT_ROLE,
@@ -162,7 +162,7 @@ export const memberKindSchema = z.enum(MEMBER_KINDS);
 export const assignableRoleSchema = z.enum(ASSIGNABLE_ROLES);
 
 /**
- * The quick invite (ADR 0140). Same names and email rules as v1; licence, territory and phone are the agent's to fill
+ * The quick invite (ADR 0141). Same names and email rules as v1; licence, territory and phone are the agent's to fill
  * in after joining. `v: 2` tells it apart from a v1 draft stored before it.
  */
 export const inviteDraftV2Schema = z
@@ -179,7 +179,7 @@ export const inviteDraftV2Schema = z
   .refine((d) => roleFitsKind(d.memberKind, d.role), { message: 'That role is not available for this kind of member', path: ['role'] });
 export type InviteDraftV2 = z.infer<typeof inviteDraftV2Schema>;
 
-/** A stored draft of either shape — every reader of `agent_invite.draft` goes through this (ADR 0140). */
+/** A stored draft of either shape — every reader of `agent_invite.draft` goes through this (ADR 0141). */
 export type StoredInviteDraft = { v: 1; draft: InviteAgentDraft } | { v: 2; draft: InviteDraftV2 };
 
 export function parseStoredInviteDraft(raw: unknown): StoredInviteDraft | null {
@@ -234,7 +234,7 @@ export type InviteErrorCode =
   | 'self_invite'
   | 'already_member'
   | 'invite_pending'
-  /** ADR 0140: active members and live invites already fill the plan's seats. */
+  /** ADR 0141: active members and live invites already fill the plan's seats. */
   | 'no_seats'
   | 'unknown';
 

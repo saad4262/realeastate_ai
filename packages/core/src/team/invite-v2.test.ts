@@ -12,7 +12,7 @@ import { draftMembership, inviteDraftV2Schema, parseStoredInviteDraft } from './
 
 /**
  * A recording stand-in for drizzle: every awaited select takes the next queued result, `execute` the next queued
- * execute result, and inserts and updates are written down with their table. Enough to follow ADR 0139/0140's paths.
+ * execute result, and inserts and updates are written down with their table. Enough to follow ADR 0140/0141's paths.
  */
 function fakeDb(selects: unknown[][], executes: unknown[][] = []) {
   const inserts: { table: unknown; values: unknown }[] = [];
@@ -48,8 +48,8 @@ const v2 = (over: Record<string, unknown> = {}) => ({
   v: 2, memberKind: 'agent', firstName: 'Jess', lastName: 'Tran', displayName: '', email: 'jess@harbour.com.au', role: 'agent', ...over,
 });
 
-describe('quick invite draft (ADR 0140)', () => {
-  it('takes the roles each kind may hold (ADR 0139 Q1) and nothing else', () => {
+describe('quick invite draft (ADR 0141)', () => {
+  it('takes the roles each kind may hold (ADR 0140 Q1) and nothing else', () => {
     expect(inviteDraftV2Schema.safeParse(v2()).success).toBe(true);
     expect(inviteDraftV2Schema.safeParse(v2({ memberKind: 'staff', role: 'read_only' })).success).toBe(true);
     expect(inviteDraftV2Schema.safeParse(v2({ memberKind: 'staff', role: 'agent' })).success).toBe(false);
@@ -70,7 +70,7 @@ describe('quick invite draft (ADR 0140)', () => {
   });
 });
 
-describe('seats an invite may still promise (ADR 0140)', () => {
+describe('seats an invite may still promise (ADR 0141)', () => {
   const env = { PLAN_STARTER_SEATS: '3' } as NodeJS.ProcessEnv;
   it('counts active members and live invites against the plan', async () => {
     expect(await seatsLeftForInvites(fakeDb([], [[{ plan: 'starter', used: 3 }]]).db, 'a', env)).toBe(0);
@@ -81,7 +81,7 @@ describe('seats an invite may still promise (ADR 0140)', () => {
   });
 });
 
-describe('claiming a quick invite (ADR 0139/0140)', () => {
+describe('claiming a quick invite (ADR 0140/0141)', () => {
   const invite = (draft: unknown) => ({
     id: 'invite-1', agencyId: 'agency-a', token: 'tok', status: 'pending', expiresAt: new Date(Date.now() + 60_000), draft, invitedBy: 'admin-1',
   });
@@ -105,7 +105,7 @@ describe('claiming a quick invite (ADR 0139/0140)', () => {
   });
 });
 
-describe('editing kind and role (ADR 0139)', () => {
+describe('editing kind and role (ADR 0140)', () => {
   const member = (over: Record<string, unknown> = {}) => ({
     role: 'agent', memberKind: 'agent', status: 'active', email: 'ali@x.com', name: 'Ali Asad', phone: null, profileId: 'p1',
     firstName: 'Ali', lastName: 'Asad', displayName: 'Ali Asad', licenceNumber: '1', licenceExpiry: null, territorySuburbs: ['Berwick'],
@@ -158,7 +158,7 @@ describe('editing kind and role (ADR 0139)', () => {
   });
 });
 
-describe('staff are not given work by someone else (ADR 0139)', () => {
+describe('staff are not given work by someone else (ADR 0140)', () => {
   const staffRow = { userId: 'staff-1', name: 'Omar', email: 'omar@x.com', phone: null, displayName: null, memberKind: 'staff' };
 
   it('refuses naming staff as a listing’s agent', async () => {
@@ -194,7 +194,7 @@ describe('staff are not given work by someone else (ADR 0139)', () => {
   });
 });
 
-describe('completing your own profile (ADR 0140)', () => {
+describe('completing your own profile (ADR 0141)', () => {
   const me: Actor = { userId: 'jess-1', agencyId: 'agency-a', membershipRole: 'agent' };
 
   it('saves licence and territory on the profile and the mobile on the account, and audits field names only', async () => {
@@ -222,7 +222,7 @@ describe('completing your own profile (ADR 0140)', () => {
   });
 });
 
-describe('defaults never promote (ADR 0139)', () => {
+describe('defaults never promote (ADR 0140)', () => {
   it('starts each kind, and each list, at a role that is not admin', async () => {
     const { DEFAULT_ROLE, ROLES_FOR_KIND } = await import('./kinds');
     for (const k of ['agent', 'staff'] as const) {

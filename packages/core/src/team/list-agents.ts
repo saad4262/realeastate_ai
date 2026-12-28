@@ -43,15 +43,15 @@ export type AgencyAgentRow = {
   joinedAt: string | null;
   /** Owner/admin run the agency — they are team, not part of the agent roster. */
   isAgencyAdmin: boolean;
-  /** ADR 0139: staff are colleagues, never offered as an agent. */
+  /** ADR 0140: staff are colleagues, never offered as an agent. */
   memberKind: MemberKind;
-  /** ADR 0140: an agent who has not yet given a mobile, licence or territory. */
+  /** ADR 0141: an agent who has not yet given a mobile, licence or territory. */
   profileIncomplete: boolean;
   /** Whether an agent_profile row exists (staff and an owner who never was an agent have none). */
   hasProfile: boolean;
 };
 
-/** ADR 0140: what "Complete your profile" asks for. An owner with no profile row is not an agent to complete. */
+/** ADR 0141: what "Complete your profile" asks for. An owner with no profile row is not an agent to complete. */
 export function agentProfileIncomplete(r: {
   memberKind: MemberKind;
   hasProfile: boolean;
@@ -151,7 +151,7 @@ export async function listAgencyAgents(
     if (!stored) continue;
     const { role, memberKind } = draftMembership(stored);
     if (stored.v === 2) {
-      // ADR 0140: a quick invite carries names, email, kind and role; the rest arrives once they complete their profile.
+      // ADR 0141: a quick invite carries names, email, kind and role; the rest arrives once they complete their profile.
       const d = stored.draft;
       members.push({
         userId: inv.id, membershipId: inv.id, name: d.displayName || `${d.firstName} ${d.lastName}`.trim(), email: inv.email,

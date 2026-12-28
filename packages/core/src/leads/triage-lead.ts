@@ -230,7 +230,7 @@ export async function assignLead(
     if (!member) {
       throw new LeadTriageError('invalid', 'That person is not an active member of this agency');
     }
-    // ADR 0139: staff are never given someone else's leads; an admin who is staff may still take one themselves.
+    // ADR 0140: staff are never given someone else's leads; an admin who is staff may still take one themselves.
     if (member.memberKind === 'staff' && assigneeUserId !== actor.userId) {
       throw new LeadTriageError('invalid', 'That person is staff, so leads are not given to them');
     }

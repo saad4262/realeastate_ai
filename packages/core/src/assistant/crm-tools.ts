@@ -257,7 +257,7 @@ export async function proposeCancelTask(ctx: ToolContext, input: z.infer<typeof 
 
 
 /**
- * Invite an agent or a staff member (ADR 0040 part 2 §3, ADR 0140 quick invite; owners/admins, `team:manage` — asked
+ * Invite an agent or a staff member (ADR 0040 part 2 §3, ADR 0141 quick invite; owners/admins, `team:manage` — asked
  * at the door and by inviteAgent again). The invite's own schema and refusals (already a member, an invite still open)
  * are checked before any card. Approve creates the invite and emails the link after the commit. Runs when approved —
  * never later, never in a plan.
@@ -274,7 +274,7 @@ export async function proposeInviteAgent(ctx: ToolContext, input: z.infer<typeof
     lastName: input.last_name,
     displayName: input.display_name ?? `${input.first_name} ${input.last_name}`,
     email: input.email.toLowerCase(),
-    // ADR 0139 Q1: an agent is a sales agent and staff an assistant unless the person said otherwise.
+    // ADR 0140 Q1: an agent is a sales agent and staff an assistant unless the person said otherwise.
     role: input.role ?? DEFAULT_ROLE[input.kind],
   });
   if (!parsed.success) return refused(`${parsed.error.issues[0]?.message ?? 'Those details are not valid'}. Ask the person; nothing was proposed.`, label);

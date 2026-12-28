@@ -43,7 +43,7 @@ function suburbsOf(text: string): string[] {
 }
 
 /**
- * Edit Agent / Edit Staff and withdraw an invite (ADR 0033, 0139, 0140), in the Stitch form style. Sends only what
+ * Edit Agent / Edit Staff and withdraw an invite (ADR 0033, 0140, 0141), in the Stitch form style. Sends only what
  * changed; core makes every rule (an active member's email, your own role, an owner's role, the roles a kind may hold,
  * agent → staff while they still hold work) and its sentence is shown here as it comes.
  *

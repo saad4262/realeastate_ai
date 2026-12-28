@@ -7,7 +7,7 @@ import { inviteAgentDraftSchema, phoneSchema } from './invite-schema';
 import { agentProfileIncomplete } from './list-agents';
 
 /**
- * "Complete your profile" (ADR 0140): after a quick invite, the agent gives their own mobile, licence and territory.
+ * "Complete your profile" (ADR 0141): after a quick invite, the agent gives their own mobile, licence and territory.
  * Same field rules as the invite wizard always had; never commission, role or kind (`team:manage` owns those).
  */
 const f = inviteAgentDraftSchema.shape;

@@ -1,7 +1,7 @@
 import { catalogForPrompt } from '@repo/core/semantic';
 
 /**
- * The console assistant's fixed system prompt (docs/adr/0025; v34 follows ADR 0139/0140 — invite_agent is the quick invite: an agent or staff, legal names, email and a role; the agent adds their own mobile, licence and territory after joining; staff are never given leads, contacts or listings by someone else; v33 follows ADR 0107 — round-robin, tags, Nurture, booking links; v32 follows ADR 0106 — a workflow holds up to 12 steps, waits
+ * The console assistant's fixed system prompt (docs/adr/0025; v34 follows ADR 0140/0141 — invite_agent is the quick invite: an agent or staff, legal names, email and a role; the agent adds their own mobile, licence and territory after joining; staff are never given leads, contacts or listings by someone else; v33 follows ADR 0107 — round-robin, tags, Nurture, booking links; v32 follows ADR 0106 — a workflow holds up to 12 steps, waits
  * included — on top of v31, which follows ADR 0084 — a contacts import needs a
  * name, email, phone and address on every row, the same email updates the profile, no longer skipped, and create_contact
  * asks for the same four and updates that profile too — on top of

@@ -18,7 +18,7 @@ export async function attachListingAgents(
   agencyId: string,
   listingId: string,
   agentUserIds: string[],
-  /** `self`: the person making the change — staff may name themselves (ADR 0139), never be named by someone else. */
+  /** `self`: the person making the change — staff may name themselves (ADR 0140), never be named by someone else. */
   opts: { replace?: boolean; self?: string } = {},
 ): Promise<void> {
   if (!agentUserIds.length) {
@@ -41,7 +41,7 @@ export async function attachListingAgents(
 
   const byId = new Map(contacts.map((c) => [c.userId, c]));
 
-  // ADR 0139: staff are never chosen as a listing's agent by someone else. One already on this listing may stay, so
+  // ADR 0140: staff are never chosen as a listing's agent by someone else. One already on this listing may stay, so
   // an admin can still save a listing a staff assistant created.
   const staff = contacts.filter((c) => c.memberKind === 'staff' && c.userId !== opts.self);
   if (staff.length) {

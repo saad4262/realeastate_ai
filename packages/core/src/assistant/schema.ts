@@ -735,7 +735,7 @@ export const withdrawListingInput = z.object({ listing: listingHandleSchema }).s
 export const submitListingInput = z.object({ listing: listingHandleSchema }).strict();
 
 /**
- * Invite an agent or a staff member (owners/admins, `team:manage`) — the quick invite's fields (ADR 0140), from the
+ * Invite an agent or a staff member (owners/admins, `team:manage`) — the quick invite's fields (ADR 0141), from the
  * person's words. Mobile, licence and territory are the agent's to add after joining.
  */
 export const inviteAgentInput = z
@@ -746,7 +746,7 @@ export const inviteAgentInput = z
     display_name: z.string().trim().min(1).max(160).optional(),
     /** Where the invite link is sent — the address the person gave. Shown on the card before anything is sent. */
     email: z.string().trim().email('That does not look like an email address').max(320),
-    /** ADR 0139 Q1: an agent is agent / property_manager / assistant / admin; staff are admin / assistant / read_only. */
+    /** ADR 0140 Q1: an agent is agent / property_manager / assistant / admin; staff are admin / assistant / read_only. */
     role: z.enum(['agent', 'property_manager', 'assistant', 'admin', 'read_only']).optional(),
   })
   .strict();

@@ -7,7 +7,7 @@ import { requireConsoleAccess } from '../../../lib/require-console-access';
 
 export type SaveOwnProfileResult = { ok: true; changed: string[] } | { ok: false; error: string };
 
-/** The signed-in member's own details (ADR 0140). Core asks `profile:edit_own` and makes every rule. */
+/** The signed-in member's own details (ADR 0141). Core asks `profile:edit_own` and makes every rule. */
 export async function saveOwnProfileAction(patch: unknown): Promise<SaveOwnProfileResult> {
   // Outside the try: requireConsoleAccess redirects by throwing.
   const session = await requireConsoleAccess('agent');

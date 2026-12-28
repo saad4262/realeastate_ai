@@ -1,4 +1,4 @@
-# 0142: Retire the onboarding permission toggles
+# 0143: Retire the onboarding permission toggles
 
 **Status:** accepted 2026-12-27 (the user).
 
@@ -7,7 +7,7 @@
 "Mandatory FIDO2 / Passkey Auth"), all on by default, and the Team page shows them. Nothing reads them: `can()` never
 has, and there is no trust ledger or passkey requirement. An owner may believe they restrict an agent.
 
-- **Stop writing them:** v2 invites (ADR 0140) carry no flags. The Team page stops showing them.
+- **Stop writing them:** v2 invites (ADR 0141) carry no flags. The Team page stops showing them.
 - **Never enforce them retroactively:** turning stored flags into rules would force passkeys on every agent invited with
   the defaults and open a module that does not exist.
 - **Keep the column and its values** (no migration, no data loss). Dropping it is a later cleanup.

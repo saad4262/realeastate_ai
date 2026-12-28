@@ -51,7 +51,7 @@ function initialsOf(name: string): string {
 }
 
 /**
- * Complete your profile (ADR 0140) in the Stitch workspace style: a head card, then one card per group. Sends only
+ * Complete your profile (ADR 0141) in the Stitch workspace style: a head card, then one card per group. Sends only
  * what changed; core asks `profile:edit_own` and holds the field rules (the invite wizard's, unchanged). Commission,
  * role and kind are not here — the agency sets those.
  */
@@ -65,7 +65,7 @@ export function ProfileForm({ initial }: { initial: OwnProfile }) {
 
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  // What "complete" needs (ADR 0140): a mobile, a licence number and at least one suburb.
+  // What "complete" needs (ADR 0141): a mobile, a licence number and at least one suburb.
   const missing = [
     !form.phone.trim() && 'your mobile',
     !form.licenceNumber.trim() && 'your licence number',

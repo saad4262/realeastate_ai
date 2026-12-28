@@ -72,7 +72,7 @@ describe('listings (§4)', () => {
   });
 });
 
-describe('inviting an agent (§3, ADR 0140 quick invite)', () => {
+describe('inviting an agent (§3, ADR 0141 quick invite)', () => {
   const ok = { first_name: 'Sara', last_name: 'Khan', email: 'sara@example.com' };
   it('needs legal names and email; an agent by default; never an owner, never the agent’s own details', () => {
     const r = ASSISTANT_TOOL_INPUTS.invite_agent.safeParse(ok);

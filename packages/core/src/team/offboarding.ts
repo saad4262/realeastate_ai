@@ -158,7 +158,7 @@ export async function offboardingPreview(db: Db, actor: Actor, userId: string, n
     .select({ userId: membership.userId, role: membership.role, name: user.name, email: user.email })
     .from(membership)
     .innerJoin(user, eq(user.id, membership.userId))
-    // ADR 0139: a leaver's listings, leads and contacts go to an agent, never to staff.
+    // ADR 0140: a leaver's listings, leads and contacts go to an agent, never to staff.
     .where(and(eq(membership.agencyId, a), eq(membership.status, 'active'), eq(membership.memberKind, 'agent'), ne(membership.userId, userId)))
     .orderBy(asc(user.name));
   return {
@@ -205,7 +205,7 @@ export async function removeMember(db: Db, actor: Actor, userId: string, rawChoi
       .from(membership)
       .where(and(eq(membership.userId, receiverId), eq(membership.agencyId, agencyId), eq(membership.status, 'active')))
       .limit(1);
-    // ADR 0139: never staff — they are not given listings, leads or contacts.
+    // ADR 0140: never staff — they are not given listings, leads or contacts.
     if (!r || !WRITE_ROLES.has(r.role as MembershipRole) || r.memberKind === 'staff') throw new OffboardError('invalid', 'That person cannot receive work in this agency');
     receiverIsAdmin = r.role === 'owner' || r.role === 'admin';
   }

@@ -565,7 +565,7 @@ visitors never open. The console's listing form makes the opposite trade, and
 should: it is behind a login, it has twenty fields, and it is the tool of
 someone's job.
 
-`/team` was 5.79 kB on `main` before ADR 0140 (measured 2026-12-27): the quick invite's popup and its confirmation,
+`/team` was 5.79 kB on `main` before ADR 0141 (measured 2026-12-27): the quick invite's popup and its confirmation,
 the Edit form with kind and role, and the invite rows' actions are the 3.6 kB. Their role lists and labels come from
 `@repo/core/team/kinds`, which has no zod: importing them from `team/schema` cost another 1 kB for a check the server
 already makes and names the field of.

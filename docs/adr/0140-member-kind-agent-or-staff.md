@@ -1,4 +1,4 @@
-# 0139: A member is an agent or staff
+# 0140: A member is an agent or staff
 
 **Status:** accepted 2026-12-27 (the user: replace the Add Agent wizard with a quick invite after the client's Stitch
 design "Agency and Team Management", with a proper Agent vs Staff kind). Q1 decided the same day.
@@ -16,7 +16,7 @@ a "Principal" (`admin`), and then appears wherever agents are picked.
   - staff are still colleagues: team messages, meetings, notices, the Team page (its own "Staff" list).
 - **Changing kind** (owner/admin, `team:manage`): agent → staff is refused while they are named on a listing, assigned a
   lead or contact, or named in a saved workflow. The screen says what to hand over first. Staff → agent asks for the
-  profile fields (ADR 0140, "Complete your profile").
+  profile fields (ADR 0141, "Complete your profile").
 - **Owners:** unchanged. They are `agent` by default, have no profile, and the roster already leaves admins out.
 
 **Q1, decided (the user, 2026-12-27): a staff member holds `admin`, `assistant` or `read_only`.** An operations manager

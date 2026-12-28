@@ -530,7 +530,7 @@ async function importChunk(db: Db, actor: Actor, imp: ImportRow, deps: ImportDep
       ? await db
           .select({ id: user.id, email: sql<string>`lower(${user.email})` })
           .from(user)
-          // ADR 0139: an agent column matches agents only, never staff.
+          // ADR 0140: an agent column matches agents only, never staff.
           .innerJoin(membership, and(eq(membership.userId, user.id), eq(membership.agencyId, imp.agencyId), eq(membership.status, 'active'), eq(membership.memberKind, 'agent')))
           .where(inArray(sql`lower(${user.email})`, emails))
       : [];

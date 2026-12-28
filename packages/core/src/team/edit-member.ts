@@ -55,10 +55,10 @@ export const TEAM_EDIT_FIELDS = [
   'licenceExpiry',
   'territorySuburbs',
   'operationalRole',
-  // ADR 0139/0140: the membership itself.
+  // ADR 0140/0141: the membership itself.
   'role',
   'memberKind',
-  // ADR 0140: the agency's decision, set here and never by the agent.
+  // ADR 0141: the agency's decision, set here and never by the agent.
   'commissionSplitAgent',
   'commissionSplitAgency',
 ] as const;
@@ -139,7 +139,7 @@ export type LoadedTeamTarget = {
   membershipRole: MembershipRole;
   /** A member with no agent_profile row (an owner who never was an agent) has no profile fields. */
   hasProfile: boolean;
-  /** An invite's draft shape (ADR 0140): a v2 quick invite has no profile fields until the person joins. */
+  /** An invite's draft shape (ADR 0141): a v2 quick invite has no profile fields until the person joins. */
   draftVersion?: 1 | 2;
   details: TeamMemberDetails;
 };
@@ -301,7 +301,7 @@ export function changedFields(now: TeamMemberDetails, patch: TeamMemberPatch): T
 }
 
 /**
- * ADR 0139: what an agent still holds that staff may not — listings they are named on, open leads and contacts assigned
+ * ADR 0140: what an agent still holds that staff may not — listings they are named on, open leads and contacts assigned
  * to them, and active workflows that give them leads or contacts. One statement; null when nothing.
  */
 export async function workHeldBy(db: DbOrTx, agencyId: string, userId: string): Promise<string | null> {
@@ -363,7 +363,7 @@ export async function checkTeamEdit(db: Db, actor: Actor, t: LoadedTeamTarget, f
     const agencyShare = patch.commissionSplitAgency ?? t.details.commissionSplitAgency ?? 0;
     if (agentShare + agencyShare !== 100) throw new TeamEditError('invalid', 'The agent’s and the agency’s commission shares must add up to 100%');
   }
-  // ADR 0139 Q1: the kind and role they end with must go together.
+  // ADR 0140 Q1: the kind and role they end with must go together.
   if (roleChange) {
     const kind = patch.memberKind ?? t.details.memberKind;
     const role = patch.role ?? (patch.operationalRole ? membershipRoleFromOperational(patch.operationalRole) : t.membershipRole);
@@ -471,7 +471,7 @@ export async function editTeamMember(
           .set({ ...(roleTo ? { role: roleTo } : {}), ...(kindTo ? { memberKind: kindTo } : {}), updatedAt: sql`now()` })
           .where(and(eq(membership.userId, target.userId), eq(membership.agencyId, actor.agencyId as string)));
       }
-      // ADR 0139: staff made an agent get the profile agents have (names only; they complete the rest, ADR 0140).
+      // ADR 0140: staff made an agent get the profile agents have (names only; they complete the rest, ADR 0141).
       if (kindTo === 'agent' && !t.hasProfile) {
         const name = t.details.displayName || t.name;
         await tx
@@ -491,7 +491,7 @@ export async function editTeamMember(
     return { changed: fields, claim: null };
   }
 
-  // A pending invite: the draft is the profile until it is claimed, in the shape it was sent with (ADR 0140).
+  // A pending invite: the draft is the profile until it is claimed, in the shape it was sent with (ADR 0141).
   const [row] = await db.select({ draft: agentInvite.draft }).from(agentInvite).where(eq(agentInvite.id, target.inviteId)).limit(1);
   const merged = {
     ...(row?.draft as Record<string, unknown>),

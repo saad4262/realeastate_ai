@@ -17,7 +17,7 @@ export type SyncAccountResult =
       inviteExpired: boolean;
       /** The invite was refused: this person already belongs to another agency (ADR 0030, decided Q4). */
       inviteRefused: boolean;
-      /** A live invite waits for this email, but only its link can accept it (ADR 0141). */
+      /** A live invite waits for this email, but only its link can accept it (ADR 0142). */
       inviteNeedsLink: boolean;
     }
   | { ok: false; error: string };

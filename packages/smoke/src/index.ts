@@ -7125,7 +7125,7 @@ async function main() {
       const owner = f.actor('owner');
       const conv = await claimTurn(t, owner, { message: 'invite', surface: 'agency' });
       const handles: HandleMap = {};
-      // ADR 0140: the quick invite — names, email, kind; the agent adds mobile, licence and territory after joining.
+      // ADR 0141: the quick invite — names, email, kind; the agent adds mobile, licence and territory after joining.
       const base = { first_name: 'Sara', last_name: 'Khan' };
       const agent = await runAssistantTool(proposeCtx(t, f.actor('a1'), handles, conv.conversationId), 'invite_agent', { ...base, email: `sara.${f.tag}@smoke.test` });
       assert(agent.isError && /owner or admin/.test(JSON.stringify(agent.result)), `agent: ${JSON.stringify(agent.result)}`);
@@ -13224,7 +13224,7 @@ async function main() {
       await t.execute(sql`insert into agent_invite (agency_id, email, token, status, expires_at, draft)
         select ${other.agencyId}, lower(email), ${inviteToken}, 'pending', now() + interval '1 day', '{}'::jsonb from "user" where id = ${x.f.people.a2}`);
       const [a2] = await t.execute<{ email: string }>(sql`select email from "user" where id = ${x.f.people.a2}`);
-      // ADR 0141: without its token the invite is not claimed at all.
+      // ADR 0142: without its token the invite is not claimed at all.
       const tokenless = await claimAgentInvite(t, { userId: x.f.people.a2, email: a2!.email });
       assert(!tokenless.claimed && tokenless.reason === 'needs_link', `tokenless claim: ${JSON.stringify(tokenless)}`);
       const claim = await claimAgentInvite(t, { userId: x.f.people.a2, email: a2!.email, token: inviteToken });

@@ -15,7 +15,7 @@ const AGENT_ORIGIN =
 
 type Row = Omit<AgencyInviteRow, 'expiresAt'> & { expiresAt: string };
 
-/** "2 d 23 h", "5 h 12 m", "4 m" — invites last 72 hours now (ADR 0140), so seconds would only be noise. */
+/** "2 d 23 h", "5 h 12 m", "4 m" — invites last 72 hours now (ADR 0141), so seconds would only be noise. */
 function countdown(msLeft: number): string {
   const minutes = Math.max(0, Math.floor(msLeft / 60_000));
   const d = Math.floor(minutes / 1440);
@@ -27,7 +27,7 @@ function countdown(msLeft: number): string {
 }
 
 /**
- * Outstanding invites (ADR 0140), in the Stitch table style: copy the link, send a new one (live or lapsed — the old
+ * Outstanding invites (ADR 0141), in the Stitch table style: copy the link, send a new one (live or lapsed — the old
  * link stops working), edit the invite in the dossier, or withdraw it.
  */
 export function PendingInvites({ invites }: { invites: Row[] }) {

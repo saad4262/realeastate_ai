@@ -1,7 +1,7 @@
-# 0140: Quick invite (v2), and the agent completes their own profile
+# 0141: Quick invite (v2), and the agent completes their own profile
 
 **Status:** accepted 2026-12-27 (the user). Replaces the five-step Add Agent wizard (`/team/onboarding`). Builds on ADR
-0139 (kind) and needs ADR 0141 (token-required claim) live first.
+0140 (kind) and needs ADR 0142 (token-required claim) live first.
 
 - **The invite asks for** kind (agent or staff), legal first name, legal last name, display name (defaults to the two),
   email, and role (the presets allowed for that kind). Office is the agency's office, as there is one per agency. No
@@ -21,8 +21,8 @@
   when they are active in another agency (ADR 0030, one active agency per person), as today.
 - **Pending invites:** resend (new expiry), edit (an email change rotates the token, as today), withdraw.
 - **Expiry: 72 hours**, the code's default (`AGENT_INVITE_TTL_MINUTES` still overrides it). It ships in the same
-  release as ADR 0141, never before it. Pending invites keep the expiry they were sent with.
+  release as ADR 0142, never before it. Pending invites keep the expiry they were sent with.
 - **Seats:** the invite is also refused when active members plus live pending invites already fill the plan's seats.
   The claim keeps its own check.
 - **Removed with this:** the wizard folder, its six help entries (`help/pages.ts`) and the two Team page links to it.
-  Its permission toggles are retired in ADR 0142.
+  Its permission toggles are retired in ADR 0143.

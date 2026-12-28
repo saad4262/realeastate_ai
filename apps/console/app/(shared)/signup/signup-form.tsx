@@ -89,7 +89,7 @@ export function SignupForm({
         setLoading(false);
         return;
       }
-      // ADR 0141: only the invite's own link accepts it — never "register your own agency" instead.
+      // ADR 0142: only the invite's own link accepts it — never "register your own agency" instead.
       if (!sync.hasMembership && sync.inviteNeedsLink) {
         setError('You have an invite waiting. Open the link in the invite email to accept it — your account is created, so the link is all you need.');
         setLoading(false);

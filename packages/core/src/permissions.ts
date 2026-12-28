@@ -490,7 +490,7 @@ export type Action =
   | 'review:read'
   | 'team:manage'
   /**
-   * ADR 0140: fill in or correct your OWN agent profile (mobile, licence, territory, languages, specialties, bio).
+   * ADR 0141: fill in or correct your OWN agent profile (mobile, licence, territory, languages, specialties, bio).
    * Any member who may write, on the profile whose user is `ownerId`. Never commission, role or kind: those are
    * `team:manage`'s.
    */

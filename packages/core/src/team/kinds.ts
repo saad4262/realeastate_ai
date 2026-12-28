@@ -1,7 +1,7 @@
 import type { MembershipRole } from '../permissions';
 
 /**
- * ADR 0139: agent or staff, and the roles each may hold — plain values, no zod, so the console's forms can import them
+ * ADR 0140: agent or staff, and the roles each may hold — plain values, no zod, so the console's forms can import them
  * without the schema library (ARCHITECTURE.md § 11). The schemas in invite-schema.ts are built from these.
  */
 export const MEMBER_KINDS = ['agent', 'staff'] as const;
@@ -11,7 +11,7 @@ export type MemberKind = (typeof MEMBER_KINDS)[number];
 export const ASSIGNABLE_ROLES = ['agent', 'property_manager', 'assistant', 'admin', 'read_only'] as const;
 export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
 
-/** ADR 0139 Q1 (the user, 2026-12-27): the roles each kind may hold. Admin last: a list's first is never a promotion. */
+/** ADR 0140 Q1 (the user, 2026-12-27): the roles each kind may hold. Admin last: a list's first is never a promotion. */
 export const ROLES_FOR_KIND: Record<MemberKind, readonly AssignableRole[]> = {
   agent: ['agent', 'property_manager', 'assistant', 'admin'],
   staff: ['assistant', 'read_only', 'admin'],

@@ -16,6 +16,6 @@ export default async function TeamLayout({ children }: { children: React.ReactNo
   ) {
     redirect('/overview');
   }
-  // The Stitch type (Alata, Instrument Sans) for the Add/Edit forms, as LIVE HUB and CRM load it (ADR 0140).
+  // The Stitch type (Alata, Instrument Sans) for the Add/Edit forms, as LIVE HUB and CRM load it (ADR 0141).
   return <div className={hubFontVars}>{children}</div>;
 }

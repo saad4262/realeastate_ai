@@ -62,9 +62,9 @@ function newToken(): string {
 }
 
 /**
- * Invite lifetime — 72 hours (ADR 0140; was 2 hours). Long enough to reach
+ * Invite lifetime — 72 hours (ADR 0141; was 2 hours). Long enough to reach
  * someone over a weekend; safe because only the link's token can claim it
- * (ADR 0141). A lapsed link is re-sent from the Team page, never extended. Override per environment with
+ * (ADR 0142). A lapsed link is re-sent from the Team page, never extended. Override per environment with
  * AGENT_INVITE_TTL_MINUTES (see packages/config/src/env.ts).
  */
 const DEFAULT_INVITE_TTL_MINUTES = 72 * 60;
@@ -186,7 +186,7 @@ async function materialiseAgent(
 
     if (!mem) throw new Error('Failed to create membership');
 
-    // ADR 0139: staff get no agent profile, so they never reach an agent list or a public page.
+    // ADR 0140: staff get no agent profile, so they never reach an agent list or a public page.
     if (memberKind === 'staff') return { membershipId: mem.id };
 
     const [existingProfile] = await tx
@@ -198,7 +198,7 @@ async function materialiseAgent(
     if (existingProfile) return { membershipId: mem.id };
 
     if (stored.v === 2) {
-      // ADR 0140: names only. Licence, territory and mobile are the agent's to complete after joining.
+      // ADR 0141: names only. Licence, territory and mobile are the agent's to complete after joining.
       await tx.insert(agentProfile).values({
         userId,
         slug: await pickSlug(tx, slugifyAgentName(name, '')),
@@ -319,7 +319,7 @@ export async function inviteAgent(
   auth?: AuthProvisioner,
 ): Promise<InviteAgentResult> {
   const agencyId = requireAgency(actor);
-  // ADR 0140: the quick invite (v2) or a v1 wizard draft — an old wizard tab still open must keep working.
+  // ADR 0141: the quick invite (v2) or a v1 wizard draft — an old wizard tab still open must keep working.
   const parsed =
     (rawDraft as { v?: unknown } | null)?.v === 2
       ? inviteDraftV2Schema.safeParse(rawDraft)
@@ -440,14 +440,14 @@ export type ClaimInviteResult = {
    * case — the signup screen has to say so instead of sending the agent
    * off to register an agency of their own.
    */
-  /** 'needs_link': a live invite exists for this email, but the request did not carry its token (ADR 0141). */
+  /** 'needs_link': a live invite exists for this email, but the request did not carry its token (ADR 0142). */
   reason?: 'none' | 'expired' | 'other_agency' | 'needs_link';
 };
 
 /**
  * After signup/login: claim the pending invite whose token this request carries, for this session's email.
  *
- * ADR 0141: never by email alone. Sign-up does not confirm an address, so the token (which only reached that
+ * ADR 0142: never by email alone. Sign-up does not confirm an address, so the token (which only reached that
  * mailbox) is the proof; without it, whoever registered first with an invited email would join as that person.
  * The one exception is an invite provisioned server-side for this user id.
  */

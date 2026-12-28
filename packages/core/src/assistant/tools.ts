@@ -496,7 +496,7 @@ async function findAgents(ctx: ToolContext, input: z.infer<typeof ASSISTANT_TOOL
           licence_expiry: dayOf(r.licenceExpiry),
           territory: r.territorySuburbs?.join(', ') || null,
           role: r.role === 'owner' ? 'Owner' : role && role in OPERATIONAL_ROLE_LABELS ? OPERATIONAL_ROLE_LABELS[role] : ROLE_LABELS[r.role as keyof typeof ROLE_LABELS] ?? r.role,
-          // ADR 0139/0140: staff are colleagues, never given work by someone else; an agent may still owe their own details.
+          // ADR 0140/0141: staff are colleagues, never given work by someone else; an agent may still owe their own details.
           kind: r.memberKind,
           ...(r.profileIncomplete ? { profile_incomplete: 'has not yet added their mobile, licence or territory' } : {}),
           ...(r.userId === ctx.actor.userId ? { you: true } : {}),

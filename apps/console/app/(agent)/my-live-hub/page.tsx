@@ -9,7 +9,7 @@ export default async function Page() {
   const { actor } = await requireConsoleAccess('agent');
   return (
     <>
-      {/* ADR 0140: its own boundary, so the hub never waits on it. */}
+      {/* ADR 0141: its own boundary, so the hub never waits on it. */}
       <Suspense fallback={null}>
         <ProfileBanner actor={actor} />
       </Suspense>

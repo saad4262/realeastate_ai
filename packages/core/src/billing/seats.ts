@@ -23,7 +23,7 @@ export async function assertSeatFree(tx: DbOrTx, agencyId: string, env: NodeJS.P
 }
 
 /**
- * ADR 0140: the seats an invite may still promise. An active member and a live invite each hold one, so an invite that
+ * ADR 0141: the seats an invite may still promise. An active member and a live invite each hold one, so an invite that
  * lasts 72 hours cannot be sent past the plan. Null = no limit. Advisory (no lock): the claim's `assertSeatFree` stays
  * the guard.
  */

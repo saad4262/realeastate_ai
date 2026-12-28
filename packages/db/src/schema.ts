@@ -49,7 +49,7 @@ export const membershipStatusEnum = pgEnum('membership_status', [
   'suspended',
 ]);
 
-/** ADR 0139: an agent is offered as one (assignments, rosters, public pages); staff are colleagues only. */
+/** ADR 0140: an agent is offered as one (assignments, rosters, public pages); staff are colleagues only. */
 export const memberKindEnum = pgEnum('member_kind', ['agent', 'staff']);
 
 export const listingChannelEnum = pgEnum('listing_channel', [
@@ -242,7 +242,7 @@ export const membership = pgTable(
       .references(() => agency.id, { onDelete: 'cascade' }),
     officeId: uuid('office_id').references(() => office.id, { onDelete: 'set null' }),
     role: membershipRoleEnum('role').notNull(),
-    /** ADR 0139. Not a permission: `can()` reads `role`. Every row before 0139 is an agent. */
+    /** ADR 0140. Not a permission: `can()` reads `role`. Every row before 0140 is an agent. */
     memberKind: memberKindEnum('member_kind').notNull().default('agent'),
     status: membershipStatusEnum('status').notNull().default('active'),
     invitedBy: uuid('invited_by').references(() => user.id, { onDelete: 'set null' }),

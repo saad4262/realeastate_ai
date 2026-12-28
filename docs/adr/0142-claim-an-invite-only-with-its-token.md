@@ -1,6 +1,6 @@
-# 0141: An invite is claimed only with its token
+# 0142: An invite is claimed only with its token
 
-**Status:** accepted 2026-12-27 (the user). Must be live before invites last 72 hours (ADR 0140).
+**Status:** accepted 2026-12-27 (the user). Must be live before invites last 72 hours (ADR 0141).
 
 **Context.** `claimAgentInvite` takes the token when one is given, and otherwise ANY unexpired pending invite for the
 signed-in email. It runs on every console sign-in (`syncAccountAction`), and sign-up does not confirm the address

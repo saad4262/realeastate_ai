@@ -84,7 +84,7 @@ export async function listAgencyInvites(
     out.push({
       id: r.id,
       email: r.email,
-      // Either draft shape (ADR 0140): only the name is read here.
+      // Either draft shape (ADR 0141): only the name is read here.
       name: inviteDraftName(r.draft, r.email),
       claimPath: claimPathFor(r.token, r.email),
       expiresAt: r.expiresAt,

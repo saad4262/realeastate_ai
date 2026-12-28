@@ -45,7 +45,7 @@ export async function checkWorkflow(db: DbOrTx, actor: Actor, scope: WorkflowSco
   const problem = specProblem(spec, scope);
   if (problem) return { problem };
   const members = new Set<string>();
-  /** ADR 0139: whoever the workflow gives leads or contacts to must be an agent. */
+  /** ADR 0140: whoever the workflow gives leads or contacts to must be an agent. */
   const assignees = new Set<string>();
   const templates = new Set<string>();
   const smsTemplates = new Set<string>();

@@ -27,7 +27,7 @@ const TABS = [
   { id: 'all', label: 'All Agents' },
   { id: 'active', label: 'Active' },
   { id: 'invited', label: 'Pending invite' },
-  // ADR 0139: office, marketing, finance — colleagues, never given work by someone else.
+  // ADR 0140: office, marketing, finance — colleagues, never given work by someone else.
   { id: 'staff', label: 'Staff' },
 ] as const;
 
@@ -211,7 +211,7 @@ function Chips({ items }: { items: string[] | null }) {
 function Dossier({ row }: { row: AgencyAgentRow }) {
   const legalName = [row.firstName, row.lastName].filter(Boolean).join(' ');
   const expiry = expiryNote(row.licenceExpiry);
-  // ADR 0139: staff hold no licence, territory or commission.
+  // ADR 0140: staff hold no licence, territory or commission.
   const agent = row.memberKind === 'agent';
 
   return (
@@ -271,7 +271,7 @@ function Dossier({ row }: { row: AgencyAgentRow }) {
       </>
       ) : null}
 
-      {/* ADR 0142: the old wizard's permission toggles were never enforced, so they are no longer shown. */}
+      {/* ADR 0143: the old wizard's permission toggles were never enforced, so they are no longer shown. */}
       <div className={styles.sectionLabel}>Status</div>
       <div className={styles.credBox}>
         <Row label="Membership" value={row.status} />
@@ -317,7 +317,7 @@ export function TeamDirectory({
   selectedId: string;
 }) {
   const everyone = rows.map(mapRow);
-  // Owner/admin run the agency — they are not part of the sales roster. Staff (ADR 0139) have their own tab.
+  // Owner/admin run the agency — they are not part of the sales roster. Staff (ADR 0140) have their own tab.
   const staff = everyone.filter((a) => a.row.memberKind === 'staff');
   const admins = everyone.filter((a) => a.isAgencyAdmin && a.row.memberKind === 'agent');
   const agents = everyone.filter((a) => !a.isAgencyAdmin && a.row.memberKind === 'agent');
@@ -616,7 +616,7 @@ export function TeamDirectory({
                 }
                 isOwner={selected.row.role === 'owner'}
                 hasProfile={selected.row.hasProfile}
-                // A v1 draft always carries its wizard preset; a quick invite (v2) never does (ADR 0140).
+                // A v1 draft always carries its wizard preset; a quick invite (v2) never does (ADR 0141).
                 oldInvite={selected.status === 'invited' && selected.row.userId === selected.row.membershipId && Boolean(selected.row.operationalRole)}
                 initial={{
                   firstName: selected.row.firstName ?? '',

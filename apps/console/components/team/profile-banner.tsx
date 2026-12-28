@@ -4,7 +4,7 @@ import type { Actor } from '@repo/core/permissions';
 import { getConsoleDb } from '@/lib/db';
 import s from './stitch-forms.module.css';
 
-/** ADR 0140: on the agent's home, until they have given their mobile, licence and territory. One read; nothing for staff. */
+/** ADR 0141: on the agent's home, until they have given their mobile, licence and territory. One read; nothing for staff. */
 export async function ProfileBanner({ actor }: { actor: Actor }) {
   const profile = await loadOwnProfile(getConsoleDb(), actor).catch(() => null);
   if (!profile?.incomplete) return null;

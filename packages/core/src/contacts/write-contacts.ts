@@ -169,7 +169,7 @@ export async function assignableMember(db: DbOrTx, actor: Actor, userId: string)
     )
     .limit(1);
   if (!row) return null;
-  // ADR 0139: staff are never given someone else's contacts; staff who may write still keep their own.
+  // ADR 0140: staff are never given someone else's contacts; staff who may write still keep their own.
   if (row.memberKind === 'staff' && userId !== actor.userId) return null;
   const them: Actor = { userId, agencyId: actor.agencyId, membershipRole: row.role as MembershipRole };
   if (!can(them, 'contact:update', { type: 'contact', id: 'probe', agencyId: actor.agencyId, ownerId: userId })) return null;
