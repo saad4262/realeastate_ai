@@ -1,11 +1,13 @@
-# Status — 2026-12-28 (Claude Code, Mac: ADR 0140–0143 quick invite on feat/invite-v2 + migration 0132 on DEV, local; buyer notifications fast-forwarded into local main, not pushed; 2026-12-26 Mac: ADR 0137/0138 sold history + offers to the selling agent, production migrated to 0128; 2026-12-25 Mac: user-side UI fixes + agent filters; Mac: sidebar reorder; Mac: Live Hub on the agent desk; 2026-12-24 Mac: Communication Centre; Windows: leads; Mac: Automation Agent)
+# Status — 2026-12-28 (Claude Code, Mac: quick invite ADR 0140–0143 + buyer notifications LIVE on main, production migrated to 0132; Windows: listings frontend fixes on main; earlier: listings workspace phase 2, resilience batches)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
-## QUICK INVITE, AGENT OR STAFF (ADR 0140–0143, the user, 2026-12-27, Claude Code Mac): branch `feat/invite-v2`, LOCAL ONLY
-- Worktree `/Users/saadiii/Job/realestate_ai-invite-v2`, rebased 2026-12-28 onto LOCAL `main` b3f581f (origin/main 40d2176 +
-  `feat/buyer-notifications`' 12 commits, fast-forwarded, NOT pushed). Not pushed. Client design: Stitch project
+## QUICK INVITE, AGENT OR STAFF (ADR 0140–0143, the user, 2026-12-27/28, Claude Code Mac): LIVE on main (pushed 2026-12-28, the user's go)
+- **Production:** backed up first (`prod-20261228T115551Z.dump.enc`, 161 tables), then migrations 0130, 0131, 0132 applied
+  (main's 0129 + listing-number backfill were already there); checked read-only after: 19 members, all agents.
+- Worktree `/Users/saadiii/Job/realestate_ai-invite-v2` (branch `feat/invite-v2`), rebased onto origin/main add231d and pushed
+  as main with `feat/buyer-notifications`' 12 commits. Client design: Stitch project
   394350011575160205 ("Remix of Agency and Team Management"; only a small "Create New User" popup, the rest drawn here).
 - **Migration 0132** (`0132_member_kind.sql`): enum `member_kind` + `membership.member_kind` default 'agent', re-runnable.
   Applied on DEV 2026-12-28 with 0130/0131 (DEV re-ran those, already present, as no-ops); all 1012 DEV members are agents.
@@ -30,8 +32,6 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
   `dq-*` invites, one unattached auth user (`+harbour-dq-nolink-*`).
 - `/team` page JS 5.79 → 9.4 kB (recorded in ARCHITECTURE.md § 11 with the cause).
 - Not built: `update_agent` (assistant) still edits via the old role presets; handover without removal; teams.
-
-## LISTINGS WORKSPACE PHASE 2 (the user, 2026-12-27, Claude Code Windows): branch `feat/listings-phase2` from main e6061783, 1 commit, NOT pushed
 
 ## LISTINGS FRONTEND AUDIT (the user, 2026-12-28, Claude Code Windows): branch `fix/listings-frontend` from main 40d21761, 1 commit, NOT pushed. No migration
 - Production data checked read-only: 43 listings (sale live 26 / draft 2 / sold 5, rent live 10), no bad rows (sold price+date,
@@ -68,7 +68,7 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
   open-home registrations, marketing contribution, vendor marketing approval.
 - NEXT: the user's go to push/merge; production migration 0129 + backfill before that deploy.
 
-## Buyer notifications + smoke on main (2026-12-08 → 2026-12-27, Claude Code Mac): branch `feat/buyer-notifications`, NOT pushed
+## Buyer notifications + smoke on main (2026-12-08 → 2026-12-27, Claude Code Mac): LIVE on main with the quick invite (2026-12-28)
 - Worktree `../realestate_ai-notif`, rebased onto origin/main 40d2176 (2026-12-28). Node 22 (brew `node@22`; the default Node 26
   is broken on this Mac: libsimdjson missing after a brew upgrade).
 - Built: `/account/meetings` (the bell's "See all") lists "Recently sent alerts" (model summaries labelled) and "N unread" on
@@ -85,7 +85,7 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
 - **Renumbered 2026-12-28:** were 0129/0130, which clashed with main's 0129_listing_phase2 by number and by journal date
   (drizzle runs only migrations newer than the last applied, so they would have been skipped). Regenerated with drizzle-kit:
   fresh dates, snapshots chained to main's 0129. Both re-runnable; DEV ran them under the old numbers.
-- **0130 and 0131 on DEV only. Production needs the user's go** (both additive; 0130 fixes the assistant's
+- **0130 and 0131 applied on production 2026-12-28 (with 0132)** (both additive; 0130 fixes the assistant's
   query_data on production too).
 - Smoke: full run 353 passed / 18 failed; all 18 fixed; the failed groups re-run green. Search schedules and Open questions
   (cut off on 2026-12-27 when DEV stopped answering) re-run on 2026-12-28 after the rebase: 22 passed, 0 failed (~5 min).
