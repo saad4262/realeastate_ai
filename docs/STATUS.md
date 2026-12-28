@@ -1,7 +1,5 @@
 # Status — 2026-12-28 (Claude Code, Mac: Agency & Team Management to the Stitch design + owner-only HR vault on feat/team-stitch, local, migrations 0133/0134 on DEV; earlier: quick invite + buyer notifications LIVE on main 068025f, production at 0132)
 
-# Status — 2026-12-28 (Claude Code, Mac: quick invite ADR 0140–0143 + buyer notifications LIVE on main, production migrated to 0132; Windows: rental no-auction fix LIVE on main; listings frontend fixes on main; earlier: listings workspace phase 2, resilience batches)
-
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
