@@ -507,6 +507,11 @@ export const NOT_IN_MEMBER_EXPORT: Record<string, string> = {
   review_report: 'reports go to the platform, not to the agency',
   // ADR 0139.
   listing_counter: 'a sequence the listing insert trigger bumps, not a record: nothing in it to keep or restore',
+  member_counter: 'a sequence the membership insert trigger bumps, not a record: nothing in it to keep or restore',
+  agent_target: "the agency's own planning numbers for a quarter, not a business record; re-entered on the Performance tab",
+  member_task: 'short-lived to-dos between colleagues; the work they point at (listings, contacts, leads) is exported',
+  member_hr: 'ADR 0145: personal and payroll details (encrypted) never leave the HR vault, not even in a backup',
+  hr_document: 'ADR 0145: HR files never leave the HR vault, not even in a backup',
   office: 'agency structure, not records; members are in team.csv',
   team: 'agency structure, not records; members are in team.csv',
   team_member: 'agency structure, not records; members are in team.csv',

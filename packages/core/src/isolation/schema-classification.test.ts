@@ -28,6 +28,15 @@ const OWN_AGENCY = [
   'export_code',
   // ADR 0139: the agency's last listing number, bumped only by the listing insert trigger; no app read or write.
   'listing_counter',
+  // ADR 0144: the agency's last member number, bumped only by the membership insert trigger; no app read or write.
+  'member_counter',
+  // ADR 0144: quarterly targets the agency sets for its agents, read and written only within the agency.
+  'agent_target',
+  // ADR 0145: the HR vault, read only by the owner (or an admin they allow) of the same agency.
+  // ADR 0144: a responsibility given to a member, read and written within the agency.
+  'member_task',
+  'member_hr',
+  'hr_document',
   'office',
   'team',
   'membership',

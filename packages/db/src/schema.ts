@@ -610,6 +610,39 @@ export const agentTarget = pgTable(
 );
 
 /**
+ * ADR 0144: a responsibility given to a member (staff "Assigned Responsibilities", "Create task from chat"). Not the
+ * assistant's step plans (`assistant_task`). Status: open → in_progress → done | cancelled.
+ */
+export const memberTask = pgTable(
+  'member_task',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    agencyId: uuid('agency_id')
+      .notNull()
+      .references(() => agency.id, { onDelete: 'cascade' }),
+    assignedTo: uuid('assigned_to')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    category: varchar('category', { length: 40 }),
+    listingId: uuid('listing_id').references(() => listing.id, { onDelete: 'set null' }),
+    /** The agent it is for, when it is about someone else's work ("12 Smith St (Sarah Williams)"). */
+    aboutUserId: uuid('about_user_id').references(() => user.id, { onDelete: 'set null' }),
+    dueAt: timestamp('due_at', { withTimezone: true }),
+    status: varchar('status', { length: 16 }).notNull().default('open'),
+    createdBy: uuid('created_by').references(() => user.id, { onDelete: 'set null' }),
+    /** The team message it was made from, if any (ADR 0035 thread). */
+    teamThreadId: uuid('team_thread_id'),
+    ...timestamps,
+  },
+  (t) => [
+    index('member_task_assignee_idx').on(t.agencyId, t.assignedTo, t.status),
+    index('member_task_listing_idx').on(t.listingId).where(sql`listing_id is not null`),
+    index('member_task_about_idx').on(t.aboutUserId).where(sql`about_user_id is not null`),
+  ],
+);
+
+/**
  * ADR 0145: a member's personal and payroll details, owner-only (and admins with `membership.hr_access`). The `*_enc`
  * columns hold `encryptToken` output (slot = this row + the column); `bank_account_last4` is kept plain only so the
  * masked "•••• 4821" needs no decrypt. Never in the AI schema, never exported.
