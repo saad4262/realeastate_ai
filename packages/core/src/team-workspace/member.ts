@@ -16,6 +16,8 @@ export type MemberProfile = {
   kind: MemberKind;
   role: MembershipRole;
   isAgencyAdmin: boolean;
+  /** ADR 0145: an admin the owner allowed into the HR vault. */
+  hrAccess: boolean;
   status: string;
   memberNumber: string | null;
   name: string;
@@ -88,7 +90,7 @@ export async function loadMember(db: DbOrTx, actor: Actor, userId: string): Prom
   if (!/^[0-9a-f-]{36}$/i.test(userId)) throw new MemberNotFound();
   const a = actor.agencyId;
   const [r] = await db.execute<Record<string, unknown>>(sql`
-    select u.id as user_id, m.member_kind, m.role, m.status, m.member_number, u.name, u.email, u.phone, u.last_seen_at, m.joined_at,
+    select u.id as user_id, m.member_kind, m.role, m.status, m.hr_access, m.member_number, u.name, u.email, u.phone, u.last_seen_at, m.joined_at,
       coalesce(u.last_seen_at > now() - make_interval(mins => ${ONLINE_MINUTES}), false) as online,
       m.position_title, m.department, m.employment_type, m.office_extension, m.working_hours, m.preferred_channel, m.mandate,
       m.approval_authority, m.reports_to, coalesce(rap.display_name, ru.name) as reports_to_name,
@@ -142,6 +144,7 @@ export async function loadMember(db: DbOrTx, actor: Actor, userId: string): Prom
     kind,
     role,
     isAgencyAdmin: isAgencyAdminRole(role),
+    hrAccess: Boolean(r.hr_access),
     status: r.status as string,
     memberNumber: memberNumberLabel(kind, r.member_number === null ? null : n(r.member_number)),
     name: (r.display_name as string) || (r.name as string) || (r.email as string),

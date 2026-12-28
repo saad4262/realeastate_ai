@@ -34,11 +34,11 @@ export default async function MemberTabPage({ params }: { params: Promise<{ user
     case 'teams':
       return <TeamsTab m={member} />;
     case 'access':
-      return <AccessTab m={member} />;
+      return <AccessTab actor={actor} m={member} />;
     case 'activity':
       return <ActivityTab actor={actor} userId={userId} />;
     case 'documents':
-      return <DocumentsTab m={member} />;
+      return <DocumentsTab actor={actor} m={member} />;
     case 'department':
       return <DepartmentTab m={member} />;
     case 'responsibilities':
