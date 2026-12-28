@@ -21,7 +21,13 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
 - Checks (after the rebase): core 3143, AI 651, db 43, web 22, typecheck (core, ai, db, console, smoke, e2e, web), console
   lint; before it: console + web builds; 15+ guards
   broken on purpose and red. New SQL checked READ ONLY on DEV. Screens screenshotted against Stitch (temporary preview, removed).
-- NEXT: smoke (the groups this touches) and TEST-PLAN DQ1–DQ13 in a browser, on DEV. Not run yet; no live model.
+- Run 2026-12-28 on DEV: smoke 11 groups 75 passed / 0 failed / 3 skipped (data-dependent), Contacts re-run after the
+  picker fix 15/0; TEST-PLAN DQ1–DQ13 in Chromium (port 3011, email off) all pass after three fixes: Done closes the
+  popup first click; the confirmation email returns to the invite link (DEV confirms emails; ADR 0142 corrected);
+  staff not offered in lead/contact pickers. Not reached in a browser: DQ2 "Invite sent" (email off), DQ4 seats full
+  (Harbour has no seat limit; unit-tested). Gap: a staff member's invite names are dropped (no profile holds them).
+- DEV test data left in Harbour Realty (TEST): Dana Quill (agent), a staff member shown as "Not Them", ~9 pending
+  `dq-*` invites, one unattached auth user (`+harbour-dq-nolink-*`).
 - `/team` page JS 5.79 → 9.4 kB (recorded in ARCHITECTURE.md § 11 with the cause).
 - Not built: `update_agent` (assistant) still edits via the old role presets; handover without removal; teams.
 
