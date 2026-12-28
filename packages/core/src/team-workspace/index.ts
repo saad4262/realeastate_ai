@@ -14,3 +14,5 @@ export { loadMemberListings, loadMemberLeads, loadMemberContacts, loadMemberPerf
 export { editMemberJob, memberJobPatchSchema, MemberJobError, type MemberJobPatch } from './job';
 export { listMemberTasks, listListingLabels, createMemberTask, setMemberTaskStatus, memberTaskInputSchema, MemberTaskError, TASK_STATUSES, TASK_STATUS_LABELS, type MemberTaskRow, type MemberTaskInput, type TaskStatus } from './tasks';
 export { setAgentTarget, agentTargetSchema } from './targets';
+export { createTeam, renameTeam, deleteTeam, setTeamMembers, teamMembersSchema, TeamWriteError } from './teams';
+export { loadAgencySettingsSummary, type AgencySettingsSummary } from './settings';

@@ -35,12 +35,24 @@ export function TargetForm({ userId, metric, label, current }: { userId: string;
   );
 }
 
-/** Give a task to this person. */
-export function TaskForm({ userId, listings }: { userId: string; listings: { id: string; label: string }[] }) {
+/** Give a task to this person — or, from Team Chat, to whoever is picked (`people`), tied to the conversation. */
+export function TaskForm({
+  userId,
+  listings,
+  people,
+  threadId,
+  label = 'Give a task',
+}: {
+  userId?: string;
+  listings: { id: string; label: string }[];
+  people?: { userId: string; name: string }[];
+  threadId?: string;
+  label?: string;
+}) {
   const router = useRouter();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
-  const [f, setF] = useState({ title: '', category: '', listingId: '', dueAt: '' });
+  const [f, setF] = useState({ title: '', category: '', listingId: '', dueAt: '', assignedTo: userId ?? '' });
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   if (!open)
@@ -49,7 +61,7 @@ export function TaskForm({ userId, listings }: { userId: string; listings: { id:
         <span className={s.glyph} aria-hidden>
           add_task
         </span>
-        Give a task
+        {label}
       </button>
     );
   return (
@@ -60,16 +72,29 @@ export function TaskForm({ userId, listings }: { userId: string; listings: { id:
         e.preventDefault();
         setError(null);
         start(async () => {
-          const r = await createMemberTaskAction({ assignedTo: userId, title: f.title, category: f.category, listingId: f.listingId || null, dueAt: f.dueAt });
+          const r = await createMemberTaskAction({ assignedTo: f.assignedTo, title: f.title, category: f.category, listingId: f.listingId || null, dueAt: f.dueAt, teamThreadId: threadId ?? null });
           if (!r.ok) return setError(r.error);
           toast({ variant: 'success', title: 'Task given' });
-          setF({ title: '', category: '', listingId: '', dueAt: '' });
+          setF({ title: '', category: '', listingId: '', dueAt: '', assignedTo: userId ?? '' });
           setOpen(false);
           router.refresh();
         });
       }}
     >
       <div className={s.grid2}>
+        {people ? (
+          <label className={`${s.field} ${s.full}`}>
+            <span className={s.label}>For</span>
+            <select className={s.input} value={f.assignedTo} onChange={(e) => setF({ ...f, assignedTo: e.target.value })}>
+              <option value="">Choose who it is for</option>
+              {people.map((p) => (
+                <option key={p.userId} value={p.userId}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <label className={`${s.field} ${s.full}`}>
           <span className={s.label}>Task / responsibility</span>
           <input className={s.input} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Pool barrier compliance certificate — 12 Smith St" />
