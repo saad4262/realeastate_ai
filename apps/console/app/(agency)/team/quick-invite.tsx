@@ -52,7 +52,8 @@ export function QuickInvite() {
   }
 
   function close() {
-    if (pending) return;
+    // Pending outlives the sent screen (the action's revalidation still streams), so only an unanswered send blocks closing.
+    if (pending && !sent) return;
     setOpen(false);
     if (sent) router.refresh();
   }
