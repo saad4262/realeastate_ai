@@ -4,6 +4,20 @@ Entries before 2026-10-31 (late) are in `docs/archive/SESSION-to-2026-10-31.md`.
 passes ~10 entries, move the older ones to a new archive file.
 
 
+
+## 2026-12-28 — Claude Code (Mac) — buyer notifications rebased onto main; its migrations renumbered 0130/0131
+- main took migration 0129 (listing workspace, ADR 0139) with a newer journal date than this branch's 0129/0130, so drizzle
+  would have skipped ours on production. Rebased onto origin/main 40d2176 (the old merge's resolutions replayed with
+  rerere), both migrations regenerated with drizzle-kit (fresh dates, snapshots chained), SQL unchanged. Old tip kept as
+  `backup/buyer-notifications-474ce2f`. Nothing pushed, nothing applied anywhere.
+
+## 2026-12-27 — Claude Code (Mac) — buyer notifications branch merged with main; full smoke; DEV stopped answering
+- The user asked: smoke 100% green, then merge `feat/buyer-notifications` to main, asking once more before the push.
+- The machine slept 19 days mid-run; scratchpad logs were lost. Merged origin/main (143 commits, 7 conflicts), re-built the
+  e2e spec on main's sidebar/popup/bell, dropped the ping throttle main no longer needs (guard red with a doubled ping).
+- Full smoke found 18 failures, mostly main's: two real DB gaps (migrations now 0130, 0131), the export catalog, a duplicate cadence
+  formatter, missing loaders, and stale checks. All fixed; re-runs green until DEV stopped answering. Nothing pushed.
+
 ## 2026-12-26 (late) — Claude Code (Mac) — audit, then resilience batches 0-5 on a branch
 - The user asked for a full audit (isolation, reactivity, races, glitches, branch gap) as a report first, then batches 0-5 with
   checks after each, a final e2e round, and a stop before Batch 6 and any merge.

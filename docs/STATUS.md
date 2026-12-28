@@ -37,6 +37,29 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
   open-home registrations, marketing contribution, vendor marketing approval.
 - NEXT: the user's go to push/merge; production migration 0129 + backfill before that deploy.
 
+## Buyer notifications + smoke on main (2026-12-08 → 2026-12-27, Claude Code Mac): branch `feat/buyer-notifications`, NOT pushed
+- Worktree `../realestate_ai-notif`, rebased onto origin/main 40d2176 (2026-12-28). Node 22 (brew `node@22`; the default Node 26
+  is broken on this Mac: libsimdjson missing after a brew upgrade).
+- Built: `/account/meetings` (the bell's "See all") lists "Recently sent alerts" (model summaries labelled) and "N unread" on
+  agency emails; the guide drops a short "Now I'll search…" before a tool call (`packages/ai/src/pipelines/lead-in.ts`);
+  the sidebar lists a chat just started; privacy policy "Automated decisions" section, marked
+  `TODO: Lawyer Review Required before Production`; e2e `signed-in-buyer.spec.ts` (live guide step only with E2E_LIVE_AI=1).
+- Found by a full `pnpm smoke` and fixed: migration **0130** (ai.listing lacked the facts ADR 0075 moved onto the listing:
+  every query_data over leads/listings failed since 2026-10-31); migration **0131** (agency_id indexes on export_code,
+  social_post_target); agency export catalog knows phone_account.auth_token, ad_destination.token_enc,
+  social_page.page_token_enc (redacted) and review_report (not the agency's); Saved searches uses core's describeCadence
+  (its copy read a 30-minute interval as "Every 1 h"); loading.tsx for 5 console pages; PROPOSED_ACTION_TOOLS matches 0111.
+  Stale smoke checks brought to main's decisions: ADR 0088 chat scopes on card checks, ADR 0137 sold pages and offer
+  visibility, the Stitch listing page's missing in-page bar, load-seed rows left out of per-row checks.
+- **Renumbered 2026-12-28:** were 0129/0130, which clashed with main's 0129_listing_phase2 by number and by journal date
+  (drizzle runs only migrations newer than the last applied, so they would have been skipped). Regenerated with drizzle-kit:
+  fresh dates, snapshots chained to main's 0129. Both re-runnable; DEV ran them under the old numbers.
+- **0130 and 0131 on DEV only. Production needs the user's go** (both additive; 0130 fixes the assistant's
+  query_data on production too).
+- Smoke: full run 353 passed / 18 failed; all 18 fixed; the failed groups re-run green. Search schedules and Open questions
+  (cut off on 2026-12-27 when DEV stopped answering) re-run on 2026-12-28 after the rebase: 22 passed, 0 failed (~5 min).
+- For the user: the Sold look page (ADR 0137) has no `noindex`, where the old off-market page did — a product call.
+
 ## RESILIENCE BATCHES 0-5 (the user, 2026-12-26, Claude Code Mac): LIVE on main 136ea8a (2026-12-27, fast-forward, the user's go). No migration. 5 Vercel projects (realeastate-ai-console, -console-4tcz, -console-pcuv, realestate-ai-console, realestate-ai-web) fail on every commit since 0df1081 — not this change; admin, agencyy, agent, users deploy fine
 - Worktree `/Users/saadiii/Job/realestate_ai-resilience` from `origin/main` a700507, Node 22 (brew `node@22`; the 2 "known" core
   failures were Node 26's date format, all green on 22). Uncommitted until the user says; merge/push/production wait for their go.
