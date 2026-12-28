@@ -46,7 +46,10 @@ export function SignupForm({
           data: fullName ? { full_name: fullName, name: fullName } : undefined,
           // Same one-time-code trade as password recovery — /auth/callback
           // has to run before any page can see a session.
-          emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
+          // ADR 0142: only the invite's own link claims it, so the confirmation comes back to that link, not to `/`.
+          emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(
+            inviteToken ? `/signup?invite=${encodeURIComponent(inviteToken)}&email=${encodeURIComponent(email)}` : nextPath,
+          )}`,
         },
       });
       if (signError) {
@@ -66,7 +69,7 @@ export function SignupForm({
       if (!data.session) {
         setMessage(
           inviteToken
-            ? 'Check your email to confirm. After confirming and signing in, your agency invite activates.'
+            ? 'Check your email to confirm. The link in it brings you back here to accept the invite.'
             : 'Check your email to confirm your account, then sign in.',
         );
         setLoading(false);
