@@ -18,9 +18,11 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
 - Checks: core 3178 unit, console/core/smoke tsc, lint, console + web builds; smoke group "Agency & Team workspace"
   4/4 on DEV (trigger and vault checks break-tested red); browser on 3011: every tab rendered, job details, task,
   target, team, vault save/mask/reveal/file all saved on DEV. Not run: the full smoke, "Agency closure" group.
-- Found, not changed (the user's call): can() lets a read-only member named on a listing or assigned a lead edit it.
-- DEV test data from the runs: Harbour (TEST) — Liam's job facts, a target, a task, HR vault values under a throwaway
-  key (unreadable now), two test HR files; earlier DQ test invites and members.
+- Fixed on the user's go: can() no longer lets a read-only member edit, submit or sell a listing they are named on, or
+  update a lead / write to its buyer (listing:edit|submit|sell, lead:update|mail:send now need write rights); guard
+  tests break-tested.
+- DEV test data from these runs removed (vault row, 3 HR files and their storage objects, task, target, Liam's job
+  facts/REIV/CPD); audit entries kept. Earlier DQ invites/members in Harbour (TEST) still there.
 
 ## QUICK INVITE, AGENT OR STAFF (ADR 0140–0143, the user, 2026-12-27/28, Claude Code Mac): LIVE on main (pushed 2026-12-28, the user's go)
 - **Production:** backed up first (`prod-20261228T115551Z.dump.enc`, 161 tables), then migrations 0130, 0131, 0132 applied
