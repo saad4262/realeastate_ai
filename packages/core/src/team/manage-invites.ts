@@ -2,7 +2,13 @@ import { and, desc, eq, sql } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import { agentInvite, membership, user, type Db } from '@repo/db';
 import { can, type Actor } from '../permissions';
-import { InviteAgentError, inviteDraftName } from './invite-schema';
+import {
+  InviteAgentError,
+  draftMembership,
+  inviteDraftName,
+  parseStoredInviteDraft,
+  type MemberKind,
+} from './invite-schema';
 import { inviteTtlMinutes, type InviteState } from './invite-agent';
 
 const FORBIDDEN = new InviteAgentError(
@@ -26,6 +32,8 @@ export type AgencyInviteRow = {
   claimPath: string;
   expiresAt: Date;
   state: InviteState;
+  /** ADR 0144: who they join as, for the stat cards; an unreadable draft counts as an agent. */
+  memberKind: MemberKind;
 };
 
 function rowState(status: string, expiresAt: Date): InviteState {
@@ -44,10 +52,7 @@ function claimPathFor(token: string, email: string): string {
  * console can show the link again later and offer a fresh one once it runs out.
  * Accepted invites are left out: those people are in the roster already.
  */
-export async function listAgencyInvites(
-  db: Db,
-  actor: Actor,
-): Promise<AgencyInviteRow[]> {
+export async function listAgencyInvites(db: Db, actor: Actor): Promise<AgencyInviteRow[]> {
   const agencyId = requireAgency(actor);
 
   const invitesQuery = db
@@ -89,6 +94,10 @@ export async function listAgencyInvites(
       claimPath: claimPathFor(r.token, r.email),
       expiresAt: r.expiresAt,
       state,
+      memberKind: (() => {
+        const stored = parseStoredInviteDraft(r.draft);
+        return stored ? draftMembership(stored).memberKind : 'agent';
+      })(),
     });
   }
   return out;

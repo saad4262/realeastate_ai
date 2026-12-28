@@ -30,8 +30,10 @@ function whenLabel(iso: string): string {
  * Add Agent / Add Staff (ADR 0141): the client's Stitch "Create New User" popup — agent or staff, legal names, email,
  * role — then what happened: the link to copy, whether the email went, when it stops working. The agent adds their
  * own mobile, licence and territory once they join.
+ *
+ * `trigger` (ADR 0144): the Dashboard has one "Add User" button; the Agents and Staff pages have one each.
  */
-export function QuickInvite() {
+export function QuickInvite({ trigger = 'both' }: { trigger?: 'both' | 'user' | 'agent' | 'staff' }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<Form>(blank('agent'));
@@ -124,18 +126,22 @@ export function QuickInvite() {
   return (
     <>
       <span className={s.root} style={{ display: 'inline-flex', gap: 8 }}>
-        <button type="button" className={s.btn} onClick={() => show('staff')}>
-          <span className={s.glyph} aria-hidden>
-            support_agent
-          </span>
-          Add Staff
-        </button>
-        <button type="button" className={s.btnPrimary} onClick={() => show('agent')}>
-          <span className={s.glyph} aria-hidden>
-            person_add
-          </span>
-          Add Agent
-        </button>
+        {trigger === 'both' || trigger === 'staff' ? (
+          <button type="button" className={trigger === 'staff' ? s.btnPrimary : s.btn} onClick={() => show('staff')}>
+            <span className={s.glyph} aria-hidden>
+              support_agent
+            </span>
+            Add Staff
+          </button>
+        ) : null}
+        {trigger === 'both' || trigger === 'agent' || trigger === 'user' ? (
+          <button type="button" className={s.btnPrimary} onClick={() => show('agent')}>
+            <span className={s.glyph} aria-hidden>
+              person_add
+            </span>
+            {trigger === 'user' ? 'Add User' : 'Add Agent'}
+          </button>
+        ) : null}
       </span>
 
       {open ? (

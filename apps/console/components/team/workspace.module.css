@@ -1,0 +1,494 @@
+/*
+ * Agency & Team Management (ADR 0144), drawn to the client's Stitch project 394350011575160205. The tokens (--blue,
+ * --border, --f-display …) come from stitch-forms.module.css `.root`, which every page here wraps around this; the
+ * sizes below are the design's tailwind values (label-md 12/16, body-sm 12/17, display-md 24/32, radius 8/12).
+ */
+
+/* ── The tab bar under the console header ────────────────────── */
+.tabbar {
+  display: flex;
+  align-items: stretch;
+  gap: 24px;
+  height: 46px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabbar::-webkit-scrollbar {
+  display: none;
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  border-bottom: 2px solid transparent;
+  color: var(--variant);
+  font: 500 12px/16px var(--f-body);
+  letter-spacing: 0.1px;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.tab:hover {
+  color: var(--on-surface);
+}
+.tabOn {
+  color: var(--blue);
+  border-bottom-color: var(--blue);
+}
+.tabChip {
+  margin-left: auto;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  background: var(--ok-bg);
+  color: var(--ok);
+  font: 500 11px/16px var(--f-body);
+  white-space: nowrap;
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--ok);
+  flex: none;
+}
+.dotAway {
+  background: #b0b0b0;
+}
+
+/* ── Page frame ──────────────────────────────────────────────── */
+.page {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1360px;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.headMain {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+.headIcon {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--blue-border);
+  border-radius: var(--r-sm);
+  background: var(--blue-bg);
+  color: var(--blue);
+}
+.h1 {
+  margin: 0;
+  font: 400 24px/32px var(--f-display);
+  letter-spacing: -0.3px;
+  color: var(--on-surface);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: var(--container);
+  color: var(--variant);
+  font: 500 11px/14px var(--f-body);
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+.sub {
+  margin: 2px 0 0;
+  font: 400 13px/19px var(--f-body);
+  color: var(--variant);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font: 500 12px/16px var(--f-body);
+  letter-spacing: 0.1px;
+  text-transform: uppercase;
+  color: var(--variant);
+}
+.crumbs a {
+  color: inherit;
+  text-decoration: none;
+}
+.crumbs a:hover {
+  color: var(--on-surface);
+}
+.crumbNow {
+  color: var(--on-surface);
+}
+
+/* ── Stat cards ──────────────────────────────────────────────── */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.stat {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  min-width: 0;
+}
+.statIcon {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  margin-top: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-sm);
+  background: var(--blue-bg);
+  border: 1px solid var(--blue-border);
+  color: var(--blue);
+}
+.statIconOk {
+  background: var(--ok-bg);
+  border-color: transparent;
+  color: var(--ok);
+}
+.statIconMuted {
+  background: var(--container);
+  border-color: transparent;
+  color: var(--on-surface);
+}
+.statIconWarn {
+  background: var(--warn-bg);
+  border-color: transparent;
+  color: var(--warn);
+}
+.statLabel {
+  margin: 0;
+  font: 500 12px/16px var(--f-body);
+  color: var(--variant);
+}
+.statValue {
+  margin: 2px 0 0;
+  font: 400 24px/32px var(--f-display);
+  color: var(--on-surface);
+}
+.statNote {
+  margin: 2px 0 0;
+  font: 400 12px/17px var(--f-body);
+  color: var(--muted);
+}
+.statNoteOk {
+  color: var(--ok);
+}
+
+/* ── Cards and two columns ───────────────────────────────────── */
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.card {
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  overflow: hidden;
+  min-width: 0;
+}
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px;
+}
+.cardHeadRule {
+  border-bottom: 1px solid var(--border);
+}
+.cardTitle {
+  margin: 0;
+  font: 400 16px/24px var(--f-display);
+  color: var(--on-surface);
+}
+.cardSub {
+  margin: 2px 0 0;
+  font: 400 12px/17px var(--f-body);
+  color: var(--muted);
+}
+.cardBody {
+  padding: 0 16px 16px;
+}
+.link {
+  font: 500 11px/14px var(--f-body);
+  color: var(--blue);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.link:hover {
+  text-decoration: underline;
+}
+.links {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+/* Agency Management & Control tiles */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface-panel);
+  min-width: 0;
+}
+.tileLabel {
+  font: 500 11px/14px var(--f-body);
+  color: var(--muted);
+}
+.tileValue {
+  font: 500 13px/19px var(--f-body);
+  color: var(--on-surface);
+}
+
+/* ── Tables ──────────────────────────────────────────────────── */
+.tableWrap {
+  overflow-x: auto;
+}
+.table {
+  width: 100%;
+  min-width: 740px;
+  border-collapse: collapse;
+  text-align: left;
+  font: 400 12px/17px var(--f-body);
+  color: var(--on-surface);
+}
+.table thead tr {
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-panel);
+}
+.table th {
+  padding: 10px 12px;
+  font: 500 11px/14px var(--f-body);
+  letter-spacing: 0.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.table th:first-child,
+.table td:first-child {
+  padding-left: 16px;
+}
+.table th:last-child,
+.table td:last-child {
+  padding-right: 16px;
+}
+.table td {
+  padding: 12px;
+  vertical-align: middle;
+}
+.table tbody tr + tr {
+  border-top: 1px solid var(--border);
+}
+.table tbody tr:hover {
+  background: rgb(247 247 247 / 0.6);
+}
+.right {
+  text-align: right;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.tableCompact {
+  min-width: 0;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.avatar {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: var(--blue-bg);
+  color: var(--blue);
+  font: 600 11px/14px var(--f-body);
+  overflow: hidden;
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.presence {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: var(--ok);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.presenceAway {
+  background: #b0b0b0;
+}
+.name {
+  margin: 0;
+  font: 500 13px/18px var(--f-body);
+  color: var(--on-surface);
+  text-decoration: none;
+}
+a.name:hover {
+  text-decoration: underline;
+}
+.mono {
+  margin: 0;
+  font: 400 11px/16px var(--f-mono);
+  color: var(--muted);
+}
+.muted {
+  margin: 0;
+  color: var(--muted);
+}
+.rowActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.iconLink {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-sm);
+  color: var(--variant);
+  text-decoration: none;
+}
+.iconLink:hover {
+  background: var(--container);
+}
+.iconLinkBlue {
+  color: var(--blue);
+}
+.iconLinkBlue:hover {
+  background: var(--blue-bg);
+}
+.empty {
+  padding: 24px 16px;
+  font: 400 13px/19px var(--f-body);
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ── Side cards: insights, online list, role rows ────────────── */
+.insightText {
+  margin: 0 0 12px;
+  font: 400 13px/20px var(--f-body);
+  color: var(--on-surface);
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+.listRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  font: 400 12px/17px var(--f-body);
+  color: var(--on-surface);
+}
+.listRow + .listRow {
+  border-top: 1px solid var(--border);
+}
+.people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.person {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  font: 500 11px/18px var(--f-body);
+  color: var(--on-surface);
+  text-decoration: none;
+}
+
+@media (max-width: 1100px) {
+  .cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 900px) {
+  .stats,
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .stats,
+  .tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .page {
+    padding: 16px;
+  }
+}
