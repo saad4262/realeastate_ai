@@ -175,6 +175,7 @@ const HELP_DETAILS: Readonly<Record<HelpSurface, readonly HelpDetail[]>> = Objec
     { pattern: '/team/staff', name: 'Staff', what: 'The office staff with their position, department, role and open tasks; Add Staff and their pending invites.' },
     { pattern: '/team/agents/[userId]', name: 'Agent workspace', what: 'One agent: their listings, opportunities, this quarter’s sales, licence, access and coaching from their own figures.' },
     { pattern: '/team/agents/[userId]/[tab]', name: 'Agent workspace tab', what: 'Details, listings, leads, contacts, performance and targets, teams, access, activity, or documents (the owner-only HR vault).' },
+    { pattern: '/team/agents/[userId]/handover', name: 'Handover records', what: 'Give this agent’s assigned contacts, open leads and live listings to another agent; both stay in the agency.' },
     { pattern: '/team/staff/[userId]', name: 'Staff workspace', what: 'One staff member: their open responsibilities, access and workload.' },
     { pattern: '/team/staff/[userId]/[tab]', name: 'Staff workspace tab', what: 'Details, department and position, responsibilities (give a task), teams, access, activity, or documents (the owner-only HR vault).' },
     { pattern: '/team/roles', name: 'Roles & permissions', what: 'The six roles and exactly what each may do in every module, read from the rules the server enforces; who holds each role.' },

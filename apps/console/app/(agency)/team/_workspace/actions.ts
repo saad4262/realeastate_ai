@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache';
 import {
   createMemberTask,
   createTeam,
+  handoverWork,
+  HandoverError,
   deleteTeam,
   editMemberJob,
   renameTeam,
@@ -15,6 +17,7 @@ import {
   setMemberTaskStatus,
 } from '@repo/core/team-workspace';
 import { getConsoleDb } from '../../../../lib/db';
+import { revalidateWeb } from '../../../../lib/revalidate-web';
 import { requireConsoleAccess } from '../../../../lib/require-console-access';
 
 export type WorkspaceActionResult = { ok: true } | { ok: false; error: string };
@@ -115,4 +118,20 @@ export async function setTeamMembersAction(
   leadUserId: string | null,
 ) {
   return teamWrite((db, actor) => setTeamMembers(db, actor, teamId, { userIds, leadUserId }));
+}
+
+/** ADR 0144, Handover Records: give an agent's work to another agent; both stay. The public ads of moved listings refresh. */
+export async function handoverWorkAction(fromUserId: string, input: unknown): Promise<{ ok: true; summary: string } | { ok: false; error: string }> {
+  const { actor } = await requireConsoleAccess('agency');
+  try {
+    const r = await handoverWork(getConsoleDb(), actor, fromUserId, input);
+    for (const id of r.listingIds) await revalidateWeb(id).catch(() => undefined);
+    revalidatePath('/team', 'layout');
+    const parts = [r.contacts && `${r.contacts} contacts`, r.leads && `${r.leads} leads`, r.listings && `${r.listings} listings`].filter(Boolean).join(', ');
+    return { ok: true, summary: `${parts || 'Nothing to move'}${r.offersKept ? ` · ${r.offersKept} offer(s) stay with them (offers go only to an owner or admin)` : ''}` };
+  } catch (err) {
+    if (err instanceof HandoverError) return { ok: false, error: err.message };
+    console.error('[team] handover failed', err instanceof Error ? err.message : err);
+    return { ok: false, error: 'That did not save. Please try again.' };
+  }
 }

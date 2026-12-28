@@ -67,7 +67,7 @@ export function WorkspaceHeader({ m, kind }: { m: MemberProfile; kind: Workspace
             Edit Permissions
           </Link>
           {kind === 'agent' && m.role !== 'owner' ? (
-            <Link href={`/team/remove/${m.userId}`} className={f.btn}>
+            <Link href={`${base}/handover`} className={f.btn}>
               Handover Records
             </Link>
           ) : null}
