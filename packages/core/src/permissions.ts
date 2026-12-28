@@ -490,6 +490,15 @@ export type Action =
   | 'review:read'
   | 'team:manage'
   /**
+   * ADR 0145, the owner-only HR vault (home address, emergency contact, bank and super, leave, HR files): the owner,
+   * or an admin whose own membership has `hr_access` — core loads that flag and passes it as `resource.hrAccess`.
+   * Nobody else, not the person themself through the vault.
+   */
+  | 'hr:read'
+  | 'hr:write'
+  /** Give or take back an admin's HR access: owners only. */
+  | 'hr:delegate'
+  /**
    * ADR 0141: fill in or correct your OWN agent profile (mobile, licence, territory, languages, specialties, bio).
    * Any member who may write, on the profile whose user is `ownerId`. Never commission, role or kind: those are
    * `team:manage`'s.
@@ -598,6 +607,8 @@ export type Resource = {
   leadAssigneeIds?: string[];
   /** On a contact: members named on a listing it is tied to. See `contact:read`. */
   listingAgentIds?: string[];
+  /** ADR 0145, on `hr:read` / `hr:write`: whether the ACTOR's own membership has HR access (an admin the owner allowed). */
+  hrAccess?: boolean;
   /** On an appointment: who booked it. */
   createdBy?: string | null;
   /** On an integration account: a person's (`user`) or the agency's. */
@@ -1140,6 +1151,14 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
     case 'team:manage':
     case 'agency:billing':
       return sameAgency(actor, resource) && isAgencyAdmin(actor);
+
+    case 'hr:read':
+    case 'hr:write':
+      if (!sameAgency(actor, resource)) return false;
+      return actor.membershipRole === 'owner' || (actor.membershipRole === 'admin' && resource.hrAccess === true);
+
+    case 'hr:delegate':
+      return sameAgency(actor, resource) && actor.membershipRole === 'owner';
 
     case 'profile:edit_own':
       return sameAgency(actor, resource) && mayWrite(actor) && Boolean(resource.ownerId) && resource.ownerId === actor.userId;

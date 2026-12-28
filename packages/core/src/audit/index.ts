@@ -7,7 +7,7 @@ import { can, type Actor } from '../permissions';
  * The agency's audit log (PLATFORM-PLAN 1.20). Callers write inside the transaction that makes the change, so
  * a change and its record land together or not at all. `detail` holds field names and ids, never personal values.
  */
-export type AuditAction = 'member_removed' | 'member_restored' | 'member_edited' | 'invite_sent' | 'invite_withdrawn' | 'invite_claimed' | 'listing_deleted' | 'sends_paused' | 'sends_resumed' | 'agency_closed' | 'data_exported' | 'export_code_sent' | 'export_code_locked' | 'social_post_approved' | 'review_hidden' | 'offer_logged' | 'offer_responded' | 'document_verified' | 'team_changed';
+export type AuditAction = 'member_removed' | 'member_restored' | 'member_edited' | 'invite_sent' | 'invite_withdrawn' | 'invite_claimed' | 'listing_deleted' | 'sends_paused' | 'sends_resumed' | 'agency_closed' | 'data_exported' | 'export_code_sent' | 'export_code_locked' | 'social_post_approved' | 'review_hidden' | 'offer_logged' | 'offer_responded' | 'document_verified' | 'team_changed' | 'hr_viewed' | 'hr_revealed' | 'hr_changed' | 'hr_access_changed' | 'hr_document_added' | 'hr_document_removed';
 
 export type AuditEntry = {
   agencyId: string;
@@ -68,6 +68,19 @@ export function auditSentence(r: Pick<AuditRow, 'action' | 'subjectName' | 'deta
     }
     case 'invite_sent':
       return 'Sent an agent invite';
+    // ADR 0145: the HR vault. Field names only, never a value.
+    case 'hr_viewed':
+      return `Opened ${who}’s HR vault`;
+    case 'hr_revealed':
+      return `Revealed ${who}’s ${typeof d.field === 'string' ? d.field : 'HR detail'}`;
+    case 'hr_changed':
+      return `Changed ${who}’s HR details${Array.isArray(d.fields) ? ` (${d.fields.join(', ')})` : ''}`;
+    case 'hr_access_changed':
+      return `${d.on ? 'Gave' : 'Took back'} HR vault access ${d.on ? 'to' : 'from'} ${who}`;
+    case 'hr_document_added':
+      return `Added an HR file for ${who}${typeof d.category === 'string' ? ` (${d.category})` : ''}`;
+    case 'hr_document_removed':
+      return `Removed an HR file of ${who}`;
     case 'team_changed':
       // ADR 0144: a team's name, members or lead. `team` is the team's own name, never a person's detail.
       return `Changed the team${typeof d.team === 'string' ? ` “${d.team}”` : ''}${typeof d.members === 'number' ? ` (${d.members} member${d.members === 1 ? '' : 's'})` : ''}`;

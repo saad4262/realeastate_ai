@@ -16,3 +16,4 @@ export { listMemberTasks, listListingLabels, createMemberTask, setMemberTaskStat
 export { setAgentTarget, agentTargetSchema } from './targets';
 export { createTeam, renameTeam, deleteTeam, setTeamMembers, teamMembersSchema, TeamWriteError } from './teams';
 export { loadAgencySettingsSummary, type AgencySettingsSummary } from './settings';
+export { loadHr, revealHr, saveHr, prepareHrUpload, addHrDocument, hrDocumentLink, removeHrDocument, setHrAccess, mayOpenHr, hrPatchSchema, hrDocumentSchema, HR_CATEGORIES, HrError, type HrView, type HrDocumentRow, type HrSecretField } from './hr';

@@ -1398,3 +1398,23 @@ describe('reviews (ADR 0128)', () => {
     expect(can({ userId: '' }, 'review:report', { type: 'review' })).toBe(false);
   });
 });
+
+describe('ADR 0145: the owner-only HR vault', () => {
+  const a = '11111111-1111-1111-1111-111111111111';
+  const b = '22222222-2222-2222-2222-222222222222';
+  const who = (membershipRole: 'owner' | 'admin' | 'agent' | 'assistant' | 'read_only' | 'property_manager') => ({ userId: 'u', agencyId: a, membershipRole });
+  it('the owner reads and writes it; an admin only with HR access; nobody else', () => {
+    for (const action of ['hr:read', 'hr:write'] as const) {
+      expect(can(who('owner'), action, { type: 'hr', agencyId: a })).toBe(true);
+      expect(can(who('admin'), action, { type: 'hr', agencyId: a })).toBe(false);
+      expect(can(who('admin'), action, { type: 'hr', agencyId: a, hrAccess: true })).toBe(true);
+      for (const r of ['agent', 'assistant', 'read_only', 'property_manager'] as const) expect(can(who(r), action, { type: 'hr', agencyId: a, hrAccess: true })).toBe(false);
+      expect(can(who('owner'), action, { type: 'hr', agencyId: b, hrAccess: true })).toBe(false);
+    }
+  });
+  it('only an owner gives or takes back an admin\'s HR access', () => {
+    expect(can(who('owner'), 'hr:delegate', { type: 'hr', agencyId: a })).toBe(true);
+    expect(can(who('admin'), 'hr:delegate', { type: 'hr', agencyId: a, hrAccess: true })).toBe(false);
+    expect(can(who('owner'), 'hr:delegate', { type: 'hr', agencyId: b })).toBe(false);
+  });
+});

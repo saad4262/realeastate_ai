@@ -1,5 +1,5 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import { agency, auditLog, document, listing, listingAgent, type Db, type DbOrTx } from '@repo/db';
+import { agency, auditLog, document, hrDocument, listing, listingAgent, type Db, type DbOrTx } from '@repo/db';
 import { recordAudit } from '../audit';
 import { deleteDocumentObject, downloadDocumentObject } from '../documents/storage';
 
@@ -12,7 +12,7 @@ export const CLOSURE_MIN_DAYS = 30;
 export const ARCHIVE_AGENCY_SLUG = 'archived-listings';
 
 /** Tables with an agency_id that are not the agency's to take away: platform records, derived data, consumers'. */
-export const EXPORT_EXCLUDED: Record<string, 'platform' | 'derived' | 'consumers'> = {
+export const EXPORT_EXCLUDED: Record<string, 'platform' | 'derived' | 'consumers' | 'hr_vault'> = {
   job: 'platform',
   platform_action: 'platform',
   platform_view_log: 'platform',
@@ -24,6 +24,9 @@ export const EXPORT_EXCLUDED: Record<string, 'platform' | 'derived' | 'consumers
   search_embedding: 'derived',
   document_chunk: 'derived',
   site_activity: 'consumers',
+  // ADR 0145: personal and payroll details and HR files never leave the vault, not even in the agency's own export.
+  member_hr: 'hr_vault',
+  hr_document: 'hr_vault',
 };
 
 /** Secret columns dropped from the export. A column that looks secret and is not here stops the export. */
@@ -176,6 +179,8 @@ export async function deleteAgency(
   if (!closedAt || now.getTime() - closedAt.getTime() < minDays * 86_400_000) throw new Error(`Deletion is allowed ${minDays} days after closing (closed: ${closedAt?.toISOString() ?? 'never'})`);
 
   const keys = (await db.select({ key: document.storageKey }).from(document).where(and(eq(document.agencyId, agencyId), sql`${document.deletedAt} is null`))).map((r) => r.key);
+  // ADR 0145: the HR vault's files go with the agency too (their rows go by cascade).
+  keys.push(...(await db.select({ key: hrDocument.storageKey }).from(hrDocument).where(eq(hrDocument.agencyId, agencyId))).map((r) => r.key).filter((k): k is string => Boolean(k)));
   const listingsArchived = await db.transaction(async (tx) => {
     await tx.insert(agency).values({ name: 'Archived listings', slug: ARCHIVE_AGENCY_SLUG, status: 'suspended' }).onConflictDoNothing({ target: agency.slug });
     const [archive] = await tx.select({ id: agency.id }).from(agency).where(eq(agency.slug, ARCHIVE_AGENCY_SLUG)).limit(1);
