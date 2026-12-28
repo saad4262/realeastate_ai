@@ -8,6 +8,8 @@ import {
   agentProfile,
   membership,
   office,
+  team,
+  teamMember,
   user,
   type Db,
   type DbOrTx,
@@ -186,6 +188,12 @@ async function materialiseAgent(
 
     if (!mem) throw new Error('Failed to create membership');
 
+    // ADR 0144: the team chosen on the invite, if it is still this agency's (it may have been deleted since).
+    if (stored.v === 2 && stored.draft.teamId) {
+      const [t] = await tx.select({ id: team.id }).from(team).where(and(eq(team.id, stored.draft.teamId), eq(team.agencyId, agencyId))).limit(1);
+      if (t) await tx.insert(teamMember).values({ teamId: t.id, userId }).onConflictDoNothing();
+    }
+
     // ADR 0140: staff get no agent profile, so they never reach an agent list or a public page.
     if (memberKind === 'staff') return { membershipId: mem.id };
 
@@ -351,6 +359,10 @@ export async function inviteAgent(
   const pendingProblem = await invitePendingProblem(db, agencyId, draft.email);
   if (pendingProblem) throw pendingProblem;
 
+  if ('teamId' in draft && draft.teamId) {
+    const [t] = await db.select({ id: team.id }).from(team).where(and(eq(team.id, draft.teamId), eq(team.agencyId, agencyId))).limit(1);
+    if (!t) throw new InviteAgentError('invalid_draft', 'Choose one of the agency’s teams', 'teamId');
+  }
   if ((await seatsLeftForInvites(db, agencyId)) === 0) {
     throw new InviteAgentError('no_seats', 'Every seat on your plan is taken by a member or a waiting invite. Withdraw an invite, or the owner can add a seat in Billing.');
   }

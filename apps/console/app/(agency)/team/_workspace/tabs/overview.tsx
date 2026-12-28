@@ -156,7 +156,7 @@ export async function OverviewTab({ actor, m }: { actor: Actor; m: MemberProfile
                 {listings.rows.slice(0, 4).map((l) => (
                   <div key={l.listingId} className={w.listRow}>
                     <span>
-                      <Link href={`/live-listings/${l.listingId}`} className={w.name}>
+                      <Link href={`/live-listings/${l.listingId}/edit?tab=overview`} className={w.name}>
                         {l.address}
                       </Link>
                       {l.number ? <span className={w.mono}> ({l.number})</span> : null}

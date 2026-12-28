@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agentProfile, listingAgent, membership, user, type Db } from '@repo/db';
+import { agentProfile, listingAgent, membership, teamMember, user, type Db } from '@repo/db';
 import type { Actor } from '../permissions';
 import { seatsLeftForInvites } from '../billing/seats';
 import { attachListingAgents } from '../listings/listing-agents';
@@ -102,6 +102,17 @@ describe('claiming a quick invite (ADR 0140/0141)', () => {
     await expect(claimAgentInvite(db, claimer)).resolves.toMatchObject({ claimed: true });
     expect(inserts.find((i) => i.table === membership)?.values).toMatchObject({ role: 'assistant', memberKind: 'staff' });
     expect(inserts.some((i) => i.table === agentProfile)).toBe(false);
+  });
+
+  it('joins the team chosen on the invite (ADR 0144), only if it is still the agency’s', async () => {
+    const teamId = '5b2a7c1e-0d4f-4c3a-9e8b-1a2b3c4d5e6f';
+    const draft = v2({ memberKind: 'staff', role: 'assistant', teamId });
+    const yes = fakeDb([[invite(draft)], [], [{ id: 'office-1' }], [{ id: teamId }]], [[{ plan: 'trial' }]]);
+    await expect(claimAgentInvite(yes.db, claimer)).resolves.toMatchObject({ claimed: true });
+    expect(yes.inserts.find((i) => i.table === teamMember)?.values).toEqual({ teamId, userId: 'jess-1' });
+    const gone = fakeDb([[invite(draft)], [], [{ id: 'office-1' }], []], [[{ plan: 'trial' }]]);
+    await expect(claimAgentInvite(gone.db, claimer)).resolves.toMatchObject({ claimed: true });
+    expect(gone.inserts.some((i) => i.table === teamMember)).toBe(false);
   });
 });
 

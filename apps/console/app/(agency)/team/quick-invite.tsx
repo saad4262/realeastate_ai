@@ -10,7 +10,7 @@ import { inviteAgentAction } from './actions';
 /** Inlined at build time, so it is safe to read in a client component. */
 const AGENT_ORIGIN = process.env.NEXT_PUBLIC_AGENT_URL?.replace(/\/$/, '') ?? 'http://agents.lvh.me:3001';
 
-type Form = { memberKind: MemberKind; firstName: string; lastName: string; displayName: string; email: string; role: AssignableRole };
+type Form = { memberKind: MemberKind; firstName: string; lastName: string; displayName: string; email: string; role: AssignableRole; teamId: string };
 type Sent = { name: string; email: string; memberKind: MemberKind; role: AssignableRole; url: string; emailed: boolean; expiresAt: string };
 
 const ROLE_HINT: Partial<Record<AssignableRole, string>> = {
@@ -19,7 +19,7 @@ const ROLE_HINT: Partial<Record<AssignableRole, string>> = {
 };
 
 function blank(memberKind: MemberKind): Form {
-  return { memberKind, firstName: '', lastName: '', displayName: '', email: '', role: DEFAULT_ROLE[memberKind] };
+  return { memberKind, firstName: '', lastName: '', displayName: '', email: '', role: DEFAULT_ROLE[memberKind], teamId: '' };
 }
 
 function whenLabel(iso: string): string {
@@ -33,7 +33,7 @@ function whenLabel(iso: string): string {
  *
  * `trigger` (ADR 0144): the Dashboard has one "Add User" button; the Agents and Staff pages have one each.
  */
-export function QuickInvite({ trigger = 'both' }: { trigger?: 'both' | 'user' | 'agent' | 'staff' }) {
+export function QuickInvite({ trigger = 'both', teams = [] }: { trigger?: 'both' | 'user' | 'agent' | 'staff'; teams?: { id: string; name: string }[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<Form>(blank('agent'));
@@ -80,7 +80,7 @@ export function QuickInvite({ trigger = 'both' }: { trigger?: 'both' | 'user' | 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     // No zod here (ARCHITECTURE.md § 11): core validates, and names the field at fault, which is shown under it.
-    const d = { v: 2 as const, ...form, email: form.email.trim().toLowerCase(), firstName: form.firstName.trim(), lastName: form.lastName.trim(), displayName: form.displayName.trim() };
+    const d = { v: 2 as const, ...form, email: form.email.trim().toLowerCase(), firstName: form.firstName.trim(), lastName: form.lastName.trim(), displayName: form.displayName.trim(), teamId: form.teamId || null };
     setProblem(null);
     start(async () => {
       const r = await inviteAgentAction(d);
@@ -286,7 +286,7 @@ export function QuickInvite({ trigger = 'both' }: { trigger?: 'both' | 'user' | 
                     />
                     {err('displayName')}
                   </div>
-                  <div className={`${s.field} ${s.full}`}>
+                  <div className={`${s.field} ${teams.length ? '' : s.full}`}>
                     <label className={s.label} htmlFor="qi-role">
                       Role
                     </label>
@@ -304,6 +304,22 @@ export function QuickInvite({ trigger = 'both' }: { trigger?: 'both' | 'user' | 
                         <span className={s.hint}>Staff are colleagues: never given listings, leads or contacts by someone else.</span>
                       ) : null)}
                   </div>
+                  {teams.length ? (
+                    <div className={s.field}>
+                      <label className={s.label} htmlFor="qi-teamId">
+                        Team (optional)
+                      </label>
+                      <select {...inputProps('teamId')}>
+                        <option value="">No team yet</option>
+                        {teams.map((tm) => (
+                          <option key={tm.id} value={tm.id}>
+                            {tm.name}
+                          </option>
+                        ))}
+                      </select>
+                      {err('teamId')}
+                    </div>
+                  ) : null}
                 </div>
 
                 {problem ? (

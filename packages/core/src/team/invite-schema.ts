@@ -175,6 +175,8 @@ export const inviteDraftV2Schema = z
     displayName: z.string().trim().max(160, 'Display name is too long').default(''),
     email: inviteAgentDraftSchema.shape.email,
     role: assignableRoleSchema,
+    /** ADR 0144: the team they join with ("Team" on Create New User). Checked against the agency when sent and when claimed. */
+    teamId: z.string().uuid('Choose one of the agency’s teams').nullable().optional(),
   })
   .refine((d) => roleFitsKind(d.memberKind, d.role), { message: 'That role is not available for this kind of member', path: ['role'] });
 export type InviteDraftV2 = z.infer<typeof inviteDraftV2Schema>;

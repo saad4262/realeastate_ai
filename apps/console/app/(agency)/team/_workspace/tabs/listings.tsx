@@ -63,7 +63,7 @@ export async function ListingsTab({ actor, userId }: { actor: Actor; userId: str
                     <td>{l.inspections}</td>
                     <td>{l.offers}</td>
                     <td className={w.right}>
-                      <Link href={`/live-listings/${l.listingId}`} className={w.link}>
+                      <Link href={`/live-listings/${l.listingId}/edit?tab=overview`} className={w.link}>
                         Open →
                       </Link>
                     </td>

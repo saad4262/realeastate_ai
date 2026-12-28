@@ -1,5 +1,8 @@
 import Link from 'next/link';
 import { roleMatrix, rosterStats, ROLE_SUMMARY, teamInsights } from '@repo/core/team-workspace';
+import { getTeamThread, listTeamThreads } from '@repo/core/team-messages';
+import { getConsoleDb } from '../../../lib/db';
+import { loadActor } from '../../../lib/load-actor';
 import f from '@/components/team/stitch-forms.module.css';
 import w from '@/components/team/workspace.module.css';
 import { requireConsoleAccess } from '../../../lib/require-console-access';
@@ -19,6 +22,8 @@ export default async function TeamDashboard() {
     requireConsoleAccess('agency'),
     getTeamRoster(),
   ]);
+  // The newest conversation's last three messages, as the design's "Agents Online · Task Chat" card (read-only here).
+  const chat = await latestChat();
   const now = new Date();
   const s = rosterStats(roster, invites);
   const insights = teamInsights(roster, invites, now);
@@ -59,7 +64,7 @@ export default async function TeamDashboard() {
             <span className={w.dot} aria-hidden />
             Team Chat ({s.online} Online)
           </Link>
-          <QuickInvite trigger="user" />
+          <QuickInvite trigger="user" teams={org.teams.map((t) => ({ id: t.id, name: t.name }))} />
         </div>
       </header>
 
@@ -239,6 +244,21 @@ export default async function TeamDashboard() {
               ) : (
                 <p className={w.insightText}>Nobody else is in the console right now.</p>
               )}
+              {chat ? (
+                <div className={w.list} style={{ marginTop: 12 }}>
+                  {chat.messages.map((msg) => (
+                    <Link key={msg.id} href={`/team/chat?thread=${chat.id}`} className={w.listRow} style={{ textDecoration: 'none', display: 'block' }}>
+                      <strong style={{ fontWeight: 500 }}>{msg.mine ? 'You' : msg.senderName}</strong>
+                      <span className={w.muted} style={{ display: 'block' }}>
+                        {msg.text.length > 140 ? `${msg.text.slice(0, 140)}…` : msg.text}
+                      </span>
+                    </Link>
+                  ))}
+                  <span className={w.listRow} style={{ fontSize: 11 }}>
+                    <span className={w.muted}># {chat.subject}</span>
+                  </span>
+                </div>
+              ) : null}
             </div>
           </section>
 
@@ -271,4 +291,19 @@ export default async function TeamDashboard() {
       </div>
     </div>
   );
+}
+
+async function latestChat() {
+  const session = await requireConsoleAccess('agency');
+  const actor = (await loadActor(session.actor.userId)) ?? session.actor;
+  try {
+    const db = getConsoleDb();
+    const list = await listTeamThreads(db, actor, { limit: 1 });
+    const first = list.rows[0];
+    if (!first) return null;
+    const view = await getTeamThread(db, actor, first.id);
+    return { id: view.id, subject: view.subject, messages: view.messages.slice(-3) };
+  } catch {
+    return null;
+  }
 }

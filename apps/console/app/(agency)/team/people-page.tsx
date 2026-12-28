@@ -40,7 +40,7 @@ export async function PeoplePage({ kind }: { kind: 'agent' | 'staff' }) {
             <span className={w.dot} aria-hidden />
             {onlineN} {agent ? (onlineN === 1 ? 'Agent' : 'Agents') : 'Staff'} Online
           </Link>
-          <QuickInvite trigger={kind} />
+          <QuickInvite trigger={kind} teams={org.teams.map((t) => ({ id: t.id, name: t.name }))} />
         </div>
       </header>
 
