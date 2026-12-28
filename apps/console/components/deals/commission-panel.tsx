@@ -35,13 +35,13 @@ const STATE: Record<PanelCommission['state'], { label: string; cls: string }> = 
  * The Deal tab's Commission panel (ADR 0064). The agency (owners and admins) sets it; the deal's agent sees
  * it. Every amount shown was worked out by the server's one SQL expression — this panel adds nothing up.
  */
-export function CommissionPanel({ dealId, agentName, salePrice, status, c }: { dealId: string; agentName: string | null; salePrice: number | null; status: string; c: PanelCommission }) {
+export function CommissionPanel({ dealId, agentName, salePrice, status, c, today }: { dealId: string; agentName: string | null; salePrice: number | null; status: string; c: PanelCommission; today: string }) {
   const router = useRouter();
   const { toast } = useToast();
   const [pending, start] = useTransition();
   const [basis, setBasis] = useState<'percent' | 'fixed'>(c.basis ?? 'percent');
   const [error, setError] = useState<string | null>(null);
-  const [paidOn, setPaidOn] = useState(c.paidOn ?? new Date().toISOString().slice(0, 10));
+  const [paidOn, setPaidOn] = useState(c.paidOn ?? today);
 
   const save = (form: FormData) => {
     const num = (k: string) => {

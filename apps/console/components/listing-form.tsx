@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useTransition, type FormEvent } from 'react';
+import { UNSAVED_MESSAGE, useUnsavedGuard } from './use-unsaved-guard';
 // The schema entry, not the package barrel: the barrel reaches the database
 // client, and this is a client component.
 import {
@@ -181,6 +182,14 @@ export function ListingForm({
   // ADR 0139: as many place rows as were saved, three at least, twelve at most.
   const [placeRows, setPlaceRows] = useState(() => Math.min(12, Math.max(3, initial?.workspace.nearbyFacilities.length ?? 0)));
   const [photoProgress, setPhotoProgress] = useState<{ done: number; total: number } | null>(null);
+  /**
+   * Something typed, picked or moved since the form opened (or was last saved). Leaving then asks first: a tab, the
+   * sidebar or a reload would otherwise drop it without a word. The workspace remounts the form after a save.
+   */
+  const [dirty, setDirty] = useState(false);
+  useUnsavedGuard(dirty && !busy);
+  // A rental cannot be sold or under offer, so neither can become one (updateListing refuses it too).
+  const rentLocked = editing && (initial.status === 'sold' || initial.status === 'under_offer');
 
   function invalid(key: string) {
     return errors[key] ? `${styles.input} ${styles.invalid}` : styles.input;
@@ -195,6 +204,7 @@ export function ListingForm({
   }
 
   function patchAddress(partial: Partial<AddressState>) {
+    setDirty(true);
     setAddress((prev) => ({ ...prev, ...partial }));
   }
 
@@ -206,6 +216,7 @@ export function ListingForm({
    * screen while putting the property on the wrong part of the map.
    */
   function editAddressField(partial: Partial<AddressState>) {
+    setDirty(true);
     setAddress((prev) => ({
       ...prev,
       ...partial,
@@ -231,6 +242,7 @@ export function ListingForm({
    * address on save.
    */
   function applySuburb(place: ResolvedPlace) {
+    setDirty(true);
     setSuburbCentre({ lat: place.latitude, lng: place.longitude });
     const isAuState = (AU_STATES as readonly string[]).includes(place.state ?? '');
     setAddress((prev) => ({
@@ -267,6 +279,7 @@ export function ListingForm({
       return;
     }
     const isAuState = (AU_STATES as readonly string[]).includes(place.state ?? '');
+    setDirty(true);
     setAddress((prev) => ({
       unit: place.unit ?? prev.unit,
       streetNumber: place.streetNumber ?? '',
@@ -294,6 +307,7 @@ export function ListingForm({
    * would say this spot is that address when the agent has just said it is not.
    */
   function movePin(lat: number, lng: number) {
+    setDirty(true);
     setAddress((prev) => ({
       ...prev,
       latitude: lat,
@@ -307,6 +321,7 @@ export function ListingForm({
   /** Back to the geocoder's answer. Only offered when there is one to go back to. */
   function resetPin() {
     const p = initial?.property;
+    setDirty(true);
     setAddress((prev) => ({
       ...prev,
       latitude: p?.latitude ?? null,
@@ -436,6 +451,9 @@ export function ListingForm({
         return;
       }
 
+      // Saved: nothing here is unsaved any more, so the navigation below is not asked about.
+      setDirty(false);
+
       // The listing exists now, so its photos have somewhere to go. One at a
       // time, in the order shown: the first upload becomes the cover.
       if (!editing && 'listingId' in result && pendingPhotos.length > 0) {
@@ -493,8 +511,13 @@ export function ListingForm({
             'Its status is unchanged — publishing stays a separate step.'
           : 'Nothing is public until it is published.',
       });
-      router.push(backHref);
-      router.refresh();
+      // An edit stays on the listing's workspace, which re-reads it and remounts this form with what was saved.
+      // Sending it to the Listings overview made every save a trip out and back in.
+      if (editing) router.refresh();
+      else {
+        router.push(backHref);
+        router.refresh();
+      }
     });
   }
 
@@ -527,14 +550,14 @@ export function ListingForm({
   );
 
   return (
-    <form className={styles.form} onSubmit={onSubmit}>
+    <form className={styles.form} onSubmit={onSubmit} onChange={() => setDirty(true)}>
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>What are you listing?</h2>
         <p className={styles.sectionHint}>
           This decides which fields and prices apply. Land is shown in the public Build search.
           {editing
-            ? ' A listing becomes sold from All Listings (Mark sold).'
-            : ' Already sold records a past sale for the address’s history; a live listing is marked sold later, from All Listings.'}
+            ? ' A listing becomes sold from Mark sold, at the top of this listing or on All Listings.'
+            : ' Already sold records a past sale for the address’s history; a live listing is marked sold later, from its status buttons.'}
         </p>
         <div className={styles.channels}>
           {KINDS.filter((k) => !editing || k.id !== 'sold').map((k) => (
@@ -543,10 +566,15 @@ export function ListingForm({
               type="button"
               className={kind === k.id ? `${styles.channel} ${styles.channelActive}` : styles.channel}
               aria-pressed={kind === k.id}
-              onClick={() => setKind(k.id)}
+              disabled={k.id === 'rent' && rentLocked}
+              title={k.id === 'rent' && rentLocked ? (initial?.status === 'sold' ? 'A sold listing stays a sale.' : 'A listing under offer stays a sale.') : undefined}
+              onClick={() => {
+                if (k.id !== kind) setDirty(true);
+                setKind(k.id);
+              }}
             >
               <span className={styles.kindLabel}>{k.label}</span>
-              <span className={styles.kindHint}>{k.hint}</span>
+              <span className={styles.kindHint}>{k.id === 'rent' && rentLocked ? (initial?.status === 'sold' ? 'Not for a sold listing' : 'Not while under offer') : k.hint}</span>
             </button>
           ))}
         </div>
@@ -1143,12 +1171,19 @@ export function ListingForm({
                 ? 'Record the sale'
                 : 'Save as draft'}
         </button>
-        <button type="button" className={styles.ghost} onClick={() => router.push(backHref)}>
+        <button
+          type="button"
+          className={styles.ghost}
+          disabled={busy}
+          onClick={() => {
+            if (!dirty || window.confirm(UNSAVED_MESSAGE)) router.push(backHref);
+          }}
+        >
           Cancel
         </button>
         <p className={styles.note}>
           {editing
-            ? 'Editing never changes whether a listing is public. Publish and withdraw stay on All Listings.'
+            ? 'Editing never changes whether a listing is public. Publish, withdraw and Mark sold are the status buttons at the top of this listing.'
             : isSold
               ? 'A recorded sale is never an ad: it goes straight to the address’s sale history.'
               : 'Saved listings start as drafts. Nothing reaches the public site until it is published.'}

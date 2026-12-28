@@ -1,13 +1,29 @@
-# Status — 2026-12-27 (Claude Code, Windows: listings workspace phase 2, ADR 0139 + migration 0129, branch feat/listings-phase2, NOT pushed; earlier 2026-12-27: Stitch listings + Already sold + flexible CSV, live on main e6061783; 2026-12-26 (Claude Code, Mac: ADR 0137/0138 sold history + offers to the selling agent, production migrated to 0128; 2026-12-25 Mac: user-side UI fixes + agent filters; Mac: sidebar reorder; Mac: Live Hub on the agent desk; 2026-12-24 Mac: Communication Centre; Windows: leads; Mac: Automation Agent)
-
+# Status — 2026-12-28 (Claude Code, Windows: listings frontend audit + fixes, branch fix/listings-frontend, NOT pushed; 2026-12-27/28: listings workspace phase 2 LIVE on main 40d21761, production migrated to 0129 + 43 listings numbered; earlier 2026-12-27: Stitch listings + Already sold + flexible CSV; 2026-12-26 Mac: ADR 0137/0138; 2026-12-25 Mac: user-side UI fixes)
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
-## LISTINGS WORKSPACE PHASE 2 (the user, 2026-12-27, Claude Code Windows): branch `feat/listings-phase2` from main e6061783, 1 commit, NOT pushed
+## LISTINGS FRONTEND AUDIT (the user, 2026-12-28, Claude Code Windows): branch `fix/listings-frontend` from main 40d21761, 1 commit, NOT pushed. No migration
+- Production data checked read-only: 43 listings (sale live 26 / draft 2 / sold 5, rent live 10), no bad rows (sold price+date,
+  no sold rentals, prices, numbers unique, agents, auction sync). No offers logged yet.
+- Fixed (ADR 0139 amendment): All Listings filters on `next/form` (a plain GET form reloaded the whole page); an edit stays
+  on its workspace (form keyed by `updated_at`); unsaved-changes guard on Add/Edit (`use-unsaved-guard.ts`; Back button not
+  caught); status buttons in the workspace header (`workspace-status.tsx`, same rules as the row menu, Withdraw confirms);
+  sold / under-offer listing cannot become Rent (form + `updateListing`, unit test break-tested); row-menu focus jump; Deal
+  tab dates on the property's clock (hydration + AU-morning day); phone header overflow; "1 Live Listing".
+- Checks: core listings 470 pass; tsc console/core/e2e; eslint; e2e `listings-frontend.spec.ts` 3/3 (two break-tested),
+  listing-workspace 2/2, past-sale, flows publish, land-build #1, auction-estimate #1, a11y listings all pass on DEV.
+  Fail on main too (not this change): auction-estimate #2, land-build #2, listing-looks — public web pages on DEV.
+- Gotchas: `.env.dev` has no REVALIDATE_SECRET (the public-cache e2e tests need it in both the servers and the test env);
+  two dev servers hit Next's memory threshold and restart; `.env.production.local` still on the laptop — the user should
+  delete it and rotate the DB password.
+- NEXT: the user's go to push/merge. Later (own decisions): accepting an offer could move the listing Under offer; workspace
+  tabs re-render the whole page (5 reads) per click.
+
+## LISTINGS WORKSPACE PHASE 2 (the user, 2026-12-27, Claude Code Windows): LIVE on main 40d21761 (fast-forward, the user's go)
 - ADR 0139, migration 0129 (additive, NOT VALID checks, re-runnable): listing number AL-00248 (trigger + `listing_counter`,
   unique per agency), authority (status/signed/expires/ref), internal description, features, NatHERS, nearby facilities,
   offer terms on `lead`, `document.verified_at/by`. DEV migrated + `db:backfill-listing-numbers --confirm` (4,010 numbered).
-  **Production: not yet — migrate 0129, then the backfill, THEN deploy (the code reads the columns).**
+  Production migrated 2026-12-28 (0129 + 43 numbered), live on main 40d21761.
 - Core: `workspace-tabs.ts` (Listing & Agency, offers, enquiries, marketing, timeline — one statement each, query-count
   tested), `leads/offers.ts` (logOffer, respondToOffer), `setDocumentVerified`, overview `authorities` (expiring in 14 days).
 - Console: workspace tabs Overview · Property Details · Listing & Agency · Photos · Marketing & Campaigns · Enquiries &

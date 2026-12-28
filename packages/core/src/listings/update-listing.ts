@@ -80,6 +80,16 @@ export async function updateListing(
   if (!parsed.success) throw toListingError(parsed.error);
   const draft: UpdateListingInput = parsed.data;
 
+  // A sale that is sold or under offer stays a sale: a rental cannot be sold or under offer (Mark sold's own rule),
+  // so turning one into a lease would put a sale price, or a standing offer, on a house that is only for rent.
+  if ((target.status === 'sold' || target.status === 'under_offer') && (draft.listing.channel === 'rent' || draft.listing.channel === 'leased')) {
+    throw new ListingError(
+      'invalid_draft',
+      target.status === 'sold' ? 'A sold listing stays a sale. Add the lease as a new listing.' : 'A listing under offer stays a sale. Withdraw it first to list it for rent.',
+      'listing.channel',
+    );
+  }
+
   // Outside the transaction: this is a network call, and a transaction holding
   // a connection open while Google thinks is a transaction nobody wants.
   const pin = opts.pin !== undefined ? opts.pin : await resolvePin(db, draft.property);

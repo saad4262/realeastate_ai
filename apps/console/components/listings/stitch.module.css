@@ -148,6 +148,9 @@
   font-weight: 600;
 }
 .statusChip {
+  /* One line, always: on a phone it sat beside the breadcrumb and broke in two. */
+  white-space: nowrap;
+  flex-shrink: 0;
   padding: 4px 10px;
   border-radius: 9999px;
   font-size: 11px;
@@ -1206,12 +1209,26 @@
 .wsSpec strong {
   font-weight: 700;
 }
+/* A phone: the price and every button take the full width and wrap, rather than running off the right edge. */
 .wsRight {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 8px;
-  flex-shrink: 0;
+  width: 100%;
+  min-width: 0;
+}
+@media (min-width: 768px) {
+  .wsRight {
+    align-items: flex-end;
+    width: auto;
+    max-width: 100%;
+    flex-shrink: 0;
+  }
+  .wsActionsRow,
+  .wsButtons {
+    justify-content: flex-end;
+  }
 }
 .wsActionsRow {
   display: flex;

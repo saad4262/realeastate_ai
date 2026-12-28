@@ -2,12 +2,12 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useLayoutEffect, useOptimistic, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useOptimistic, useRef, useState, useTransition } from 'react';
 import type { ListingCard, ListingStatus } from '@repo/core/listings';
 import { approveListingsAction, deleteListingAction, setListingStatusAction } from '@/lib/listing-actions';
 import { useToast } from '@/components/toast';
 import { MarkSoldDialog, type SoldDraft } from '@/components/mark-sold-dialog';
-import { Icon, methodLabel, N, priceOf, shortAddress, specLine, StatusPill, Thumb, typeLabel } from './stitch-ui';
+import { Icon, methodLabel, MOVED, N, priceOf, sellable, shortAddress, specLine, StatusPill, Thumb, typeLabel, type Move } from './stitch-ui';
 import s from './stitch.module.css';
 
 /** Dates do not survive the server/client boundary, so they arrive as ISO; the photo as its URL. */
@@ -17,23 +17,6 @@ export type BookRow = Omit<ListingCard, 'createdAt' | 'soldDate' | 'publishedAt'
   publishedAt: string | null;
   photoUrl: string | null;
 };
-
-type Move = 'live' | 'draft' | 'pending' | 'under_offer' | 'withdrawn';
-const MOVED: Record<Move, string> = {
-  live: 'Listing is live',
-  draft: 'Back to draft',
-  pending: 'Submitted for approval',
-  under_offer: 'Marked under offer',
-  withdrawn: 'Listing withdrawn',
-};
-
-/**
- * Rentals cannot be sold: a lease is not a sale, and a sold price on a rental would put a purchase price on the
- * public timeline of a house nobody bought. The one rule for the Under offer and Mark sold actions.
- */
-function sellable(r: BookRow): boolean {
-  return (r.status === 'live' || r.status === 'under_offer') && r.channel !== 'rent' && r.channel !== 'leased';
-}
 
 /**
  * The All Listings table (Stitch). Every action the old listings table had is here, asked of the same server actions,
@@ -74,6 +57,8 @@ export function BookTable({
   const [confirming, setConfirming] = useState<string | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [confirmAll, setConfirmAll] = useState(false);
+  // Stable, so the open menu's listeners (and its focus) are set up once rather than on every render.
+  const closeMenu = useCallback(() => setMenu(null), []);
 
   const [list, applyOptimistic] = useOptimistic(rows, (current: BookRow[], change: { id: string; status: ListingStatus } | { id: string; remove: true }) =>
     'remove' in change ? current.filter((r) => r.id !== change.id) : current.map((r) => (r.id === change.id ? { ...r, status: change.status } : r)),
@@ -351,7 +336,7 @@ export function BookTable({
       )}
 
       {open && menu ? (
-        <RowMenu at={menu} onClose={() => setMenu(null)}>
+        <RowMenu key={menu.id} at={menu} onClose={closeMenu}>
           {open.status === 'live' || open.status === 'under_offer' ? (
             <>
               {open.status === 'live' && sellable(open) ? (
@@ -390,7 +375,7 @@ export function BookTable({
               <div className={s.menuSep} />
               {confirming === open.id ? (
                 <>
-                  <MenuItem icon="delete_forever" label="Delete for good" danger disabled={isPending} onClick={() => remove(open)} />
+                  <MenuItem icon="delete_forever" label="Delete for good" danger autoFocus disabled={isPending} onClick={() => remove(open)} />
                   <MenuItem icon="close" label="Cancel" disabled={isPending} onClick={() => setConfirming(null)} />
                 </>
               ) : (
@@ -414,9 +399,10 @@ export function BookTable({
   );
 }
 
-function MenuItem({ icon, label, onClick, disabled, danger }: { icon: string; label: string; onClick: () => void; disabled?: boolean; danger?: boolean }) {
+function MenuItem({ icon, label, onClick, disabled, danger, autoFocus }: { icon: string; label: string; onClick: () => void; disabled?: boolean; danger?: boolean; autoFocus?: boolean }) {
   return (
-    <button type="button" role="menuitem" className={`${s.menuItem} ${danger ? s.menuDanger : ''}`} disabled={disabled} onClick={onClick}>
+    // autoFocus: the confirm that replaces the button just pressed takes its focus, rather than it falling to the page.
+    <button type="button" role="menuitem" className={`${s.menuItem} ${danger ? s.menuDanger : ''}`} disabled={disabled} onClick={onClick} autoFocus={autoFocus}>
       <Icon name={icon} />
       {label}
     </button>
@@ -444,7 +430,6 @@ function RowMenu({ at, onClose, children }: { at: { top: number; above: number; 
     document.addEventListener('keydown', key);
     window.addEventListener('scroll', scroll, true);
     window.addEventListener('resize', onClose);
-    ref.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
     return () => {
       document.removeEventListener('mousedown', away);
       document.removeEventListener('keydown', key);
@@ -452,6 +437,11 @@ function RowMenu({ at, onClose, children }: { at: { top: number; above: number; 
       window.removeEventListener('resize', onClose);
     };
   }, [onClose]);
+  // The first item takes focus when the menu opens — once. Doing it with the listeners above sent focus back to the
+  // top on every re-render (pressing Delete, then its confirm), away from the item just pressed.
+  useEffect(() => {
+    ref.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+  }, []);
   return (
     <div ref={ref} role="menu" className={s.menu} style={{ top, left: at.left }}>
       {children}

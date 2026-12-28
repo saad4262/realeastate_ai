@@ -1305,3 +1305,15 @@ passes ~10 entries, move the older ones to a new archive file.
 - Gotchas: the entrypoints isolation test flags ~260 actions on Windows (CRLF + `\` paths) — normalising both, it passes,
   new actions included; apps/web tsc errors come only from stale gitignored `.next*/types`.
 - Not done: production migration 0129 + backfill (must precede the deploy), push/merge (need the go), smoke groups.
+
+## 2026-12-28 — Claude Code (Windows) — LISTINGS FRONTEND AUDIT + FIXES (branch fix/listings-frontend)
+- Goal: the user's ask — check listings end to end (data, state, reloads, glitches) and fix everything.
+- Earlier: production had broken after the phase 2 merge (column listing_number missing): migrated production 0129 via the
+  session pooler (direct host is IPv6-only), backfilled 43 listings, health ok on all three apps. DEV ≠ production.
+- Done: the fixes listed in STATUS (filters next/form, edit stays, unsaved guard, workspace status buttons, sold/under-offer
+  → rent refused, menu focus, deal dates, phone header, plural). New e2e listings-frontend.spec.ts; core guard test.
+- Decisions: Delete stays on All Listings only; Withdraw in the header asks first; the guard does not catch Back.
+- Gotchas: a weak e2e assertion passed with the old code — strengthened (wait for the save button to return) and re-broken.
+  Three public-page e2e tests fail identically on main (stashed run): not this change.
+- Not done: push/merge (needs the go); offer accept → Under offer; per-tab full re-render.
+

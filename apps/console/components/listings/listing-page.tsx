@@ -8,6 +8,7 @@ import { mediaUrl } from '@repo/core/media/url';
 import { hubFontVars } from '@/components/live-hub/fonts';
 import { CrumbBar, Icon, isLand, landLabel, methodLabel, priceOf, shortAddress, STATUS_LABEL, StatusPill, typeLabel, whenLabel } from './stitch-ui';
 import { WorkspaceOverview, WorkspaceRail } from './workspace-overview';
+import { WorkspaceStatus } from './workspace-status';
 import { ActivityPanel, AgencyPanel, EnquiriesPanel, MarketingPanel, OffersPanel } from './workspace-tab-panels';
 import w from './stitch.module.css';
 import { MAX_LISTING_PHOTOS, editableExtras, listingPhotos } from '@repo/core/media';
@@ -87,6 +88,8 @@ export async function ListingPage({ surface, id, tab }: { surface: 'agency' | 'a
   const lead = ws.agents[0]?.name ?? null;
   const rent = c.channel === 'rent' || c.channel === 'leased';
   // ADR 0139: an agent logs an offer on a sale that is still on the market; can() again on the server.
+  // Publish or Submit for approval, as on All Listings (ADR 0014); the server asks can() again on every move.
+  const mayPublish = can(session.actor, 'listing:publish', { type: 'listing', agencyId: session.actor.agencyId });
   const mayLogOffer = !rent && c.status !== 'sold' && c.status !== 'withdrawn' && can(session.actor, 'lead:create', { type: 'lead', agencyId: session.actor.agencyId as string });
 
   return (
@@ -160,6 +163,14 @@ export async function ListingPage({ surface, id, tab }: { surface: 'agency' | 'a
                   </Link>
                 </div>
               </div>
+              <WorkspaceStatus
+                listingId={id}
+                address={listing.address}
+                status={c.status}
+                channel={c.channel}
+                mayPublish={mayPublish}
+                {...(price.main !== 'Contact agent' && c.status !== 'sold' ? { priceHint: price.main } : {})}
+              />
               <div className={w.wsOwner}>
                 <span>
                   Assigned agent: <strong>{lead ?? 'Nobody'}</strong>
@@ -198,7 +209,9 @@ export async function ListingPage({ surface, id, tab }: { surface: 'agency' | 'a
         <div className={w.split}>
           <div className={w.main}>
             {tab === 'overview' ? <WorkspaceOverview ws={ws} base={base} href={href} buyers={count} surface={surface} /> : null}
-            {tab === 'details' ? <ListingForm backHref={base} initial={listing} /> : null}
+            {/* Keyed by when the listing was last saved: a save remounts the form with what was stored (the server may have
+                tidied it), while a refresh for anything else keeps what is being typed. */}
+            {tab === 'details' ? <ListingForm key={ws.updatedAt?.toISOString() ?? 'saved'} backHref={base} initial={listing} /> : null}
             {tab === 'agency' ? (
               <Section fallback={<p className={styles.empty}>Loading the agency details…</p>}>
                 <AgencyPanel actor={session.actor} listingId={id} surface={surface} />
@@ -249,7 +262,7 @@ export async function ListingPage({ surface, id, tab }: { surface: 'agency' | 'a
                   <section className={w.card}>
                     <h2 className={`${w.cardTitle} ${w.cardTitleSolo}`}>Contract, Exchange &amp; Settlement Milestones</h2>
                     <Section fallback={<p className={styles.empty}>Loading the deal…</p>}>
-                      <DealTab actor={session.actor} listingId={id} surface={surface} />
+                      <DealTab actor={session.actor} listingId={id} surface={surface} timeZone={tz} />
                     </Section>
                   </section>
                 )}

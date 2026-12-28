@@ -89,6 +89,24 @@ export function priceOf(r: Priced): { main: string; hint?: string } {
   return { main: 'Contact agent' };
 }
 
+/**
+ * Rentals cannot be sold: a lease is not a sale, and a sold price on a rental would put a purchase price on the
+ * public timeline of a house nobody bought. The one rule for the Under offer and Mark sold actions, wherever they are.
+ */
+export function sellable(r: { status: string; channel: string }): boolean {
+  return (r.status === 'live' || r.status === 'under_offer') && r.channel !== 'rent' && r.channel !== 'leased';
+}
+
+/** The toast title after each status move, the same on All Listings and on a listing's workspace. */
+export const MOVED = {
+  live: 'Listing is live',
+  draft: 'Back to draft',
+  pending: 'Submitted for approval',
+  under_offer: 'Marked under offer',
+  withdrawn: 'Listing withdrawn',
+} as const;
+export type Move = keyof typeof MOVED;
+
 export function isLand(type: string | null | undefined): boolean {
   const t = type?.toLowerCase();
   return t === 'land' || t === 'acreage';

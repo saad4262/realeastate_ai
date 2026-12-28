@@ -451,6 +451,18 @@ describe('updateListing guards', () => {
     );
   });
 
+  it('refuses turning a sold or under-offer sale into a rental, before anything is written', async () => {
+    for (const status of ['sold', 'under_offer']) {
+      const { db, touched } = fakeDb([[{ id: listingId, agencyId: agencyA, propertyId: 'p1', status }]]);
+      const toRent = { ...editInput, listing: { ...editInput.listing, channel: 'rent', rentPw: 650, priceDisplay: undefined } };
+      await expect(updateListing(db, owner, listingId, toRent)).rejects.toSatisfy(
+        (err: unknown) => isListingError(err) && err.code === 'invalid_draft' && err.field === 'listing.channel',
+      );
+      expect(touched).not.toContain('update');
+      expect(touched).not.toContain('insert');
+    }
+  });
+
   it('leaves the status alone, so an edit can never publish a draft', async () => {
     const { db } = fakeDb([
       [{ id: listingId, agencyId: agencyA, propertyId: 'p1', status: 'draft' }],

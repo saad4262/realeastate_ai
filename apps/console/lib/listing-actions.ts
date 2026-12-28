@@ -127,6 +127,9 @@ export async function setListingStatusAction(
     revalidatePath('/listings');
     revalidatePath('/listings/all');
     revalidatePath('/live-listings/all');
+    // The listing's own workspace shows the status too, and now moves it from its header.
+    revalidatePath(`/live-listings/${listingId}/edit`);
+    revalidatePath(`/listings/${listingId}/edit`);
     /**
      * Publishing, withdrawing and selling are exactly the moments the public
      * site is wrong until it is told.

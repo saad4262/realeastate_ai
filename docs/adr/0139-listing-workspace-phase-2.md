@@ -75,3 +75,19 @@ one of those fields or a console-only read. Break-tested three ways.
 
 The code reads the new columns directly, so: **migrate 0129 → `db:backfill-listing-numbers --confirm` → deploy the
 code.** Applied on DEV 2026-12-27 (4,010 listings numbered). Production: not yet.
+
+## Amended 2026-12-28: the screens behave like an app
+
+The user's audit ("baar baar refresh, state only changes on refresh"). Decisions:
+- **Status moves on the workspace.** Publish / Submit / Approve / Send back / Under offer / Mark sold / Withdraw sit in the
+  listing's header (`workspace-status.tsx`), with the All Listings menu's rules (`sellable`, `mayPublish` from can()).
+  Withdraw asks first. Delete stays on All Listings only.
+- **An edit stays on its workspace.** Save no longer sends the agent to the Listings overview; the form is keyed by the
+  listing's `updated_at`, so a save remounts it with what was stored and any other refresh keeps what is being typed.
+- **Unsaved changes are asked about** (`use-unsaved-guard.ts`): a link click (tabs, sidebar) or a reload while the Add or
+  Edit form has changes asks first. The browser's Back button is not caught: the App Router offers no hook for it.
+- **A sold or under-offer listing cannot become a rental**: the form disables Rent, and `updateListing` refuses it.
+- **All Listings filters use `next/form`**: the plain GET form reloaded the whole document on every filter change.
+- **Deal tab dates are the property's**: history days, "settled on" and "paid on" defaults no longer come from the
+  browser or the UTC server (a day out in an Australian morning, and a hydration mismatch).
+

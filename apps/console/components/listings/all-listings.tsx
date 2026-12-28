@@ -99,10 +99,18 @@ export async function AllListingsPage({ surface, searchParams }: { surface: 'age
     publishedAt: r.publishedAt?.toISOString() ?? null,
   }));
   const filtered = Boolean(q || type || agent);
+  // The same segment and view, with no search or filter.
+  const clearHref = () => {
+    const p = new URLSearchParams();
+    if (tab !== 'all') p.set('tab', tab);
+    if (view === 'grid') p.set('view', 'grid');
+    const qs = p.toString();
+    return `${base}/all${qs ? `?${qs}` : ''}`;
+  };
 
   return (
     <div data-full-bleed className={`${s.root} ${hubFontVars}`}>
-      <ViewsBar base={base} on="all" chip={<span className={s.statusChip}>{N.format(book.tabs.active)} Live Listings</span>} />
+      <ViewsBar base={base} on="all" chip={<span className={s.statusChip}>{N.format(book.tabs.active)} Live {book.tabs.active === 1 ? 'Listing' : 'Listings'}</span>} />
       <div className={s.page}>
         <PageHead
           icon="format_list_bulleted"
@@ -137,6 +145,7 @@ export async function AllListingsPage({ surface, searchParams }: { surface: 'age
         </nav>
 
         <BookFilters
+          key={[tab, q, type, agent, view].join('|')}
           action={`${base}/all`}
           tab={tab}
           q={q ?? ''}
@@ -147,6 +156,7 @@ export async function AllListingsPage({ surface, searchParams }: { surface: 'age
           agents={surface === 'agency' ? book.agents : null}
           listHref={href({ view: 'list' })}
           gridHref={href({ view: 'grid' })}
+          {...(filtered ? { clearHref: clearHref() } : {})}
         />
 
         <BookTable

@@ -45,7 +45,7 @@ const EVENT_GLYPH: Record<string, string> = { opened: 'flag', stage: 'arrow_forw
  * The Deal tab's island (ADR 0063). Every button is drawn from `mayEdit`, decided by core; every action asks
  * core again. Nothing here works out a figure — it shows what the server sent.
  */
-export function DealEditor({ deal, buyerOptions, contactBase }: { deal: EditorDeal; buyerOptions: { id: string; name: string }[]; contactBase: string }) {
+export function DealEditor({ deal, buyerOptions, contactBase, timeZone, today }: { deal: EditorDeal; buyerOptions: { id: string; name: string }[]; contactBase: string; timeZone: string; today: string }) {
   const router = useRouter();
   const { toast } = useToast();
   const [pending, start] = useTransition();
@@ -237,7 +237,7 @@ export function DealEditor({ deal, buyerOptions, contactBase }: { deal: EditorDe
                 {e.to && e.note ? ' — ' : ''}
                 {e.note}
                 {' · '}
-                {new Date(e.at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}
+                {new Date(e.at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', timeZone })}
                 {e.auto ? <> <span className={`${styles.pill} ${styles.pillAuto}`}>automatic</span></> : e.actorName ? ` · ${e.actorName}` : ''}
               </span>
             </li>
@@ -262,7 +262,7 @@ export function DealEditor({ deal, buyerOptions, contactBase }: { deal: EditorDe
               </div>
               <div className={styles.dBody}>
                 <div className={styles.form}>
-                  <label className={styles.field}>Settled on<input className={styles.input} type="date" name="settledOn" required defaultValue={deal.settlementDate ?? new Date().toISOString().slice(0, 10)} /></label>
+                  <label className={styles.field}>Settled on<input className={styles.input} type="date" name="settledOn" required defaultValue={deal.settlementDate ?? today} /></label>
                   <label className={styles.field}>Final price<input className={styles.input} name="finalPrice" inputMode="numeric" defaultValue={deal.salePrice ?? ''} /></label>
                 </div>
                 <label className={styles.field} style={{ fontWeight: 400 }}>

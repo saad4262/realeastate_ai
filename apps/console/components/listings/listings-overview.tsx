@@ -51,7 +51,7 @@ export async function ListingsOverviewPage({ surface }: { surface: 'agency' | 'a
 
   return (
     <div data-full-bleed className={`${s.root} ${hubFontVars}`}>
-      <ViewsBar base={base} on="overview" chip={<span className={s.statusChip}>{N.format(c.live)} Live Listings</span>} />
+      <ViewsBar base={base} on="overview" chip={<span className={s.statusChip}>{N.format(c.live)} Live {c.live === 1 ? 'Listing' : 'Listings'}</span>} />
       <div className={s.page}>
         <PageHead
           icon="home_work"
