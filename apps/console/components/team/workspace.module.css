@@ -492,3 +492,136 @@ a.name:hover {
     padding: 16px;
   }
 }
+
+/* ── A member's workspace (ADR 0144) ─────────────────────────── */
+.profileHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.profileWho {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.bigAvatar {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--blue-border);
+  border-radius: 9999px;
+  background: var(--blue-bg);
+  color: var(--blue);
+  font: 400 20px/28px var(--f-display);
+}
+.bigAvatar .presence {
+  width: 14px;
+  height: 14px;
+}
+.subtabs {
+  display: flex;
+  gap: 20px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.subtabs::-webkit-scrollbar {
+  display: none;
+}
+.subtab {
+  flex: none;
+  padding: 10px 0;
+  border-bottom: 2px solid transparent;
+  font: 500 13px/18px var(--f-body);
+  color: var(--variant);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.subtab:hover {
+  color: var(--on-surface);
+}
+.subtabOn {
+  color: var(--blue);
+  border-bottom-color: var(--blue);
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 24px;
+  margin: 0;
+}
+.fields3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.fieldLabel {
+  font: 500 11px/14px var(--f-body);
+  letter-spacing: 0.2px;
+  color: var(--muted);
+}
+.fieldValue {
+  margin: 2px 0 0;
+  font: 400 13px/19px var(--f-body);
+  color: var(--on-surface);
+  overflow-wrap: anywhere;
+}
+.fieldMono {
+  font-family: var(--f-mono);
+  font-size: 12px;
+}
+.wide {
+  grid-column: 1 / -1;
+}
+.divider {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 14px 0;
+}
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.timeline li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 12px 16px;
+}
+.timeline li + li {
+  border-top: 1px solid var(--border);
+}
+.tlDot {
+  width: 10px;
+  height: 10px;
+  margin-top: 4px;
+  border-radius: 9999px;
+  background: var(--blue);
+}
+.progress {
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--container);
+  overflow: hidden;
+  margin-top: 6px;
+}
+.progressBar {
+  height: 100%;
+  background: var(--blue);
+}
+@media (max-width: 760px) {
+  .fields,
+  .fields3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

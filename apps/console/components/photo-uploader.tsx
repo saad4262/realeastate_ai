@@ -38,7 +38,7 @@ import styles from './photo-uploader.module.css';
  * upload failed halfway.
  *
  * These use a plain <img>, not next/image. The console is not on next/image
- * anywhere (see team-directory.tsx), the tiles are 8rem thumbnails on an
+ * anywhere, the tiles are 8rem thumbnails on an
  * authenticated page nobody's Core Web Vitals are measured on, and the
  * optimiser would need its own remotePatterns in a second next.config.
  */

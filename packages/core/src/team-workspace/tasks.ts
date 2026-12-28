@@ -126,3 +126,15 @@ export async function setMemberTaskStatus(db: Db, actor: Actor, taskId: string, 
     .returning({ id: memberTask.id });
   if (!done.length) throw new MemberTaskError('not_found', 'That task is not in this agency');
 }
+
+/** The agency's listings still on the market, as "address (AL-00248)" labels for a task's listing picker. One statement. */
+export async function listListingLabels(db: DbOrTx, actor: Actor): Promise<{ id: string; label: string }[]> {
+  const a = gate(actor);
+  const rows = await db.execute<{ id: string; label: string }>(sql`
+    select l.id, concat_ws(' ', coalesce(p.formatted_address, concat_ws(' ', p.street_number, p.street, p.suburb)),
+      case when l.listing_number is not null then '(AL-' || lpad(l.listing_number::text, 5, '0') || ')' end) as label
+    from listing l join property p on p.id = l.property_id
+    where l.agency_id = ${a} and l.status not in ('sold', 'withdrawn')
+    order by l.updated_at desc limit 300`);
+  return [...rows].map((r) => ({ id: r.id, label: r.label }));
+}
