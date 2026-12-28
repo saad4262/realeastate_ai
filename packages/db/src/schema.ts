@@ -252,11 +252,30 @@ export const membership = pgTable(
     removedBy: uuid('removed_by').references(() => user.id, { onDelete: 'set null' }),
     /** What the removal did (counts, where the work went, what could not be undone) — for the admin. */
     removalReport: jsonb('removal_report'),
+    /**
+     * ADR 0144: AG-00104 / ST-00019 on screen (the prefix is the kind). Set by the insert trigger from
+     * `member_counter`, unique per agency; never reused.
+     */
+    memberNumber: integer('member_number'),
+    /** ADR 0144: the job, for agents and staff alike. Free text the agency writes; null = not set. */
+    positionTitle: varchar('position_title', { length: 120 }),
+    department: varchar('department', { length: 80 }),
+    employmentType: varchar('employment_type', { length: 60 }),
+    reportsTo: uuid('reports_to').references(() => user.id, { onDelete: 'set null' }),
+    officeExtension: varchar('office_extension', { length: 20 }),
+    workingHours: varchar('working_hours', { length: 80 }),
+    preferredChannel: varchar('preferred_channel', { length: 60 }),
+    mandate: text('mandate'),
+    approvalAuthority: text('approval_authority').array(),
+    /** ADR 0145: the owner lets this admin open the HR vault. Ignored for any other role. */
+    hrAccess: boolean('hr_access').notNull().default(false),
     ...timestamps,
   },
   (t) => [
     index('membership_agency_id_fk_idx').on(t.agencyId),
     uniqueIndex('membership_user_agency_idx').on(t.userId, t.agencyId),
+    uniqueIndex('membership_agency_number_idx').on(t.agencyId, t.memberNumber),
+    index('membership_reports_to_idx').on(t.reportsTo).where(sql`reports_to is not null`),
     // ADR 0030, decided Q4: one ACTIVE agency per person.
     uniqueIndex('membership_one_active_idx').on(t.userId).where(sql`status = 'active'`),
   ],
@@ -315,6 +334,12 @@ export const agentProfile = pgTable('agent_profile', {
   commissionTier: varchar('commission_tier', { length: 32 }),
   commissionSplitAgent: integer('commission_split_agent'),
   commissionSplitAgency: integer('commission_split_agency'),
+  /** ADR 0144: the institute membership line (e.g. "REIV-44891 · Accredited Auctioneer"); free text. */
+  reivMembership: varchar('reiv_membership', { length: 120 }),
+  /** ADR 0144: CPD points done and required for `cpd_year`. The agency records them; nothing computes them. */
+  cpdPoints: integer('cpd_points'),
+  cpdRequired: integer('cpd_required'),
+  cpdYear: integer('cpd_year'),
   operationalRole: varchar('operational_role', { length: 64 }),
   permissionFlags: jsonb('permission_flags').$type<Record<string, boolean>>(),
   public: boolean('public').notNull().default(false),
@@ -551,6 +576,97 @@ export const listingCounter = pgTable('listing_counter', {
     .references(() => agency.id, { onDelete: 'cascade' }),
   last: integer('last').notNull().default(0),
 });
+
+/** ADR 0144: the last member number each agency gave; same upsert-in-a-trigger as `listing_counter`. Server only. */
+export const memberCounter = pgTable('member_counter', {
+  agencyId: uuid('agency_id')
+    .primaryKey()
+    .references(() => agency.id, { onDelete: 'cascade' }),
+  last: integer('last').notNull().default(0),
+});
+
+/**
+ * ADR 0144: a quarterly target the agency sets for an agent (Performance tab). `metric` is one of TARGET_METRICS in
+ * core; the actual is always computed from SQL, never stored here.
+ */
+export const agentTarget = pgTable(
+  'agent_target',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    agencyId: uuid('agency_id')
+      .notNull()
+      .references(() => agency.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    /** First day of the quarter, agency-local. */
+    quarterStart: date('quarter_start').notNull(),
+    metric: varchar('metric', { length: 32 }).notNull(),
+    target: numeric('target', { precision: 14, scale: 2 }).notNull(),
+    setBy: uuid('set_by').references(() => user.id, { onDelete: 'set null' }),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex('agent_target_one_idx').on(t.agencyId, t.userId, t.quarterStart, t.metric)],
+);
+
+/**
+ * ADR 0145: a member's personal and payroll details, owner-only (and admins with `membership.hr_access`). The `*_enc`
+ * columns hold `encryptToken` output (slot = this row + the column); `bank_account_last4` is kept plain only so the
+ * masked "•••• 4821" needs no decrypt. Never in the AI schema, never exported.
+ */
+export const memberHr = pgTable(
+  'member_hr',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    agencyId: uuid('agency_id')
+      .notNull()
+      .references(() => agency.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    homeAddressEnc: text('home_address_enc'),
+    emergencyName: text('emergency_name'),
+    emergencyRelation: varchar('emergency_relation', { length: 60 }),
+    emergencyPhoneEnc: text('emergency_phone_enc'),
+    bankBsbEnc: text('bank_bsb_enc'),
+    bankAccountEnc: text('bank_account_enc'),
+    bankAccountLast4: varchar('bank_account_last4', { length: 4 }),
+    superFund: text('super_fund'),
+    payType: varchar('pay_type', { length: 60 }),
+    leaveAnnualDays: numeric('leave_annual_days', { precision: 5, scale: 1 }),
+    leavePersonalDays: numeric('leave_personal_days', { precision: 5, scale: 1 }),
+    updatedBy: uuid('updated_by').references(() => user.id, { onDelete: 'set null' }),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex('member_hr_member_idx').on(t.agencyId, t.userId)],
+);
+
+/**
+ * ADR 0145: an HR file (employment agreement, police check, CPD certificate, insurance). The file is in the private
+ * documents bucket under `hr/<agencyId>/`; this row is its metadata. Not the AI-read `document` table.
+ */
+export const hrDocument = pgTable(
+  'hr_document',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    agencyId: uuid('agency_id')
+      .notNull()
+      .references(() => agency.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    category: varchar('category', { length: 40 }).notNull(),
+    title: text('title').notNull(),
+    reference: varchar('reference', { length: 120 }),
+    issuedOn: date('issued_on'),
+    expiresOn: date('expires_on'),
+    status: varchar('status', { length: 24 }).notNull().default('on_file'),
+    storageKey: text('storage_key'),
+    uploadedBy: uuid('uploaded_by').references(() => user.id, { onDelete: 'set null' }),
+    ...timestamps,
+  },
+  (t) => [index('hr_document_member_idx').on(t.agencyId, t.userId)],
+);
 
 export const listingAgent = pgTable(
   'listing_agent',

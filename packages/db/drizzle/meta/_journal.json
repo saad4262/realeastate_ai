@@ -932,6 +932,13 @@
       "when": 1798452625093,
       "tag": "0132_member_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 133,
+      "version": "7",
+      "when": 1798461210347,
+      "tag": "0133_team_workspace",
+      "breakpoints": true
     }
   ]
 }
