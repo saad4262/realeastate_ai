@@ -1,7 +1,26 @@
+# Status — 2026-12-28 (Claude Code, Mac: Agency & Team Management to the Stitch design + owner-only HR vault on feat/team-stitch, local, migrations 0133/0134 on DEV; earlier: quick invite + buyer notifications LIVE on main 068025f, production at 0132)
+
 # Status — 2026-12-28 (Claude Code, Mac: quick invite ADR 0140–0143 + buyer notifications LIVE on main, production migrated to 0132; Windows: rental no-auction fix LIVE on main; listings frontend fixes on main; earlier: listings workspace phase 2, resilience batches)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
+
+## AGENCY & TEAM MANAGEMENT, THE STITCH WORKSPACE (ADR 0144, 0145, the user, 2026-12-28, Claude Code Mac): branch `feat/team-stitch`, LOCAL ONLY
+- Worktree `/Users/saadiii/Job/realestate_ai-team-stitch` from main 068025f. Not pushed. Plan + screen map: docs/TEAM-STITCH-PLAN.md.
+- The user: "pura stitch wala design … hr cheez"; decisions: HR data in an owner-only vault (0145); roles stay the 6 fixed
+  roles, the matrix is read from can() (Create Custom Role shown, disabled).
+- **Migrations 0133 (member numbers + trigger, job facts, REIV/CPD, agent_target, member_hr, hr_document) and 0134
+  (member_task): applied on DEV only.** Production needs the user's go: back up, 0133, 0134, then push.
+- Built: tab bar + Dashboard, Agents, Staff, Roles & Permissions, Teams & Office (team writes), Team Chat (on ADR 0035
+  messages, Create Task from Chat), Agency Settings; Agent workspace (10 tabs) and Staff (8 tabs); job facts, targets,
+  tasks; the HR vault (AES-GCM fields, Reveal audited, files in the private bucket via /team/hr-file, owner's HR access
+  switch; excluded from the agency export, files deleted with the agency).
+- Checks: core 3178 unit, console/core/smoke tsc, lint, console + web builds; smoke group "Agency & Team workspace"
+  4/4 on DEV (trigger and vault checks break-tested red); browser on 3011: every tab rendered, job details, task,
+  target, team, vault save/mask/reveal/file all saved on DEV. Not run: the full smoke, "Agency closure" group.
+- Found, not changed (the user's call): can() lets a read-only member named on a listing or assigned a lead edit it.
+- DEV test data from the runs: Harbour (TEST) — Liam's job facts, a target, a task, HR vault values under a throwaway
+  key (unreadable now), two test HR files; earlier DQ test invites and members.
 
 ## QUICK INVITE, AGENT OR STAFF (ADR 0140–0143, the user, 2026-12-27/28, Claude Code Mac): LIVE on main (pushed 2026-12-28, the user's go)
 - **Production:** backed up first (`prod-20261228T115551Z.dump.enc`, 161 tables), then migrations 0130, 0131, 0132 applied

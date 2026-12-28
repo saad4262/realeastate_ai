@@ -554,7 +554,11 @@ Current, from `next build`. Treat a regression as a bug with a cause.
 | `/listing/[id]` | 4.85 kB | 124 kB |
 | `/chat` | 17.7 kB | 132 kB |
 | console shared | — | 107 kB |
-| `/team` | 9.4 kB | 138 kB |
+| `/team` (Agency Dashboard) | 196 B | 117 kB |
+| `/team/agents`, `/team/staff` | 2.98 kB | 120 kB |
+| `/team/agents/[userId]/[tab]` (workspace) | 134 B | 121 kB |
+| `/team/teams` | 4.72 kB | 116 kB |
+| `/team/chat` | 3.54 kB | 133 kB |
 | listing form routes (edit) | 159 B | 165 kB |
 
 `/listing/[id]` grew four times its content and still costs 109 kB, because
@@ -569,6 +573,10 @@ someone's job.
 the Edit form with kind and role, and the invite rows' actions are the 3.6 kB. Their role lists and labels come from
 `@repo/core/team/kinds`, which has no zod: importing them from `team/schema` cost another 1 kB for a check the server
 already makes and names the field of.
+
+ADR 0144 (2026-12-28) made `/team` the Stitch workspace: every tab is a Server Component reading one per-request
+roster (React `cache`), so the Dashboard ships 196 B; the client code is only what is clicked — the quick invite on
+Agents/Staff (2.98 kB), the team editor (4.72 kB), the chat's reply and compose islands (3.54 kB).
 
 Error monitoring (ADR 0082) costs 2 to 3 kB here because the SDK loads late: imported at the top it cost 37 kB on every
 public page. Do not import `@sentry/nextjs` from code that reaches the browser; use `lib/browser-monitoring.ts`.

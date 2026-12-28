@@ -2813,3 +2813,25 @@ Needs migration 0132 (`membership.member_kind`) on the database first: until it 
 | DQ11 | Give a lead or a contact (Assigned to), or a removed member's work (receiver), to a staff member; a listing or a round-robin workflow through the assistant or an import | Staff are not offered in those pickers (a staff admin sees only themselves); the server refuses each of the rest, saying they are staff. A workflow that only messages them saves |
 | DQ12 | The dossier of anyone | No "Permissions" toggles (ADR 0143); Kind shows Agent or Staff |
 | DQ13 | `/team/onboarding` | Not found: the wizard is gone; no link on the Team page leads there |
+
+## DT — Agency & Team Management workspace, HR vault (ADR 0144, 0145)
+
+Needs migrations 0133 and 0134. Compare each screen with the client's Stitch project 394350011575160205.
+
+| # | Do | Expect |
+|---|----|--------|
+| DT1 | Agency → Agents & Team | The tab bar (Dashboard, Agents (n), Staff (n), Roles & Permissions, Teams & Office, Team Chat (n online), Agency Settings) and the chip "N Office · N Users · N Online"; four stat cards, the management tiles, insights, the directory with pending people as rows, the Sales agent matrix, online now, roles in use |
+| DT2 | Agents tab, then Staff tab | Each: header with its Add button, four stats, its pending invites, the directory (member number AG-/ST-, position, team or department, status, role, workload, last login), insights |
+| DT3 | Open an agent (eye) | Crumbs, header (online dot, role chip, position · team · office · AG-number, Message / Edit Permissions / Handover) and 10 tabs; Overview figures match their listings and leads |
+| DT4 | Details → Edit job details: position, department, reports to, REIV, CPD 6/12 | Saved and shown; the Teams tab shows the reporting line; the person reported to lists them as a direct report |
+| DT5 | Assigned Listings, Leads, CRM tabs | Only that agent's listings (enquiries, inspections, offers), open leads and assigned contacts |
+| DT6 | Performance → set "New listings" target 2 | "1 / 2 target (50%)" style line with a bar; next quarter starts empty |
+| DT7 | Open a staff member → Assigned Responsibilities → Give a task with a listing and a due date; change its status | It lists with the listing and the day; status saves; Overview shows it |
+| DT8 | Open an agent's id under /team/staff/… (and back) | "Not in your agency" page, never the wrong tabs |
+| DT9 | Roles & Permissions, pick each role | The matrix changes; an agent shows Own/Assigned, read-only shows no create/delete/approve; Create Custom Role is disabled |
+| DT10 | Teams & Office → add a team, Edit team: members and a lead, Save; rename; delete | Each saves; "Not in a team" updates; the audit log says "Changed the team …" |
+| DT11 | Team Chat → a channel, reply; New message to someone online; + Create Task from Chat | Reply shows; the task appears on that person's Responsibilities |
+| DT12 | Documents & Compliance as the owner (server with INTEGRATION_TOKEN_KEY) → Edit HR details (bank, BSB, address, emergency) → Save | Shown masked (•••• 4821); Reveal shows the full value; the page source never holds it; the audit log has the open, the change and the reveal by field name |
+| DT13 | Add document with a PDF → View file → Remove | The row with its renewal warning; View downloads it through a short link; Remove asks first and deletes it |
+| DT14 | As an admin: Documents tab; then the owner ticks "May open the HR vault" on the admin's Access tab; admin again | First "only the owner…"; after the owner's tick the admin opens it; an agent never can |
+| DT15 | Agency Settings tab | Profile, plan and seats, MFA coverage, AI policy, the latest audit lines; each link opens its settings page |

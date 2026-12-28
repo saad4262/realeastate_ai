@@ -70,6 +70,14 @@ Overview (responsibilities = open tasks assigned, access summary), Personal & Em
 super, emergency), Department & Position (add: department, title, supervisor, mandate, approval authority; direct
 reports = reports_to), Assigned Responsibilities (have: tasks), Teams, Access, Activity, Documents (vault).
 
+## Built (2026-12-28, branch feat/team-stitch, local)
+All 24 screens' content is on real data, except: GCI (commission amounts are not recorded), the Agent Access tab's
+"Revoke all sessions" (sessions are listed, not revoked), and custom roles (the user's decision). Added beyond the
+first plan: `member_task` (migration 0134) for staff responsibilities and Create Task from Chat; `team_changed` and
+the HR audit actions; /team/hr-file for opening a vault file. Found on the way: `can()` lets a read-only member who
+is named on a listing or assigned a lead edit it (`listing:edit`, `lead:update` lack the write check) — shown
+truthfully in the matrix, not changed here; the user's call.
+
 ## Phases (each: tests + break-check, commit; DEV only)
 1. ADRs + this plan. 2. Migration 0133 (additive) + core read models with query counts + permission tests.
 3. Shell + Dashboard + Agents + Staff. 4. Agent and Staff workspaces. 5. Roles matrix. 6. Teams & Office writes.

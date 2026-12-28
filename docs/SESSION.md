@@ -5,6 +5,16 @@ passes ~10 entries, move the older ones to a new archive file.
 
 
 
+## 2026-12-28 (late) — Claude Code (Mac) — the whole Stitch Agency & Team design, and the owner-only HR vault (`feat/team-stitch`, local)
+- The user saw only the invite popup in Stitch style on production and said the whole design was wanted. Asked two
+  decisions: HR data → owner-only encrypted vault; roles → the six fixed roles with a matrix read from can().
+- ADR 0144, 0145, plan; migrations 0133/0134 (DEV); core team-workspace (roster, member, tabs, job, tasks, targets,
+  teams, settings, HR vault); console pages for all 24 screens; smoke group; TEST-PLAN DT1–DT15; budgets.
+- Fixed on the way: a closure-export regression the vault's *_enc columns would have caused (excluded + files deleted
+  with the agency); View file now a checked redirect route (a window opened after an await is a blocked popup).
+- My mistakes: committed a test file with a quote error (amended before moving on); a weak smoke assertion that
+  could not fail (rewritten); a prettier run that reformatted an old file (restored, only the change kept).
+
 ## 2026-12-28 — Claude Code (Mac) — buyer notifications into local main; invite v2 rebased; migration 0132 on DEV
 - The user's go: `feat/buyer-notifications` fast-forwarded into local `main` (b3f581f, not pushed: prod migrations first).
   Its two smoke groups cut off on 12-27 re-ran green (22/0). `feat/invite-v2` rebased onto it (only the handoff docs
