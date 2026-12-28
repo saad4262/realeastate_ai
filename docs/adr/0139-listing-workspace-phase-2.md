@@ -90,4 +90,6 @@ The user's audit ("baar baar refresh, state only changes on refresh"). Decisions
 - **All Listings filters use `next/form`**: the plain GET form reloaded the whole document on every filter change.
 - **Deal tab dates are the property's**: history days, "settled on" and "paid on" defaults no longer come from the
   browser or the UTC server (a day out in an Australian morning, and a hydration mismatch).
-
+- **A rental takes no auction** (ADR 0081's tab): the Inspections & Auction tab offers Open home and By appointment only on
+  a rent listing; `addOpenHomes` / `updateOpenHome` refuse an auction on one, and the import refuses `auction_at` on a rent
+  row. Production had none (checked read-only 2026-12-28: 15 times, 1 auction, on a sale).

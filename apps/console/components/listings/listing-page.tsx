@@ -298,6 +298,7 @@ async function OpenHomes({ listingId, actor }: { listingId: string; actor: Actor
     <OpenHomesTab
       listingId={listingId}
       status={view.status}
+      rental={view.channel === 'rent' || view.channel === 'leased'}
       timeZone={view.timeZone}
       place={view.place}
       firstDate={defaultOpenHomeDate(now, view.timeZone)}

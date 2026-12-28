@@ -268,6 +268,8 @@ export function normalizeRow(
     const at = parts && day ? localInputToInstant(`${day}T${parts[2]!.padStart(2, '0')}:${parts[3]}`, auctionZone) : null;
     if (at) auctionDate = at.toISOString();
     else err('auction_at', `“${auctionRaw}” — write the day and a 24-hour time, e.g. 14/11/2026 11:00`);
+    // As on the listing's Inspections & Auction tab: a rental is leased, not auctioned.
+    if (at && channel === 'rent') err('auction_at', 'a rental is leased, not auctioned — leave Auction empty on a rent row');
   }
   const listing = {
     channel,

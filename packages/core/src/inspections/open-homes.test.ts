@@ -125,12 +125,12 @@ const TIME = '44444444-4444-4444-4444-444444444444';
 const ME = '55555555-5555-5555-5555-555555555555';
 
 /** Answers the target's read from `agencyId`, every other read with no rows, and records the writes. */
-function fakeDb(agencyId: string | null, rows: unknown[] = []) {
+function fakeDb(agencyId: string | null, rows: unknown[] = [], channel = 'sale') {
   const writes: string[] = [];
   let reads = 0;
   const select = () => {
     reads += 1;
-    const answer = reads === 1 ? (agencyId ? [{ agencyId, status: 'live', state: 'VIC' }] : []) : rows;
+    const answer = reads === 1 ? (agencyId ? [{ agencyId, status: 'live', channel, state: 'VIC' }] : []) : rows;
     const chain: Record<string, unknown> = {};
     for (const m of ['from', 'innerJoin', 'where', 'orderBy', 'limit', 'for']) chain[m] = () => chain;
     chain.then = (res: (v: unknown) => unknown) => Promise.resolve(answer).then(res);
@@ -187,6 +187,16 @@ describe('who may set a listing’s open homes', () => {
     const { db, writes } = fakeDb(OURS);
     await addOpenHomes(db, owner, LISTING, { ...input, kind: 'auction' }, { now: NOW });
     expect(writes).toEqual(['insert', 'update']);
+  });
+  it('a rental takes open homes and appointments, never an auction — added or changed into one', async () => {
+    const add = fakeDb(OURS, [], 'rent');
+    await expect(addOpenHomes(add.db, owner, LISTING, { ...input, kind: 'auction' }, { now: NOW })).rejects.toThrow(/leased, not auctioned/);
+    expect(add.writes).toEqual([]);
+    const change = fakeDb(OURS, [], 'rent');
+    await expect(updateOpenHome(change.db, owner, LISTING, TIME, { ...input, kind: 'auction' }, { now: NOW })).rejects.toThrow(/leased, not auctioned/);
+    expect(change.writes).toEqual([]);
+    const open = fakeDb(OURS, [], 'rent');
+    await expect(addOpenHomes(open.db, owner, LISTING, input, { now: NOW })).resolves.toEqual({ added: 1 });
   });
   it('a refused time writes nothing', async () => {
     const { db, writes } = fakeDb(OURS);

@@ -208,6 +208,10 @@ describe('every agency’s own export (2026-12-27): the address is the only colu
     const out = normalizeRow(row({ auction_at: '14/11/2026 11:00' }), mapping, 'UTC');
     expect(out.row?.listing.auctionDate).toBe('2026-11-14T00:00:00.000Z');
     expect(normalizeRow(row({ auction_at: '14/11/2026 11am' }), mapping, 'UTC').row).toBeNull();
+    // A rental is leased, not auctioned: the row is refused, naming the column, as the listing's tab refuses it.
+    const rent = normalizeRow(row({ channel: 'rent', rent_pw: '500', auction_at: '14/11/2026 11:00' }), mapping, 'UTC');
+    expect(rent.row).toBeNull();
+    expect(rent.errors).toEqual(expect.arrayContaining([expect.objectContaining({ message: expect.stringMatching(/leased, not auctioned/) })]));
   });
 
   it('land in m², ha or acres, stored in m²; anything else is refused', () => {

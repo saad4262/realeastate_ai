@@ -1,4 +1,4 @@
-# Status — 2026-12-28 (Claude Code, Mac: quick invite ADR 0140–0143 + buyer notifications LIVE on main, production migrated to 0132; Windows: listings frontend fixes on main; earlier: listings workspace phase 2, resilience batches)
+# Status — 2026-12-28 (Claude Code, Mac: quick invite ADR 0140–0143 + buyer notifications LIVE on main, production migrated to 0132; Windows: rental no-auction fix LIVE on main; listings frontend fixes on main; earlier: listings workspace phase 2, resilience batches)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
@@ -33,7 +33,14 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
 - `/team` page JS 5.79 → 9.4 kB (recorded in ARCHITECTURE.md § 11 with the cause).
 - Not built: `update_agent` (assistant) still edits via the old role presets; handover without removal; teams.
 
-## LISTINGS FRONTEND AUDIT (the user, 2026-12-28, Claude Code Windows): branch `fix/listings-frontend` from main 40d21761, 1 commit, NOT pushed. No migration
+## RENTAL HAS NO AUCTION (the user, 2026-12-28, Claude Code Windows): LIVE on main (rebased onto the invite release, the user's go). No migration
+- Checked: open homes and the auction are separate rows and kinds (open / private / auction); one upcoming auction, no repeat,
+  no overlap; `listing.auction_date` follows the auction row on add, edit and remove; the public page shows the open home
+  under inspections and the auction in "Attend the auction". New e2e `inspections-auction.spec.ts` 2/2 on DEV.
+- Fixed: a rent listing could take an auction time. Tab hides Auction on a rental; core refuses it (add + change); the
+  import refuses `auction_at` on a rent row. Unit tests break-tested. Production had no rental auctions.
+
+## LISTINGS FRONTEND AUDIT (the user, 2026-12-28, Claude Code Windows): LIVE on main add231dd (fast-forward, the user's go). No migration
 - Production data checked read-only: 43 listings (sale live 26 / draft 2 / sold 5, rent live 10), no bad rows (sold price+date,
   no sold rentals, prices, numbers unique, agents, auction sync). No offers logged yet.
 - Fixed (ADR 0139 amendment): All Listings filters on `next/form` (a plain GET form reloaded the whole page); an edit stays

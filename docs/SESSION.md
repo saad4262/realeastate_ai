@@ -1351,4 +1351,14 @@ passes ~10 entries, move the older ones to a new archive file.
 - Gotchas: a weak e2e assertion passed with the old code — strengthened (wait for the save button to return) and re-broken.
   Three public-page e2e tests fail identically on main (stashed run): not this change.
 - Not done: push/merge (needs the go); offer accept → Under offer; per-tab full re-render.
+- Later (2026-12-28): pushed and fast-forwarded to main add231dd on the user's go; deploys of agencyy / agent / users /
+  admin completed (the 5 projects that fail on every commit failed again, as on 40d21761).
+
+## 2026-12-28 — Claude Code (Windows) — INSPECTIONS vs AUCTION CHECK (branch fix/rent-no-auction)
+- Goal: the user's ask — do inspections and the auction work separately, each with its own time.
+- Done: e2e inspections-auction.spec.ts (open home + auction on one listing, second auction refused, overlap refused,
+  auction moved → auction_date and public "Starts 2:00 pm" follow, removed → date cleared and public block gone; a rental
+  offers no auction). Fix: rentals cannot take an auction (tab, core add/update, import), unit tests break-tested.
+- Gotcha: the public page shows open homes under "<street> inspections" and the auction in its own block — not chips.
+- Not done: push/merge (needs the go).
 

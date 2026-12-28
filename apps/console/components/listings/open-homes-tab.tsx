@@ -33,8 +33,8 @@ const slot = (r: Row) => ({ startsAt: new Date(r.startsAt), endsAt: new Date(r.e
  * A listing's Open homes tab (ADR 0081; mock docs/mocks/open-home-entry.html#tab). Times are typed and read on the property's clock,
  * whoever is at the keyboard. The rules here only preview: the server decides.
  */
-export function OpenHomesTab(props: { listingId: string; status: string; timeZone: string; place: string; firstDate: string; upcoming: Row[]; past: Row[]; pastCount: number }) {
-  const { listingId, timeZone, place } = props;
+export function OpenHomesTab(props: { listingId: string; status: string; rental: boolean; timeZone: string; place: string; firstDate: string; upcoming: Row[]; past: Row[]; pastCount: number }) {
+  const { listingId, timeZone, place, rental } = props;
   const router = useRouter();
   const [busy, start] = useTransition();
   const [adding, setAdding] = useState(props.upcoming.length === 0);
@@ -62,12 +62,16 @@ export function OpenHomesTab(props: { listingId: string; status: string; timeZon
             <h2 id="open-homes-upcoming" className={styles.title}>{props.upcoming.length ? 'Upcoming' : 'No open homes yet'}</h2>
             <p className={styles.sub}>All times are {place} time, where the property is.</p>
             {/* ADR 0124: what each kind does on the public site, so a missing time is a choice. */}
-            <p className={styles.sub}>An Open home time puts this home in the public Inspections search for that day, and an Auction time puts it in Auctions. By-appointment times are not listed there.</p>
+            <p className={styles.sub}>
+              {rental
+                ? 'An Open home time puts this rental in the public Inspections search for that day. By-appointment times are not listed there. A rental is leased, not auctioned, so it has no auction time.'
+                : 'An Open home time puts this home in the public Inspections search for that day, and an Auction time puts it in Auctions. By-appointment times are not listed there.'}
+            </p>
           </div>
           {adding ? null : <button type="button" className={styles.primary} onClick={() => { setEditing(null); setAdding(true); }}>Add a time</button>}
         </div>
         {props.upcoming.length ? null : <p className={styles.sub}>Buyers currently see &quot;No times scheduled&quot; on this listing, and it can&apos;t be added to their inspection plan.</p>}
-        {adding ? <TimeForm listingId={listingId} timeZone={timeZone} initial={{ kind: 'open', date: props.firstDate, start: '10:00', minutes: 30 }} onDone={() => setAdding(false)} onCancel={props.upcoming.length ? () => setAdding(false) : null} /> : null}
+        {adding ? <TimeForm listingId={listingId} timeZone={timeZone} rental={rental} initial={{ kind: 'open', date: props.firstDate, start: '10:00', minutes: 30 }} onDone={() => setAdding(false)} onCancel={props.upcoming.length ? () => setAdding(false) : null} /> : null}
         {rowError ? <p className={styles.error} role="alert">{rowError}</p> : null}
         <ul className={styles.times}>
           {props.upcoming.map((r) => (
@@ -93,6 +97,7 @@ export function OpenHomesTab(props: { listingId: string; status: string; timeZon
                   <TimeForm
                     listingId={listingId}
                     timeZone={timeZone}
+                    rental={rental}
                     editId={r.id}
                     initial={{ kind: r.kind, date: instantToLocalInput(r.startsAt, timeZone).slice(0, 10), start: instantToLocalInput(r.startsAt, timeZone).slice(11), minutes: Math.round((Date.parse(r.endsAt) - Date.parse(r.startsAt)) / 60_000) }}
                     onDone={() => setEditing(null)}
@@ -127,11 +132,11 @@ function minutesBetween(start: string, end: string): number {
   return /^\d{2}:\d{2}$/.test(start) && /^\d{2}:\d{2}$/.test(end) ? at(end) - at(start) : 0;
 }
 
-function TimeForm(props: { listingId: string; timeZone: string; editId?: string; initial: { kind: OpenHomeKind; date: string; start: string; minutes: number }; onDone: () => void; onCancel: (() => void) | null }) {
+function TimeForm(props: { listingId: string; timeZone: string; rental: boolean; editId?: string; initial: { kind: OpenHomeKind; date: string; start: string; minutes: number }; onDone: () => void; onCancel: (() => void) | null }) {
   const { listingId, timeZone, editId, initial } = props;
   const router = useRouter();
   const [busy, start] = useTransition();
-  const [kind, setKind] = useState<OpenHomeKind>(initial.kind);
+  const [kind, setKind] = useState<OpenHomeKind>(props.rental && initial.kind === 'auction' ? 'open' : initial.kind);
   const [date, setDate] = useState(initial.date);
   const [from, setFrom] = useState(initial.start);
   const [minutes, setMinutes] = useState(initial.minutes);
@@ -175,7 +180,8 @@ function TimeForm(props: { listingId: string; timeZone: string; editId?: string;
       <fieldset className={`${styles.field} ${styles.span}`}>
         <legend className={styles.label}>Type</legend>
         <div className={styles.seg}>
-          {OPEN_HOME_KINDS.map((k) => (
+          {/* A rental is leased, not auctioned (the server refuses it too); an auction left on one can be moved to another kind or removed. */}
+          {OPEN_HOME_KINDS.filter((k) => k !== 'auction' || !props.rental).map((k) => (
             <button key={k} type="button" className={`${styles.segBtn} ${kind === k ? styles.segOn : ''}`} aria-pressed={kind === k} onClick={() => setKind(k)}>{OPEN_HOME_LABEL[k]}</button>
           ))}
         </div>

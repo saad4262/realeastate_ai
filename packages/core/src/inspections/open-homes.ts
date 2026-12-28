@@ -36,19 +36,25 @@ export class OpenHomeError extends Error {
 const NOT_FOUND = 'That listing could not be found';
 const PAST_LIMIT = 20;
 
-type Target = { status: string; state: string; timeZone: string; place: string };
+type Target = { status: string; channel: string; state: string; timeZone: string; place: string };
 
 /** Another agency's listing and one this person may not edit read the same, so neither confirms the id exists. */
 async function editable(db: DbOrTx, actor: Actor, listingId: string, lock: boolean): Promise<Target> {
   const query = db
-    .select({ agencyId: listing.agencyId, status: listing.status, state: property.state })
+    .select({ agencyId: listing.agencyId, status: listing.status, channel: listing.channel, state: property.state })
     .from(listing)
     .innerJoin(property, eq(property.id, listing.propertyId))
     .where(eq(listing.id, listingId))
     .limit(1);
   const [row] = lock ? await query.for('update', { of: listing }) : await query;
   if (!row || !can(actor, 'listing:edit', { type: 'listing', id: listingId, agencyId: row.agencyId })) throw new OpenHomeError(NOT_FOUND);
-  return { status: row.status, state: row.state, timeZone: stateTimeZone(row.state), place: statePlace(row.state) };
+  return { status: row.status, channel: row.channel, state: row.state, timeZone: stateTimeZone(row.state), place: statePlace(row.state) };
+}
+
+/** A rental is leased, not auctioned: an auction time on one would put it in the public Auctions search. */
+export const RENTAL_AUCTION_MESSAGE = 'A rental is leased, not auctioned. Add an open home or a by-appointment time instead.';
+function refuseRentalAuction(target: Target, kind: OpenHomeKind): void {
+  if (kind === 'auction' && (target.channel === 'rent' || target.channel === 'leased')) throw new OpenHomeError(RENTAL_AUCTION_MESSAGE);
 }
 
 async function upcoming(db: DbOrTx, listingId: string, now: Date): Promise<ExistingOpenHome[]> {
@@ -70,6 +76,8 @@ async function syncAuctionDate(db: DbOrTx, listingId: string, now: Date): Promis
 
 export type OpenHomesView = {
   status: string;
+  /** The tab offers Auction only on a sale (refuseRentalAuction). */
+  channel: string;
   timeZone: string;
   place: string;
   upcoming: ExistingOpenHome[];
@@ -91,6 +99,7 @@ export async function openHomesForListing(db: DbOrTx, actor: Actor, listingId: s
   ]);
   return {
     status: target.status,
+    channel: target.channel,
     timeZone: target.timeZone,
     place: target.place,
     upcoming: ahead,
@@ -123,6 +132,7 @@ export async function addOpenHomes(db: DbOrTx, actor: Actor, listingId: string, 
   const now = deps.now ?? new Date();
   return db.transaction(async (tx) => {
     const target = await editable(tx, actor, listingId, true);
+    refuseRentalAuction(target, input.kind);
     const slots = openHomeSlots(input, target.timeZone);
     if (!slots) throw new OpenHomeError('That time could not be read.');
     refuseUnlessOk(checkOpenHomeSlots(slots, { kind: input.kind, existing: await upcoming(tx, listingId, now), now, timeZone: target.timeZone, place: target.place, confirmedHours: input.confirmedHours }));
@@ -138,6 +148,7 @@ export async function updateOpenHome(db: DbOrTx, actor: Actor, listingId: string
   const now = deps.now ?? new Date();
   await db.transaction(async (tx) => {
     const target = await editable(tx, actor, listingId, true);
+    refuseRentalAuction(target, input.kind);
     const [row] = await tx.select({ kind: inspection.kind }).from(inspection).where(and(eq(inspection.id, id), eq(inspection.listingId, listingId))).limit(1);
     if (!row) throw new OpenHomeError('That time is no longer on this listing.');
     const slots = openHomeSlots(input, target.timeZone);
