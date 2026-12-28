@@ -2805,11 +2805,11 @@ Needs migration 0132 (`membership.member_kind`) on the database first: until it 
 | DQ3 | Add Staff | Staff chosen; Role offers only Assistant, Admin, Read-only; the hint says staff are never given work by someone else |
 | DQ4 | Invite an email already a member; one already invited; on a paid plan with every seat taken | Each says so in red under Email or at the foot; nothing is sent |
 | DQ5 | Pending invites row | "Expires in 2 d 23 h"; Copy link, Resend (new link, old one dead), Edit (opens it in the panel), Withdraw (asks first). A lapsed one says Link expired with Send new link |
-| DQ6 | Open the invite link signed out, sign up, then a second account signs in WITHOUT the link using the invited email | The first joins. The second is told an invite is waiting and to open the link; nothing is claimed (ADR 0142) |
+| DQ6 | Open the invite link signed out, sign up, confirm the email (DEV confirms), then a second confirmed account with the invited email signs in WITHOUT the link | The confirmation link returns to the invite: "Join <agency>" lands on My profile. The second is told an invite is waiting and to open the link; nothing is claimed (ADR 0142) |
 | DQ7 | The agent who joined from a quick invite | Lands on My profile: "Profile incomplete", the blue banner naming what is missing. Fill mobile, licence, a suburb, Save profile: the pill turns green, the banner on Live Hub goes away |
 | DQ8 | A staff member who joined | Lands on Live Hub (no profile page for them); Agents & Team shows them under Staff only |
 | DQ9 | Edit an agent: Agent or staff → Staff while they hold a listing or an open lead | Refused with what they still hold. Move it, then the change saves |
 | DQ10 | Edit an agent: commission share 60 | "The agency keeps 40%"; saved on their profile. The agent's own My profile has no commission field |
-| DQ11 | Try to give a lead, a contact, a listing (as its agent), a round-robin workflow or a removed member's work to a staff member | Each refuses, saying they are staff. A workflow that only messages them saves |
+| DQ11 | Give a lead or a contact (Assigned to), or a removed member's work (receiver), to a staff member; a listing or a round-robin workflow through the assistant or an import | Staff are not offered in those pickers (a staff admin sees only themselves); the server refuses each of the rest, saying they are staff. A workflow that only messages them saves |
 | DQ12 | The dossier of anyone | No "Permissions" toggles (ADR 0143); Kind shows Agent or Staff |
 | DQ13 | `/team/onboarding` | Not found: the wizard is gone; no link on the Team page leads there |
