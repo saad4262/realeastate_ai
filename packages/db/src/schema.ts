@@ -3987,7 +3987,7 @@ export const exportCode = pgTable(
     verifiedAt: timestamp('verified_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index('export_code_user_idx').on(t.userId, t.agencyId, desc(t.createdAt))],
+  (t) => [index('export_code_user_idx').on(t.userId, t.agencyId, desc(t.createdAt)), index('export_code_agency_id_fk_idx').on(t.agencyId)],
 );
 
 /**
@@ -4422,6 +4422,7 @@ export const socialPostTarget = pgTable(
     ...timestamps,
   },
   (t) => [
+    index('social_post_target_agency_id_fk_idx').on(t.agencyId),
     index('social_post_target_post_idx').on(t.postId),
     index('social_post_target_due_idx').on(t.nextCheckAt).where(sql`${t.status} in ('pending', 'processing')`),
     index('social_post_target_page_idx').on(t.socialPageId).where(sql`${t.socialPageId} is not null`),
