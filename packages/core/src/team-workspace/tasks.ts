@@ -9,13 +9,23 @@ import { can, type Actor } from '../permissions';
  */
 export const TASK_STATUSES = ['open', 'in_progress', 'done', 'cancelled'] as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];
-export const TASK_STATUS_LABELS: Record<TaskStatus, string> = { open: 'Open', in_progress: 'In progress', done: 'Done', cancelled: 'Cancelled' };
+export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
+  open: 'Open',
+  in_progress: 'In progress',
+  done: 'Done',
+  cancelled: 'Cancelled',
+};
 
 export const memberTaskInputSchema = z
   .object({
     assignedTo: z.string().uuid('Choose who it is for'),
     title: z.string().trim().min(2, 'Say what needs doing').max(200),
-    category: z.string().trim().max(40).optional().transform((s) => s || null),
+    category: z
+      .string()
+      .trim()
+      .max(40)
+      .optional()
+      .transform((s) => s || null),
     listingId: z.string().uuid().nullable().optional(),
     aboutUserId: z.string().uuid().nullable().optional(),
     /** ISO date-time or YYYY-MM-DD. */
@@ -41,7 +51,8 @@ export class MemberTaskError extends Error {
 
 function gate(actor: Actor): string {
   const a = actor.agencyId;
-  if (!a || !can(actor, 'team:manage', { type: 'team', agencyId: a })) throw new MemberTaskError('forbidden', 'Only an owner or admin can give out tasks');
+  if (!a || !can(actor, 'team:manage', { type: 'team', agencyId: a }))
+    throw new MemberTaskError('forbidden', 'Only an owner or admin can give out tasks');
   return a;
 }
 
@@ -57,7 +68,11 @@ export type MemberTaskRow = {
 };
 
 /** A member's tasks, open first then by due date. One statement. */
-export async function listMemberTasks(db: DbOrTx, actor: Actor, userId: string): Promise<MemberTaskRow[]> {
+export async function listMemberTasks(
+  db: DbOrTx,
+  actor: Actor,
+  userId: string,
+): Promise<MemberTaskRow[]> {
   const a = gate(actor);
   const rows = await db.execute<Record<string, unknown>>(sql`
     select t.id, t.title, t.category, t.status, t.due_at, t.created_at, t.listing_id, t.about_user_id,
@@ -77,24 +92,54 @@ export async function listMemberTasks(db: DbOrTx, actor: Actor, userId: string):
     category: (r.category as string) ?? null,
     status: r.status as TaskStatus,
     dueAt: r.due_at ? new Date(r.due_at as string).toISOString() : null,
-    listing: r.listing_id ? { id: r.listing_id as string, label: (r.listing_label as string) || 'A listing' } : null,
-    about: r.about_user_id ? { userId: r.about_user_id as string, name: (r.about_name as string) || 'A colleague' } : null,
+    listing: r.listing_id
+      ? { id: r.listing_id as string, label: (r.listing_label as string) || 'A listing' }
+      : null,
+    about: r.about_user_id
+      ? { userId: r.about_user_id as string, name: (r.about_name as string) || 'A colleague' }
+      : null,
     createdAt: new Date(r.created_at as string).toISOString(),
   }));
 }
 
 /** Give a task to someone in the agency. Its listing and "about" person must be the agency's too. */
-export async function createMemberTask(db: Db, actor: Actor, raw: unknown): Promise<{ id: string }> {
+export async function createMemberTask(
+  db: Db,
+  actor: Actor,
+  raw: unknown,
+): Promise<{ id: string }> {
   const a = gate(actor);
   const parsed = memberTaskInputSchema.safeParse(raw);
-  if (!parsed.success) throw new MemberTaskError('invalid', parsed.error.issues[0]?.message ?? 'That task is not valid');
+  if (!parsed.success)
+    throw new MemberTaskError(
+      'invalid',
+      parsed.error.issues[0]?.message ?? 'That task is not valid',
+    );
   const t = parsed.data;
   const inAgency = async (userId: string) =>
-    (await db.select({ id: membership.id }).from(membership).where(and(eq(membership.agencyId, a), eq(membership.userId, userId), isNull(membership.removedAt))).limit(1)).length > 0;
-  if (!(await inAgency(t.assignedTo))) throw new MemberTaskError('invalid', 'Choose someone in the agency');
-  if (t.aboutUserId && !(await inAgency(t.aboutUserId))) throw new MemberTaskError('invalid', 'Choose someone in the agency');
+    (
+      await db
+        .select({ id: membership.id })
+        .from(membership)
+        .where(
+          and(
+            eq(membership.agencyId, a),
+            eq(membership.userId, userId),
+            isNull(membership.removedAt),
+          ),
+        )
+        .limit(1)
+    ).length > 0;
+  if (!(await inAgency(t.assignedTo)))
+    throw new MemberTaskError('invalid', 'Choose someone in the agency');
+  if (t.aboutUserId && !(await inAgency(t.aboutUserId)))
+    throw new MemberTaskError('invalid', 'Choose someone in the agency');
   if (t.listingId) {
-    const [l] = await db.select({ id: listing.id }).from(listing).where(and(eq(listing.id, t.listingId), eq(listing.agencyId, a))).limit(1);
+    const [l] = await db
+      .select({ id: listing.id })
+      .from(listing)
+      .where(and(eq(listing.id, t.listingId), eq(listing.agencyId, a)))
+      .limit(1);
     if (!l) throw new MemberTaskError('invalid', 'Choose one of the agency’s listings');
   }
   const [row] = await db
@@ -115,10 +160,16 @@ export async function createMemberTask(db: Db, actor: Actor, raw: unknown): Prom
 }
 
 /** Move a task along (open → in progress → done, or cancel). Only the agency's own tasks. */
-export async function setMemberTaskStatus(db: Db, actor: Actor, taskId: string, status: unknown): Promise<void> {
+export async function setMemberTaskStatus(
+  db: Db,
+  actor: Actor,
+  taskId: string,
+  status: unknown,
+): Promise<void> {
   const a = gate(actor);
   const s = z.enum(TASK_STATUSES).safeParse(status);
-  if (!s.success || !/^[0-9a-f-]{36}$/i.test(taskId)) throw new MemberTaskError('invalid', 'That is not a task status');
+  if (!s.success || !/^[0-9a-f-]{36}$/i.test(taskId))
+    throw new MemberTaskError('invalid', 'That is not a task status');
   const done = await db
     .update(memberTask)
     .set({ status: s.data, updatedAt: sql`now()` })
@@ -128,7 +179,10 @@ export async function setMemberTaskStatus(db: Db, actor: Actor, taskId: string, 
 }
 
 /** The agency's listings still on the market, as "address (AL-00248)" labels for a task's listing picker. One statement. */
-export async function listListingLabels(db: DbOrTx, actor: Actor): Promise<{ id: string; label: string }[]> {
+export async function listListingLabels(
+  db: DbOrTx,
+  actor: Actor,
+): Promise<{ id: string; label: string }[]> {
   const a = gate(actor);
   const rows = await db.execute<{ id: string; label: string }>(sql`
     select l.id, concat_ws(' ', coalesce(p.formatted_address, concat_ws(' ', p.street_number, p.street, p.suburb)),

@@ -13,15 +13,23 @@ export const agentTargetSchema = z
   })
   .strict();
 
-export async function setAgentTarget(db: Db, actor: Actor, userId: string, raw: unknown): Promise<void> {
+export async function setAgentTarget(
+  db: Db,
+  actor: Actor,
+  userId: string,
+  raw: unknown,
+): Promise<void> {
   const a = actor.agencyId;
-  if (!a || !can(actor, 'team:manage', { type: 'team', agencyId: a })) throw new Error('Only an owner or admin can set targets');
+  if (!a || !can(actor, 'team:manage', { type: 'team', agencyId: a }))
+    throw new Error('Only an owner or admin can set targets');
   if (!/^[0-9a-f-]{36}$/i.test(userId)) throw new Error('Choose an agent');
   const p = agentTargetSchema.safeParse(raw);
   if (!p.success) throw new Error(p.error.issues[0]?.message ?? 'That target is not valid');
   const q = sql`(select date_trunc('quarter', now() at time zone ag.time_zone)::date from agency ag where ag.id = ${a})`;
   if (p.data.target === null) {
-    await db.execute(sql`delete from agent_target where agency_id = ${a} and user_id = ${userId} and metric = ${p.data.metric} and quarter_start = ${q}`);
+    await db.execute(
+      sql`delete from agent_target where agency_id = ${a} and user_id = ${userId} and metric = ${p.data.metric} and quarter_start = ${q}`,
+    );
     return;
   }
   // Only a member of this agency with an agent profile: the insert selects them, so anyone else inserts nothing.

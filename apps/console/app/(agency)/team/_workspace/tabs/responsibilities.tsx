@@ -5,7 +5,15 @@ import { getConsoleDb } from '../../../../../lib/db';
 import { TaskForm, TaskStatusSelect } from '../small-forms';
 import { Card, day } from './ui';
 
-export async function ResponsibilitiesTab({ actor, userId, listings }: { actor: Actor; userId: string; listings: { id: string; label: string }[] }) {
+export async function ResponsibilitiesTab({
+  actor,
+  userId,
+  listings,
+}: {
+  actor: Actor;
+  userId: string;
+  listings: { id: string; label: string }[];
+}) {
   const tasks = await listMemberTasks(getConsoleDb(), actor, userId);
   return (
     <div className={w.stack}>
@@ -33,7 +41,11 @@ export async function ResponsibilitiesTab({ actor, userId, listings }: { actor: 
                     <td>{[t.listing?.label, t.about?.name].filter(Boolean).join(' · ') || '—'}</td>
                     <td className={w.nowrap}>{day(t.dueAt)}</td>
                     <td>
-                      <TaskStatusSelect taskId={t.id} status={t.status} labels={TASK_STATUS_LABELS} />
+                      <TaskStatusSelect
+                        taskId={t.id}
+                        status={t.status}
+                        labels={TASK_STATUS_LABELS}
+                      />
                     </td>
                   </tr>
                 ))}

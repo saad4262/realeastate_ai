@@ -38,7 +38,13 @@ export async function CrmTab({ actor, userId }: { actor: Actor; userId: string }
                     <td>{[c.phone, c.email].filter(Boolean).join(' · ') || '—'}</td>
                     <td>{c.properties}</td>
                     <td className={w.nowrap}>{when(c.lastActivityAt)}</td>
-                    <td>{c.nextAction ? `${c.nextAction}${c.nextActionAt ? ` · ${when(c.nextActionAt)}` : ''}` : c.nextActionAt ? when(c.nextActionAt) : '—'}</td>
+                    <td>
+                      {c.nextAction
+                        ? `${c.nextAction}${c.nextActionAt ? ` · ${when(c.nextActionAt)}` : ''}`
+                        : c.nextActionAt
+                          ? when(c.nextActionAt)
+                          : '—'}
+                    </td>
                     <td className={w.right}>
                       <Link href={`/customers/${c.contactId}`} className={w.link}>
                         Open →

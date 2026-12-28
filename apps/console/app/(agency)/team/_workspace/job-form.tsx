@@ -52,16 +52,40 @@ const PLACEHOLDER: Partial<Record<Key, string>> = {
  * ADR 0144: the job facts the workspace shows, edited in place. Sends only what changed; core checks every rule
  * (who may, reports-to in the agency, CPD only for agents) and its sentence is shown as it comes.
  */
-export function JobForm({ userId, initial, agent, people }: { userId: string; initial: JobValues; agent: boolean; people: { userId: string; name: string }[] }) {
+export function JobForm({
+  userId,
+  initial,
+  agent,
+  people,
+}: {
+  userId: string;
+  initial: JobValues;
+  agent: boolean;
+  people: { userId: string; name: string }[];
+}) {
   const router = useRouter();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<JobValues>(initial);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const set = (k: Key) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const set =
+    (k: Key) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+      setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  const keys: Key[] = ['positionTitle', 'department', 'employmentType', 'reportsTo', 'officeExtension', 'workingHours', 'preferredChannel', 'mandate', 'approvalAuthority', ...(agent ? (['reivMembership', 'cpdPoints', 'cpdRequired', 'cpdYear'] as Key[]) : [])];
+  const keys: Key[] = [
+    'positionTitle',
+    'department',
+    'employmentType',
+    'reportsTo',
+    'officeExtension',
+    'workingHours',
+    'preferredChannel',
+    'mandate',
+    'approvalAuthority',
+    ...(agent ? (['reivMembership', 'cpdPoints', 'cpdRequired', 'cpdYear'] as Key[]) : []),
+  ];
 
   function save(e: React.FormEvent) {
     e.preventDefault();
@@ -69,9 +93,16 @@ export function JobForm({ userId, initial, agent, people }: { userId: string; in
     for (const k of keys) {
       if (form[k].trim() === initial[k].trim()) continue;
       const v = form[k].trim();
-      if (k === 'approvalAuthority') patch[k] = v ? v.split('\n').map((x) => x.trim()).filter(Boolean) : null;
+      if (k === 'approvalAuthority')
+        patch[k] = v
+          ? v
+              .split('\n')
+              .map((x) => x.trim())
+              .filter(Boolean)
+          : null;
       else if (k === 'reportsTo') patch[k] = v || null;
-      else if (k === 'cpdPoints' || k === 'cpdRequired' || k === 'cpdYear') patch[k] = v === '' ? null : v;
+      else if (k === 'cpdPoints' || k === 'cpdRequired' || k === 'cpdYear')
+        patch[k] = v === '' ? null : v;
       else patch[k] = v || null;
     }
     if (!Object.keys(patch).length) {
@@ -103,11 +134,18 @@ export function JobForm({ userId, initial, agent, people }: { userId: string; in
   }
 
   return (
-    <form onSubmit={save} className={s.card} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <form
+      onSubmit={save}
+      className={s.card}
+      style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
+    >
       <h3 className={s.cardTitle}>Job details</h3>
       <div className={s.grid2}>
         {keys.map((k) => (
-          <label key={k} className={`${s.field} ${k === 'mandate' || k === 'approvalAuthority' ? s.full : ''}`}>
+          <label
+            key={k}
+            className={`${s.field} ${k === 'mandate' || k === 'approvalAuthority' ? s.full : ''}`}
+          >
             <span className={s.label}>{LABELS[k]}</span>
             {k === 'reportsTo' ? (
               <select className={s.input} value={form.reportsTo} onChange={set('reportsTo')}>
@@ -121,7 +159,12 @@ export function JobForm({ userId, initial, agent, people }: { userId: string; in
                   ))}
               </select>
             ) : k === 'mandate' || k === 'approvalAuthority' ? (
-              <textarea className={`${s.input} ${s.textarea}`} value={form[k]} onChange={set(k)} maxLength={k === 'mandate' ? 2000 : 2400} />
+              <textarea
+                className={`${s.input} ${s.textarea}`}
+                value={form[k]}
+                onChange={set(k)}
+                maxLength={k === 'mandate' ? 2000 : 2400}
+              />
             ) : (
               <input
                 className={s.input}
@@ -140,7 +183,16 @@ export function JobForm({ userId, initial, agent, people }: { userId: string; in
         </div>
       ) : null}
       <div className={s.foot}>
-        <button type="button" className={s.btn} onClick={() => { setForm(initial); setError(null); setOpen(false); }} disabled={pending}>
+        <button
+          type="button"
+          className={s.btn}
+          onClick={() => {
+            setForm(initial);
+            setError(null);
+            setOpen(false);
+          }}
+          disabled={pending}
+        >
           Cancel
         </button>
         <button type="submit" className={s.btnPrimary} disabled={pending}>

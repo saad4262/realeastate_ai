@@ -40,7 +40,13 @@ export type MemberProfile = {
     approvalAuthority: string[];
   };
   office: { name: string; address: string | null } | null;
-  teams: { id: string; name: string; roleInTeam: string | null; memberCount: number; leadName: string | null }[];
+  teams: {
+    id: string;
+    name: string;
+    roleInTeam: string | null;
+    memberCount: number;
+    leadName: string | null;
+  }[];
   profile: {
     exists: boolean;
     firstName: string | null;
@@ -86,7 +92,8 @@ const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null);
  * figures, teams and direct reports). team:manage; a person outside the actor's agency is "not found".
  */
 export async function loadMember(db: DbOrTx, actor: Actor, userId: string): Promise<MemberProfile> {
-  if (!actor.agencyId || !can(actor, 'team:manage', { type: 'team', agencyId: actor.agencyId })) throw new Error('Forbidden');
+  if (!actor.agencyId || !can(actor, 'team:manage', { type: 'team', agencyId: actor.agencyId }))
+    throw new Error('Forbidden');
   if (!/^[0-9a-f-]{36}$/i.test(userId)) throw new MemberNotFound();
   const a = actor.agencyId;
   const [r] = await db.execute<Record<string, unknown>>(sql`
@@ -159,15 +166,22 @@ export async function loadMember(db: DbOrTx, actor: Actor, userId: string): Prom
       positionTitle: (r.position_title as string) ?? null,
       department: (r.department as string) ?? null,
       employmentType: (r.employment_type as string) ?? null,
-      reportsTo: r.reports_to ? { userId: r.reports_to as string, name: (r.reports_to_name as string) ?? '' } : null,
+      reportsTo: r.reports_to
+        ? { userId: r.reports_to as string, name: (r.reports_to_name as string) ?? '' }
+        : null,
       officeExtension: (r.office_extension as string) ?? null,
       workingHours: (r.working_hours as string) ?? null,
       preferredChannel: (r.preferred_channel as string) ?? null,
       mandate: (r.mandate as string) ?? null,
       approvalAuthority: (r.approval_authority as string[]) ?? [],
     },
-    office: r.office_name ? { name: r.office_name as string, address: (r.office_address as string) ?? null } : null,
-    teams: ((r.teams as MemberProfile['teams']) ?? []).map((t) => ({ ...t, memberCount: n(t.memberCount) })),
+    office: r.office_name
+      ? { name: r.office_name as string, address: (r.office_address as string) ?? null }
+      : null,
+    teams: ((r.teams as MemberProfile['teams']) ?? []).map((t) => ({
+      ...t,
+      memberCount: n(t.memberCount),
+    })),
     profile: {
       exists: Boolean(r.profile_id),
       firstName: (r.first_name as string) ?? null,
@@ -179,15 +193,25 @@ export async function loadMember(db: DbOrTx, actor: Actor, userId: string): Prom
       licenceExpiry: iso(r.licence_expiry),
       reivMembership: (r.reiv_membership as string) ?? null,
       cpdPoints: r.cpd_points === null || r.cpd_points === undefined ? null : n(r.cpd_points),
-      cpdRequired: r.cpd_required === null || r.cpd_required === undefined ? null : n(r.cpd_required),
+      cpdRequired:
+        r.cpd_required === null || r.cpd_required === undefined ? null : n(r.cpd_required),
       cpdYear: r.cpd_year === null || r.cpd_year === undefined ? null : n(r.cpd_year),
       territorySuburbs: (r.territory_suburbs as string[]) ?? [],
-      territoryRadiusKm: r.territory_radius_km === null || r.territory_radius_km === undefined ? null : n(r.territory_radius_km),
+      territoryRadiusKm:
+        r.territory_radius_km === null || r.territory_radius_km === undefined
+          ? null
+          : n(r.territory_radius_km),
       languages: (r.languages as string[]) ?? [],
       specialties: (r.specialties as string[]) ?? [],
       commissionTier: (r.commission_tier as string) ?? null,
-      commissionSplitAgent: r.commission_split_agent === null || r.commission_split_agent === undefined ? null : n(r.commission_split_agent),
-      commissionSplitAgency: r.commission_split_agency === null || r.commission_split_agency === undefined ? null : n(r.commission_split_agency),
+      commissionSplitAgent:
+        r.commission_split_agent === null || r.commission_split_agent === undefined
+          ? null
+          : n(r.commission_split_agent),
+      commissionSplitAgency:
+        r.commission_split_agency === null || r.commission_split_agency === undefined
+          ? null
+          : n(r.commission_split_agency),
       public: Boolean(r.public),
     },
     figures: {
@@ -200,7 +224,14 @@ export async function loadMember(db: DbOrTx, actor: Actor, userId: string): Prom
       openTasks: n(r.open_tasks),
       quarterVolume: n(r.quarter_volume),
     },
-    security: { mfaEnabled: Boolean(r.mfa_enabled), sessions: n(r.sessions), lastSignInAt: iso(r.last_sign_in_at) },
-    directReports: ((r.direct_reports as MemberProfile['directReports']) ?? []).map((d) => ({ ...d, online: Boolean(d.online) })),
+    security: {
+      mfaEnabled: Boolean(r.mfa_enabled),
+      sessions: n(r.sessions),
+      lastSignInAt: iso(r.last_sign_in_at),
+    },
+    directReports: ((r.direct_reports as MemberProfile['directReports']) ?? []).map((d) => ({
+      ...d,
+      online: Boolean(d.online),
+    })),
   };
 }

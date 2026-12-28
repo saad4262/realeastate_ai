@@ -15,7 +15,14 @@ export async function TeamsTab({ m }: { m: MemberProfile }) {
   return (
     <div className={w.cols}>
       <div className={w.stack}>
-        <Card title="Office & Team Membership" aside={<Link href="/team/teams" className={w.link}>Manage teams →</Link>}>
+        <Card
+          title="Office & Team Membership"
+          aside={
+            <Link href="/team/teams" className={w.link}>
+              Manage teams →
+            </Link>
+          }
+        >
           {m.teams.length ? (
             <div className={w.list}>
               {m.teams.map((t) => (
@@ -44,7 +51,14 @@ export async function TeamsTab({ m }: { m: MemberProfile }) {
                 return (
                   <div key={`${p.userId}-${p.why}`} className={w.listRow}>
                     <span>
-                      <Link href={r?.memberKind === 'staff' ? `/team/staff/${p.userId}` : `/team/agents/${p.userId}`} className={w.name}>
+                      <Link
+                        href={
+                          r?.memberKind === 'staff'
+                            ? `/team/staff/${p.userId}`
+                            : `/team/agents/${p.userId}`
+                        }
+                        className={w.name}
+                      >
                         {r?.name ?? 'A colleague'}
                       </Link>
                       <span className={w.muted} style={{ display: 'block' }}>

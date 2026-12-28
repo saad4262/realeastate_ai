@@ -20,7 +20,12 @@ function fakeDb(selects: unknown[][], returning: unknown[] = [{ id: 'task-1' }])
   };
   const db = {
     select: () => chain(),
-    insert: () => ({ values: (v: unknown) => { inserts.push(v); return { returning: async () => returning }; } }),
+    insert: () => ({
+      values: (v: unknown) => {
+        inserts.push(v);
+        return { returning: async () => returning };
+      },
+    }),
     update: () => ({ set: () => ({ where: () => ({ returning: async () => returning }) }) }),
     execute: async () => [],
   } as unknown as Db;
@@ -30,20 +35,49 @@ function fakeDb(selects: unknown[][], returning: unknown[] = [{ id: 'task-1' }])
 describe('member tasks (ADR 0144)', () => {
   it('an owner gives a task to an agency member, on an agency listing', async () => {
     const { db, inserts } = fakeDb([[{ id: 'm' }], [{ id: listingId }]]);
-    await expect(createMemberTask(db, owner, { assignedTo: staff, title: '  Pool barrier certificate ', listingId, dueAt: '2027-01-02' })).resolves.toEqual({ id: 'task-1' });
-    expect(inserts[0]).toMatchObject({ agencyId: agency, assignedTo: staff, title: 'Pool barrier certificate', listingId, createdBy: 'u-owner' });
+    await expect(
+      createMemberTask(db, owner, {
+        assignedTo: staff,
+        title: '  Pool barrier certificate ',
+        listingId,
+        dueAt: '2027-01-02',
+      }),
+    ).resolves.toEqual({ id: 'task-1' });
+    expect(inserts[0]).toMatchObject({
+      agencyId: agency,
+      assignedTo: staff,
+      title: 'Pool barrier certificate',
+      listingId,
+      createdBy: 'u-owner',
+    });
   });
 
-  it('refuses a non-admin, someone outside the agency, and another agency\'s listing', async () => {
-    await expect(createMemberTask(fakeDb([]).db, agent, { assignedTo: staff, title: 'x y' })).rejects.toThrow('owner or admin');
-    await expect(createMemberTask(fakeDb([[]]).db, owner, { assignedTo: staff, title: 'Call vendor' })).rejects.toThrow('in the agency');
-    await expect(createMemberTask(fakeDb([[{ id: 'm' }], []]).db, owner, { assignedTo: staff, title: 'Call vendor', listingId })).rejects.toThrow('agency’s listings');
+  it("refuses a non-admin, someone outside the agency, and another agency's listing", async () => {
+    await expect(
+      createMemberTask(fakeDb([]).db, agent, { assignedTo: staff, title: 'x y' }),
+    ).rejects.toThrow('owner or admin');
+    await expect(
+      createMemberTask(fakeDb([[]]).db, owner, { assignedTo: staff, title: 'Call vendor' }),
+    ).rejects.toThrow('in the agency');
+    await expect(
+      createMemberTask(fakeDb([[{ id: 'm' }], []]).db, owner, {
+        assignedTo: staff,
+        title: 'Call vendor',
+        listingId,
+      }),
+    ).rejects.toThrow('agency’s listings');
     await expect(listMemberTasks(fakeDb([]).db, agent, staff)).rejects.toThrow('owner or admin');
   });
 
   it('moves a task only within the agency, and only to a known status', async () => {
-    await expect(setMemberTaskStatus(fakeDb([]).db, owner, '55555555-5555-5555-5555-555555555555', 'done')).resolves.toBeUndefined();
-    await expect(setMemberTaskStatus(fakeDb([], []).db, owner, '55555555-5555-5555-5555-555555555555', 'done')).rejects.toThrow('not in this agency');
-    await expect(setMemberTaskStatus(fakeDb([]).db, owner, '55555555-5555-5555-5555-555555555555', 'finished')).rejects.toThrow('task status');
+    await expect(
+      setMemberTaskStatus(fakeDb([]).db, owner, '55555555-5555-5555-5555-555555555555', 'done'),
+    ).resolves.toBeUndefined();
+    await expect(
+      setMemberTaskStatus(fakeDb([], []).db, owner, '55555555-5555-5555-5555-555555555555', 'done'),
+    ).rejects.toThrow('not in this agency');
+    await expect(
+      setMemberTaskStatus(fakeDb([]).db, owner, '55555555-5555-5555-5555-555555555555', 'finished'),
+    ).rejects.toThrow('task status');
   });
 });

@@ -12,13 +12,21 @@ import type { WorkspaceKind } from './tabs';
  */
 export function WorkspaceHeader({ m, kind }: { m: MemberProfile; kind: WorkspaceKind }) {
   const base = `/team/${kind === 'staff' ? 'staff' : 'agents'}/${m.userId}`;
-  const line = [m.job.positionTitle ?? (kind === 'staff' ? 'Staff' : 'Agent'), m.teams[0]?.name ?? m.job.department, m.office?.name].filter(Boolean).join(' · ');
+  const line = [
+    m.job.positionTitle ?? (kind === 'staff' ? 'Staff' : 'Agent'),
+    m.teams[0]?.name ?? m.job.department,
+    m.office?.name,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <>
       <nav className={w.crumbs} aria-label="Breadcrumb">
         <Link href="/team">Agency Management</Link>
         <span aria-hidden>/</span>
-        <Link href={kind === 'staff' ? '/team/staff' : '/team/agents'}>{kind === 'staff' ? 'Staff' : 'Agents'}</Link>
+        <Link href={kind === 'staff' ? '/team/staff' : '/team/agents'}>
+          {kind === 'staff' ? 'Staff' : 'Agents'}
+        </Link>
         <span aria-hidden>/</span>
         <span className={w.crumbNow}>{m.name}</span>
       </nav>
@@ -68,7 +76,15 @@ export function WorkspaceHeader({ m, kind }: { m: MemberProfile; kind: Workspace
       <WorkspaceTabs
         kind={kind}
         base={base}
-        counts={kind === 'agent' ? { listings: m.figures.activeListings, leads: m.figures.openLeads, crm: m.figures.contacts } : { responsibilities: m.figures.openTasks }}
+        counts={
+          kind === 'agent'
+            ? {
+                listings: m.figures.activeListings,
+                leads: m.figures.openLeads,
+                crm: m.figures.contacts,
+              }
+            : { responsibilities: m.figures.openTasks }
+        }
       />
     </>
   );

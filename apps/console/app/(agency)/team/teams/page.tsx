@@ -20,10 +20,14 @@ export default async function TeamsPage() {
           <h1 className={w.h1}>Teams &amp; Office</h1>
           <p className={w.sub}>
             {office ? `${office.name} — ` : ''}
-            {active.length} user{active.length === 1 ? '' : 's'} across {org.teams.length} team{org.teams.length === 1 ? '' : 's'}. A team groups people and names a lead; what they may do is their role.
+            {active.length} user{active.length === 1 ? '' : 's'} across {org.teams.length} team
+            {org.teams.length === 1 ? '' : 's'}. A team groups people and names a lead; what they
+            may do is their role.
           </p>
         </div>
-        <span className={w.chip}>{org.offices.length > 1 ? `${org.offices.length} offices` : 'Single Branch Mode'}</span>
+        <span className={w.chip}>
+          {org.offices.length > 1 ? `${org.offices.length} offices` : 'Single Branch Mode'}
+        </span>
       </header>
 
       <div className={w.cols}>
@@ -56,7 +60,13 @@ export default async function TeamsPage() {
                 ) : (
                   <p className={w.insightText}>Nobody in this team yet.</p>
                 )}
-                <TeamEditor teamId={t.id} name={t.name} memberIds={t.memberIds} leadUserId={t.leadUserId} people={people} />
+                <TeamEditor
+                  teamId={t.id}
+                  name={t.name}
+                  memberIds={t.memberIds}
+                  leadUserId={t.leadUserId}
+                  people={people}
+                />
               </div>
             </section>
           ))}
@@ -84,7 +94,9 @@ export default async function TeamsPage() {
                     <p className={w.fieldValue}>
                       <strong style={{ fontWeight: 500 }}>{o.name}</strong>
                     </p>
-                    <p className={w.muted}>{[o.address, o.phone].filter(Boolean).join(' · ') || 'No address recorded'}</p>
+                    <p className={w.muted}>
+                      {[o.address, o.phone].filter(Boolean).join(' · ') || 'No address recorded'}
+                    </p>
                   </div>
                 ))
               ) : (

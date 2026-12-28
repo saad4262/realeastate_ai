@@ -4,20 +4,51 @@ import w from '@/components/team/workspace.module.css';
 /** $8.4M, $920k, $640 — the design's compact money. Numbers come from SQL; this only formats them. */
 export function money(v: number | null | undefined): string {
   if (v === null || v === undefined) return '—';
-  if (Math.abs(v) >= 1_000_000) return `$${(v / 1_000_000).toFixed(v >= 10_000_000 ? 0 : 1).replace(/\.0$/, '')}M`;
+  if (Math.abs(v) >= 1_000_000)
+    return `$${(v / 1_000_000).toFixed(v >= 10_000_000 ? 0 : 1).replace(/\.0$/, '')}M`;
   if (Math.abs(v) >= 1_000) return `$${Math.round(v / 1_000)}k`;
   return `$${Math.round(v)}`;
 }
 
 // shortcut: dates shown in Sydney time; an agency in Perth/Adelaide/Brisbane reads them an hour or so off — pass the agency's
 // time_zone through when a workspace needs exact times.
-const DAY = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Australia/Sydney' });
-const WHEN = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Sydney' });
+const DAY = new Intl.DateTimeFormat('en-AU', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'Australia/Sydney',
+});
+const WHEN = new Intl.DateTimeFormat('en-AU', {
+  day: 'numeric',
+  month: 'short',
+  hour: 'numeric',
+  minute: '2-digit',
+  timeZone: 'Australia/Sydney',
+});
 export const day = (iso: string | null | undefined) => (iso ? DAY.format(new Date(iso)) : '—');
 export const when = (iso: string | null | undefined) => (iso ? WHEN.format(new Date(iso)) : '—');
 
-export function Stat({ label, value, note, icon, tone }: { label: string; value: string | number; note?: string; icon: string; tone?: 'ok' | 'muted' | 'warn' }) {
-  const toneClass = tone === 'ok' ? w.statIconOk : tone === 'muted' ? w.statIconMuted : tone === 'warn' ? w.statIconWarn : '';
+export function Stat({
+  label,
+  value,
+  note,
+  icon,
+  tone,
+}: {
+  label: string;
+  value: string | number;
+  note?: string;
+  icon: string;
+  tone?: 'ok' | 'muted' | 'warn';
+}) {
+  const toneClass =
+    tone === 'ok'
+      ? w.statIconOk
+      : tone === 'muted'
+        ? w.statIconMuted
+        : tone === 'warn'
+          ? w.statIconWarn
+          : '';
   return (
     <div className={w.stat}>
       <span className={`${w.statIcon} ${toneClass}`} aria-hidden>
@@ -32,7 +63,19 @@ export function Stat({ label, value, note, icon, tone }: { label: string; value:
   );
 }
 
-export function Card({ title, sub, aside, children, flush }: { title: string; sub?: string; aside?: React.ReactNode; children: React.ReactNode; flush?: boolean }) {
+export function Card({
+  title,
+  sub,
+  aside,
+  children,
+  flush,
+}: {
+  title: string;
+  sub?: string;
+  aside?: React.ReactNode;
+  children: React.ReactNode;
+  flush?: boolean;
+}) {
   return (
     <section className={w.card}>
       <div className={`${w.cardHead} ${flush ? w.cardHeadRule : ''}`}>
@@ -47,7 +90,17 @@ export function Card({ title, sub, aside, children, flush }: { title: string; su
   );
 }
 
-export function Field({ label, value, mono, wide }: { label: string; value: React.ReactNode; mono?: boolean; wide?: boolean }) {
+export function Field({
+  label,
+  value,
+  mono,
+  wide,
+}: {
+  label: string;
+  value: React.ReactNode;
+  mono?: boolean;
+  wide?: boolean;
+}) {
   return (
     <div className={wide ? w.wide : undefined}>
       <dt className={w.fieldLabel}>{label}</dt>

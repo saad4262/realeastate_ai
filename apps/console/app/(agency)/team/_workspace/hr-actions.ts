@@ -1,13 +1,27 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { addHrDocument, HrError, prepareHrUpload, removeHrDocument, revealHr, saveHr, setHrAccess } from '@repo/core/team-workspace';
+import {
+  addHrDocument,
+  HrError,
+  prepareHrUpload,
+  removeHrDocument,
+  revealHr,
+  saveHr,
+  setHrAccess,
+} from '@repo/core/team-workspace';
 import { getConsoleDb } from '../../../../lib/db';
 import { requireConsoleAccess } from '../../../../lib/require-console-access';
 
 type Result<T = undefined> = { ok: true; value: T } | { ok: false; error: string };
 
-async function run<T>(fn: (db: ReturnType<typeof getConsoleDb>, actor: Awaited<ReturnType<typeof requireConsoleAccess>>['actor']) => Promise<T>, refresh = false): Promise<Result<T>> {
+async function run<T>(
+  fn: (
+    db: ReturnType<typeof getConsoleDb>,
+    actor: Awaited<ReturnType<typeof requireConsoleAccess>>['actor'],
+  ) => Promise<T>,
+  refresh = false,
+): Promise<Result<T>> {
   const { actor } = await requireConsoleAccess('agency');
   try {
     const value = await fn(getConsoleDb(), actor);
@@ -31,7 +45,11 @@ export async function saveHrAction(userId: string, patch: unknown) {
 export async function prepareHrUploadAction(userId: string, file: { type: string; size: number }) {
   return run((db, actor) => prepareHrUpload(db, actor, userId, file));
 }
-export async function addHrDocumentAction(userId: string, doc: unknown, uploadedKey: string | null) {
+export async function addHrDocumentAction(
+  userId: string,
+  doc: unknown,
+  uploadedKey: string | null,
+) {
   return run((db, actor) => addHrDocument(db, actor, userId, doc, uploadedKey), true);
 }
 export async function removeHrDocumentAction(userId: string, documentId: string) {

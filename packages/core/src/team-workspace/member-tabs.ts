@@ -1,7 +1,12 @@
 import { sql } from 'drizzle-orm';
 import type { DbOrTx } from '@repo/db';
 import { auditSentence, type AuditAction } from '../audit';
-import { ACTIVITY_LABELS, CONTACT_ROLE_LABELS, type ActivityKind, type ContactRoleKind } from '../contacts/contact-schema';
+import {
+  ACTIVITY_LABELS,
+  CONTACT_ROLE_LABELS,
+  type ActivityKind,
+  type ContactRoleKind,
+} from '../contacts/contact-schema';
 import { listingNumberLabel } from '../listings/workspace-fields';
 import { can, type Actor } from '../permissions';
 
@@ -10,7 +15,8 @@ import { can, type Actor } from '../permissions';
  * together). Every figure is SQL. team:manage; the member must be in the actor's agency (the joins say so).
  */
 function gate(actor: Actor, userId: string): string {
-  if (!actor.agencyId || !can(actor, 'team:manage', { type: 'team', agencyId: actor.agencyId })) throw new Error('Forbidden');
+  if (!actor.agencyId || !can(actor, 'team:manage', { type: 'team', agencyId: actor.agencyId }))
+    throw new Error('Forbidden');
   if (!/^[0-9a-f-]{36}$/i.test(userId)) throw new Error('Not found');
   return actor.agencyId;
 }
@@ -32,9 +38,19 @@ export type MemberListing = {
   inspections: number;
   offers: number;
 };
-export type MemberListings = { rows: MemberListing[]; active: number; underOffer: number; soldLast90: number; portfolioValue: number };
+export type MemberListings = {
+  rows: MemberListing[];
+  active: number;
+  underOffer: number;
+  soldLast90: number;
+  portfolioValue: number;
+};
 
-export async function loadMemberListings(db: DbOrTx, actor: Actor, userId: string): Promise<MemberListings> {
+export async function loadMemberListings(
+  db: DbOrTx,
+  actor: Actor,
+  userId: string,
+): Promise<MemberListings> {
   const a = gate(actor, userId);
   const rows = await db.execute<Record<string, unknown>>(sql`
     select l.id, l.listing_number, l.status, l.price_display, l.price_from, l.price_to, l.sold_price, l.sold_date, la.role,
@@ -69,7 +85,10 @@ export async function loadMemberListings(db: DbOrTx, actor: Actor, userId: strin
     rows: list,
     active: live.length,
     underOffer: list.filter((r) => r.status === 'under_offer').length,
-    soldLast90: [...rows].filter((r) => r.status === 'sold' && r.sold_date && new Date(r.sold_date as string).getTime() > ninety).length,
+    soldLast90: [...rows].filter(
+      (r) =>
+        r.status === 'sold' && r.sold_date && new Date(r.sold_date as string).getTime() > ninety,
+    ).length,
     // Price guide's top (else bottom) of every listing still on the market: SQL numbers, summed here.
     portfolioValue: live.reduce((s, r) => s + (num(r.price_to) ?? num(r.price_from) ?? 0), 0),
   };
@@ -91,7 +110,11 @@ export type MemberLead = {
 };
 export type MemberLeads = { rows: MemberLead[]; open: number; hot: number; pipelineValue: number };
 
-export async function loadMemberLeads(db: DbOrTx, actor: Actor, userId: string): Promise<MemberLeads> {
+export async function loadMemberLeads(
+  db: DbOrTx,
+  actor: Actor,
+  userId: string,
+): Promise<MemberLeads> {
   const a = gate(actor, userId);
   const rows = await db.execute<Record<string, unknown>>(sql`
     select e.id, e.contact_id, coalesce(c.name, e.name, e.email) as who, e.source, e.kind, e.status, e.offer_amount, e.ai_urgency,
@@ -120,7 +143,8 @@ export async function loadMemberLeads(db: DbOrTx, actor: Actor, userId: string):
   return {
     rows: list,
     open: list.length,
-    hot: list.filter((r) => r.kind === 'offer' || r.urgency === 'high' || r.status === 'qualified').length,
+    hot: list.filter((r) => r.kind === 'offer' || r.urgency === 'high' || r.status === 'qualified')
+      .length,
     pipelineValue: list.reduce((s, r) => s + (r.kind === 'offer' ? (r.value ?? 0) : 0), 0),
   };
 }
@@ -137,9 +161,19 @@ export type MemberContact = {
   nextAction: string | null;
   nextActionAt: string | null;
 };
-export type MemberContacts = { rows: MemberContact[]; total: number; dueToday: number; withOpenLead: number; newThisMonth: number };
+export type MemberContacts = {
+  rows: MemberContact[];
+  total: number;
+  dueToday: number;
+  withOpenLead: number;
+  newThisMonth: number;
+};
 
-export async function loadMemberContacts(db: DbOrTx, actor: Actor, userId: string): Promise<MemberContacts> {
+export async function loadMemberContacts(
+  db: DbOrTx,
+  actor: Actor,
+  userId: string,
+): Promise<MemberContacts> {
   const a = gate(actor, userId);
   const rows = await db.execute<Record<string, unknown>>(sql`
     select c.id, c.name, c.phone, c.email, c.next_action, c.next_action_at, c.created_at,
@@ -159,7 +193,9 @@ export async function loadMemberContacts(db: DbOrTx, actor: Actor, userId: strin
     rows: list.map((r) => ({
       contactId: r.id as string,
       name: (r.name as string) || 'Unnamed',
-      roles: ((r.roles as string[]) ?? []).map((x) => CONTACT_ROLE_LABELS[x as ContactRoleKind] ?? x),
+      roles: ((r.roles as string[]) ?? []).map(
+        (x) => CONTACT_ROLE_LABELS[x as ContactRoleKind] ?? x,
+      ),
       phone: (r.phone as string) ?? null,
       email: (r.email as string) ?? null,
       properties: n(r.properties),
@@ -193,10 +229,20 @@ export type MemberPerformance = {
   avgDaysOnMarket: number | null;
   rating: { average: number; count: number } | null;
   targets: { metric: TargetMetric; target: number; actual: number }[];
-  recentDeals: { listingId: string; address: string; soldPrice: number | null; soldAt: string | null; daysOnMarket: number | null }[];
+  recentDeals: {
+    listingId: string;
+    address: string;
+    soldPrice: number | null;
+    soldAt: string | null;
+    daysOnMarket: number | null;
+  }[];
 };
 
-export async function loadMemberPerformance(db: DbOrTx, actor: Actor, userId: string): Promise<MemberPerformance> {
+export async function loadMemberPerformance(
+  db: DbOrTx,
+  actor: Actor,
+  userId: string,
+): Promise<MemberPerformance> {
   const a = gate(actor, userId);
   const q = sql`date_trunc('quarter', now() at time zone ag.time_zone)`;
   const [[s], deals] = await Promise.all([
@@ -229,7 +275,12 @@ export async function loadMemberPerformance(db: DbOrTx, actor: Actor, userId: st
       order by l.sold_date desc nulls last limit 5`),
   ]);
   const rating = s?.rating as { average: number | null; count: number } | null;
-  const actual: Record<TargetMetric, number> = { volume: n(s?.volume), listings: n(s?.new_listings), appraisals: n(s?.appraisals), sales: n(s?.sold) };
+  const actual: Record<TargetMetric, number> = {
+    volume: n(s?.volume),
+    listings: n(s?.new_listings),
+    appraisals: n(s?.appraisals),
+    sales: n(s?.sold),
+  };
   return {
     quarterStart: String(s?.quarter_start ?? '').slice(0, 10),
     volume: actual.volume,
@@ -238,9 +289,12 @@ export async function loadMemberPerformance(db: DbOrTx, actor: Actor, userId: st
     newListings: actual.listings,
     appraisals: actual.appraisals,
     avgDaysOnMarket: num(s?.avg_dom),
-    rating: rating && rating.count ? { average: Number(rating.average), count: n(rating.count) } : null,
+    rating:
+      rating && rating.count ? { average: Number(rating.average), count: n(rating.count) } : null,
     targets: ((s?.targets as { metric: string; target: unknown }[]) ?? [])
-      .filter((t): t is { metric: TargetMetric; target: unknown } => (TARGET_METRICS as readonly string[]).includes(t.metric))
+      .filter((t): t is { metric: TargetMetric; target: unknown } =>
+        (TARGET_METRICS as readonly string[]).includes(t.metric),
+      )
       .map((t) => ({ metric: t.metric, target: n(t.target), actual: actual[t.metric] })),
     recentDeals: [...deals].map((d) => ({
       listingId: d.id as string,
@@ -253,10 +307,20 @@ export async function loadMemberPerformance(db: DbOrTx, actor: Actor, userId: st
 }
 
 // ── Activity & History ───────────────────────────────────────────
-export type MemberActivity = { at: string; text: string; detail: string | null; href: string | null };
+export type MemberActivity = {
+  at: string;
+  text: string;
+  detail: string | null;
+  href: string | null;
+};
 
 /** Their audit entries (as actor or subject) and their CRM activity, newest first. One statement. */
-export async function loadMemberActivity(db: DbOrTx, actor: Actor, userId: string, limit = 40): Promise<MemberActivity[]> {
+export async function loadMemberActivity(
+  db: DbOrTx,
+  actor: Actor,
+  userId: string,
+  limit = 40,
+): Promise<MemberActivity[]> {
   const a = gate(actor, userId);
   const rows = await db.execute<Record<string, unknown>>(sql`
     (select 'audit' as src, al.created_at as at, al.action as kind, al.detail, su.name as subject_name, null::uuid as contact_id,
@@ -270,10 +334,24 @@ export async function loadMemberActivity(db: DbOrTx, actor: Actor, userId: strin
     order by at desc limit ${Math.min(Math.max(limit, 1), 100)}`);
   return [...rows].map((r) => {
     if (r.src === 'audit') {
-      const text = auditSentence({ action: r.kind as AuditAction, subjectName: (r.subject_name as string) ?? null, detail: (r.detail as Record<string, unknown>) ?? {} });
-      return { at: iso(r.at)!, text, detail: r.by_them ? 'Team & security' : 'Done to them · Team & security', href: null };
+      const text = auditSentence({
+        action: r.kind as AuditAction,
+        subjectName: (r.subject_name as string) ?? null,
+        detail: (r.detail as Record<string, unknown>) ?? {},
+      });
+      return {
+        at: iso(r.at)!,
+        text,
+        detail: r.by_them ? 'Team & security' : 'Done to them · Team & security',
+        href: null,
+      };
     }
     const label = ACTIVITY_LABELS[r.kind as ActivityKind] ?? String(r.kind).replace(/_/g, ' ');
-    return { at: iso(r.at)!, text: `${label}${r.contact_name ? ` — ${r.contact_name as string}` : ''}`, detail: 'CRM', href: r.contact_id ? `/customers/${r.contact_id as string}` : null };
+    return {
+      at: iso(r.at)!,
+      text: `${label}${r.contact_name ? ` — ${r.contact_name as string}` : ''}`,
+      detail: 'CRM',
+      href: r.contact_id ? `/customers/${r.contact_id as string}` : null,
+    };
   });
 }

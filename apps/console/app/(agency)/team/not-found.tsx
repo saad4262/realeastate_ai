@@ -10,7 +10,9 @@ export default function TeamNotFound() {
         <div className={w.cardHead}>
           <div>
             <h1 className={w.cardTitle}>Not in your agency</h1>
-            <p className={w.cardSub}>This person is not a member of your agency, was removed, or the link is wrong.</p>
+            <p className={w.cardSub}>
+              This person is not a member of your agency, was removed, or the link is wrong.
+            </p>
           </div>
         </div>
         <div className={w.cardBody}>

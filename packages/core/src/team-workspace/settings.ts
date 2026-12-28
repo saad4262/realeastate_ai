@@ -24,7 +24,10 @@ export type AgencySettingsSummary = {
 };
 
 /** ADR 0144: the Agency Settings tab — a summary of what the settings pages hold. Two statements, run together. team:manage. */
-export async function loadAgencySettingsSummary(db: DbOrTx, actor: Actor): Promise<AgencySettingsSummary> {
+export async function loadAgencySettingsSummary(
+  db: DbOrTx,
+  actor: Actor,
+): Promise<AgencySettingsSummary> {
   const a = actor.agencyId;
   if (!a || !can(actor, 'team:manage', { type: 'team', agencyId: a })) throw new Error('Forbidden');
   const [[r], audit] = await Promise.all([
@@ -47,7 +50,9 @@ export async function loadAgencySettingsSummary(db: DbOrTx, actor: Actor): Promi
     plan,
     billingStatus: (r?.billing_status as string) ?? null,
     trialEndsAt: r?.trial_ends_at ? new Date(r.trial_ends_at as string).toISOString() : null,
-    currentPeriodEnd: r?.current_period_end ? new Date(r.current_period_end as string).toISOString() : null,
+    currentPeriodEnd: r?.current_period_end
+      ? new Date(r.current_period_end as string).toISOString()
+      : null,
     timeZone: (r?.time_zone as string) ?? 'Australia/Sydney',
     seatsUsed: members,
     seatLimit: isPaidPlan(plan) ? planNumbers(plan).seats : null,
@@ -55,6 +60,10 @@ export async function loadAgencySettingsSummary(db: DbOrTx, actor: Actor): Promi
     mfaMembers: Number(r?.mfa_members ?? 0),
     sendsPaused: Boolean(r?.sends_paused),
     office: (r?.office as { name: string; address: string | null }) ?? null,
-    audit: audit.map((x) => ({ at: new Date(x.createdAt).toISOString(), who: x.actorName, text: auditSentence(x) })),
+    audit: audit.map((x) => ({
+      at: new Date(x.createdAt).toISOString(),
+      who: x.actorName,
+      text: auditSentence(x),
+    })),
   };
 }

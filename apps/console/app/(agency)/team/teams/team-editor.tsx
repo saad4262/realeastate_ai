@@ -4,7 +4,12 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { useToast } from '@/components/toast';
 import s from '@/components/team/stitch-forms.module.css';
-import { createTeamAction, deleteTeamAction, renameTeamAction, setTeamMembersAction } from '../_workspace/actions';
+import {
+  createTeamAction,
+  deleteTeamAction,
+  renameTeamAction,
+  setTeamMembersAction,
+} from '../_workspace/actions';
 
 type Person = { userId: string; name: string; kind: 'agent' | 'staff' };
 
@@ -39,7 +44,13 @@ export function NewTeam() {
     >
       <label className={s.field} style={{ minWidth: 220 }}>
         <span className={s.label}>New team</span>
-        <input className={s.input} value={name} onChange={(e) => setName(e.target.value)} placeholder="Sales Team" maxLength={80} />
+        <input
+          className={s.input}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Sales Team"
+          maxLength={80}
+        />
       </label>
       <button type="submit" className={s.btnPrimary} disabled={pending || name.trim().length < 2}>
         Add team
@@ -49,7 +60,19 @@ export function NewTeam() {
 }
 
 /** ADR 0144: one team's name, members and lead, saved together. */
-export function TeamEditor({ teamId, name, memberIds, leadUserId, people }: { teamId: string; name: string; memberIds: string[]; leadUserId: string | null; people: Person[] }) {
+export function TeamEditor({
+  teamId,
+  name,
+  memberIds,
+  leadUserId,
+  people,
+}: {
+  teamId: string;
+  name: string;
+  memberIds: string[];
+  leadUserId: string | null;
+  people: Person[];
+}) {
   const { pending, run } = useSave();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState(name);
@@ -69,19 +92,41 @@ export function TeamEditor({ teamId, name, memberIds, leadUserId, people }: { te
     if (lead === id) setLead('');
   };
   return (
-    <div className={s.card} style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 10 }}>
+    <div
+      className={s.card}
+      style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 10 }}
+    >
       <label className={s.field}>
         <span className={s.label}>Team name</span>
-        <input className={s.input} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
+        <input
+          className={s.input}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          maxLength={80}
+        />
       </label>
       <fieldset style={{ border: 0, margin: 0, padding: 0 }}>
         <legend className={s.label}>Members</legend>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 6, marginTop: 6 }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+            gap: 6,
+            marginTop: 6,
+          }}
+        >
           {people.map((p) => (
             <label key={p.userId} className={s.kind} style={{ padding: 8 }}>
-              <input type="checkbox" checked={members.includes(p.userId)} onChange={() => toggle(p.userId)} />
+              <input
+                type="checkbox"
+                checked={members.includes(p.userId)}
+                onChange={() => toggle(p.userId)}
+              />
               <span>
-                {p.name} <span className={s.hint} style={{ display: 'inline' }}>· {p.kind === 'staff' ? 'Staff' : 'Agent'}</span>
+                {p.name}{' '}
+                <span className={s.hint} style={{ display: 'inline' }}>
+                  · {p.kind === 'staff' ? 'Staff' : 'Agent'}
+                </span>
               </span>
             </label>
           ))}
@@ -106,7 +151,8 @@ export function TeamEditor({ teamId, name, memberIds, leadUserId, people }: { te
           className={s.btnDanger}
           disabled={pending}
           onClick={() => {
-            if (window.confirm(`Delete the team “${name}”? Its members stay in the agency.`)) run(() => deleteTeamAction(teamId), 'Team deleted');
+            if (window.confirm(`Delete the team “${name}”? Its members stay in the agency.`))
+              run(() => deleteTeamAction(teamId), 'Team deleted');
           }}
         >
           Delete team

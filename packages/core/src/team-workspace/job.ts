@@ -28,7 +28,10 @@ export const memberJobPatchSchema = z
     workingHours: text(80),
     preferredChannel: text(60),
     mandate: text(2000),
-    approvalAuthority: z.array(z.string().trim().min(1).max(200)).max(12, 'Up to 12 lines').nullable(),
+    approvalAuthority: z
+      .array(z.string().trim().min(1).max(200))
+      .max(12, 'Up to 12 lines')
+      .nullable(),
     reivMembership: text(120),
     cpdPoints: points,
     cpdRequired: points,
@@ -51,42 +54,80 @@ export class MemberJobError extends Error {
 }
 
 /** Save job facts for one member of the actor's agency. One transaction; the audit names the fields, never values. */
-export async function editMemberJob(db: Db, actor: Actor, userId: string, raw: unknown): Promise<{ changed: string[] }> {
+export async function editMemberJob(
+  db: Db,
+  actor: Actor,
+  userId: string,
+  raw: unknown,
+): Promise<{ changed: string[] }> {
   const agencyId = actor.agencyId;
-  if (!agencyId || !can(actor, 'team:manage', { type: 'team', agencyId })) throw new MemberJobError('forbidden', 'Only an owner or admin can change this');
+  if (!agencyId || !can(actor, 'team:manage', { type: 'team', agencyId }))
+    throw new MemberJobError('forbidden', 'Only an owner or admin can change this');
   const parsed = memberJobPatchSchema.safeParse(raw);
-  if (!parsed.success) throw new MemberJobError('invalid', parsed.error.issues[0]?.message ?? 'Those details are not valid');
+  if (!parsed.success)
+    throw new MemberJobError(
+      'invalid',
+      parsed.error.issues[0]?.message ?? 'Those details are not valid',
+    );
   const p = parsed.data;
-  if (p.reportsTo === userId) throw new MemberJobError('invalid', 'Someone cannot report to themselves');
+  if (p.reportsTo === userId)
+    throw new MemberJobError('invalid', 'Someone cannot report to themselves');
 
   const [target] = await db
     .select({ id: membership.id, hasProfile: agentProfile.id })
     .from(membership)
     .leftJoin(agentProfile, eq(agentProfile.userId, membership.userId))
-    .where(and(eq(membership.agencyId, agencyId), eq(membership.userId, userId), isNull(membership.removedAt)))
+    .where(
+      and(
+        eq(membership.agencyId, agencyId),
+        eq(membership.userId, userId),
+        isNull(membership.removedAt),
+      ),
+    )
     .limit(1);
   if (!target) throw new MemberJobError('not_found', 'That person is not in this agency');
   if (p.reportsTo) {
     const [boss] = await db
       .select({ id: membership.id })
       .from(membership)
-      .where(and(eq(membership.agencyId, agencyId), eq(membership.userId, p.reportsTo), isNull(membership.removedAt)))
+      .where(
+        and(
+          eq(membership.agencyId, agencyId),
+          eq(membership.userId, p.reportsTo),
+          isNull(membership.removedAt),
+        ),
+      )
       .limit(1);
     if (!boss) throw new MemberJobError('invalid', 'Choose someone in the agency');
   }
-  if (PROFILE_FIELDS.some((f) => f in p) && !target.hasProfile) throw new MemberJobError('invalid', 'REIV and CPD are for agents');
+  if (PROFILE_FIELDS.some((f) => f in p) && !target.hasProfile)
+    throw new MemberJobError('invalid', 'REIV and CPD are for agents');
 
   const { reivMembership, cpdPoints, cpdRequired, cpdYear, ...job } = p;
-  const profileSet = Object.fromEntries(Object.entries({ reivMembership, cpdPoints, cpdRequired, cpdYear }).filter(([k]) => k in p));
+  const profileSet = Object.fromEntries(
+    Object.entries({ reivMembership, cpdPoints, cpdRequired, cpdYear }).filter(([k]) => k in p),
+  );
   const changed = Object.keys(p);
   await db.transaction(async (tx) => {
     if (Object.keys(job).length) {
-      await tx.update(membership).set({ ...job, updatedAt: sql`now()` }).where(eq(membership.id, target.id));
+      await tx
+        .update(membership)
+        .set({ ...job, updatedAt: sql`now()` })
+        .where(eq(membership.id, target.id));
     }
     if (Object.keys(profileSet).length) {
-      await tx.update(agentProfile).set({ ...profileSet, updatedAt: sql`now()` }).where(eq(agentProfile.userId, userId));
+      await tx
+        .update(agentProfile)
+        .set({ ...profileSet, updatedAt: sql`now()` })
+        .where(eq(agentProfile.userId, userId));
     }
-    await recordAudit(tx, { agencyId, actorUserId: actor.userId, action: 'member_edited', subjectUserId: userId, detail: { fields: changed } });
+    await recordAudit(tx, {
+      agencyId,
+      actorUserId: actor.userId,
+      action: 'member_edited',
+      subjectUserId: userId,
+      detail: { fields: changed },
+    });
   });
   return { changed };
 }

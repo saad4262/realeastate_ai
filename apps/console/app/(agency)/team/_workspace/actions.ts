@@ -1,14 +1,29 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createMemberTask, createTeam, deleteTeam, editMemberJob, renameTeam, setTeamMembers, TeamWriteError, MemberJobError, MemberTaskError, setAgentTarget, setMemberTaskStatus } from '@repo/core/team-workspace';
+import {
+  createMemberTask,
+  createTeam,
+  deleteTeam,
+  editMemberJob,
+  renameTeam,
+  setTeamMembers,
+  TeamWriteError,
+  MemberJobError,
+  MemberTaskError,
+  setAgentTarget,
+  setMemberTaskStatus,
+} from '@repo/core/team-workspace';
 import { getConsoleDb } from '../../../../lib/db';
 import { requireConsoleAccess } from '../../../../lib/require-console-access';
 
 export type WorkspaceActionResult = { ok: true } | { ok: false; error: string };
 
 /** ADR 0144: position, department, reports to, extension, hours, channel, mandate, approval authority, REIV, CPD. */
-export async function editMemberJobAction(userId: string, patch: unknown): Promise<WorkspaceActionResult> {
+export async function editMemberJobAction(
+  userId: string,
+  patch: unknown,
+): Promise<WorkspaceActionResult> {
   const { actor } = await requireConsoleAccess('agency');
   try {
     await editMemberJob(getConsoleDb(), actor, userId, patch);
@@ -22,7 +37,11 @@ export async function editMemberJobAction(userId: string, patch: unknown): Promi
 }
 
 /** ADR 0144: an agent's target for this quarter (null clears it). */
-export async function setAgentTargetAction(userId: string, metric: string, target: number | null): Promise<WorkspaceActionResult> {
+export async function setAgentTargetAction(
+  userId: string,
+  metric: string,
+  target: number | null,
+): Promise<WorkspaceActionResult> {
   const { actor } = await requireConsoleAccess('agency');
   try {
     await setAgentTarget(getConsoleDb(), actor, userId, { metric, target });
@@ -47,7 +66,10 @@ export async function createMemberTaskAction(input: unknown): Promise<WorkspaceA
   }
 }
 
-export async function setMemberTaskStatusAction(taskId: string, status: string): Promise<WorkspaceActionResult> {
+export async function setMemberTaskStatusAction(
+  taskId: string,
+  status: string,
+): Promise<WorkspaceActionResult> {
   const { actor } = await requireConsoleAccess('agency');
   try {
     await setMemberTaskStatus(getConsoleDb(), actor, taskId, status);
@@ -59,7 +81,12 @@ export async function setMemberTaskStatusAction(taskId: string, status: string):
   }
 }
 
-async function teamWrite(fn: (db: ReturnType<typeof getConsoleDb>, actor: Awaited<ReturnType<typeof requireConsoleAccess>>['actor']) => Promise<unknown>): Promise<WorkspaceActionResult> {
+async function teamWrite(
+  fn: (
+    db: ReturnType<typeof getConsoleDb>,
+    actor: Awaited<ReturnType<typeof requireConsoleAccess>>['actor'],
+  ) => Promise<unknown>,
+): Promise<WorkspaceActionResult> {
   const { actor } = await requireConsoleAccess('agency');
   try {
     await fn(getConsoleDb(), actor);
@@ -82,6 +109,10 @@ export async function renameTeamAction(teamId: string, name: string) {
 export async function deleteTeamAction(teamId: string) {
   return teamWrite((db, actor) => deleteTeam(db, actor, teamId));
 }
-export async function setTeamMembersAction(teamId: string, userIds: string[], leadUserId: string | null) {
+export async function setTeamMembersAction(
+  teamId: string,
+  userIds: string[],
+  leadUserId: string | null,
+) {
   return teamWrite((db, actor) => setTeamMembers(db, actor, teamId, { userIds, leadUserId }));
 }

@@ -29,14 +29,26 @@ export default async function TeamSettingsPage() {
       <header className={w.head}>
         <div>
           <h1 className={w.h1}>Agency Profile, Security &amp; Settings</h1>
-          <p className={w.sub}>{s.name} — licensing, sign-in security, audit log, plan and the AI rules every member works under.</p>
+          <p className={w.sub}>
+            {s.name} — licensing, sign-in security, audit log, plan and the AI rules every member
+            works under.
+          </p>
         </div>
       </header>
       <div className={w.cols} style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)' }}>
         {card(
           'Agency Profile',
           <p className={w.insightText}>
-            {[s.name, s.abn ? `ABN ${s.abn}` : null, s.office ? `${s.office.name}${s.office.address ? `, ${s.office.address}` : ''}` : null, `Time zone ${s.timeZone}`].filter(Boolean).join(' · ')}
+            {[
+              s.name,
+              s.abn ? `ABN ${s.abn}` : null,
+              s.office
+                ? `${s.office.name}${s.office.address ? `, ${s.office.address}` : ''}`
+                : null,
+              `Time zone ${s.timeZone}`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </p>,
           '/settings/profile',
           'Edit profile',
@@ -48,7 +60,9 @@ export default async function TeamSettingsPage() {
             {` · ${s.seatsUsed}${s.seatLimit !== null ? ` / ${s.seatLimit}` : ''} seats used`}
             {s.trialEndsAt ? ` · Trial ends ${day(s.trialEndsAt)}` : ''}
             {s.currentPeriodEnd ? ` · Next billing ${day(s.currentPeriodEnd)}` : ''}
-            {s.billingStatus && s.billingStatus !== 'active' ? ` · Billing: ${s.billingStatus}` : ''}
+            {s.billingStatus && s.billingStatus !== 'active'
+              ? ` · Billing: ${s.billingStatus}`
+              : ''}
           </p>,
           '/settings',
           'Settings',
@@ -56,8 +70,9 @@ export default async function TeamSettingsPage() {
         {card(
           'Sign-in Security',
           <p className={w.insightText}>
-            Two-factor sign-in set up by {s.mfaMembers} of {s.members} active member{s.members === 1 ? '' : 's'}. Team pages ask for a recent second factor
-            before changes.{s.sendsPaused ? ' Outgoing sends are paused.' : ''}
+            Two-factor sign-in set up by {s.mfaMembers} of {s.members} active member
+            {s.members === 1 ? '' : 's'}. Team pages ask for a recent second factor before changes.
+            {s.sendsPaused ? ' Outgoing sends are paused.' : ''}
           </p>,
           '/security',
           'Your security',
@@ -65,8 +80,8 @@ export default async function TeamSettingsPage() {
         {card(
           'AI & Automation Policy',
           <p className={w.insightText}>
-            AI writes drafts and summaries; listing copy is never published without a person, and offers are never accepted by AI. Each skill can be
-            switched on or off for the agency.
+            AI writes drafts and summaries; listing copy is never published without a person, and
+            offers are never accepted by AI. Each skill can be switched on or off for the agency.
           </p>,
           '/skills',
           'Skills',

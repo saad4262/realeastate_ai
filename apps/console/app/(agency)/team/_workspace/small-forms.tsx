@@ -7,7 +7,17 @@ import s from '@/components/team/stitch-forms.module.css';
 import { createMemberTaskAction, setAgentTargetAction, setMemberTaskStatusAction } from './actions';
 
 /** One target, edited in place: a number, Save, or empty to clear. */
-export function TargetForm({ userId, metric, label, current }: { userId: string; metric: string; label: string; current: number | null }) {
+export function TargetForm({
+  userId,
+  metric,
+  label,
+  current,
+}: {
+  userId: string;
+  metric: string;
+  label: string;
+  current: number | null;
+}) {
   const router = useRouter();
   const { toast } = useToast();
   const [v, setV] = useState(current === null ? '' : String(current));
@@ -27,7 +37,15 @@ export function TargetForm({ userId, metric, label, current }: { userId: string;
       <label className={s.label} style={{ minWidth: 150 }} htmlFor={`t-${metric}`}>
         {label}
       </label>
-      <input id={`t-${metric}`} className={s.input} style={{ marginTop: 0, maxWidth: 140 }} inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} placeholder="No target" />
+      <input
+        id={`t-${metric}`}
+        className={s.input}
+        style={{ marginTop: 0, maxWidth: 140 }}
+        inputMode="decimal"
+        value={v}
+        onChange={(e) => setV(e.target.value)}
+        placeholder="No target"
+      />
       <button type="submit" className={s.btn} disabled={pending}>
         {pending ? 'Saving…' : 'Set'}
       </button>
@@ -52,7 +70,13 @@ export function TaskForm({
   const router = useRouter();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
-  const [f, setF] = useState({ title: '', category: '', listingId: '', dueAt: '', assignedTo: userId ?? '' });
+  const [f, setF] = useState({
+    title: '',
+    category: '',
+    listingId: '',
+    dueAt: '',
+    assignedTo: userId ?? '',
+  });
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   if (!open)
@@ -72,7 +96,14 @@ export function TaskForm({
         e.preventDefault();
         setError(null);
         start(async () => {
-          const r = await createMemberTaskAction({ assignedTo: f.assignedTo, title: f.title, category: f.category, listingId: f.listingId || null, dueAt: f.dueAt, teamThreadId: threadId ?? null });
+          const r = await createMemberTaskAction({
+            assignedTo: f.assignedTo,
+            title: f.title,
+            category: f.category,
+            listingId: f.listingId || null,
+            dueAt: f.dueAt,
+            teamThreadId: threadId ?? null,
+          });
           if (!r.ok) return setError(r.error);
           toast({ variant: 'success', title: 'Task given' });
           setF({ title: '', category: '', listingId: '', dueAt: '', assignedTo: userId ?? '' });
@@ -85,7 +116,11 @@ export function TaskForm({
         {people ? (
           <label className={`${s.field} ${s.full}`}>
             <span className={s.label}>For</span>
-            <select className={s.input} value={f.assignedTo} onChange={(e) => setF({ ...f, assignedTo: e.target.value })}>
+            <select
+              className={s.input}
+              value={f.assignedTo}
+              onChange={(e) => setF({ ...f, assignedTo: e.target.value })}
+            >
               <option value="">Choose who it is for</option>
               {people.map((p) => (
                 <option key={p.userId} value={p.userId}>
@@ -97,19 +132,38 @@ export function TaskForm({
         ) : null}
         <label className={`${s.field} ${s.full}`}>
           <span className={s.label}>Task / responsibility</span>
-          <input className={s.input} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Pool barrier compliance certificate — 12 Smith St" />
+          <input
+            className={s.input}
+            value={f.title}
+            onChange={(e) => setF({ ...f, title: e.target.value })}
+            placeholder="Pool barrier compliance certificate — 12 Smith St"
+          />
         </label>
         <label className={s.field}>
           <span className={s.label}>Category</span>
-          <input className={s.input} value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} placeholder="Compliance" />
+          <input
+            className={s.input}
+            value={f.category}
+            onChange={(e) => setF({ ...f, category: e.target.value })}
+            placeholder="Compliance"
+          />
         </label>
         <label className={s.field}>
           <span className={s.label}>Due</span>
-          <input className={s.input} type="date" value={f.dueAt} onChange={(e) => setF({ ...f, dueAt: e.target.value })} />
+          <input
+            className={s.input}
+            type="date"
+            value={f.dueAt}
+            onChange={(e) => setF({ ...f, dueAt: e.target.value })}
+          />
         </label>
         <label className={`${s.field} ${s.full}`}>
           <span className={s.label}>Linked listing (optional)</span>
-          <select className={s.input} value={f.listingId} onChange={(e) => setF({ ...f, listingId: e.target.value })}>
+          <select
+            className={s.input}
+            value={f.listingId}
+            onChange={(e) => setF({ ...f, listingId: e.target.value })}
+          >
             <option value="">None</option>
             {listings.map((l) => (
               <option key={l.id} value={l.id}>
@@ -137,7 +191,15 @@ export function TaskForm({
 }
 
 /** A task's status, changed in place. */
-export function TaskStatusSelect({ taskId, status, labels }: { taskId: string; status: string; labels: Record<string, string> }) {
+export function TaskStatusSelect({
+  taskId,
+  status,
+  labels,
+}: {
+  taskId: string;
+  status: string;
+  labels: Record<string, string>;
+}) {
   const router = useRouter();
   const { toast } = useToast();
   const [pending, start] = useTransition();

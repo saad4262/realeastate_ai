@@ -8,7 +8,11 @@ import { Card, when } from './ui';
 export async function ActivityTab({ actor, userId }: { actor: Actor; userId: string }) {
   const items = await loadMemberActivity(getConsoleDb(), actor, userId);
   return (
-    <Card title="Chronological Activity & Audit Log" sub={`Their CRM work and every team or security change by or to them · latest ${items.length}`} flush>
+    <Card
+      title="Chronological Activity & Audit Log"
+      sub={`Their CRM work and every team or security change by or to them · latest ${items.length}`}
+      flush
+    >
       {items.length ? (
         <ul className={w.timeline}>
           {items.map((i, n) => (
@@ -22,7 +26,11 @@ export async function ActivityTab({ actor, userId }: { actor: Actor; userId: str
                 ) : (
                   <span className={w.fieldValue}>{i.text}</span>
                 )}
-                {i.detail ? <span className={w.muted} style={{ display: 'block' }}>{i.detail}</span> : null}
+                {i.detail ? (
+                  <span className={w.muted} style={{ display: 'block' }}>
+                    {i.detail}
+                  </span>
+                ) : null}
               </span>
               <span className={`${w.muted} ${w.nowrap}`}>{when(i.at)}</span>
             </li>

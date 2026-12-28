@@ -1,7 +1,13 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { listListingLabels } from '@repo/core/team-workspace';
-import { getTeamThread, listColleagues, listTeamThreads, TeamMessageError, type TeamThreadView } from '@repo/core/team-messages';
+import {
+  getTeamThread,
+  listColleagues,
+  listTeamThreads,
+  TeamMessageError,
+  type TeamThreadView,
+} from '@repo/core/team-messages';
 import f from '@/components/team/stitch-forms.module.css';
 import w from '@/components/team/workspace.module.css';
 import { NewTeamMessage, TeamMarkRead, TeamReply } from '@/components/team-messages/islands';
@@ -12,7 +18,13 @@ import { getTeamRoster } from '../../../../lib/team-roster';
 import { initialsOf } from '../member-table';
 import { TaskForm } from '../_workspace/small-forms';
 
-const TIME = new Intl.DateTimeFormat('en-AU', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short', timeZone: 'Australia/Sydney' });
+const TIME = new Intl.DateTimeFormat('en-AU', {
+  hour: 'numeric',
+  minute: '2-digit',
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'Australia/Sydney',
+});
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim() || '';
 
 /**
@@ -20,7 +32,11 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?
  * a "channel", only the people on it read it, and replies by email land back here. "Create task from chat" gives
  * someone a member_task tied to the conversation.
  */
-export default async function TeamChatPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default async function TeamChatPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const params = await searchParams;
   const withUser = one(params.with);
   if (withUser) redirect(`/team/chat?new=1&to=${encodeURIComponent(withUser)}`);
@@ -28,7 +44,11 @@ export default async function TeamChatPage({ searchParams }: { searchParams: Pro
   const actor = (await loadActor(session.actor.userId)) ?? session.actor;
   const db = getConsoleDb();
   const starting = one(params.new) === '1';
-  const [list, { roster }, labels] = await Promise.all([listTeamThreads(db, actor), getTeamRoster(), listListingLabels(db, session.actor)]);
+  const [list, { roster }, labels] = await Promise.all([
+    listTeamThreads(db, actor),
+    getTeamRoster(),
+    listListingLabels(db, session.actor),
+  ]);
   const threadId = one(params.thread) || (!starting ? (list.rows[0]?.id ?? '') : '');
   let view: TeamThreadView | null = null;
   let problem: string | null = null;
@@ -41,14 +61,19 @@ export default async function TeamChatPage({ searchParams }: { searchParams: Pro
   }
   const colleagues = starting ? await listColleagues(db, actor) : [];
   const online = roster.filter((r) => r.online && r.userId !== actor.userId);
-  const people = roster.filter((r) => r.status === 'active').map((r) => ({ userId: r.userId, name: r.name }));
+  const people = roster
+    .filter((r) => r.status === 'active')
+    .map((r) => ({ userId: r.userId, name: r.name }));
 
   return (
     <div className={`${f.root} ${w.page}`}>
       <header className={w.head}>
         <div>
           <h1 className={w.h1}>Team Chat &amp; Online Agents</h1>
-          <p className={w.sub}>Coordinate tasks, open homes and handovers. Only the people on a conversation can read it; replies by email land here.</p>
+          <p className={w.sub}>
+            Coordinate tasks, open homes and handovers. Only the people on a conversation can read
+            it; replies by email land here.
+          </p>
         </div>
         <div className={w.actions}>
           <span className={f.pillOk}>
@@ -65,11 +90,22 @@ export default async function TeamChatPage({ searchParams }: { searchParams: Pro
         </div>
       </header>
 
-      <div className={w.cols} style={{ gridTemplateColumns: 'minmax(240px, 1fr) minmax(0, 2.4fr)' }}>
+      <div
+        className={w.cols}
+        style={{ gridTemplateColumns: 'minmax(240px, 1fr) minmax(0, 2.4fr)' }}
+      >
         <aside className={w.stack}>
           <section className={w.card}>
             <div className={w.cardHead}>
-              <h2 className={w.cardTitle} style={{ fontSize: 13, fontFamily: 'var(--f-body)', fontWeight: 600, letterSpacing: 0.4 }}>
+              <h2
+                className={w.cardTitle}
+                style={{
+                  fontSize: 13,
+                  fontFamily: 'var(--f-body)',
+                  fontWeight: 600,
+                  letterSpacing: 0.4,
+                }}
+              >
                 CHANNELS
               </h2>
             </div>
@@ -77,9 +113,24 @@ export default async function TeamChatPage({ searchParams }: { searchParams: Pro
               {list.rows.length ? (
                 <div className={w.list}>
                   {list.rows.map((r) => (
-                    <Link key={r.id} href={`/team/chat?thread=${r.id}`} className={w.listRow} style={{ textDecoration: 'none', background: r.id === view?.id ? 'var(--blue-bg)' : undefined }}>
+                    <Link
+                      key={r.id}
+                      href={`/team/chat?thread=${r.id}`}
+                      className={w.listRow}
+                      style={{
+                        textDecoration: 'none',
+                        background: r.id === view?.id ? 'var(--blue-bg)' : undefined,
+                      }}
+                    >
                       <span style={{ minWidth: 0 }}>
-                        <strong style={{ fontWeight: r.unread ? 600 : 500, color: r.id === view?.id ? 'var(--blue)' : undefined }}># {r.subject}</strong>
+                        <strong
+                          style={{
+                            fontWeight: r.unread ? 600 : 500,
+                            color: r.id === view?.id ? 'var(--blue)' : undefined,
+                          }}
+                        >
+                          # {r.subject}
+                        </strong>
                         <span className={w.muted} style={{ display: 'block' }}>
                           {r.others.join(', ') || 'Just you'}
                         </span>
@@ -95,7 +146,15 @@ export default async function TeamChatPage({ searchParams }: { searchParams: Pro
           </section>
           <section className={w.card}>
             <div className={w.cardHead}>
-              <h2 className={w.cardTitle} style={{ fontSize: 13, fontFamily: 'var(--f-body)', fontWeight: 600, letterSpacing: 0.4 }}>
+              <h2
+                className={w.cardTitle}
+                style={{
+                  fontSize: 13,
+                  fontFamily: 'var(--f-body)',
+                  fontWeight: 600,
+                  letterSpacing: 0.4,
+                }}
+              >
                 ONLINE COLLEAGUES ({online.length})
               </h2>
             </div>
@@ -103,10 +162,20 @@ export default async function TeamChatPage({ searchParams }: { searchParams: Pro
               {online.length ? (
                 <div className={w.list}>
                   {online.map((r) => (
-                    <Link key={r.userId} href={`/team/chat?new=1&to=${r.userId}`} className={w.listRow} style={{ textDecoration: 'none' }}>
+                    <Link
+                      key={r.userId}
+                      href={`/team/chat?new=1&to=${r.userId}`}
+                      className={w.listRow}
+                      style={{ textDecoration: 'none' }}
+                    >
                       <span>
-                        <span className={w.dot} style={{ display: 'inline-block', marginRight: 8 }} aria-hidden />
-                        {r.name} · {r.positionTitle ?? (r.memberKind === 'staff' ? 'Staff' : 'Agent')}
+                        <span
+                          className={w.dot}
+                          style={{ display: 'inline-block', marginRight: 8 }}
+                          aria-hidden
+                        />
+                        {r.name} ·{' '}
+                        {r.positionTitle ?? (r.memberKind === 'staff' ? 'Staff' : 'Agent')}
                       </span>
                     </Link>
                   ))}
@@ -121,7 +190,11 @@ export default async function TeamChatPage({ searchParams }: { searchParams: Pro
         <section className={w.card}>
           {starting ? (
             <div className={w.cardBody} style={{ paddingTop: 16 }}>
-              <NewTeamMessage colleagues={colleagues} basePath="/team/chat" preselected={one(params.to) ? [one(params.to)] : []} />
+              <NewTeamMessage
+                colleagues={colleagues}
+                basePath="/team/chat"
+                preselected={one(params.to) ? [one(params.to)] : []}
+              />
             </div>
           ) : problem ? (
             <p className={f.alert} role="alert" style={{ margin: 16 }}>
@@ -132,11 +205,21 @@ export default async function TeamChatPage({ searchParams }: { searchParams: Pro
               <div className={`${w.cardHead} ${w.cardHeadRule}`}>
                 <div>
                   <h2 className={w.cardTitle}># {view.subject}</h2>
-                  <p className={w.cardSub}>{view.people.map((p) => (p.you ? 'You' : p.name)).join(', ')}</p>
+                  <p className={w.cardSub}>
+                    {view.people.map((p) => (p.you ? 'You' : p.name)).join(', ')}
+                  </p>
                 </div>
-                <TaskForm listings={labels} people={people} threadId={view.id} label="+ Create Task from Chat" />
+                <TaskForm
+                  listings={labels}
+                  people={people}
+                  threadId={view.id}
+                  label="+ Create Task from Chat"
+                />
               </div>
-              <TeamMarkRead threadId={view.id} unread={list.rows.find((r) => r.id === view?.id)?.unread ?? false} />
+              <TeamMarkRead
+                threadId={view.id}
+                unread={list.rows.find((r) => r.id === view?.id)?.unread ?? false}
+              />
               <ul className={w.timeline}>
                 {view.messages.map((m) => (
                   <li key={m.id} style={{ gridTemplateColumns: '32px minmax(0, 1fr) auto' }}>
@@ -145,10 +228,15 @@ export default async function TeamChatPage({ searchParams }: { searchParams: Pro
                     </span>
                     <span>
                       <strong className={w.name}>{m.mine ? 'You' : m.senderName}</strong>
-                      <span className={w.fieldValue} style={{ display: 'block', whiteSpace: 'pre-wrap' }}>
+                      <span
+                        className={w.fieldValue}
+                        style={{ display: 'block', whiteSpace: 'pre-wrap' }}
+                      >
                         {m.text}
                       </span>
-                      {m.channel === 'email' ? <span className={w.muted}>Replied by email</span> : null}
+                      {m.channel === 'email' ? (
+                        <span className={w.muted}>Replied by email</span>
+                      ) : null}
                     </span>
                     <span className={`${w.muted} ${w.nowrap}`}>{TIME.format(m.createdAt)}</span>
                   </li>
@@ -156,7 +244,13 @@ export default async function TeamChatPage({ searchParams }: { searchParams: Pro
               </ul>
               {view.maySend ? (
                 <div className={w.cardBody}>
-                  <TeamReply threadId={view.id} to={view.people.filter((p) => !p.you).map((p) => p.name).join(', ')} />
+                  <TeamReply
+                    threadId={view.id}
+                    to={view.people
+                      .filter((p) => !p.you)
+                      .map((p) => p.name)
+                      .join(', ')}
+                  />
                 </div>
               ) : null}
             </>

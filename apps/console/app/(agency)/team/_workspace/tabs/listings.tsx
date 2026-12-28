@@ -13,7 +13,13 @@ export async function ListingsTab({ actor, userId }: { actor: Actor; userId: str
         <Stat icon="campaign" label="Active Campaigns" value={d.active} />
         <Stat icon="handshake" tone="warn" label="Under Offer" value={d.underOffer} />
         <Stat icon="sell" tone="ok" label="Sold (Last 90d)" value={d.soldLast90} />
-        <Stat icon="account_balance" tone="muted" label="Total Portfolio Value" value={money(d.portfolioValue)} note="Top of each live price guide" />
+        <Stat
+          icon="account_balance"
+          tone="muted"
+          label="Total Portfolio Value"
+          value={money(d.portfolioValue)}
+          note="Top of each live price guide"
+        />
       </section>
       <Card title="Assigned Listings" sub="Every listing they are named on, live ones first." flush>
         {d.rows.length ? (
@@ -39,9 +45,17 @@ export async function ListingsTab({ actor, userId }: { actor: Actor; userId: str
                     <td className={`${w.mono} ${w.nowrap}`}>{l.number ?? '—'}</td>
                     <td className={w.nowrap}>
                       {l.role}
-                      {l.coAgents.length ? <span className={w.muted} style={{ display: 'block' }}>with {l.coAgents.join(', ')}</span> : null}
+                      {l.coAgents.length ? (
+                        <span className={w.muted} style={{ display: 'block' }}>
+                          with {l.coAgents.join(', ')}
+                        </span>
+                      ) : null}
                     </td>
-                    <td className={w.nowrap}>{l.status === 'sold' && l.soldPrice ? `Sold · ${money(l.soldPrice)}` : (l.priceDisplay ?? '—')}</td>
+                    <td className={w.nowrap}>
+                      {l.status === 'sold' && l.soldPrice
+                        ? `Sold · ${money(l.soldPrice)}`
+                        : (l.priceDisplay ?? '—')}
+                    </td>
                     <td className={w.nowrap}>
                       <StatusPill status={l.status} />
                     </td>

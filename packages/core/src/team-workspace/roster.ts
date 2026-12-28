@@ -44,13 +44,30 @@ export function memberNumberLabel(kind: MemberKind, n: number | null): string | 
  * the counts are correlated subqueries over indexed columns, fine for an agency's tens of members. team:manage.
  */
 export async function loadRoster(db: DbOrTx, actor: Actor): Promise<RosterRow[]> {
-  if (!actor.agencyId || !can(actor, 'team:manage', { type: 'team', agencyId: actor.agencyId })) throw new Error('Forbidden');
+  if (!actor.agencyId || !can(actor, 'team:manage', { type: 'team', agencyId: actor.agencyId }))
+    throw new Error('Forbidden');
   const a = actor.agencyId;
   const rows = await db.execute<{
-    user_id: string; name: string | null; display_name: string | null; email: string; member_kind: MemberKind; role: MembershipRole;
-    status: string; member_number: number | null; position_title: string | null; department: string | null; teams: string[] | null;
-    photo_key: string | null; photo_url: string | null; licence_number: string | null; licence_expiry: string | Date | null; last_seen_at: string | Date | null; online: boolean;
-    active_listings: number; open_leads: number; open_tasks: number;
+    user_id: string;
+    name: string | null;
+    display_name: string | null;
+    email: string;
+    member_kind: MemberKind;
+    role: MembershipRole;
+    status: string;
+    member_number: number | null;
+    position_title: string | null;
+    department: string | null;
+    teams: string[] | null;
+    photo_key: string | null;
+    photo_url: string | null;
+    licence_number: string | null;
+    licence_expiry: string | Date | null;
+    last_seen_at: string | Date | null;
+    online: boolean;
+    active_listings: number;
+    open_leads: number;
+    open_tasks: number;
   }>(sql`
     select u.id as user_id, u.name, ap.display_name, u.email, m.member_kind, m.role, m.status, m.member_number,
       m.position_title, m.department, ap.photo_key, ap.photo_url, ap.licence_number, ap.licence_expiry, u.last_seen_at,
@@ -102,7 +119,9 @@ export function rosterStats(rows: RosterRow[], pendingInvites: { memberKind: Mem
       const k = key(r);
       if (k) m.set(k, (m.get(k) ?? 0) + 1);
     }
-    return [...m.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).map(([label, count]) => ({ label, count }));
+    return [...m.entries()]
+      .sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]))
+      .map(([label, count]) => ({ label, count }));
   };
   return {
     totalUsers: active.length,

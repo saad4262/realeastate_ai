@@ -16,7 +16,11 @@ import { ResponsibilitiesTab } from '../../../_workspace/tabs/responsibilities';
 import { TeamsTab } from '../../../_workspace/tabs/teams';
 
 /** ADR 0144: one tab of the agent workspace. */
-export default async function MemberTabPage({ params }: { params: Promise<{ userId: string; tab: string }> }) {
+export default async function MemberTabPage({
+  params,
+}: {
+  params: Promise<{ userId: string; tab: string }>;
+}) {
   const { userId, tab } = await params;
   if (!isTab('agent', tab) || !tab) notFound();
   const { actor, member } = await getMember(userId);
@@ -42,7 +46,13 @@ export default async function MemberTabPage({ params }: { params: Promise<{ user
     case 'department':
       return <DepartmentTab m={member} />;
     case 'responsibilities':
-      return <ResponsibilitiesTab actor={actor} userId={userId} listings={await listListingLabels(getConsoleDb(), actor)} />;
+      return (
+        <ResponsibilitiesTab
+          actor={actor}
+          userId={userId}
+          listings={await listListingLabels(getConsoleDb(), actor)}
+        />
+      );
     default:
       notFound();
   }
