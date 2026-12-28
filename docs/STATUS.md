@@ -1,17 +1,16 @@
-# Status — 2026-12-27 (Claude Code, Mac: ADR 0140–0143 quick invite on feat/invite-v2, local; 2026-12-26 Mac: ADR 0137/0138 sold history + offers to the selling agent, production migrated to 0128; 2026-12-25 Mac: user-side UI fixes + agent filters; Mac: sidebar reorder; Mac: Live Hub on the agent desk; 2026-12-24 Mac: Communication Centre; Windows: leads; Mac: Automation Agent)
+# Status — 2026-12-28 (Claude Code, Mac: ADR 0140–0143 quick invite on feat/invite-v2 + migration 0132 on DEV, local; buyer notifications fast-forwarded into local main, not pushed; 2026-12-26 Mac: ADR 0137/0138 sold history + offers to the selling agent, production migrated to 0128; 2026-12-25 Mac: user-side UI fixes + agent filters; Mac: sidebar reorder; Mac: Live Hub on the agent desk; 2026-12-24 Mac: Communication Centre; Windows: leads; Mac: Automation Agent)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
 ## QUICK INVITE, AGENT OR STAFF (ADR 0140–0143, the user, 2026-12-27, Claude Code Mac): branch `feat/invite-v2`, LOCAL ONLY
-- Worktree `/Users/saadiii/Job/realestate_ai-invite-v2` from `origin/main` 53ae9cd. 7 commits, not pushed. Client design: Stitch
-  project 394350011575160205 ("Remix of Agency and Team Management"; only a small "Create New User" popup, the rest drawn here).
-- **Migration NOT written:** `membership.member_kind` (enum agent|staff, default agent) is in schema.ts only. Number not
-  chosen yet: `origin/main` took 0129 (`0129_listing_phase2`, ADR 0139, 2026-12-27), and `feat/buyer-notifications` (local,
-  unmerged) also has a 0129 + 0130, so that branch must renumber first; generate this one after it reaches main (the user's
-  call). DEV already holds all three. This branch cannot run against any database until the migration exists; migrate
-  before pushing code (the code selects the column).
-- ADRs renumbered 0139–0142 → 0140–0143 on 2026-12-28: main's listing workspace took 0139.
+- Worktree `/Users/saadiii/Job/realestate_ai-invite-v2`, rebased 2026-12-28 onto LOCAL `main` b3f581f (origin/main 40d2176 +
+  `feat/buyer-notifications`' 12 commits, fast-forwarded, NOT pushed). Not pushed. Client design: Stitch project
+  394350011575160205 ("Remix of Agency and Team Management"; only a small "Create New User" popup, the rest drawn here).
+- **Migration 0132** (`0132_member_kind.sql`): enum `member_kind` + `membership.member_kind` default 'agent', re-runnable.
+  Applied on DEV 2026-12-28 with 0130/0131 (DEV re-ran those, already present, as no-ops); all 1012 DEV members are agents.
+  **Production order, the user's go:** main's 0129 + `db:backfill-listing-numbers`, then 0130, 0131, 0132, then deploy
+  (this code selects the column). ADRs renumbered 0139–0142 → 0140–0143 (main's listing workspace took 0139).
 - ADR 0142 (security): an invite is claimed only with its token. Before, any sign-in with the invited email claimed it
   (sign-up does not confirm email). Invites now last 72 h (code default), safe only with 0142 in the same release.
 - ADR 0140/0141: quick invite v2 beside v1 (every draft reader takes both); staff get no agent_profile and are never chosen by
@@ -19,9 +18,10 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
   refused while they hold work; Edit sets role/kind (Q1: staff = admin/assistant/read_only) and the commission split;
   `profile:edit_own` + My profile on the agent desk; seats counted at invite. Assistant `invite_agent` is v2, prompt v34.
 - ADR 0143: wizard permission toggles no longer written or shown (never enforced); column kept. Wizard folder deleted.
-- Checks: core 3074, AI 645, typecheck (core, ai, db, console, smoke, web), console lint, console + web builds; 15+ guards
+- Checks (after the rebase): core 3143, AI 651, db 43, web 22, typecheck (core, ai, db, console, smoke, e2e, web), console
+  lint; before it: console + web builds; 15+ guards
   broken on purpose and red. New SQL checked READ ONLY on DEV. Screens screenshotted against Stitch (temporary preview, removed).
-- NOT run: smoke (one check updated, typechecked), any browser click-through (needs the migration), live model, TEST-PLAN DQ1–DQ13.
+- NEXT: smoke (the groups this touches) and TEST-PLAN DQ1–DQ13 in a browser, on DEV. Not run yet; no live model.
 - `/team` page JS 5.79 → 9.4 kB (recorded in ARCHITECTURE.md § 11 with the cause).
 - Not built: `update_agent` (assistant) still edits via the old role presets; handover without removal; teams.
 

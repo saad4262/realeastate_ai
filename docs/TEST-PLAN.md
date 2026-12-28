@@ -2796,7 +2796,7 @@ Facebook reply goes nowhere.
 
 ## DQ — Quick invite, agent or staff, Complete your profile (ADR 0140–0143)
 
-Needs the `membership.member_kind` migration on the database first: until it exists the Team page cannot load.
+Needs migration 0132 (`membership.member_kind`) on the database first: until it exists the Team page cannot load.
 
 | # | Do | Expect |
 |---|----|--------|

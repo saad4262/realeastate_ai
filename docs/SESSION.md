@@ -5,6 +5,12 @@ passes ~10 entries, move the older ones to a new archive file.
 
 
 
+## 2026-12-28 — Claude Code (Mac) — buyer notifications into local main; invite v2 rebased; migration 0132 on DEV
+- The user's go: `feat/buyer-notifications` fast-forwarded into local `main` (b3f581f, not pushed: prod migrations first).
+  Its two smoke groups cut off on 12-27 re-ran green (22/0). `feat/invite-v2` rebased onto it (only the handoff docs
+  conflicted), `0132_member_kind` generated (drizzle-kit, then the house form: lock_timeout, re-runnable) and applied on
+  DEV with 0130/0131. Old tips kept: `backup/invite-v2-a06d741`, `backup/buyer-notifications-474ce2f`.
+
 ## 2026-12-28 — Claude Code (Mac) — buyer notifications rebased onto main; its migrations renumbered 0130/0131
 - main took migration 0129 (listing workspace, ADR 0139) with a newer journal date than this branch's 0129/0130, so drizzle
   would have skipped ours on production. Rebased onto origin/main 40d2176 (the old merge's resolutions replayed with
