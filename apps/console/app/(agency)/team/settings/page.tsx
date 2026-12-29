@@ -35,7 +35,7 @@ export default async function TeamSettingsPage() {
           </p>
         </div>
       </header>
-      <div className={w.cols} style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)' }}>
+      <div className={`${w.cols} ${w.colsHalf}`}>
         {card(
           'Agency Profile',
           <p className={w.insightText}>

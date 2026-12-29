@@ -6,9 +6,10 @@
 
 /* ── The tab bar under the console header ────────────────────── */
 .tabbar {
+  container-type: inline-size;
   display: flex;
   align-items: stretch;
-  gap: 24px;
+  gap: 20px;
   height: 46px;
   padding: 0 24px;
   border-bottom: 1px solid var(--border);
@@ -53,6 +54,12 @@
   font: 500 11px/16px var(--f-body);
   white-space: nowrap;
 }
+/* The chip needs ~1230px of bar beside the seven tabs; narrower, it would be cut off, and the Dashboard has the counts. */
+@container (max-width: 1231px) {
+  .tabChip {
+    display: none;
+  }
+}
 .dot {
   width: 8px;
   height: 8px;
@@ -70,7 +77,10 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-  max-width: 1360px;
+  max-width: 1600px;
+  width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
 }
 .head {
   display: flex;
@@ -215,6 +225,16 @@
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: 20px;
   align-items: start;
+}
+/* Other splits as classes, not inline styles, so the narrow-screen rule below can still stack them. */
+.colsHalf {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.colsSide {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+.colsChat {
+  grid-template-columns: minmax(240px, 1fr) minmax(0, 2.4fr);
 }
 .stack {
   display: flex;
@@ -473,7 +493,10 @@ a.name:hover {
 }
 
 @media (max-width: 1100px) {
-  .cols {
+  .cols,
+  .colsHalf,
+  .colsSide,
+  .colsChat {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -597,6 +620,15 @@ a.name:hover {
   grid-template-columns: 14px minmax(0, 1fr) auto;
   gap: 12px;
   padding: 12px 16px;
+}
+/* Team Chat's reply bar: the inbox composer's margins line it up with the inbox's avatar column; here it sits on
+   the card's own 16px edge, under a rule, as in the design. */
+.reply {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.reply > form {
+  margin: 0;
 }
 .timeline li + li {
   border-top: 1px solid var(--border);

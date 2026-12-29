@@ -90,10 +90,7 @@ export default async function TeamChatPage({
         </div>
       </header>
 
-      <div
-        className={w.cols}
-        style={{ gridTemplateColumns: 'minmax(240px, 1fr) minmax(0, 2.4fr)' }}
-      >
+      <div className={`${w.cols} ${w.colsChat}`}>
         <aside className={w.stack}>
           <section className={w.card}>
             <div className={w.cardHead}>
@@ -243,7 +240,7 @@ export default async function TeamChatPage({
                 ))}
               </ul>
               {view.maySend ? (
-                <div className={w.cardBody}>
+                <div className={`${w.cardBody} ${w.reply}`}>
                   <TeamReply
                     threadId={view.id}
                     to={view.people

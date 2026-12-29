@@ -51,7 +51,7 @@ export default async function RolesPage({
           </button>
         </div>
       </header>
-      <div className={w.cols} style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 2fr)' }}>
+      <div className={`${w.cols} ${w.colsSide}`}>
         <section className={w.card}>
           <div className={w.cardHead}>
             <h2 className={w.cardTitle}>Permission Hierarchy &amp; Roles</h2>

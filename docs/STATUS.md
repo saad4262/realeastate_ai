@@ -1,14 +1,21 @@
-# Status — 2026-12-28 (Claude Code, Mac: Agency & Team Management to the Stitch design + owner-only HR vault on feat/team-stitch, local, migrations 0133/0134 on DEV; earlier: quick invite + buyer notifications LIVE on main 068025f, production at 0132)
+# Status — 2026-12-29 (Claude Code, Mac: Agency & Team Management to the Stitch design + owner-only HR vault LIVE on main, production at 0134; earlier: quick invite + buyer notifications LIVE on main 068025f)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
-## AGENCY & TEAM MANAGEMENT, THE STITCH WORKSPACE (ADR 0144, 0145, the user, 2026-12-28, Claude Code Mac): branch `feat/team-stitch`, LOCAL ONLY
-- Worktree `/Users/saadiii/Job/realestate_ai-team-stitch` from main 068025f. Not pushed. Plan + screen map: docs/TEAM-STITCH-PLAN.md.
+## AGENCY & TEAM MANAGEMENT, THE STITCH WORKSPACE (ADR 0144, 0145, the user, 2026-12-28, Claude Code Mac): LIVE on `main`
+- **Live 2026-12-29:** prod backed up (prod-20261228T181502Z.dump.enc, 161 tables), 0133 + 0134 applied to production
+  (19/19 memberships numbered, trigger and RLS verified read-only), pushed 52d5e0c..3338d63; all 4 Vercel projects Ready.
+  INTEGRATION_TOKEN_KEY was already set on the agency/agent/admin projects. Then a spacing pass (the user: side margins):
+  the team pages are full bleed like LIVE HUB/CRM (tab bar edge to edge under the header, 24px page margin, 1600px
+  centred), the chip hides when it would be cut, lit tabs scroll into view, Team Chat's reply sits on the card edge, and
+  Chat/Roles/Settings stack on narrow screens (their inline column splits had blocked it). Not yet done: a signed-in
+  click-through on production.
+- Worktree `/Users/saadiii/Job/realestate_ai-team-stitch`. Plan + screen map: docs/TEAM-STITCH-PLAN.md.
 - The user: "pura stitch wala design … hr cheez"; decisions: HR data in an owner-only vault (0145); roles stay the 6 fixed
   roles, the matrix is read from can() (Create Custom Role shown, disabled).
-- **Migrations 0133 (member numbers + trigger, job facts, REIV/CPD, agent_target, member_hr, hr_document) and 0134
-  (member_task): applied on DEV only.** Production needs the user's go: back up, 0133, 0134, then push.
+- Migrations 0133 (member numbers + trigger, job facts, REIV/CPD, agent_target, member_hr, hr_document) and 0134
+  (member_task): applied on DEV and production.
 - Built: tab bar + Dashboard, Agents, Staff, Roles & Permissions, Teams & Office (team writes), Team Chat (on ADR 0035
   messages, Create Task from Chat), Agency Settings; Agent workspace (10 tabs) and Staff (8 tabs); job facts, targets,
   tasks; the HR vault (AES-GCM fields, Reveal audited, files in the private bucket via /team/hr-file, owner's HR access

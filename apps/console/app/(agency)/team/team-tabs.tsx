@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import f from '@/components/team/stitch-forms.module.css';
@@ -10,6 +11,13 @@ type Counts = { agents: number; staff: number; online: number; users: number; of
 /** ADR 0144: the Stitch workspace's tab bar. A link per tab; the one the URL is under is lit. */
 export function TeamTabs({ counts }: { counts: Counts }) {
   const path = usePathname() ?? '/team';
+  const nav = useRef<HTMLElement>(null);
+  // The row scrolls sideways when narrower than its tabs; keep the lit one in view.
+  useEffect(() => {
+    nav.current
+      ?.querySelector('[aria-current="page"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [path]);
   const tabs = [
     { href: '/team', icon: 'dashboard', label: 'Agency Dashboard', on: path === '/team' },
     { href: '/team/agents', icon: 'badge', label: `Agents (${counts.agents})` },
@@ -20,7 +28,7 @@ export function TeamTabs({ counts }: { counts: Counts }) {
     { href: '/team/settings', icon: 'tune', label: 'Agency Settings' },
   ];
   return (
-    <nav className={`${f.root} ${w.tabbar}`} aria-label="Agency and team">
+    <nav ref={nav} className={`${f.root} ${w.tabbar}`} aria-label="Agency and team">
       {tabs.map((t) => {
         const on = t.on ?? (path === t.href || path.startsWith(`${t.href}/`));
         return (

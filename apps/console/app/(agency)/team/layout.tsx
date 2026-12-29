@@ -24,9 +24,10 @@ export default async function TeamLayout({ children }: { children: React.ReactNo
   // the page reads (lib/team-roster), so this adds no query.
   const { roster, org } = await getTeamRoster();
   const s = rosterStats(roster, []);
-  // The Stitch type (Alata, Instrument Sans), as LIVE HUB and CRM load it (ADR 0141).
+  // The Stitch type (Alata, Instrument Sans), as LIVE HUB and CRM load it (ADR 0141). Full bleed like them: the tab
+  // bar runs edge to edge under the header and `.page` owns the design's 24px margin, not the shell's padding.
   return (
-    <div className={hubFontVars}>
+    <div data-full-bleed className={hubFontVars}>
       <TeamTabs
         counts={{
           agents: s.agents,

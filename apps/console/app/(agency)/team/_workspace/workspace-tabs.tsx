@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import w from '@/components/team/workspace.module.css';
@@ -16,8 +17,15 @@ export function WorkspaceTabs({
   counts: Partial<Record<string, number>>;
 }) {
   const path = usePathname() ?? base;
+  const nav = useRef<HTMLElement>(null);
+  // The row scrolls sideways when narrower than its tabs; keep the lit one in view.
+  useEffect(() => {
+    nav.current
+      ?.querySelector('[aria-current="page"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [path]);
   return (
-    <nav className={w.subtabs} aria-label="Workspace">
+    <nav ref={nav} className={w.subtabs} aria-label="Workspace">
       {tabsFor(kind).map((t) => {
         const href = t.slug ? `${base}/${t.slug}` : base;
         const on = t.slug ? path === href || path.startsWith(`${href}/`) : path === base;

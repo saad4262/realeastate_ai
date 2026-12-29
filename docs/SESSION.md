@@ -5,6 +5,16 @@ passes ~10 entries, move the older ones to a new archive file.
 
 
 
+## 2026-12-29 — Claude Code (Mac) — Agency & Team live on production; side margins to the Stitch design
+- On the user's go: prod backup, journal check (0132), INTEGRATION_TOKEN_KEY present on the 3 console projects, 0133 +
+  0134 applied and verified read-only, pushed 52d5e0c..3338d63, 4 deploys Ready, team pages answer 307 to /login.
+- The user: the side margin/padding was off. Cause: the team layout lacked `data-full-bleed`, so the shell's 24/32px
+  padding wrapped the Stitch frame (tab bar inset 32px and 24px below the header, content at 56px, chip cut). Fixed as
+  LIVE HUB/CRM do it; also the chip, lit-tab scroll, the chat reply's inbox margins, and three inline grid splits that
+  blocked stacking (Team Chat at 390px was a sliver). Checked: 18 team pages × 1920/1440/1280/390 on a production build
+  against DEV — tab bar meets sidebar and header, 24px (16px phone) margin, no sideways overflow, lit tab visible: 0 bad
+  (the before-run failed these). Console tsc, eslint, prettier, build clean.
+
 ## 2026-12-28 (late) — Claude Code (Mac) — the whole Stitch Agency & Team design, and the owner-only HR vault (`feat/team-stitch`, local)
 - The user saw only the invite popup in Stitch style on production and said the whole design was wanted. Asked two
   decisions: HR data → owner-only encrypted vault; roles → the six fixed roles with a matrix read from can().
