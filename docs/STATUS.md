@@ -3,6 +3,10 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
+## CRM & CONTACTS BACK IN THE SIDEBAR (2026-12-29, the user, Claude Code Mac): LIVE on `main` (pushed on the user's go)
+- The 2026-12-25 sidebar reorder (e9abc48) had put CRM & Contacts in a hidden group: the page worked, no link reached it.
+  Now in the shown list on both consoles, after Automation Agent, as the Stitch mock has it. Nothing else in the nav moved.
+
 ## LISTINGS PAGE MARGINS TO STITCH (ADR 0139 amended 2026-12-29, the user, Claude Code Windows): LIVE on `main` (pushed 2026-12-29, the user's go)
 - The user: too much margin left and right; "full Stitch jaisa". Measured on DEV at 1280/1440/1920 against
   docs/mocks/listings: Add Listing sat in a 1040px column (336px each side at 1920); every page stopped at 1600px.

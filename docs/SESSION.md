@@ -5,6 +5,13 @@ passes ~10 entries, move the older ones to a new archive file.
 
 
 
+## 2026-12-29 (late) — Claude Code (Mac) — CRM & Contacts back in the sidebar
+- The user could not see CRM & Contacts. Main folder was on `feat/hybrid-twilio` (546 behind); its uncommitted edits are in
+  `git stash` ("feat/hybrid-twilio uncommitted WIP…"); folder and local `main` fast-forwarded to origin/main.
+- Cause on main: e9abc48 left `/customers` and `/my-contacts` in the hidden "People" group. Moved into the shown group.
+  Checked: owner and agent logins on DEV, link shown and opens the page; help tests, console tsc, eslint, build clean.
+  A stale `apps/console/.next-dev` (old routes) breaks `next build` locally; moved aside, not a code issue.
+
 ## 2026-12-29 — Claude Code (Mac) — Agency & Team live on production; side margins to the Stitch design
 - On the user's go: prod backup, journal check (0132), INTEGRATION_TOKEN_KEY present on the 3 console projects, 0133 +
   0134 applied and verified read-only, pushed 52d5e0c..3338d63, 4 deploys Ready, team pages answer 307 to /login.

@@ -91,6 +91,7 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
           { href: '/overview', label: 'New Task', icon: 'edit_square' },
           // ADR 0131: the chat that schedules with every skill, and its pages.
           { href: '/overview?chat=automation', label: 'Automation Agent', icon: 'autorenew' },
+          { href: '/customers', label: 'CRM & Contacts', icon: 'contacts' },
           // ADR 0132: every skill as its own AI agent; the hearted ones follow as "My Agents".
           { href: '/ai-agents', label: 'AI Agents', icon: 'smart_toy', myAgents: true },
           { href: '/live-listings', label: 'Listings', icon: 'real_estate_agent' },
@@ -112,7 +113,6 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
         label: 'People',
         hidden: true,
         items: [
-          { href: '/customers', label: 'CRM & Contacts', icon: 'contacts' },
           // ADR 0083: who looked at the agency's own listings.
           { href: '/listing-activity', label: 'Listing activity', icon: 'visibility' },
         ],
@@ -193,6 +193,7 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
           { href: '/assistant', label: 'New Task', icon: 'edit_square' },
           // ADR 0131: the chat that schedules with every skill, and its pages.
           { href: '/assistant?chat=automation', label: 'Automation Agent', icon: 'autorenew' },
+          { href: '/my-contacts', label: 'CRM & Contacts', icon: 'contacts' },
           { href: '/my-ai-agents', label: 'AI Agents', icon: 'smart_toy', myAgents: true },
           { href: '/listings', label: 'Listings', icon: 'home_work' },
           { href: '/my-properties', label: 'Properties', icon: 'location_city' },
@@ -211,7 +212,6 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
         label: 'People',
         hidden: true,
         items: [
-          { href: '/my-contacts', label: 'CRM & Contacts', icon: 'contacts' },
           // ADR 0083: who looked at the listings this agent is named on.
           { href: '/my-listing-activity', label: 'Listing activity', icon: 'visibility' },
         ],
