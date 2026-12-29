@@ -3,6 +3,16 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
+## LISTINGS PAGE MARGINS TO STITCH (ADR 0139 amended 2026-12-29, the user, Claude Code Windows): LIVE on `main` (pushed 2026-12-29, the user's go)
+- The user: too much margin left and right; "full Stitch jaisa". Measured on DEV at 1280/1440/1920 against
+  docs/mocks/listings: Add Listing sat in a 1040px column (336px each side at 1920); every page stopped at 1600px.
+- Now 24px at every width; Add Listing = form + rail; Listings imports in the Stitch frame (Contacts unchanged);
+  Stitch-shaped loading skeletons; 11 tabs fit from 1440px; All Listings' Workspace column pinned when the table scrolls.
+- Found on the way: Edit searched its stored address/suburb on open (Places calls, lists over the form). The search now
+  runs only on typing; e2e added (break-tested red on the old code). Spinner role fixed (axe serious).
+- No migration, no core change. Checks: console tsc + lint; e2e listings-frontend, listing-workspace,
+  inspections-auction, past-sale, a11y on DEV; screenshots at 390/1280/1440/1920.
+
 ## AGENCY & TEAM MANAGEMENT, THE STITCH WORKSPACE (ADR 0144, 0145, the user, 2026-12-28, Claude Code Mac): LIVE on `main`
 - **Live 2026-12-29:** prod backed up (prod-20261228T181502Z.dump.enc, 161 tables), 0133 + 0134 applied to production
   (19/19 memberships numbered, trigger and RLS verified read-only), pushed 52d5e0c..3338d63; all 4 Vercel projects Ready.

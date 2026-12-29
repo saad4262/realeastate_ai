@@ -154,3 +154,26 @@ test("a listing's header publishes it, puts it under offer and withdraws it; und
   );
   await expect(status.getByRole('button', { name: 'Publish' })).toBeVisible({ timeout: 90_000 });
 });
+
+test('Edit opens without searching its stored address, and typing still searches', async ({ page }) => {
+  const w = world();
+  const actions: string[] = [];
+  page.on('request', (r) => {
+    if (r.method() === 'POST' && r.headers()['next-action']) actions.push(r.url());
+  });
+  await signIn(page, urls.agency, w.a.owner.email);
+  await page.goto(`${urls.agency}/live-listings/${w.a.liveListingId}/edit?tab=details`);
+  const find = page.getByRole('combobox', { name: 'Find the address or suburb' });
+  await expect(find).toBeVisible({ timeout: 90_000 });
+  // The stored address and suburb used to be searched on open: two Places lookups, and lists over the form.
+  actions.length = 0;
+  await page.waitForTimeout(3_000);
+  expect(await page.getByRole('listbox').count()).toBe(0);
+  expect(actions).toEqual([]);
+
+  await clickUntil(
+    page,
+    () => find.pressSequentially(' x', { delay: 40 }),
+    () => expect.poll(() => actions.length, { timeout: 10_000 }).toBeGreaterThan(0),
+  );
+});

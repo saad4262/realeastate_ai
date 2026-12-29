@@ -182,7 +182,6 @@
   flex-direction: column;
   padding: 24px;
   gap: 20px;
-  max-width: 1600px;
   width: 100%;
   margin: 0 auto;
   box-sizing: border-box;
@@ -873,6 +872,25 @@
   padding-right: 16px;
   text-align: right;
 }
+/* The table scrolls sideways below ~1384px; its Workspace column (open, the row menu) stays pinned in view. */
+.table th:last-child,
+.table td:last-child {
+  position: sticky;
+  right: 0;
+  background: var(--surface);
+}
+.table thead th:last-child {
+  background: var(--surface-panel);
+}
+.table tbody tr:hover td:last-child {
+  background: #f9f9f9; /* the row hover, rgba(247,247,247,.7) on white */
+}
+@media (max-width: 1399px) {
+  .table th:last-child,
+  .table td:last-child {
+    box-shadow: inset 1px 0 0 var(--border);
+  }
+}
 .table tbody {
   font-size: 13px;
   line-height: 19px;
@@ -1141,7 +1159,6 @@
   border-bottom: 1px solid var(--border);
 }
 .wsHeadInner {
-  max-width: 1600px;
   width: 100%;
   margin: 0 auto;
   padding: 16px 24px 12px;
@@ -1279,7 +1296,6 @@
   background: rgba(247, 247, 247, 0.6);
 }
 .wsTabs {
-  max-width: 1600px;
   width: 100%;
   margin: 0 auto;
   padding: 0 24px;
@@ -1288,6 +1304,17 @@
   gap: 20px;
   overflow-x: auto;
   box-sizing: border-box;
+}
+@media (max-width: 1535px) {
+  .wsTabs { gap: 16px; }
+}
+@media (max-width: 1439px) {
+  .wsTabs {
+    padding-right: 48px; /* the last tab scrolls clear of the fade */
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  }
+  .wsTabs::-webkit-scrollbar { display: none; }
 }
 .wsTab {
   padding: 10px 0;
@@ -1325,7 +1352,6 @@
 }
 .wsBody {
   flex: 1;
-  max-width: 1600px;
   width: 100%;
   margin: 0 auto;
   padding: 24px;

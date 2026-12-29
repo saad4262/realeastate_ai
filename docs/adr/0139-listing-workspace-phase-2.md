@@ -93,3 +93,23 @@ The user's audit ("baar baar refresh, state only changes on refresh"). Decisions
 - **A rental takes no auction** (ADR 0081's tab): the Inspections & Auction tab offers Open home and By appointment only on
   a rent listing; `addOpenHomes` / `updateOpenHome` refuse an auction on one, and the import refuses `auction_at` on a rent
   row. Production had none (checked read-only 2026-12-28: 15 times, 1 auction, on a sale).
+
+## Amended 2026-12-29: the page margins are Stitch's 24px at every width
+
+The user: "left right se margin padding chhor di bahut … full Stitch jaisa". Decisions:
+- **No 1600px cap.** The Listings pages (overview, All Listings, the workspace's header, tabs and body) keep the mock's
+  24px `page-margin` at every width, so the content lines up with the 48px bar above it; on a wide screen the cap left
+  the content 56px in under a bar that started at 24px.
+- **Add Listing uses the workspace's layout**: the form beside a rail (what saving does; where bulk imports go, with both
+  CSV templates). The 1040px column left a third of a wide screen empty. The rail shows no figures.
+- **The Listings imports wear the Stitch frame** (`import-frame.tsx`): breadcrumb bar, 24px page, Stitch controls. The
+  import components are shared with Contacts, so the frame remaps the console variables they use instead of changing
+  them; Contacts imports look as before.
+- **The loading shapes are the Stitch pages' own** (`stitch-skeleton.tsx`), so a page fills in where it stands instead of
+  jumping from the console's generic padding into the Stitch layout.
+- **The workspace's 11 tabs fit on one line from 1440px** (16px gap below 1536px); narrower, the row scrolls under a
+  fade with its scrollbar hidden. **All Listings' Workspace column is pinned** when the table scrolls sideways (below
+  ~1384px), so open and the row menu never scroll out of view.
+- **The address search runs only on what was typed** (`address-autocomplete.tsx`). Opening Edit searched the stored
+  address and suburb — two Places lookups on every open, and suggestion lists popped over the form — and a suburb filled
+  in from a picked address searched itself too. The spinner is a `role="status"` (axe: aria-label on a bare span).

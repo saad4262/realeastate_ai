@@ -95,10 +95,21 @@ export function AddressAutocomplete({
   const boxRef = useRef<HTMLDivElement>(null);
   /** Set while a suggestion is being applied, so it does not re-search itself. */
   const applying = useRef(false);
+  /**
+   * What the person last typed here. Only that is searched: a value the field opened with (an Edit form's stored
+   * address) or one a parent filled in (the suburb, from a full address picked above) is not a question, and
+   * searching it spent a Places lookup and popped a list open over the form nobody asked for.
+   */
+  const typed = useRef<string | null>(null);
 
   useEffect(() => {
     if (applying.current) {
       applying.current = false;
+      return;
+    }
+    if (query !== typed.current) {
+      setSuggestions([]);
+      setOpen(false);
       return;
     }
     const value = query.trim();
@@ -217,13 +228,14 @@ export function AddressAutocomplete({
           aria-controls={`${listId}-list`}
           aria-autocomplete="list"
           onChange={(e) => {
+            typed.current = e.target.value;
             setQuery(e.target.value);
             if (!e.target.value.trim()) onCleared?.();
           }}
           onKeyDown={onKeyDown}
           onFocus={() => setOpen(suggestions.length > 0)}
         />
-        {busy ? <span className={styles.spinner} aria-label="Searching" /> : null}
+        {busy ? <span className={styles.spinner} role="status" aria-label="Searching" /> : null}
       </div>
 
       {failure ? (

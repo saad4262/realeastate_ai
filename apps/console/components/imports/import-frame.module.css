@@ -1,0 +1,85 @@
+/*
+ * The Stitch frame around a Listings import (the CSV start page and one import). The import components are shared
+ * with Contacts and style themselves with the console's variables; inside this frame those variables take the Stitch
+ * Listings values, so the same components read as the rest of Listings without changing how Contacts looks.
+ */
+.frame {
+  --sapphire: var(--blue);
+  --border-default: var(--border);
+  --surface-card: var(--surface);
+  --surface-subtle: var(--surface-panel);
+  --text-secondary: var(--variant);
+  --rose: var(--bad);
+  --font-display: var(--f-display);
+  font-size: 13px;
+  line-height: 19px;
+}
+.body h2 {
+  font-family: var(--f-body);
+  font-size: 14px !important;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--on-surface);
+}
+.body label,
+.body legend {
+  font-size: 13px;
+  color: var(--on-surface);
+}
+.body input[type='text'],
+.body select {
+  height: 36px;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  padding: 0 10px;
+  font: inherit;
+  color: var(--on-surface);
+  min-width: 16rem;
+}
+.body input[type='text']:focus-visible,
+.body select:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+.body input[type='file'] {
+  font: inherit;
+  color: var(--variant);
+}
+.body input[type='file']::file-selector-button {
+  font: inherit;
+  font-weight: 500;
+  margin-right: 10px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--on-surface);
+  cursor: pointer;
+}
+.body input[type='radio'],
+.body input[type='checkbox'] {
+  accent-color: var(--blue);
+}
+/* The shared components set a 0.5rem radius and 0.5rem 1rem padding inline; Stitch buttons are rounded-sm, py-1.5. */
+.body button {
+  border-radius: 4px !important;
+  padding: 6px 14px !important;
+  font: inherit;
+  font-weight: 500 !important;
+}
+.body section {
+  border-radius: 12px !important;
+  padding: 16px !important;
+}
+.body a {
+  color: var(--blue);
+}
+.lead {
+  margin: 0;
+  max-width: 72rem;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--variant);
+}

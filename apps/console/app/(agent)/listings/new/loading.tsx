@@ -1,20 +1,6 @@
-import {
-  ListingFormHeadingSkeleton,
-  ListingFormSkeleton,
-} from '@/components/listing-form-skeleton';
+import { ListingsSkeleton } from '@/components/listings/stitch-skeleton';
 
-/**
- * The form's own shape while the permission check runs.
- *
- * No listing is read here, so this is short — but it is the same form, and
- * falling through to the group skeleton made Add listing paint the listings
- * table's shape first and then replace it.
- */
+/** Add Listing's shape: the form and its rail (ARCHITECTURE.md § 10): the Stitch page's own frame, so the page fills in rather than jumps. */
 export default function Loading() {
-  return (
-    <div style={{ display: 'grid', gap: '1rem' }}>
-      <ListingFormHeadingSkeleton width={420} />
-      <ListingFormSkeleton photos />
-    </div>
-  );
+  return <ListingsSkeleton shape="form" />;
 }

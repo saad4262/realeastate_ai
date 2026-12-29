@@ -1385,3 +1385,11 @@ passes ~10 entries, move the older ones to a new archive file.
 - Gotcha: the public page shows open homes under "<street> inspections" and the auction in its own block — not chips.
 - Not done: push/merge (needs the go).
 
+
+## 2026-12-29 — Listings margins to Stitch (Claude Code, Windows, `fix/listings-gutters`)
+- The user: "left right se margin padding chhor di bht … full stich jesa … main ke sath merge kr dena".
+- Measured with a throwaway Playwright script (content edge vs the column edge) at 390/1280/1440/1920 on DEV: overview
+  and All Listings matched the mock's 24px only below ~1650px; Add Listing 96px (1440) / 336px (1920); imports had no
+  Stitch frame; 1440 clipped the workspace's 11th tab; 1280 scrolled All Listings' Workspace column out of view.
+- Fixed per ADR 0139's 2026-12-29 amendment. Gotcha: the import components are shared with Contacts and style
+  themselves inline with console variables — the frame remaps the variables rather than editing the components.

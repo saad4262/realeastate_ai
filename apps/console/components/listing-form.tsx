@@ -971,11 +971,13 @@ export function ListingForm({
                   aria-describedby="auctionEstimateHint"
                   defaultValue={initial?.listing.auctionEstimate ?? ''}
                 />
-                <p id="auctionEstimateHint" className={styles.sectionHint}>
-                  Going to auction? The minimum price the seller will accept, shown to buyers beside the auction time. The price text above is separate: write it however you like. Set the time on the Inspections &amp; auction tab.
-                </p>
                 <Err name="auctionEstimate" />
               </div>
+              )}
+              {isSold ? null : (
+                <p id="auctionEstimateHint" className={`${styles.sectionHint} ${styles.wide}`} style={{ margin: 0 }}>
+                  Reserve price: going to auction? The minimum price the seller will accept, shown to buyers beside the auction time. The price text is separate: write it however you like. Set the time on the Inspections &amp; auction tab.
+                </p>
               )}
             </>
           )}

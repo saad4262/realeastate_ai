@@ -127,7 +127,8 @@ function RunProgress({ view }: { view: ImportView }) {
  * another; closing it is fine — the cron tick carries on.
  */
 /** `listingsHref` is where "done" leads — the listings page, or the contacts directory for a contacts import. */
-export function ImportDetail({ id, listingsHref }: { id: string; listingsHref: string }) {
+/** `framed`: inside the Stitch Listings frame, which already gives the page its margins. */
+export function ImportDetail({ id, listingsHref, framed = false }: { id: string; listingsHref: string; framed?: boolean }) {
   const router = useRouter();
   const [view, setView] = useState<ImportView | null>(null);
   const [problems, setProblems] = useState<ImportReportRow[]>([]);
@@ -185,7 +186,7 @@ export function ImportDetail({ id, listingsHref }: { id: string; listingsHref: s
   };
 
   return (
-    <div style={{ padding: '1.5rem', maxWidth: '72rem' }}>
+    <div style={framed ? undefined : { padding: '1.5rem', maxWidth: '72rem' }}>
       <h1 style={{ margin: 0, font: '700 1.375rem/1.2 var(--font-display)' }}>{view.fileName}</h1>
       <p style={{ color: 'var(--text-secondary)' }}>
         {view.totalRows.toLocaleString('en-AU')} rows · {STATUS[view.status]}
