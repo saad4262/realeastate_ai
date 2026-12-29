@@ -561,6 +561,9 @@ Current, from `next build`. Treat a regression as a bug with a cause.
 | `/team/agents/[userId]/handover` | 3.24 kB | 115 kB |
 | `/team/chat` | 3.54 kB | 133 kB |
 | listing form routes (edit) | 159 B | 165 kB |
+| admin `/platform` (ADR 0146) | 2.89 kB | 115 kB |
+| admin `/agencies`, `/users` | 727 B | 113 kB |
+| admin `/users/[userId]/[tab]` (10 tabs; Details 117 kB with Block) | 742 B | 113 kB |
 
 `/listing/[id]` grew four times its content and still costs 109 kB, because
 all of it is Server Components. The one client island on it — the enquiry form

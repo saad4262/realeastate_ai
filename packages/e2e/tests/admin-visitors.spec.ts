@@ -65,11 +65,11 @@ test('visitors, the sixth question, sign-in joining, admin credits, failed work 
     await row.getByRole('link', { name: `Visitor ${visitor.slice(0, 8)}` }).click();
     await expect(a.getByText('signed in on this browser as')).toBeVisible();
 
-    // DH1/DH2: the nav, the agencies list's Phone and Plan.
+    // DH1/DH2 (ADR 0146 layout): the nav, and the agencies list's plan (Subscription) and owner/phone under each name.
     await a.goto(`${admin}/agencies`);
-    await expect(a.getByRole('columnheader', { name: 'Phone' })).toBeVisible();
-    await expect(a.getByRole('columnheader', { name: 'Plan' })).toBeVisible();
-    for (const name of ['Agents', 'Failed work', 'Access log']) await expect(a.getByRole('link', { name, exact: true }).first()).toBeVisible();
+    await expect(a.getByRole('columnheader', { name: 'Subscription' })).toBeVisible();
+    await expect(a.getByRole('row').filter({ hasText: `E2E a ${w.tag}` })).toContainText(`${w.tag}-owner`);
+    for (const name of ['Agency Agents & Staff', 'Failed Work', 'Security & Audit Logs']) await expect(a.getByRole('link', { name, exact: true }).first()).toBeVisible();
 
     // DH10: credits from the platform, recorded with the reason.
     await a.goto(`${admin}/agencies/${w.a.agencyId}`);

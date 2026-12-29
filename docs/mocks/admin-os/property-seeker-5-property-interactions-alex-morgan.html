@@ -1,0 +1,319 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Property Seeker — 5. Property Interactions (Alex Morgan)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#202124', 'on-primary': '#FFFFFF', 'primary-container': '#F1F0F4', 'on-primary-container': '#202124',
+        'secondary': '#5F5E5F', 'on-secondary': '#FFFFFF', 'secondary-container': '#EBE7E7', 'on-secondary-container': '#202124',
+        'background': '#FFFFFF', 'on-background': '#202124', 'surface': '#FFFFFF', 'on-surface': '#202124',
+        'surface-panel': '#F7F7F7', 'on-surface-panel': '#202124', 'surface-container-low': '#F7F7F7',
+        'surface-container': '#F1F0F4', 'surface-container-high': '#EBE7E7', 'on-surface-variant': '#5F5E5E',
+        'muted-text': '#5F5E5E', 'border-subtle': '#E5E5E5', 'outline': '#777777', 'outline-variant': '#E5E5E5',
+        'action-blue': '#1D4ED8', 'action-blue-bg': '#EFF6FF', 'action-blue-border': '#BFDBFE',
+        'status-confirmed-bg': '#EEF6F0', 'status-confirmed-text': '#1E5631',
+        'status-tentative-bg': '#FFF7ED', 'status-tentative-text': '#B45309',
+        'status-urgent-bg': '#FCE8E6', 'status-urgent-text': '#A50E0E',
+        'status-paused-bg': '#F1F0F4', 'status-paused-text': '#5F5E5E',
+        'error': '#BA1A1A', 'on-error': '#FFFFFF',
+      },
+      borderRadius: { 'xs': '6px', 'sm': '8px', 'DEFAULT': '10px', 'md': '12px', 'lg': '16px', 'full': '9999px' },
+      spacing: { 'gutter-xs': '4px', 'gutter-sm': '8px', 'gutter-md': '12px', 'gutter-lg': '16px', 'panel-gap': '20px', 'section-gap': '24px', 'page-margin': '24px' },
+      fontFamily: { 'display': ['"Alata"', 'sans-serif'], 'headline': ['"Alata"', 'sans-serif'], 'title': ['"Instrument Sans"', 'sans-serif'], 'body': ['"Instrument Sans"', 'sans-serif'], 'label': ['"Instrument Sans"', 'sans-serif'], 'mono': ['"Spline Sans Mono"', 'monospace'] },
+      fontSize: {
+        'display-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '400' }],
+        'headline-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Newsreader:opsz,wght@6..72,600&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; font-variation-settings: 'wght' 350; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen w-full flex bg-surface">
+    <aside id="manus-sidebar" class="w-[232px] shrink-0 bg-surface-panel border-r border-border-subtle flex flex-col justify-between min-h-screen select-none sticky top-0 h-screen">
+      <div class="flex flex-col px-gutter-sm pt-gutter-md pb-gutter-md gap-gutter-md overflow-y-auto">
+        <div class="flex items-start justify-between px-gutter-sm py-1">
+          <a href="AdminDashboard.html" class="flex items-start gap-gutter-sm text-on-surface min-w-0">
+            <svg class="w-5 h-5 text-on-surface mt-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v0"></path><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"></path><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"></path><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+            </svg>
+            <div class="min-w-0">
+              <span class="text-headline-md font-semibold tracking-tight block leading-tight" style="font-family: &#39;Newsreader&#39;, serif;">ALIVE OS Admin</span>
+              <span class="text-[10px] text-muted-text leading-tight block mt-0.5">Global platform administration</span>
+            </div>
+          </a>
+          <button id="collapse-sidebar-btn" type="button" aria-label="Toggle sidebar" class="w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
+          </button>
+        </div>
+
+        <nav aria-label="Admin primary navigation" class="flex flex-col gap-3">
+          <div class="flex flex-col gap-0.5">
+            <span class="px-gutter-sm pb-0.5 text-[10px] font-semibold tracking-wider uppercase text-muted-text">Overview</span>
+            <a href="AdminDashboard.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">dashboard</span><span>Dashboard</span></a>
+            <a href="AdminDashboard.html#live-activity" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">sensors</span><span>Live Platform Activity</span></a>
+          </div>
+          <div class="flex flex-col gap-0.5">
+            <span class="px-gutter-sm pb-0.5 text-[10px] font-semibold tracking-wider uppercase text-muted-text">Business Accounts</span>
+            <a href="AdminAgenciesDirectory.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">corporate_fare</span><span>Agencies</span></a>
+            <a href="../agency-management/AgencyManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">badge</span><span>Agency Agents &amp; Staff</span></a>
+          </div>
+          <div class="flex flex-col gap-0.5">
+            <span class="px-gutter-sm pb-0.5 text-[10px] font-semibold tracking-wider uppercase text-muted-text">Property Search Audience</span>
+            <a href="PropertySearchUsers.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">person_search</span><span>Property Search Users</span></a>
+            <a href="VisitorIntelligence.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">visibility</span><span>Visitor Intelligence</span></a>
+            <a href="PropertySeekerProfileOverview.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface bg-surface-container transition-colors"><span class="material-symbols-outlined text-[17px] text-on-surface" aria-hidden="true">favorite_border</span><span>Property Interests</span></a>
+            <a href="AudienceSegments.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">workspaces</span><span>Audience Segments</span></a>
+            <a href="AudienceSegments.html#marketing-audiences" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">campaign</span><span>Marketing Audiences</span></a>
+          </div>
+          <div class="flex flex-col gap-0.5">
+            <span class="px-gutter-sm pb-0.5 text-[10px] font-semibold tracking-wider uppercase text-muted-text">Business &amp; Analytics</span>
+            <a href="AdminAgenciesDirectory.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">swap_horiz</span><span>Enquiries &amp; Conversions</span></a>
+            <a href="VisitorIntelligence.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">analytics</span><span>Property Search Analytics</span></a>
+            <a href="AdminAgenciesDirectory.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">payments</span><span>Subscriptions &amp; Revenue</span></a>
+          </div>
+          <div class="flex flex-col gap-0.5">
+            <span class="px-gutter-sm pb-0.5 text-[10px] font-semibold tracking-wider uppercase text-muted-text">Platform Management</span>
+            <a href="PropertySeekerTab10AIIntelligence.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">auto_awesome</span><span>AI &amp; Recommendations</span></a>
+            <a href="PrivacyConsentAudit.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">verified_user</span><span>Privacy &amp; Consent</span></a>
+            <a href="PrivacyConsentAudit.html#audit-logs" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">admin_panel_settings</span><span>Security &amp; Audit Logs</span></a>
+            <a href="AdminDashboard.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">hub</span><span>Integrations</span></a>
+            <a href="AdminDashboard.html" class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-sm text-body-md font-medium text-on-surface hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[17px] text-on-surface-variant" aria-hidden="true">tune</span><span>Settings</span></a>
+          </div>
+        </nav>
+      </div>
+
+      <div class="px-gutter-md py-gutter-md border-t border-border-subtle flex items-center justify-between">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <div class="w-7 h-7 rounded-full bg-error text-on-error text-label-md font-semibold flex items-center justify-center shrink-0">W</div>
+          <div class="min-w-0"><span class="text-body-md font-medium text-on-surface truncate block">Wahid Najibi</span><span class="text-label-sm text-muted-text truncate block">Platform Super Admin</span></div>
+        </div>
+        <div class="flex items-center gap-gutter-xs text-on-surface-variant shrink-0">
+          <button type="button" aria-label="Security status" class="w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center"><span class="material-symbols-outlined text-[17px]">shield</span></button>
+          <button type="button" aria-label="Notifications" class="relative w-7 h-7 rounded-sm hover:bg-surface-container inline-flex items-center justify-center"><span class="material-symbols-outlined text-[17px]">notifications</span><span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-error"></span></button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="flex-1 min-w-0 flex flex-col min-h-screen bg-surface">
+      <header class="w-full border-b border-border-subtle px-page-margin h-12 flex items-center justify-between bg-surface shrink-0">
+        <div class="flex items-center gap-gutter-md h-full min-w-0">
+          <button id="expand-sidebar-btn" type="button" aria-label="Expand sidebar" hidden class="w-8 h-8 rounded-sm border border-border-subtle hover:bg-surface-container inline-flex items-center justify-center text-on-surface-variant">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
+          </button>
+          <nav aria-label="Admin top views" class="flex items-center gap-5 h-full overflow-x-auto">
+            <a href="AdminDashboard.html" class="h-full inline-flex items-center gap-gutter-xs text-label-md font-label text-on-surface-variant hover:text-on-surface border-b-2 border-transparent whitespace-nowrap shrink-0"><span class="material-symbols-outlined text-[16px]">monitoring</span><span>PLATFORM INTELLIGENCE</span></a>
+            <a href="AdminAgenciesDirectory.html" class="h-full inline-flex items-center gap-gutter-xs text-label-md font-label text-on-surface-variant hover:text-on-surface border-b-2 border-transparent whitespace-nowrap shrink-0"><span class="material-symbols-outlined text-[16px]">corporate_fare</span><span>AGENCIES (1,248)</span></a>
+            <a href="PropertySearchUsers.html" aria-current="page" class="h-full inline-flex items-center gap-gutter-xs text-label-md font-label text-action-blue border-b-2 border-action-blue whitespace-nowrap shrink-0"><span class="material-symbols-outlined text-[16px]">person_search</span><span>PROPERTY SEARCH USERS (26,840)</span></a>
+            <a href="VisitorIntelligence.html" class="h-full inline-flex items-center gap-gutter-xs text-label-md font-label text-on-surface-variant hover:text-on-surface border-b-2 border-transparent whitespace-nowrap shrink-0"><span class="material-symbols-outlined text-[16px]">visibility</span><span>VISITOR INTELLIGENCE</span></a>
+            <a href="AudienceSegments.html" class="h-full inline-flex items-center gap-gutter-xs text-label-md font-label text-on-surface-variant hover:text-on-surface border-b-2 border-transparent whitespace-nowrap shrink-0"><span class="material-symbols-outlined text-[16px]">workspaces</span><span>AUDIENCE SEGMENTS</span></a>
+            <a href="PrivacyConsentAudit.html" class="h-full inline-flex items-center gap-gutter-xs text-label-md font-label text-on-surface-variant hover:text-on-surface border-b-2 border-transparent whitespace-nowrap shrink-0"><span class="material-symbols-outlined text-[16px]">verified_user</span><span>PRIVACY &amp; AUDIT</span></a>
+          </nav>
+        </div>
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <span class="px-2.5 py-1 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm font-label inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-status-confirmed-text"></span><span>Access Logged · Super Admin</span></span>
+        </div>
+      </header>
+
+      <div class="flex-1 flex flex-col px-page-margin py-section-gap gap-panel-gap max-w-[1600px] w-full mx-auto">
+        <div class="flex items-center gap-2 text-label-md text-muted-text">
+          <a href="AdminDashboard.html" class="hover:text-on-surface">ALIVE OS ADMIN</a><span>/</span>
+          <a href="PropertySearchUsers.html" class="hover:text-on-surface">PROPERTY SEARCH USERS</a><span>/</span>
+          <a href="PropertySeekerProfileOverview.html" class="hover:text-on-surface">ALEX MORGAN</a><span>/</span>
+          <span class="text-on-surface font-semibold">PROPERTY INTERACTIONS</span>
+        </div>
+
+        <section class="border border-border-subtle rounded-md bg-surface p-4 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            <div class="relative w-14 h-14 rounded-full bg-action-blue-bg text-action-blue font-display text-headline-lg flex items-center justify-center border border-action-blue-border">
+              AM
+              <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-status-confirmed-text ring-2 ring-surface" title="Active"></span>
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h1 class="font-display text-display-md text-on-surface">Alex Morgan</h1>
+                <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm">Active</span>
+                <span class="px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue text-label-sm">Buyer interest</span>
+              </div>
+              <p class="text-body-sm text-on-surface-variant mt-0.5"><span class="font-mono">PSU-000284</span> · Registered property seeker · Melbourne East · Registered 14 Sep 2026</p>
+            </div>
+          </div>
+          <span class="px-3 py-1.5 rounded-sm border border-border-subtle bg-surface-panel text-label-sm text-on-surface-variant">7 saved · 18 views · 2 inspections booked</span>
+        </section>
+
+        <nav aria-label="Property Seeker Profile tabs" class="border-b border-border-subtle flex items-center gap-4 overflow-x-auto text-label-md font-label">
+          <a href="PropertySeekerProfileOverview.html" class="py-2.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface whitespace-nowrap">Overview</a>
+          <a href="PropertySeekerTab2PersonalDetails.html" class="py-2.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface whitespace-nowrap">Personal Details</a>
+          <a href="PropertySeekerTab3Preferences.html" class="py-2.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface whitespace-nowrap">Property Preferences</a>
+          <a href="PropertySeekerTab4SearchHistory.html" class="py-2.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface whitespace-nowrap">Search History</a>
+          <a href="PropertySeekerTab5Interactions.html" aria-current="page" class="py-2.5 border-b-2 border-action-blue text-action-blue whitespace-nowrap">Property Interactions</a>
+          <a href="PropertySeekerTab6Enquiries.html" class="py-2.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface whitespace-nowrap">Enquiries (2)</a>
+          <a href="PropertySeekerTab7Recommendations.html" class="py-2.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface whitespace-nowrap">Recommendations</a>
+          <a href="PropertySeekerTab8Consent.html" class="py-2.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface whitespace-nowrap">Marketing &amp; Consent</a>
+          <a href="PropertySeekerTab9Activity.html" class="py-2.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface whitespace-nowrap">Activity</a>
+          <a href="PropertySeekerTab10AIIntelligence.html" class="py-2.5 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface whitespace-nowrap">AI Intelligence</a>
+        </nav>
+
+        <!-- Engagement Metrics -->
+        <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="border border-border-subtle rounded-md bg-surface-panel p-3.5">
+            <span class="text-label-sm text-muted-text uppercase">Saved Properties</span>
+            <p class="font-display text-headline-lg text-on-surface mt-1">7</p>
+            <p class="text-body-sm text-muted-text mt-0.5">3 shortlisted · 1 hidden</p>
+          </div>
+          <div class="border border-border-subtle rounded-md bg-surface-panel p-3.5">
+            <span class="text-label-sm text-muted-text uppercase">Repeat Views (2+)</span>
+            <p class="font-display text-headline-lg text-on-surface mt-1">4</p>
+            <p class="text-body-sm text-muted-text mt-0.5">Up to 4× views per listing</p>
+          </div>
+          <div class="border border-border-subtle rounded-md bg-surface-panel p-3.5">
+            <span class="text-label-sm text-muted-text uppercase">Avg. Time on Listing</span>
+            <p class="font-display text-headline-lg text-on-surface mt-1">3m 42s</p>
+            <p class="text-body-sm text-muted-text mt-0.5">Gallery + floorplan focus</p>
+          </div>
+          <div class="border border-border-subtle rounded-md bg-surface-panel p-3.5">
+            <span class="text-label-sm text-muted-text uppercase">Inspections Booked</span>
+            <p class="font-display text-headline-lg text-on-surface mt-1">2</p>
+            <p class="text-body-sm text-muted-text mt-0.5">Sat 2 Jan · Open homes</p>
+          </div>
+        </section>
+
+        <!-- Saved & Shortlisted Properties -->
+        <section class="border border-border-subtle rounded-md bg-surface overflow-hidden">
+          <div class="px-4 py-3 border-b border-border-subtle bg-surface-panel flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-title-sm text-on-surface">Saved &amp; Shortlisted Properties</h2>
+              <p class="text-body-sm text-muted-text">Listings saved, compared, or revisited by Alex Morgan across agencies</p>
+            </div>
+            <span class="text-label-sm text-muted-text">Showing top 4 of 7 saved</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border-subtle">
+            <div class="p-4 flex gap-3.5 items-start">
+              <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="12 Smith Street, Richmond" class="w-24 h-20 object-cover rounded-sm border border-border-subtle shrink-0" data-stitch-original-src="a20b663c3db82544===images/image_1.png">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-title-sm text-on-surface truncate">12 Smith Street, Richmond</p>
+                  <span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm shrink-0">Shortlisted</span>
+                </div>
+                <p class="text-body-sm text-muted-text mt-0.5">$850,000–$920,000 · 3 Bed · 2 Bath · 2 Car · Harbourview Realty</p>
+                <div class="flex flex-wrap gap-2 mt-2 text-label-sm">
+                  <span class="px-2 py-0.5 rounded-sm bg-surface-panel border border-border-subtle font-mono">4× views</span>
+                  <span class="px-2 py-0.5 rounded-sm bg-surface-panel border border-border-subtle">Floorplan opened</span>
+                  <span class="px-2 py-0.5 rounded-sm bg-action-blue-bg text-action-blue">Inspection Sat 10:30 AM</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-4 flex gap-3.5 items-start">
+              <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="48 Riverbank Road, Hawthorn" class="w-24 h-20 object-cover rounded-sm border border-border-subtle shrink-0" data-stitch-original-src="a20b663c3db82544===images/image_1.png">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-title-sm text-on-surface truncate">48 Riverbank Road, Hawthorn</p>
+                  <span class="px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue text-label-sm shrink-0">Enquired</span>
+                </div>
+                <p class="text-body-sm text-muted-text mt-0.5">$890,000–$950,000 · 3 Bed · 2 Bath · 1 Car · Boroondara Prestige</p>
+                <div class="flex flex-wrap gap-2 mt-2 text-label-sm">
+                  <span class="px-2 py-0.5 rounded-sm bg-surface-panel border border-border-subtle font-mono">3× views</span>
+                  <span class="px-2 py-0.5 rounded-sm bg-surface-panel border border-border-subtle">Virtual tour 2m 10s</span>
+                  <span class="px-2 py-0.5 rounded-sm bg-status-confirmed-bg text-status-confirmed-text">Price guide downloaded</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Full Interaction Ledger -->
+        <section class="border border-border-subtle rounded-md bg-surface overflow-x-auto text-body-sm">
+          <div class="px-4 py-3 border-b border-border-subtle bg-surface-panel">
+            <h2 class="text-title-sm text-on-surface">Listing Interaction &amp; Inspection Log</h2>
+          </div>
+          <table class="w-full text-left border-collapse min-w-[960px]">
+            <thead>
+              <tr class="border-b border-border-subtle bg-surface-panel text-label-sm text-muted-text uppercase">
+                <th class="px-4 py-2.5">Listing</th>
+                <th class="px-4 py-2.5">Agency</th>
+                <th class="px-4 py-2.5">Views</th>
+                <th class="px-4 py-2.5">Time Spent</th>
+                <th class="px-4 py-2.5">Deep Actions</th>
+                <th class="px-4 py-2.5">Inspection</th>
+                <th class="px-4 py-2.5">Status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border-subtle">
+              <tr>
+                <td class="px-4 py-2.5 font-medium">12 Smith St, Richmond</td>
+                <td class="px-4 py-2.5">Harbourview Realty</td>
+                <td class="px-4 py-2.5 font-mono">4</td>
+                <td class="px-4 py-2.5 font-mono">5m 12s</td>
+                <td class="px-4 py-2.5">Floorplan, Gallery (18 photos), Shared</td>
+                <td class="px-4 py-2.5">Booked · Sat 2 Jan, 10:30 AM</td>
+                <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full bg-status-confirmed-bg text-status-confirmed-text text-label-sm">Shortlisted</span></td>
+              </tr>
+              <tr>
+                <td class="px-4 py-2.5 font-medium">48 Riverbank Rd, Hawthorn</td>
+                <td class="px-4 py-2.5">Boroondara Prestige</td>
+                <td class="px-4 py-2.5 font-mono">3</td>
+                <td class="px-4 py-2.5 font-mono">4m 25s</td>
+                <td class="px-4 py-2.5">3D Virtual Tour, Price Guide PDF</td>
+                <td class="px-4 py-2.5">Booked · Sat 2 Jan, 1:15 PM</td>
+                <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full bg-action-blue-bg text-action-blue text-label-sm">Saved &amp; Enquired</span></td>
+              </tr>
+              <tr>
+                <td class="px-4 py-2.5 font-medium">9 Burke Rd North, Camberwell</td>
+                <td class="px-4 py-2.5">Eastern Oak Property</td>
+                <td class="px-4 py-2.5 font-mono">2</td>
+                <td class="px-4 py-2.5 font-mono">2m 48s</td>
+                <td class="px-4 py-2.5">Gallery, School Catchment Check</td>
+                <td class="px-4 py-2.5 text-muted-text">Not booked</td>
+                <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-label-sm">Saved</span></td>
+              </tr>
+              <tr>
+                <td class="px-4 py-2.5 font-medium">114 High St, Kew</td>
+                <td class="px-4 py-2.5">Yarra Valley Homes</td>
+                <td class="px-4 py-2.5 font-mono">1</td>
+                <td class="px-4 py-2.5 font-mono">0m 54s</td>
+                <td class="px-4 py-2.5">Viewed summary</td>
+                <td class="px-4 py-2.5 text-muted-text">—</td>
+                <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full bg-status-paused-bg text-status-paused-text text-label-sm">Dismissed</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script>
+    (function () {
+      const sidebar = document.getElementById("manus-sidebar");
+      const collapseBtn = document.getElementById("collapse-sidebar-btn");
+      const expandBtn = document.getElementById("expand-sidebar-btn");
+      if (collapseBtn && expandBtn && sidebar) {
+        collapseBtn.addEventListener("click", () => { sidebar.hidden = true; expandBtn.hidden = false; });
+        expandBtn.addEventListener("click", () => { sidebar.hidden = false; expandBtn.hidden = true; });
+      }
+    })();
+  </script>
+
+</body></html>

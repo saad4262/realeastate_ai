@@ -2611,7 +2611,7 @@ Migration 0113 applied. Public site in a private window (signed out), admin cons
 
 | # | Do | Expect |
 |---|---|---|
-| DH1 | Admin → Agencies | Phone and Plan columns; searching the last digits of a phone finds that agency |
+| DH1 | Admin → Agencies | Subscription (plan) column; owner and phone under each name; searching the last digits of a phone finds that agency |
 | DH2 | Open an agency | Details show Phone, "AI cost (30 days)", "AI credits left" (or "No credits granted") and a link to AI cost details |
 | DH3 | The sidebar | Agents sits indented under Agencies |
 | DH4 | Public site, signed out: search a suburb, open a listing | DevTools → Cookies: `lah_vid`, HttpOnly. Admin → Users → Not signed in: a new visitor with 1 search, 1 listing opened; its page shows the suburb and the address |
@@ -2837,3 +2837,20 @@ Needs migrations 0133 and 0134. Compare each screen with the client's Stitch pro
 | DT15 | Agency Settings tab | Profile, plan and seats, MFA coverage, AI policy, the latest audit lines; each link opens its settings page |
 | DT16 | An agent's workspace → Handover Records → give contacts, leads and listings to another agent | The receiver holds them (listing ads show the receiver); the giver stays in the agency with nothing; an offer stays with the giver when the receiver is not an owner or admin; appointments stay |
 | DT17 | Add User with a Team chosen; they join with the link | They are in that team on Teams & Office; a team deleted before they join is simply skipped |
+
+## DU — The admin console in the Stitch "Admin OS" design (ADR 0146)
+
+No migration. Compare each screen with the client's Stitch project 5211043836574993553 (saved in docs/mocks/admin-os/).
+Every figure is live: on DEV most are small or zero. Nothing on these pages calls a model.
+
+| # | Do | Expect |
+|---|----|--------|
+| DU1 | admin.* → any page | Grouped sidebar (Overview, Business Accounts, Property Search Audience, Business & Analytics, Platform Management); the dock button hides it and the header button brings it back; Subscriptions & Revenue, Privacy & Consent and Integrations are greyed, not links; under 900px the sidebar is a drawer |
+| DU2 | Header | Six top tabs with Agencies (n) and Property Search Users (n); the lit tab follows the page; the chip changes per area (Agencies shows agencies · users) |
+| DU3 | Dashboard (/platform) | Agency Platform and Public Property Search cards, Platform Insights sentence and three tiles, Recent Activity with "Xm ago"; each item opens the agency or the user; the older operations panels follow below |
+| DU4 | Agencies | 12 columns as the design, owner · phone under the name; Listing Views (not search impressions); Rec. Exposure counts alert emails that carried a live listing; search and status filter keep the page |
+| DU5 | Property Search Users | Six figures; each saved view narrows the list (Investors greyed, Anonymous Visitors opens Visitor Intelligence); every filter-bar field narrows it; a "PSU-xxxxxx" search finds that person |
+| DU6 | Open a user → each of the 10 tabs | Crumbs end with the tab; the header card's buttons change per tab; Enquiries (n) carries the count; disabled buttons (Export, Erasure, Refresh Matches, Send Digest) say "Not available yet" |
+| DU7 | Personal Details → Block with a reason; then Unblock | As ADR 0052: blocked pill in the header, Unblock restores; Customer At lists the agencies holding them |
+| DU8 | AI Intelligence → a guide conversation; also the old /users/{id}?c={chat} link | The conversation opens above the cards; the old link lands on the same view; the access log records `user_chat` |
+| DU9 | Marketing & Consent | Their own switches with "Changed by them" dates, every alert with Opted In/Out, and the platform's views of this record newest first |

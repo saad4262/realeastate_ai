@@ -110,7 +110,7 @@ export type SiteUserProfile = SiteUserRow & {
   topSuburbs: { suburb: string; state: string | null; searches: number; views: number }[];
   topAgencies: { agencyId: string; name: string; views: number; enquiries: number; saved: number }[];
   activity: { at: Date; kind: string; suburb: string | null; channel: string | null; listingId: string | null; address: string | null; agencyName: string | null; query: Record<string, unknown> | null }[];
-  savedSearchRows: { id: string; name: string; prompt: string; cadence: string; status: string; createdAt: Date; lastRunAt: Date | null }[];
+  savedSearchRows: { id: string; name: string; prompt: string; cadence: string; status: string; createdAt: Date; lastRunAt: Date | null; query: Record<string, unknown> | null }[];
   enquiryRows: { id: string; kind: string; status: string; at: Date; address: string | null; agencyId: string; agencyName: string; message: string | null }[];
   saved: { listingId: string; address: string | null; agencyName: string; status: string; at: Date }[];
   chatRows: { id: string; title: string; lastMessageAt: Date; messages: number }[];
@@ -150,7 +150,7 @@ export async function getSiteUser(db: Db, admin: Actor, userId: string): Promise
       -- A dwell row is a second line for a view already listed: left out.
       where a.user_id = ${userId} and a.kind <> 'listing_dwell' order by a.created_at desc limit 100`),
     db.execute<Record<string, unknown>>(sql`
-      select s.id, s.name, s.prompt, s.cadence, s.status, s.created_at, s.last_run_at
+      select s.id, s.name, s.prompt, s.cadence, s.status, s.created_at, s.last_run_at, s.query
       from search_schedule s where s.user_id = ${userId} order by s.created_at desc limit 50`),
     db.execute<Record<string, unknown>>(sql`
       select l.id, l.kind, l.status, l.created_at, l.message, l.agency_id, ag.name as agency_name, ${ADDRESS} as address
@@ -189,6 +189,7 @@ export async function getSiteUser(db: Db, admin: Actor, userId: string): Promise
       status: String(r.status),
       createdAt: new Date(r.created_at as string),
       lastRunAt: d(r.last_run_at),
+      query: (typeof r.query === 'string' ? JSON.parse(r.query) : r.query) as Record<string, unknown> | null,
     })),
     enquiryRows: [...leads].map((r) => ({
       id: r.id as string,

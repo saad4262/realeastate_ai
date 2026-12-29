@@ -157,26 +157,6 @@
 .attention { list-style: none; margin: 0; padding: 0 1rem 1rem; display: grid; gap: 0.5rem; font-size: 0.8125rem; }
 .attention li { display: flex; flex-wrap: wrap; gap: 0.35rem 0.6rem; align-items: baseline; }
 
-/*
- * The admin shell on a narrow screen: the console's fixed 256 px sidebar becomes a top bar with the
- * nav scrolling sideways. Doubled classes so these win over the shared shell module whatever the
- * stylesheet order.
- */
-@media (max-width: 900px) {
-  .adminShell.adminShell { flex-direction: column; }
-  .adminSidebar.adminSidebar {
-    position: sticky; top: 0; bottom: auto; width: 100%; height: auto;
-    flex-direction: row; align-items: center; gap: 0.75rem;
-    padding: 0.5rem 1rem; border-right: 0; border-bottom: 1px solid var(--border-default);
-  }
-  .adminSidebar > div:first-child { flex-direction: row; align-items: center; gap: 0.75rem; min-width: 0; }
-  .adminSidebar nav { flex-direction: row; border-top: 0; padding: 0; overflow-x: auto; gap: 0.15rem; }
-  .adminSidebar nav a { white-space: nowrap; }
-  .adminMain.adminMain { margin-left: 0; min-height: 0; }
-  .adminContent.adminContent { padding: 1rem; }
-  .adminProfileText { display: none; }
-}
-
 /* Online (ADR 0052): a dot with a word — never colour alone. */
 .online { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--emerald); font-weight: 600; font-size: 0.75rem; white-space: nowrap; }
 .online::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 999px; background: var(--emerald); box-shadow: 0 0 0 2px var(--emerald-subtle); }

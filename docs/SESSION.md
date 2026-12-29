@@ -5,6 +5,15 @@ passes ~10 entries, move the older ones to a new archive file.
 
 
 
+## 2026-12-30 — Claude Code (Mac) — the admin console in the Stitch "Admin OS" design (`feat/admin-os`, local)
+- The user asked for the whole admin side 100% as Stitch project 5211043836574993553. Downloaded the 13 screens to
+  docs/mocks/admin-os (download_file prints inline: pulled from the session transcript to files; the two 2–4 MB screens
+  are one inlined photo, replaced by a placeholder).
+- ADR 0146; core admin-os reads + tests; new shell; /platform, /agencies, /users and 10 profile tabs; TEST-PLAN DU1–DU9.
+- Found and kept: the agencies list's phone and owner (DH1), the old platform panels, Block/Unblock, guide chats.
+- My mistakes: a seed script that failed half-way left two DEV accounts (found by name and removed); a nowrap brand
+  overflowed the collapse button (fixed: "LocalAgentHub" + "Admin" in the sub-line).
+
 ## 2026-12-29 (late) — Claude Code (Mac) — CRM & Contacts back in the sidebar
 - The user could not see CRM & Contacts. Main folder was on `feat/hybrid-twilio` (546 behind); its uncommitted edits are in
   `git stash` ("feat/hybrid-twilio uncommitted WIP…"); folder and local `main` fast-forwarded to origin/main.

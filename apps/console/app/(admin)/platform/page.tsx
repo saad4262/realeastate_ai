@@ -3,9 +3,11 @@ import { Section } from '@/components/section';
 import Link from 'next/link';
 import { LocalTime } from '@repo/ui';
 import type { Actor } from '@repo/core/permissions';
-import { listAgencies, ONLINE_MINUTES, platformAttention, platformPeople, platformTotals, siteInsights } from '@repo/core/platform';
+import { insightSentence, listAgencies, ONLINE_MINUTES, pct, platformAttention, platformIntelligence, platformPeople, platformTotals, siteInsights, type PlatformIntelligence } from '@repo/core/platform';
 import { AgencyTable, BarList, ColumnChart, LastSeen, Stat, StatusBadge } from '@/components/admin/tables';
 import styles from '@/components/admin/admin.module.css';
+import os from '@/components/admin/os.module.css';
+import { Stamp } from '@/components/admin/os-time';
 import { SkeletonBar } from '@/components/page-skeleton';
 import { getConsoleDb } from '@/lib/db';
 import { recordPlatformView, requirePlatformAdmin } from '@/lib/require-platform-admin';
@@ -27,32 +29,206 @@ export default async function PlatformHomePage() {
   await recordPlatformView(admin, 'overview');
 
   return (
-    <div className={styles.wrap}>
-      <div className={styles.headText}>
-        <h1 className={styles.title}>Platform overview</h1>
-        <p className={styles.sub}>Every agency, agent and user. Every page you open and every change you make is recorded.</p>
+    <div className={os.page}>
+      <div className={os.pageHead}>
+        <div>
+          <div className={os.headCrumbs}>
+            <span>LocalAgentHub Admin</span>
+            <span aria-hidden>/</span>
+            <span className={os.crumbHere}>Platform Intelligence</span>
+          </div>
+          <h1 className={os.h1}>Platform Intelligence</h1>
+          <p className={os.lede}>Global platform overview · Every figure is live from the platform’s own records</p>
+        </div>
+        <div className={os.actions}>
+          <span className={os.period}>Period: Last 30 Days</span>
+          <Link href="/users" className={os.btnPrimary}>
+            <span className={os.icon} aria-hidden>person_search</span>
+            <span>Explore Search Users</span>
+          </Link>
+        </div>
       </div>
 
-      <Section fallback={<SectionSkeleton height={560} />}>
-        <PeopleSection admin={admin} />
+      <Section fallback={<SectionSkeleton height={540} />}>
+        <IntelligenceSection admin={admin} />
       </Section>
 
-      <Section fallback={<SectionSkeleton height={74} />}>
-        <StatsSection admin={admin} />
-      </Section>
+      <div className={os.headCrumbs} style={{ marginTop: 8 }}>
+        <span className={os.crumbHere}>Platform operations</span>
+      </div>
+      <div className={styles.wrap}>
+        <Section fallback={<SectionSkeleton height={560} />}>
+          <PeopleSection admin={admin} />
+        </Section>
 
-      <Section fallback={<SectionSkeleton height={260} />}>
-        <AttentionSection admin={admin} />
-      </Section>
+        <Section fallback={<SectionSkeleton height={74} />}>
+          <StatsSection admin={admin} />
+        </Section>
 
-      <Section fallback={<SectionSkeleton height={260} />}>
-        <InterestSection admin={admin} />
-      </Section>
+        <Section fallback={<SectionSkeleton height={260} />}>
+          <AttentionSection admin={admin} />
+        </Section>
 
-      <Section fallback={<SectionSkeleton height={320} />}>
-        <NewestAgenciesSection admin={admin} />
-      </Section>
+        <Section fallback={<SectionSkeleton height={260} />}>
+          <InterestSection admin={admin} />
+        </Section>
+
+        <Section fallback={<SectionSkeleton height={320} />}>
+          <NewestAgenciesSection admin={admin} />
+        </Section>
+      </div>
     </div>
+  );
+}
+
+const fmt = (v: number) => v.toLocaleString('en-AU');
+/** The design's "426k", "18.6k". */
+const short = (v: number) => (v >= 1000 ? `${+(v / 1000).toFixed(v >= 100_000 ? 0 : 1)}k` : String(v));
+const signed = (v: number | null) => (v === null ? null : `${v >= 0 ? '+' : ''}${v}%`);
+
+const FEED_ICON: Record<PlatformIntelligence['recent'][number]['kind'], { icon: string; tone: string }> = {
+  user: { icon: 'person_add', tone: os.blue! },
+  agency: { icon: 'corporate_fare', tone: os.good! },
+  alert: { icon: 'notifications_active', tone: os.muted! },
+  enquiry: { icon: 'mail', tone: os.good! },
+};
+
+async function IntelligenceSection({ admin }: { admin: Actor }) {
+  const pi = await platformIntelligence(getConsoleDb(), admin);
+  const ps = pi.publicSearch;
+  const signedInShare = pct(ps.signedInVisitors30d, ps.visitors30d);
+  const i = pi.insights;
+  return (
+    <>
+      <div className={os.split3}>
+        <section className={os.cardSplit}>
+          <div className={os.cardHead}>
+            <div>
+              <span className={os.eyebrow}>Business Platform</span>
+              <h2 className={os.titleUnder}>Agency Platform</h2>
+            </div>
+            <Link href="/agencies" className={os.link}>Directory →</Link>
+          </div>
+          <div className={os.g2}>
+            <div className={os.tile}>
+              <span className={os.tileLabel}>Agencies</span>
+              <span className={os.tileValue}>{fmt(pi.agencies.total)}</span>
+              <span className={`${os.tileFoot} ${os.good}`}>
+                {pi.agencies.growth30d === null ? `${pi.agencies.new30d} new this month` : `${signed(pi.agencies.growth30d)} this month`}
+              </span>
+            </div>
+            <div className={os.tile}>
+              <span className={os.tileLabel}>Agency Accounts Users</span>
+              <span className={os.tileValue}>{fmt(pi.agencies.agencyUsers)}</span>
+              <span className={os.tileFoot}>{fmt(pi.agencies.agents)} Agents · {fmt(pi.agencies.staff)} Staff</span>
+            </div>
+          </div>
+          <p className={os.note}>
+            Agency accounts are isolated from public property seeker profiles; data connects only via listings, saved-search alerts and the enquiries
+            seekers choose to send.
+          </p>
+        </section>
+
+        <section className={`${os.cardSplit} ${os.span2}`}>
+          <div className={os.cardHead}>
+            <div>
+              <span className={os.eyebrow}>Public Consumer Platform</span>
+              <h2 className={os.titleUnder}>Public Property Search</h2>
+            </div>
+            <Link href="/users" className={os.link}>View Master Directory →</Link>
+          </div>
+          <div className={os.g4}>
+            <div className={os.tile}>
+              <span className={os.tileLabel}>Monthly Visitors</span>
+              <span className={os.tileValue}>{fmt(ps.visitors30d)}</span>
+              <span className={`${os.tileFoot} ${os.good}`}>Pseudonymous + Reg</span>
+            </div>
+            <div className={os.tile}>
+              <span className={os.tileLabel}>Registered Search Users</span>
+              <span className={os.tileValue}>{fmt(ps.registeredUsers)}</span>
+              <span className={`${os.tileFoot} ${os.blue}`}>{signedInShare === null ? 'No visitors yet' : `${signedInShare}% signed in`}</span>
+            </div>
+            <div className={os.tile}>
+              <span className={os.tileLabel}>Active Visitors Today</span>
+              <span className={os.tileValue}>{fmt(ps.activeToday)}</span>
+              <span className={`${os.tileFoot} ${os.good}`}>{fmt(ps.onlineNow)} online now</span>
+            </div>
+            <div className={os.tile}>
+              <span className={os.tileLabel}>Property Enquiries Today</span>
+              <span className={os.tileValue}>{fmt(ps.enquiriesToday)}</span>
+              <span className={`${os.tileFoot} ${os.good}`}>Sent to agencies</span>
+            </div>
+          </div>
+          <div className={os.statRow}>
+            <div className={os.miniStat}><span>Property Views</span><span className={os.miniValue}>{short(ps.views30d)}</span></div>
+            <div className={os.miniStat}><span>Property Saves</span><span className={os.miniValue}>{short(ps.saves30d)}</span></div>
+            <div className={os.miniStat}><span>Search Alerts</span><span className={os.miniValue}>{short(ps.activeAlerts)}</span></div>
+            <div className={os.miniStat}><span>Website Enquiries</span><span className={os.miniValue}>{short(ps.enquiries30d)}</span></div>
+          </div>
+        </section>
+      </div>
+
+      <div className={os.split3}>
+        <section className={`${os.cardCol} ${os.span2}`} style={{ gap: 16 }}>
+          <div className={os.cardHead}>
+            <div className={os.actions}>
+              <span className={`${os.icon} ${os.blue}`} style={{ fontSize: 18 }} aria-hidden>auto_awesome</span>
+              <h2 className={os.title}>Platform Insights</h2>
+            </div>
+            <span className={os.pillBlue}>Aggregated &amp; Authorised Data Only</span>
+          </div>
+          <div className={os.insight}>{insightSentence(i)}</div>
+          <div className={os.cols3}>
+            <div className={os.panelLine}>
+              <span className={os.tileLabel}>Top Demand Segment</span>
+              <span className={os.strong} style={{ display: 'block', marginTop: 2 }}>{i.topSuburb ? i.topSuburb.suburb : 'No searches yet'}</span>
+              <span className={`${os.tileFoot} ${i.topSuburb?.change !== null && (i.topSuburb?.change ?? 0) < 0 ? os.warn : os.good}`}>
+                {i.topSuburb ? (i.topSuburb.change === null ? `${fmt(i.topSuburb.searches)} searches` : `${signed(i.topSuburb.change)} search volume`) : '—'}
+              </span>
+            </div>
+            <div className={os.panelLine}>
+              <span className={os.tileLabel}>Saved-Property Momentum</span>
+              <span className={os.strong} style={{ display: 'block', marginTop: 2 }}>
+                {fmt(i.saves.now)} saves{i.saves.change === null ? '' : ` (${signed(i.saves.change)} MoM)`}
+              </span>
+              <span className={`${os.tileFoot} ${os.blue}`}>{fmt(i.saves.activeAlerts)} active alerts</span>
+            </div>
+            <div className={os.panelLine}>
+              <span className={os.tileLabel}>Conversion Watch</span>
+              <span className={os.strong} style={{ display: 'block', marginTop: 2 }}>Listing views → enquiries</span>
+              <span className={`${os.tileFoot} ${i.conversion.now !== null && i.conversion.before !== null && i.conversion.now < i.conversion.before ? os.warn : os.good}`}>
+                {i.conversion.now === null ? 'No listing views yet' : `${i.conversion.now}% enquiry conversion${i.conversion.before === null ? '' : ` (was ${i.conversion.before}%)`}`}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <section id="live-activity" className={os.cardCol}>
+          <div className={os.cardHead}>
+            <h2 className={os.title}>Recent Activity</h2>
+            <span className={`${os.tileLabel}`}>Live feed</span>
+          </div>
+          {pi.recent.length === 0 ? (
+            <p className={os.empty}>Nothing has happened yet.</p>
+          ) : (
+            <div className={os.feed}>
+              {pi.recent.map((r, k) => (
+                <div key={k} className={os.feedRow}>
+                  <div className={os.feedMain}>
+                    <span className={`${os.icon} ${FEED_ICON[r.kind].tone}`} aria-hidden>{FEED_ICON[r.kind].icon}</span>
+                    <div>
+                      <p className={os.feedTitle}>{r.href ? <Link href={r.href}>{r.title}</Link> : r.title}</p>
+                      <p className={os.feedSub}>{r.detail}</p>
+                    </div>
+                  </div>
+                  <span className={os.feedTime}><Stamp at={r.at} style="ago" /></span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </>
   );
 }
 

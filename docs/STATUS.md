@@ -1,7 +1,24 @@
-# Status — 2026-12-29 (Claude Code, Mac: Agency & Team Management to the Stitch design + owner-only HR vault LIVE on main, production at 0134; earlier: quick invite + buyer notifications LIVE on main 068025f)
+# Status — 2026-12-30 (Claude Code, Mac: the admin console in the client's Stitch "Admin OS" design, ADR 0146, on `feat/admin-os` — local, not committed; earlier: CRM & Contacts back in the sidebar, Agency & Team live)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
+
+## ADMIN OS — the Stitch admin console (ADR 0146, the user, 2026-12-30, Claude Code Mac): BUILT on `feat/admin-os`, not committed
+- The user: "admin side ka same 100 percent ui isi trha". Stitch project 5211043836574993553 (13 screens) saved in
+  docs/mocks/admin-os/. Worktree `/Users/saadiii/Job/realestate_ai-admin-os`, from origin/main ccb91d5.
+- Built: the shell (grouped sidebar, collapse, drawer under 900px, six top tabs with counts, per-area chip); Platform
+  Intelligence on /platform (the old operations panels kept below); Agencies Directory with participation columns
+  (owner · phone kept under the name, DH1); Property Search Users directory (6 figures, saved views, full filter bar,
+  PSU-id search); the seeker profile as 10 tabs under /users/[userId] (old `?c=` links redirect to the AI tab).
+- Real data only: core `platform/admin-os.ts` (11 reads, each admin-only with a fixed statement count). Not recorded,
+  so not drawn as numbers: search impressions, investor intent, SMS/push consent, phone verification, readiness score.
+  Sentences are SQL templates (no model). Buyer learnt profile (ADR 0080) not read. Export/Erasure/Refresh/Digest
+  buttons and Subscriptions & Revenue / Privacy & Consent / Integrations nav items are drawn disabled.
+- No migration. Checks: core 3215 unit (admin-os 30, break-tested red), core/console/e2e tsc, eslint, console
+  `next build` (budgets in ARCHITECTURE §11); every page 200 with 0 console errors on DEV as a platform admin at
+  1280/390/1920, no sideways overflow, screenshots compared with the mocks. Not run: the e2e suite (admin-visitors
+  spec updated for the new labels), smoke. DEV test admin + seeker removed.
+- Next: the user's look; then commit, merge, deploy on their go (admin Vercel project).
 
 ## CRM & CONTACTS BACK IN THE SIDEBAR (2026-12-29, the user, Claude Code Mac): LIVE on `main` (pushed on the user's go)
 - The 2026-12-25 sidebar reorder (e9abc48) had put CRM & Contacts in a hidden group: the page worked, no link reached it.

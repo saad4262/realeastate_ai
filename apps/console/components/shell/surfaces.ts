@@ -32,6 +32,8 @@ export type NavItem = {
   sub?: true;
   /** The AI Agents directory (ADR 0132): the person's hearted agents are listed under it as "My Agents". */
   myAgents?: true;
+  /** ADR 0146: a design item with no page yet — drawn, not a link. */
+  soon?: true;
 };
 
 /** One hearted AI agent in the sidebar (ADR 0132). */
@@ -258,31 +260,61 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
     omniPlaceholder: 'Search your listings, contacts or suburbs...',
     ticker: false,
   },
-  // The platform admin console (ADR 0049): its own lean shell (components/admin/admin-shell.tsx) reads this nav.
+  // The platform admin console (ADR 0049), in the client's Stitch "Admin OS" groups (ADR 0146): its own shell
+  // (components/admin/admin-shell.tsx) reads this nav. A `#`/`?` href is a shortcut into a page and never lights up.
   admin: {
     home: '/platform',
-    navLabel: 'Platform',
-    // One group without a heading: eleven pages need no sections (ADR 0057).
+    navLabel: 'Admin primary navigation',
     groups: [
       {
+        label: 'Overview',
         items: [
-          { href: '/platform', label: 'Overview', icon: 'monitoring' },
-          { href: '/agencies', label: 'Agencies', icon: 'apartment' },
-          { href: '/agents', label: 'Agents', icon: 'groups', sub: true },
-          // ADR 0083: everybody in one list; Agents and Users keep their own detail pages.
+          { href: '/platform', label: 'Dashboard', icon: 'dashboard' },
+          { href: '/platform#live-activity', label: 'Live Platform Activity', icon: 'sensors' },
+        ],
+      },
+      {
+        label: 'Business Accounts',
+        items: [
+          { href: '/agencies', label: 'Agencies', icon: 'corporate_fare' },
+          { href: '/agents', label: 'Agency Agents & Staff', icon: 'badge' },
+          // ADR 0083: everybody in one list.
           { href: '/people', label: 'People', icon: 'diversity_3' },
-          { href: '/users', label: 'Users', icon: 'person_search' },
-          { href: '/site-activity', label: 'Site activity', icon: 'travel_explore' },
-          { href: '/emails', label: 'Emails', icon: 'mail' },
+        ],
+      },
+      {
+        label: 'Property Search Audience',
+        items: [
+          { href: '/users', label: 'Property Search Users', icon: 'person_search' },
+          { href: '/users/visitors', label: 'Visitor Intelligence', icon: 'visibility' },
+          { href: '/users?view=saved', label: 'Property Interests', icon: 'favorite_border' },
+          { href: '/site-activity', label: 'Audience Segments', icon: 'workspaces' },
+          // The platform's own emails to users and agencies: its audiences.
+          { href: '/emails', label: 'Marketing Audiences', icon: 'campaign' },
+        ],
+      },
+      {
+        label: 'Business & Analytics',
+        items: [
+          { href: '/agencies#participation', label: 'Enquiries & Conversions', icon: 'swap_horiz' },
+          { href: '/site-activity#trend', label: 'Property Search Analytics', icon: 'analytics' },
+          { href: '#subscriptions', label: 'Subscriptions & Revenue', icon: 'payments', soon: true },
+        ],
+      },
+      {
+        label: 'Platform Management',
+        items: [
           // ADR 0086: what the platform's AI calls have cost.
-          { href: '/ai-cost', label: 'AI cost', icon: 'payments' },
-          // PLATFORM-PLAN 3.1: dead jobs and workflow events, with replay.
-          { href: '/failed-work', label: 'Failed work', icon: 'error' },
+          { href: '/ai-cost', label: 'AI & Recommendations', icon: 'auto_awesome' },
+          { href: '#privacy', label: 'Privacy & Consent', icon: 'verified_user', soon: true },
           // Every admin page view (platform_view_log), across the platform.
-          { href: '/access-log', label: 'Access log', icon: 'history' },
+          { href: '/access-log', label: 'Security & Audit Logs', icon: 'admin_panel_settings' },
+          // PLATFORM-PLAN 3.1: dead jobs and workflow events, with replay.
+          { href: '/failed-work', label: 'Failed Work', icon: 'error' },
           // ADR 0128: reported reviews, and hiding one with a reason.
-          { href: '/review-moderation', label: 'Reviews', icon: 'reviews' },
-          SECURITY,
+          { href: '/review-moderation', label: 'Review Moderation', icon: 'reviews' },
+          { href: '#integrations', label: 'Integrations', icon: 'hub', soon: true },
+          { ...SECURITY, label: 'Settings', icon: 'tune' },
         ],
       },
     ],
