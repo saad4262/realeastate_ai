@@ -29,14 +29,14 @@ export default async function SeekerSearchesPage({ params }: { params: Promise<{
       <section className={os.aiRow}>
         <span className={os.icon} style={{ marginTop: 2 }} aria-hidden>auto_awesome</span>
         <div>
-          <p className={os.strong}>Search Pattern Summary</p>
-          <p style={{ marginTop: 2 }}>{pattern ?? 'No searches recorded yet. Searches are kept from when site activity was first recorded.'}</p>
+          <p className={os.strong}>AI Search Pattern Summary</p>
+          <p style={{ marginTop: 2 }}>{pattern ?? 'No data yet.'}</p>
         </div>
       </section>
 
       <section className={os.tableWrap}>
         {searches.length === 0 ? (
-          <p className={os.empty}>No searches recorded.</p>
+          <p className={os.empty}>No data yet.</p>
         ) : (
           <table className={`${os.table} ${os.tableWide}`} style={{ minWidth: 1000 }}>
             <thead>
@@ -47,6 +47,7 @@ export default async function SeekerSearchesPage({ params }: { params: Promise<{
                 <th>Price Range</th>
                 <th>Beds &amp; Features</th>
                 <th>Sorting</th>
+                <th title="The site does not record how many results a search returned">Results</th>
                 <th>Saved / Alert</th>
               </tr>
             </thead>
@@ -67,6 +68,7 @@ export default async function SeekerSearchesPage({ params }: { params: Promise<{
                     <td className={os.mono}>{budgetWords(q) ?? 'Any'}</td>
                     <td>{[feats, words].filter(Boolean).join(' · ') || <span className={os.muted}>Any</span>}</td>
                     <td className={os.muted}>{sortWord(q.sort) ?? 'Relevance'}</td>
+                    <td className={os.muted}>No data yet</td>
                     <td>
                       {alertSuburbs.has(key) ? (
                         <span className={os.pillBlue}>Alert Active</span>
@@ -90,7 +92,7 @@ export default async function SeekerSearchesPage({ params }: { params: Promise<{
           <span className={os.tileLabel}>{u.savedSearchRows.length} saved</span>
         </div>
         {u.savedSearchRows.length === 0 ? (
-          <p className={os.empty}>None saved.</p>
+          <p className={os.empty}>No data yet.</p>
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table className={`${os.table} ${os.tableWide}`} style={{ fontSize: 12, minWidth: 760 }}>

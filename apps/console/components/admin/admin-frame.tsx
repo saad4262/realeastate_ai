@@ -79,7 +79,7 @@ export function AdminFrame({
                 </svg>
                 <span>
                   <span className={styles.brandName}>LocalAgentHub</span>
-                  <span className={styles.brandSub}>Admin · Global platform admin</span>
+                  <span className={styles.brandSub}>Global platform administration</span>
                 </span>
               </Link>
               <button type="button" className={styles.iconBtn} aria-label="Collapse sidebar" aria-controls="admin-sidebar" aria-expanded onClick={() => setOpen(false)}>
@@ -92,14 +92,6 @@ export function AdminFrame({
                 <div key={g.label} className={styles.navGroup}>
                   <span className={styles.navHead}>{g.label}</span>
                   {g.items.map((item) => {
-                    if (item.soon) {
-                      return (
-                        <span key={item.label} className={`${styles.navLink} ${styles.navLinkOff}`} aria-disabled="true" title="Not available yet">
-                          <span className={styles.icon} aria-hidden>{item.icon}</span>
-                          <span>{item.label}</span>
-                        </span>
-                      );
-                    }
                     const on = item.href === activeNav;
                     return (
                       <Link
@@ -123,13 +115,17 @@ export function AdminFrame({
               <div className={styles.whoAvatar} aria-hidden>{initial}</div>
               <div style={{ minWidth: 0 }}>
                 <span className={styles.whoName}>{userLabel}</span>
-                <span className={styles.whoRole}>Platform Admin</span>
+                <span className={styles.whoRole}>Platform Super Admin</span>
               </div>
             </div>
             <div className={styles.footBtns}>
               <Link href="/security" className={styles.iconBtn} aria-label="Security" title="Security">
                 <span className={styles.icon} aria-hidden>shield</span>
               </Link>
+              {/* The design's bell: the platform keeps no admin notifications yet. */}
+              <button type="button" className={styles.iconBtn} aria-label="Notifications: no data yet" title="No data yet">
+                <span className={styles.icon} aria-hidden>notifications</span>
+              </button>
               <SignOutButton className={styles.iconBtn} title="Sign out">
                 <span className={styles.icon} aria-hidden>logout</span>
               </SignOutButton>

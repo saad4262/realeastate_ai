@@ -341,6 +341,9 @@ export const SEEKER_TYPES = ['house', 'apartment', 'townhouse', 'unit', 'land', 
 export const SEEKER_BUDGETS = { u600: [0, 600_000], '600-800': [600_000, 800_000], '800-950': [800_000, 950_000], '950-1m5': [950_000, 1_500_000], o1m5: [1_500_000, null] } as const;
 export type SeekerBudget = keyof typeof SEEKER_BUDGETS;
 
+export const SEEKER_CONSENT_LEVELS = ['full', 'personalisation', 'essential'] as const;
+export type SeekerConsentLevel = (typeof SEEKER_CONSENT_LEVELS)[number];
+
 export type SeekerDirectoryOptions = {
   q?: string;
   view?: SeekerView;
@@ -350,7 +353,8 @@ export type SeekerDirectoryOptions = {
   /** Searches in the last 30 days: `daily` 20+, `weekly` 4+. */
   frequency?: 'daily' | 'weekly';
   enquiry?: 'yes' | 'no';
-  alerts?: 'on' | 'unsubscribed' | 'none';
+  /** The design's consent filter: personalisation (their Personal Property AI switch) and marketing (an alert email on). */
+  consent?: SeekerConsentLevel;
   limit?: number;
   offset?: number;
 };
@@ -374,6 +378,8 @@ export type SeekerRow = {
   enquiries: number;
   activeAlerts: number;
   unsubscribedAlerts: number;
+  /** Their Personal Property AI switch, or its default when they never touched it. */
+  personalisation: boolean;
 };
 
 const VIEW_WHERE: Record<SeekerView, string> = {
@@ -416,6 +422,7 @@ export async function seekerDirectory(db: Db, admin: Actor, opts: SeekerDirector
         (select count(*)::int from shortlist sl where sl.user_id = u.id) as saved,
         (select count(*)::int from search_schedule ss where ss.user_id = u.id and ss.kind = 'alert' and ss.status = 'active' and ss.unsubscribed_at is null) as active_alerts,
         (select count(*)::int from search_schedule ss where ss.user_id = u.id and ss.unsubscribed_at is not null) as unsubscribed_alerts,
+        coalesce((select cs.enabled from consumer_skill_switch cs where cs.user_id = u.id and cs.skill_key = 'personal_profile'), ${consumerSkillDefault('personal_profile')}) as personalisation,
         (select array_agg(t.suburb order by t.c desc, t.suburb) from (
           select min(a.suburb) as suburb, count(*) as c from site_activity a
           where a.user_id = u.id and a.suburb is not null and a.kind in ('search', 'listing_view')
@@ -434,7 +441,7 @@ export async function seekerDirectory(db: Db, admin: Actor, opts: SeekerDirector
         ) as last_active_at
       from "user" u
       where ${IS_SITE_USER}
-        ${like ? sql`and (u.name ilike ${like} or u.email ilike ${like} ${idPrefix ? sql`or replace(u.id::text, '-', '') like ${`${idPrefix}%`}` : sql``})` : sql``}
+        ${like ? sql`and (u.name ilike ${like} or u.email ilike ${like} or exists (select 1 from site_activity a where a.user_id = u.id and a.suburb ilike ${like}) ${idPrefix ? sql`or replace(u.id::text, '-', '') like ${`${idPrefix}%`}` : sql``})` : sql``}
         ${suburb ? sql`and exists (select 1 from site_activity a where a.user_id = u.id and lower(a.suburb) = lower(${suburb}))` : sql``}
     )
     select x.*, count(*) over() as total from x
@@ -443,7 +450,7 @@ export async function seekerDirectory(db: Db, admin: Actor, opts: SeekerDirector
       ${budget ? sql`and (x.query->>'priceTo')::numeric > ${budget[0]} ${budget[1] === null ? sql`` : sql`and (x.query->>'priceTo')::numeric <= ${budget[1]}`}` : sql``}
       ${opts.frequency === 'daily' ? sql`and x.searches_30d >= 20` : opts.frequency === 'weekly' ? sql`and x.searches_30d >= 4` : sql``}
       ${opts.enquiry === 'yes' ? sql`and x.enquiries > 0` : opts.enquiry === 'no' ? sql`and x.enquiries = 0` : sql``}
-      ${opts.alerts === 'on' ? sql`and x.active_alerts > 0` : opts.alerts === 'unsubscribed' ? sql`and x.unsubscribed_alerts > 0` : opts.alerts === 'none' ? sql`and x.active_alerts = 0 and x.unsubscribed_alerts = 0` : sql``}
+      ${opts.consent === 'full' ? sql`and x.personalisation and x.active_alerts > 0` : opts.consent === 'personalisation' ? sql`and x.personalisation and x.active_alerts = 0` : opts.consent === 'essential' ? sql`and not x.personalisation and x.active_alerts = 0` : sql``}
     order by x.last_active_at desc nulls last, x.created_at desc
     limit ${Math.min(opts.limit ?? 50, 200)} offset ${Math.max(opts.offset ?? 0, 0)}`);
   return {
@@ -468,6 +475,7 @@ export async function seekerDirectory(db: Db, admin: Actor, opts: SeekerDirector
         enquiries: n(r.enquiries),
         activeAlerts: n(r.active_alerts),
         unsubscribedAlerts: n(r.unsubscribed_alerts),
+        personalisation: Boolean(r.personalisation),
       };
     }),
     total: n(rows[0]?.total),
@@ -883,28 +891,47 @@ const PURPOSE: Record<string, string> = { sale: 'Buying', rent: 'Renting', sold:
 const SORT_WORD: Record<string, string> = { newest: 'Newest', price_asc: 'Price (Low–High)', price_desc: 'Price (High–Low)', relevance: 'Relevance' };
 export const sortWord = (v: unknown) => (typeof v === 'string' ? (SORT_WORD[v] ?? v.replace(/_/g, ' ')) : null);
 
-/** A search's own filters, as the design's "Preference / Value" rows. Only what the person set; nothing inferred. */
-export function statedPreferences(q: Record<string, unknown> | null | undefined): { label: string; value: string }[] {
-  if (!q) return [];
-  const rows: { label: string; value: string }[] = [];
-  const add = (label: string, value: string | null | undefined) => {
-    if (value) rows.push({ label, value });
-  };
-  add('Property purpose', typeof q.channel === 'string' ? (PURPOSE[q.channel] ?? q.channel) : null);
-  const types = Array.isArray(q.propertyTypes) ? (q.propertyTypes as string[]) : typeof q.propertyType === 'string' ? [q.propertyType] : [];
-  add('Property type', types.map((t) => t.charAt(0).toUpperCase() + t.slice(1)).join(', '));
-  const places = [typeof q.suburb === 'string' ? q.suburb : null, ...(Array.isArray(q.places) ? (q.places as { suburb?: string }[]).map((p) => p?.suburb ?? null) : [])].filter(
+/** The design's twelve preference rows, in its order. */
+export const PREFERENCE_LABELS = [
+  'Property purpose',
+  'Property type',
+  'Preferred locations',
+  'Minimum / Maximum bedrooms',
+  'Bathrooms / Parking',
+  'Budget minimum / maximum',
+  'Land size',
+  'Property condition',
+  'Outdoor space',
+  'Must-have features',
+  'Excluded features',
+  'Purchase timeframe',
+] as const;
+export type PreferenceLabel = (typeof PREFERENCE_LABELS)[number];
+
+/**
+ * A search's own filters as the design's twelve "Preference / Value" rows. Only what the person set; a row the site's
+ * search cannot ask (outdoor space, exclusions, timeframe) or they left empty is null, and the page says "No data yet".
+ */
+export function preferenceProfile(q: Record<string, unknown> | null | undefined): { label: PreferenceLabel; value: string | null }[] {
+  const v = q ?? {};
+  const types = Array.isArray(v.propertyTypes) ? (v.propertyTypes as string[]) : typeof v.propertyType === 'string' ? [v.propertyType] : [];
+  const places = [typeof v.suburb === 'string' ? v.suburb : null, ...(Array.isArray(v.places) ? (v.places as { suburb?: string }[]).map((p) => p?.suburb ?? null) : [])].filter(
     (p): p is string => Boolean(p),
   );
-  add('Preferred locations', [...new Set(places)].join(', '));
-  add('Minimum bedrooms', q.bedrooms ? `${q.bedrooms}+` : null);
-  add('Bathrooms / Parking', q.bathrooms || q.carSpaces ? [q.bathrooms ? `${q.bathrooms}+ Bathrooms` : null, q.carSpaces ? `${q.carSpaces}+ Parking` : null].filter(Boolean).join(' · ') : null);
-  add('Budget minimum / maximum', budgetWords(q));
-  add('Land size', q.landFrom ? `${Number(q.landFrom).toLocaleString('en-AU')}m²+` : null);
-  add('Search radius', q.radiusKm ? `Within ${q.radiusKm} km` : null);
-  add('New builds only', q.newBuild ? 'Yes' : null);
-  add('Must-mention words', Array.isArray(q.mustMention) ? (q.mustMention as string[]).join(', ') : null);
-  add('Their own words', typeof q.text === 'string' ? `“${q.text}”` : null);
-  add('Sorting', sortWord(q.sort));
-  return rows;
+  const value: Record<PreferenceLabel, string | null> = {
+    'Property purpose': typeof v.channel === 'string' ? (PURPOSE[v.channel] ?? v.channel) : null,
+    'Property type': types.map((t) => t.charAt(0).toUpperCase() + t.slice(1)).join(', ') || null,
+    'Preferred locations': [...new Set(places)].join(', ') || null,
+    // A search sets a minimum only; the site has no maximum.
+    'Minimum / Maximum bedrooms': v.bedrooms ? `${v.bedrooms} min` : null,
+    'Bathrooms / Parking': [v.bathrooms ? `${v.bathrooms} Bathrooms` : null, v.carSpaces ? `${v.carSpaces} Parking` : null].filter(Boolean).join(' · ') || null,
+    'Budget minimum / maximum': budgetWords(v),
+    'Land size': v.landFrom ? `${Number(v.landFrom).toLocaleString('en-AU')}m²+` : null,
+    'Property condition': v.newBuild ? 'New builds only' : null,
+    'Outdoor space': null,
+    'Must-have features': Array.isArray(v.mustMention) ? (v.mustMention as string[]).join(', ') : null,
+    'Excluded features': null,
+    'Purchase timeframe': null,
+  };
+  return PREFERENCE_LABELS.map((label) => ({ label, value: value[label] }));
 }

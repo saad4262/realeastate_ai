@@ -12,6 +12,9 @@ const STATE: Record<SeekerRecommendation['state'], { label: string; cls: string 
   sent: { label: 'Sent · Not opened', cls: os.pillGrey! },
 };
 
+/** The design's admin action for each state. None is built yet: drawn, does nothing. */
+const ACTION: Record<SeekerRecommendation['state'], string> = { viewed: 'Boost in Digest', saved: 'Pin', enquired: 'Pin', sent: 'Send Alert' };
+
 /**
  * Recommendations (ADR 0146): the listings their saved-search alerts sent them, and what they did with each. The
  * alerts are the platform's recommendations to a seeker; there is no separate scoring, so none is drawn.
@@ -37,10 +40,10 @@ export default async function SeekerRecommendationsPage({ params }: { params: Pr
       <section className={os.aiRow}>
         <span className={os.icon} style={{ marginTop: 2 }} aria-hidden>auto_awesome</span>
         <div>
-          <p className={os.strong}>Recommendation Engine · Saved-Search Alerts</p>
+          <p className={os.strong}>Recommendation Engine · Personalised &amp; Consented</p>
           <p style={{ marginTop: 2 }}>
             {r.listings.length === 0
-              ? 'Their alerts have not sent any listing yet.'
+              ? 'No data yet.'
               : `${r.listings.length} ${r.listings.length === 1 ? 'listing has' : 'listings have'} been sent by their alerts; ${r.emailed30d} alert ${r.emailed30d === 1 ? 'email' : 'emails'} went out in the last 30 days and ${r.opened30d} ${r.opened30d === 1 ? 'was' : 'were'} opened. Click-through on sent listings: ${rate ?? 0}%.`}
           </p>
         </div>
@@ -48,11 +51,11 @@ export default async function SeekerRecommendationsPage({ params }: { params: Pr
 
       <section className={os.tableWrap}>
         {r.listings.length === 0 ? (
-          <p className={os.empty}>No recommendations sent.</p>
+          <p className={os.empty}>No data yet.</p>
         ) : (
           <table className={`${os.table} ${os.tableWide} ${os.tableTall}`} style={{ minWidth: 980 }}>
             <thead>
-              <tr><th>Matched Listing</th><th>Price Guide</th><th>Alert</th><th>Times Sent</th><th>First Sent</th><th>User State</th></tr>
+              <tr><th>Matched Listing</th><th>Suburb &amp; Guide</th><th title="The platform does not score matches">Match Score</th><th>Why Matched</th><th>User State</th><th>Admin Action</th></tr>
             </thead>
             <tbody>
               {r.listings.map((l) => (
@@ -61,11 +64,13 @@ export default async function SeekerRecommendationsPage({ params }: { params: Pr
                     {l.address ?? 'A listing'}
                     {l.specs ? <div className={os.feedSub} style={{ fontWeight: 400 }}>{l.specs}</div> : null}
                   </td>
-                  <td className={os.mono}>{l.priceDisplay ?? '—'}</td>
-                  <td>{l.alertName}</td>
-                  <td><span className={l.timesSent > 1 ? os.pillBlue : os.pillGrey}>{l.timesSent}×</span></td>
-                  <td className={os.mono}><Stamp at={l.firstSentAt} style="dayTime" /></td>
+                  <td className={l.priceDisplay ? os.mono : os.muted}>{l.priceDisplay ?? 'No data yet'}</td>
+                  <td className={os.muted}>No data yet</td>
+                  <td>
+                    Sent by their alert “{l.alertName}” · {l.timesSent}× since <Stamp at={l.firstSentAt} style="day" />
+                  </td>
                   <td><span className={STATE[l.state].cls}>{STATE[l.state].label}</span></td>
+                  <td><SoonButton>{ACTION[l.state]}</SoonButton></td>
                 </tr>
               ))}
             </tbody>

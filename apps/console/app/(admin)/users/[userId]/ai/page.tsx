@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { budgetWords, getSiteUserChat, INTEREST_WORD, PlatformError, seekerSummary, statedPreferences, type SiteUserChat } from '@repo/core/platform';
+import { budgetWords, getSiteUserChat, INTEREST_WORD, PlatformError, seekerSummary, preferenceProfile, type SiteUserChat } from '@repo/core/platform';
 import os from '@/components/admin/os.module.css';
 import { Stamp } from '@/components/admin/os-time';
 import { SeekerFrame } from '@/components/admin/seeker-frame';
@@ -33,8 +33,9 @@ export default async function SeekerAiPage({
       : null,
   ]);
   const newest = u.savedSearchRows[0] ?? null;
-  const stated = statedPreferences(newest?.query);
+  const stated = preferenceProfile(newest?.query);
   const value = (label: string) => stated.find((r) => r.label === label)?.value ?? null;
+  const NO = <span className={os.muted}>No data yet</span>;
   const budget = budgetWords(newest?.query);
   const type = typeof newest?.query?.propertyType === 'string' ? newest.query.propertyType : null;
   const totalLook = u.topSuburbs.reduce((t, s) => t + s.searches + s.views, 0);
@@ -42,7 +43,7 @@ export default async function SeekerAiPage({
   const share = top && totalLook ? Math.round(((top.searches + top.views) / totalLook) * 100) : null;
   const audiences = [
     h.interests.length && top ? `${h.interests.map((i) => INTEREST_WORD[i]).join(' & ')}s · ${top.suburb}` : null,
-    type || budget ? `${value('Minimum bedrooms') ? `${value('Minimum bedrooms')!.replace('+', '')}-Bed ` : ''}${type ? `${type.charAt(0).toUpperCase()}${type.slice(1)}` : 'Home'} Seekers${budget ? ` (${budget})` : ''}` : null,
+    type || budget ? `${value('Minimum / Maximum bedrooms') ? `${value('Minimum / Maximum bedrooms')!.replace(' min', '')}-Bed ` : ''}${type ? `${type.charAt(0).toUpperCase()}${type.slice(1)}` : 'Home'} Seekers${budget ? ` (${budget})` : ''}` : null,
     h.counts.activeAlerts ? 'Active Alert Subscribers' : null,
     h.counts.chats ? 'Property Guide Users' : null,
     h.counts.saved >= 3 ? 'Active Shortlisters' : null,
@@ -74,9 +75,10 @@ export default async function SeekerAiPage({
         <div className={os.cardHead} style={{ flexWrap: 'wrap' }}>
           <div className={os.actions}>
             <span className={os.icon} aria-hidden>auto_awesome</span>
-            <h2 className={os.title}>Seeker Intelligence Summary</h2>
+            <h2 className={os.title}>AI Seeker Intelligence Summary</h2>
           </div>
-          <span className={os.pillLine}>From their own activity · no model used</span>
+          {/* The sentence is built from their records in SQL; no model writes it, so there is no model or confidence to name. */}
+          <span className={os.pillLine}>Model: No data yet · Confidence: No data yet</span>
         </div>
         <p className={os.aiText}>
           {seekerSummary(h, { suburbs: u.topSuburbs.map((s) => s.suburb), budget, propertyType: type })}
@@ -91,25 +93,26 @@ export default async function SeekerAiPage({
             <span className={os.pillGood}>Explicitly Provided</span>
           </div>
           <dl className={os.dlTight}>
-            <div><dt>Primary Intent</dt><dd className={os.strong}>{value('Property purpose') ?? '—'}</dd></div>
-            <div><dt>Stated Budget</dt><dd className={os.mono}>{budget ?? '—'}</dd></div>
-            <div><dt>Target Suburbs</dt><dd className={os.strong}>{value('Preferred locations') ?? '—'}</dd></div>
-            <div><dt>Bedrooms / Parking</dt><dd className={os.strong}>{[value('Minimum bedrooms') ? `${value('Minimum bedrooms')} Bedrooms` : null, value('Bathrooms / Parking')].filter(Boolean).join(' · ') || '—'}</dd></div>
-            <div><dt>Marketing Consent</dt><dd className={os.strong}>{h.counts.activeAlerts ? `Alert emails on (${h.counts.activeAlerts})` : 'No alert emails'}</dd></div>
+            <div><dt>Primary Intent</dt><dd className={os.strong}>{value('Property purpose') ?? NO}</dd></div>
+            <div><dt>Stated Budget</dt><dd className={budget ? os.mono : undefined}>{budget ?? NO}</dd></div>
+            <div><dt>Target Suburbs</dt><dd className={os.strong}>{value('Preferred locations') ?? NO}</dd></div>
+            <div><dt>Bedrooms / Parking</dt><dd className={os.strong}>{[value('Minimum / Maximum bedrooms') ? `${value('Minimum / Maximum bedrooms')!.replace(' min', '+')} Bedrooms` : null, value('Bathrooms / Parking')].filter(Boolean).join(' · ') || NO}</dd></div>
+            <div><dt>Marketing Consent</dt><dd className={os.strong}>Email {h.counts.activeAlerts ? 'Opted In' : 'Off'} (SMS: No data yet)</dd></div>
           </dl>
         </div>
 
         <div className={os.cardCol}>
           <div className={os.cardHead}>
-            <h2 className={os.title}>Activity Signals</h2>
-            <span className={os.pillBlue}>Counted · Unconfirmed</span>
+            <h2 className={os.title}>AI-Inferred Behavioural Signals</h2>
+            <span className={os.pillBlue}>Inferred</span>
           </div>
+          {/* Only the suburb is counted from their records (its share of their searches and views); the rest is not computed. */}
           <dl className={os.dlTight}>
-            <div><dt>Most-Looked-At Suburb</dt><dd className={os.strong}>{top ? `${top.suburb}${share !== null ? ` (${share}%)` : ''}` : '—'}</dd></div>
-            <div><dt>Searches (30 days)</dt><dd className={os.mono}>{h.counts.searches30d}</dd></div>
-            <div><dt>Listings Opened (30 days)</dt><dd className={os.mono}>{h.counts.views30d}</dd></div>
-            <div><dt>Agency Most Engaged</dt><dd className={os.strong}>{u.topAgencies[0]?.name ?? '—'}</dd></div>
-            <div><dt>Their AI Use (30 days)</dt><dd className={os.mono}>US${u.aiCost30d.toFixed(2)}</dd></div>
+            <div><dt>Buyer Readiness Score</dt><dd>{NO}</dd></div>
+            <div><dt>Preferred Suburb Confidence</dt><dd className={os.strong}>{top ? `${top.suburb}${share !== null ? ` (${share}%)` : ''}` : NO}</dd></div>
+            <div><dt>Effective Price Sweet Spot</dt><dd>{NO}</dd></div>
+            <div><dt>Predicted Decision Window</dt><dd>{NO}</dd></div>
+            <div><dt>Channel Engagement</dt><dd>{NO}</dd></div>
           </dl>
         </div>
       </section>
@@ -118,7 +121,7 @@ export default async function SeekerAiPage({
         <div className={os.cardCol}>
           <h2 className={os.title}>Recommended Marketing Audiences</h2>
           {audiences.length === 0 ? (
-            <p className={os.note}>Not enough activity to place them in an audience.</p>
+            <p className={os.note}>No data yet.</p>
           ) : (
             <div className={os.tags} style={{ marginTop: 0 }}>
               {audiences.map((a, i) => (
@@ -131,9 +134,20 @@ export default async function SeekerAiPage({
         </div>
 
         <div className={os.cardCol}>
+          <h2 className={os.title}>Suggested Next Platform Actions</h2>
+          <p className={os.note}>No data yet.</p>
+        </div>
+      </section>
+
+      {/* Their conversations with the property guide (ADR 0051): a real record the design has no card for. */}
+      <section className={os.cardCol}>
+        <div className={os.cardHead}>
           <h2 className={os.title}>Property Guide Conversations</h2>
+          <span className={os.tileLabel}>Their AI use, 30 days: US${u.aiCost30d.toFixed(2)}</span>
+        </div>
+        <div>
           {u.chatRows.length === 0 ? (
-            <p className={os.note}>No conversations with the property guide.</p>
+            <p className={os.note}>No data yet.</p>
           ) : (
             <div className={os.feed}>
               {u.chatRows.slice(0, 8).map((c) => (

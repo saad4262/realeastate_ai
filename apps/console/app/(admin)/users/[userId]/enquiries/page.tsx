@@ -30,10 +30,10 @@ export default async function SeekerEnquiriesPage({ params }: { params: Promise<
     <SeekerFrame
       h={h}
       tab="enquiries"
-      actions={<span className={os.period} style={{ fontSize: 11 }}>{avg === null ? 'No agency reply recorded yet' : `Avg. agency response: ${mins(avg)}`}</span>}
+      actions={<span className={os.period} style={{ fontSize: 11 }}>Avg. agency response: {avg === null ? 'No data yet' : mins(avg)}</span>}
     >
       {rows.length === 0 ? (
-        <section className={os.card}><p className={os.empty}>No enquiries sent.</p></section>
+        <section className={os.card}><p className={os.empty}>No data yet.</p></section>
       ) : (
         <section className={os.split2}>
           {rows.slice(0, 2).map((e) => (
@@ -49,10 +49,10 @@ export default async function SeekerEnquiriesPage({ params }: { params: Promise<
                 </div>
                 <span className={os.tagBlue}>{KIND[e.kind] ?? e.kind}</span>
               </div>
-              <div className={os.quote}>{e.message ? `“${e.message}”` : <span className={os.muted}>No message — the form was sent without one.</span>}</div>
+              <div className={os.quote}>{e.message ? `“${e.message}”` : <span className={os.muted}>No data yet</span>}</div>
               <div className={os.enqFoot}>
                 <span>Submitted: <Stamp at={e.at} style="dayTime" /> · Source: {SOURCE[e.source] ?? e.source}</span>
-                <Link href={`/agencies/${e.agencyId}/leads`} className={os.rowLinkMuted}>Lead in agency CRM →</Link>
+                <Link href={`/agencies/${e.agencyId}/leads`} className={os.rowLinkMuted}>CRM Sync: Lead #LD-{e.id.replace(/-/g, '').slice(-4).toUpperCase()}</Link>
               </div>
             </div>
           ))}
@@ -64,7 +64,7 @@ export default async function SeekerEnquiriesPage({ params }: { params: Promise<
           <h2 className={os.title}>Enquiry History &amp; Agency Routing</h2>
         </div>
         {rows.length === 0 ? (
-          <p className={os.empty}>None.</p>
+          <p className={os.empty}>No data yet.</p>
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table className={`${os.table} ${os.tableWide}`} style={{ minWidth: 920 }}>
@@ -82,7 +82,7 @@ export default async function SeekerEnquiriesPage({ params }: { params: Promise<
                     </td>
                     <td>{KIND[e.kind] ?? e.kind}</td>
                     <td className={os.mono}><Stamp at={e.at} style="dayTime" /></td>
-                    <td className={os.mono}>{e.responseMinutes === null ? '—' : mins(e.responseMinutes)}</td>
+                    <td className={os.mono}>{e.responseMinutes === null ? 'No data yet' : mins(e.responseMinutes)}</td>
                     <td><State e={e} /></td>
                   </tr>
                 ))}

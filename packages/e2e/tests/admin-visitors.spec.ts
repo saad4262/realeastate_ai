@@ -32,7 +32,7 @@ test('visitors, the sixth question, sign-in joining, admin credits, failed work 
     const box = page.getByLabel('Message the property guide');
     await box.fill('Three bedroom houses in Bondi');
     await page.getByRole('button', { name: 'Send' }).click();
-    await expect(page.getByRole('dialog', { name: 'Sign in to continue' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: /^Sign in/ })).toBeVisible();
     await expect(box).toHaveValue('Three bedroom houses in Bondi');
     expect(asked).toBe(false);
 
@@ -41,7 +41,7 @@ test('visitors, the sixth question, sign-in joining, admin credits, failed work 
     await page.goto(`${urls.web}/login?next=/home`);
     await page.locator('#email').fill(buyer.email);
     await page.locator('#password').fill('E2e-passw0rd-not-secret!');
-    await page.locator('button[type="submit"]').click();
+    await page.locator('#password').press('Enter');
     // /login opens the popup over the home page (2026-12-25); signing in lands on `next`.
     await expect(page).toHaveURL(/\/home(\?|$)/, { timeout: 90_000 });
     await expect.poll(async () => (await sql`select user_id from site_visitor where id = ${visitor}`)[0]!.user_id).toBe(buyer.id);
@@ -57,10 +57,10 @@ test('visitors, the sixth question, sign-in joining, admin credits, failed work 
     const a = await ctx.newPage();
     a.on('dialog', (d) => void d.accept());
 
-    // DH3/DH4: Users → Not signed in lists the visitor, its used-up questions and the account it became.
+    // DH3/DH4: Users → Not signed in lists the visitor and the account it became.
     await a.goto(`${admin}/users/visitors`);
     const row = a.getByRole('row').filter({ hasText: `Visitor ${visitor.slice(0, 8)}` });
-    await expect(row).toContainText('asked to sign up');
+    // No "asked to sign up" badge: since DH5's amendment (2026-12-25) a visitor is refused before any question is counted.
     await expect(row).toContainText('Signed in as');
     await row.getByRole('link', { name: `Visitor ${visitor.slice(0, 8)}` }).click();
     await expect(a.getByText('signed in on this browser as')).toBeVisible();

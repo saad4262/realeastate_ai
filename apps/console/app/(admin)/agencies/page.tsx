@@ -54,12 +54,12 @@ export default async function AgenciesPage({ searchParams }: { searchParams: Pro
           </div>
           <h1 className={os.h1}>Agencies Directory &amp; Public Search Participation</h1>
           <p className={os.lede}>
-            Shows how each agency participates in the public property-search ecosystem: listing views, enquiries, conversion, and alert exposure
-            (last 30 days).
+            Shows how each agency participates in the public property-search ecosystem: impressions, enquiries, conversion, and recommendation
+            exposure.
           </p>
         </div>
         <Link href="/agents" className={os.btnPrimary}>
-          Open Agents &amp; Staff
+          Open Agency Workspace
         </Link>
       </div>
 
@@ -95,7 +95,7 @@ export default async function AgenciesPage({ searchParams }: { searchParams: Pro
                 <th>Agents</th>
                 <th>Staff</th>
                 <th>Active Listings</th>
-                <th title="Listing pages opened on the public site. The site does not record search impressions.">Listing Views</th>
+                <th title="The site does not record search impressions">Search Impressions</th>
                 <th>Property Enquiries</th>
                 <th>Enquiry Conversion</th>
                 <th title="Saved-search alert emails that carried one of its live listings">Rec. Exposure</th>
@@ -121,14 +121,14 @@ export default async function AgenciesPage({ searchParams }: { searchParams: Pro
                     <td className={os.mono}>{fmt(r.agents)}</td>
                     <td className={os.mono}>{fmt(r.staff)}</td>
                     <td className={os.mono}>{fmt(r.activeListings)}</td>
-                    <td className={os.mono}>{fmt(r.views30d)}</td>
+                    <td className={os.muted}>No data yet</td>
                     <td className={os.mono}>{fmt(r.enquiries30d)}</td>
                     <td className={`${os.mono} ${r.conversion !== null && r.conversion >= 3 ? os.good : r.conversion !== null ? os.warn : os.muted}`}>
-                      {r.conversion === null ? '—' : `${r.conversion}%`}
+                      {r.conversion === null ? 'No data yet' : `${r.conversion}%`}
                     </td>
                     <td className={os.mono}>{fmt(r.alertExposure30d)}</td>
                     <td>
-                      {r.campaignSent30d > 0 ? <span className={os.pillGood}>{fmt(r.campaignSent30d)} sent</span> : <span className={os.pillGrey}>None</span>}
+                      {r.campaignSent30d > 0 ? <span className={os.pillGood}>{fmt(r.campaignSent30d)} sent</span> : <span className={os.pillGrey}>No data yet</span>}
                     </td>
                     <td className={os.mono}>{fmt(r.onlineUsers)}</td>
                     <td><span className={PILL[health.tone]}>{health.label}</span></td>

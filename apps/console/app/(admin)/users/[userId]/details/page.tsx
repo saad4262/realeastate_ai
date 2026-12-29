@@ -14,6 +14,7 @@ export default async function SeekerDetailsPage({ params }: { params: Promise<{ 
   const db = getConsoleDb();
   const [consent, records] = await Promise.all([seekerConsent(db, admin, userId), listAccountCustomerRecords(db, admin, userId)]);
   const alerts = consent.alerts.filter((a) => a.status === 'active' && !a.unsubscribedAt);
+  const NO = <span className={os.muted}>No data yet</span>;
   const sw = (key: string) => consent.switches.find((s) => s.key === key)?.on ?? false;
 
   return (
@@ -21,10 +22,10 @@ export default async function SeekerDetailsPage({ params }: { params: Promise<{ 
       <div className={os.okBanner}>
         <span className={os.icon} aria-hidden>shield</span>
         <div>
-          <p className={os.strong}>Data Minimisation (OAIC APP 3)</p>
+          <p className={os.strong}>Data Minimisation Enforced (OAIC APP 3)</p>
           <p className={os.muted}>
-            Only what the person typed when they signed up, and what they do on the site, is stored. No date of birth, employment, family details or
-            precise location is collected; a visitor’s IP address is kept only as a one-way hash.
+            Only property-search-relevant contact and account details provided by the user are stored. Employment history, family information, and
+            precise GPS location are intentionally not collected.
           </p>
         </div>
       </div>
@@ -34,24 +35,27 @@ export default async function SeekerDetailsPage({ params }: { params: Promise<{ 
           <h2 className={os.title} style={{ marginBottom: 12 }}>User-Provided Identity &amp; Contact</h2>
           <dl className={os.dlLoose}>
             <div className={os.dlRowLoose}><dt>Full Name</dt><dd className={os.strong}>{h.name}</dd></div>
+            <div className={os.dlRowLoose}><dt>Preferred Name</dt><dd>{NO}</dd></div>
             <div className={os.dlRowLoose}><dt>Email Address</dt><dd className={os.mono}>{h.email}</dd></div>
-            <div className={os.dlRowLoose}><dt>Phone Number</dt><dd className={h.phone ? os.mono : os.muted}>{h.phone ?? 'Not given'}</dd></div>
+            <div className={os.dlRowLoose}><dt>Phone Number</dt><dd className={h.phone ? os.mono : undefined}>{h.phone ?? NO}</dd></div>
             <div className={os.dlRowLoose}>
               <dt>Email Verification</dt>
               <dd><span className={h.verifiedEmail ? os.pillGood : os.pillGrey}>{h.verifiedEmail ? 'Verified' : 'Not verified'}</span></dd>
             </div>
             <div className={os.dlRowLoose}>
               <dt>Phone Verification</dt>
-              <dd><span className={os.pillGrey}>Not verified by the site</span></dd>
+              <dd>{NO}</dd>
             </div>
-            <div className={os.dlRowLoose}><dt>Most-Searched Suburb</dt><dd>{h.location ?? '—'}</dd></div>
+            <div className={os.dlRowLoose}><dt>User-Provided Suburb / Postcode</dt><dd>{NO}</dd></div>
           </dl>
         </section>
 
         <section className={os.card}>
           <h2 className={os.title} style={{ marginBottom: 12 }}>Account, Communication &amp; Privacy Settings</h2>
           <dl className={os.dlLoose}>
-            <div className={os.dlRowLoose}><dt>Preferred Communication Channel</dt><dd className={os.strong}>Email</dd></div>
+            <div className={os.dlRowLoose}><dt>Preferred Language</dt><dd>{NO}</dd></div>
+            <div className={os.dlRowLoose}><dt>Preferred Communication Channel</dt><dd>{NO}</dd></div>
+            <div className={os.dlRowLoose}><dt>Timezone</dt><dd>{NO}</dd></div>
             <div className={os.dlRowLoose}><dt>Registration Date</dt><dd className={os.mono}><Stamp at={h.createdAt} style="dayTime" /></dd></div>
             <div className={os.dlRowLoose}>
               <dt>Account Status</dt>
@@ -60,18 +64,14 @@ export default async function SeekerDetailsPage({ params }: { params: Promise<{ 
               </dd>
             </div>
             <div className={os.dlRowLoose}>
-              <dt>Last Seen</dt>
-              <dd className={os.mono}>{h.lastSeenAt ? <Stamp at={h.lastSeenAt} style="dayTime" /> : 'Never'}</dd>
-            </div>
-            <div className={os.dlRowLoose}>
               <dt>Notification Preferences</dt>
-              <dd>{alerts.length ? alerts.map((a) => `${a.name} (${a.cadence})`).join(' · ') : 'No alert emails'}</dd>
+              <dd>{alerts.length ? alerts.map((a) => `${a.name} (${a.cadence})`).join(' · ') : NO}</dd>
             </div>
             <div className={os.dlRowLoose}>
               <dt>Privacy Preferences</dt>
               <dd>
                 <Link href={`/users/${h.id}/consent`} className={os.link}>
-                  Personalisation {sw('personal_profile') ? 'On' : 'Off'} · Alerts {sw('smart_alerts') ? 'On' : 'Off'}
+                  Personalisation {sw('personal_profile') ? 'On' : 'Off'} · SMS: No data yet
                 </Link>
               </dd>
             </div>

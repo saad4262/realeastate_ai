@@ -3,11 +3,13 @@ import {
   INTEREST_WORD,
   ONLINE_MINUTES,
   SEEKER_BUDGETS,
+  SEEKER_CONSENT_LEVELS,
   SEEKER_TYPES,
   SEEKER_VIEWS,
   seekerDirectory,
   seekerKpis,
   type SeekerBudget,
+  type SeekerConsentLevel,
   type SeekerRow,
   type SeekerView,
 } from '@repo/core/platform';
@@ -19,7 +21,7 @@ import { recordPlatformView, requirePlatformAdmin } from '@/lib/require-platform
 const PAGE = 50;
 const fmt = (v: number) => v.toLocaleString('en-AU');
 
-/** The design's saved views, in its order. Investors are not something the site can tell apart, so that view is shown off. */
+/** The design's saved views, in its order. The site cannot tell an investor apart, so that view lists no one: "No data yet". */
 const VIEW_LABELS: { view: SeekerView | 'investors' | 'anonymous'; label: string }[] = [
   { view: 'all', label: 'All Property Search Users' },
   { view: 'online', label: 'Online Now' },
@@ -47,10 +49,15 @@ const BUDGET_LABEL: Record<SeekerBudget, string> = {
 const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
 const online = (at: Date | null) => Boolean(at && Date.now() - at.getTime() < ONLINE_MINUTES * 60_000);
 
+const CONSENT_LABEL: Record<SeekerConsentLevel, string> = { full: 'Personalisation + Marketing', personalisation: 'Personalisation Only', essential: 'Essential Only' };
+
+/** Personalisation is their Personal Property AI switch; email is an alert email they still receive. */
 function Consent({ r }: { r: SeekerRow }) {
-  if (r.activeAlerts > 0) return <span className={os.pillBlue}>Alert Emails On</span>;
-  if (r.unsubscribedAlerts > 0) return <span className={os.pillWarn}>Unsubscribed</span>;
-  return <span className={os.pillGrey}>No Alerts</span>;
+  const email = r.activeAlerts > 0;
+  if (r.personalisation && email) return <span className={os.pillBlue}>Pers + Email</span>;
+  if (r.personalisation) return <span className={os.pillGood}>Personalisation Only</span>;
+  if (email) return <span className={os.pillBlue}>Email Only</span>;
+  return <span className={os.pillGrey}>Essential Only</span>;
 }
 
 function Status({ r }: { r: SeekerRow }) {
@@ -70,19 +77,20 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim() || undefined;
   const q = one(sp.q);
+  const investors = one(sp.view) === 'investors';
   const view = (SEEKER_VIEWS as readonly string[]).includes(one(sp.view) ?? '') ? (one(sp.view) as SeekerView) : 'all';
   const suburb = one(sp.suburb);
   const propertyType = (SEEKER_TYPES as readonly string[]).includes(one(sp.type) ?? '') ? one(sp.type) : undefined;
   const budget = one(sp.budget) && one(sp.budget)! in SEEKER_BUDGETS ? (one(sp.budget) as SeekerBudget) : undefined;
   const frequency = one(sp.freq) === 'daily' || one(sp.freq) === 'weekly' ? (one(sp.freq) as 'daily' | 'weekly') : undefined;
   const enquiry = one(sp.enquiry) === 'yes' || one(sp.enquiry) === 'no' ? (one(sp.enquiry) as 'yes' | 'no') : undefined;
-  const alerts = ['on', 'unsubscribed', 'none'].includes(one(sp.consent) ?? '') ? (one(sp.consent) as 'on' | 'unsubscribed' | 'none') : undefined;
+  const alerts = (SEEKER_CONSENT_LEVELS as readonly string[]).includes(one(sp.consent) ?? '') ? (one(sp.consent) as SeekerConsentLevel) : undefined;
   const pageNo = Math.max(1, Number(one(sp.page)) || 1);
 
   const db = getConsoleDb();
   const [kpis, { rows, total }] = await Promise.all([
     seekerKpis(db, admin),
-    seekerDirectory(db, admin, {
+    investors ? { rows: [] as SeekerRow[], total: 0 } : seekerDirectory(db, admin, {
       ...(q ? { q } : {}),
       view,
       ...(suburb ? { suburb } : {}),
@@ -90,7 +98,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       ...(budget ? { budget } : {}),
       ...(frequency ? { frequency } : {}),
       ...(enquiry ? { enquiry } : {}),
-      ...(alerts ? { alerts } : {}),
+      ...(alerts ? { consent: alerts } : {}),
       limit: PAGE,
       offset: (pageNo - 1) * PAGE,
     }),
@@ -105,7 +113,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
     ...(enquiry ? { enquiry } : {}),
     ...(alerts ? { consent: alerts } : {}),
   };
-  const viewHref = (v: SeekerView) => `/users?${new URLSearchParams({ ...filters, ...(v === 'all' ? {} : { view: v }) })}`;
+  const viewHref = (v: SeekerView | 'investors') => `/users?${new URLSearchParams({ ...filters, ...(v === 'all' ? {} : { view: v }) })}`;
   const pageHref = (p: number) => `/users?${new URLSearchParams({ ...filters, ...(view === 'all' ? {} : { view }), page: String(p) })}`;
 
   return (
@@ -164,11 +172,13 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       <nav className={os.views} aria-label="Saved views">
         {VIEW_LABELS.map(({ view: v, label }) =>
           v === 'investors' ? (
-            <span key={v} className={os.viewOff} aria-disabled="true" title="Investment intent is not recorded">{label}</span>
+            <Link key={v} href={viewHref('investors')} className={investors ? os.viewOn : os.view} aria-current={investors ? 'page' : undefined}>
+              {label}
+            </Link>
           ) : v === 'anonymous' ? (
             <Link key={v} href="/users/visitors" className={os.view}>{label}</Link>
           ) : (
-            <Link key={v} href={viewHref(v)} className={v === view ? os.viewOn : os.view} aria-current={v === view ? 'page' : undefined}>
+            <Link key={v} href={viewHref(v)} className={v === view && !investors ? os.viewOn : os.view} aria-current={v === view && !investors ? 'page' : undefined}>
               {label}
             </Link>
           ),
@@ -179,7 +189,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         {view !== 'all' ? <input type="hidden" name="view" value={view} /> : null}
         <label className={os.searchBox}>
           <span className={os.icon} aria-hidden>search</span>
-          <input className={os.input} type="search" name="q" defaultValue={q ?? ''} placeholder="Search name, email or PSU ID..." aria-label="Search users" />
+          <input className={os.input} type="search" name="q" defaultValue={q ?? ''} placeholder="Search name, PSU ID, anonymous ID, or suburb..." aria-label="Search users" />
         </label>
         <input className={os.select} name="suburb" defaultValue={suburb ?? ''} placeholder="Location: All Suburbs" aria-label="Suburb" style={{ width: 170 }} />
         <select className={os.select} name="type" defaultValue={propertyType ?? ''} aria-label="Property type">
@@ -202,16 +212,14 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         </select>
         <select className={os.select} name="consent" defaultValue={alerts ?? ''} aria-label="Alert email consent">
           <option value="">Consent: All</option>
-          <option value="on">Alert Emails On</option>
-          <option value="unsubscribed">Unsubscribed</option>
-          <option value="none">No Alerts</option>
+          {SEEKER_CONSENT_LEVELS.map((c) => <option key={c} value={c}>{CONSENT_LABEL[c]}</option>)}
         </select>
         <button type="submit" className={os.btn}>Apply</button>
       </form>
 
       <section className={os.tableWrap}>
         {rows.length === 0 ? (
-          <p className={os.empty}>No users{q || view !== 'all' || suburb || propertyType || budget || frequency || enquiry || alerts ? ' match these filters' : ' yet'}.</p>
+          <p className={os.empty}>{investors ? 'No data yet.' : `No users${q || view !== 'all' || suburb || propertyType || budget || frequency || enquiry || alerts ? ' match these filters' : ' yet'}.`}</p>
         ) : (
           <table className={os.table} style={{ minWidth: 1160 }}>
             <thead>
@@ -227,7 +235,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                 <th>Saved</th>
                 <th>Enquiries</th>
                 <th>Last Active</th>
-                <th title="Saved-search alert emails">Consent</th>
+                <th>Consent</th>
                 <th>Status</th>
                 <th className={os.right}>Actions</th>
               </tr>
@@ -240,11 +248,11 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   </td>
                   <td className={os.mono}>{r.displayId}</td>
                   <td><span className={os.pillGood}>Registered</span></td>
-                  <td>{r.location ?? <span className={os.muted}>—</span>}</td>
-                  <td>{r.interests.length ? r.interests.map((i) => INTEREST_WORD[i]).join(' · ') : <span className={os.muted}>—</span>}</td>
-                  <td className={os.mono}>{r.budget ?? <span className={os.muted}>—</span>}</td>
-                  <td>{r.preferredLocations.length ? r.preferredLocations.join(', ') : <span className={os.muted}>—</span>}</td>
-                  <td>{r.propertyType ? cap(r.propertyType) : <span className={os.muted}>—</span>}</td>
+                  <td>{r.location ?? <span className={os.muted}>No data yet</span>}</td>
+                  <td>{r.interests.length ? r.interests.map((i) => INTEREST_WORD[i]).join(' · ') : <span className={os.muted}>No data yet</span>}</td>
+                  <td className={os.mono}>{r.budget ?? <span className={os.muted}>No data yet</span>}</td>
+                  <td>{r.preferredLocations.length ? r.preferredLocations.join(', ') : <span className={os.muted}>No data yet</span>}</td>
+                  <td>{r.propertyType ? cap(r.propertyType) : <span className={os.muted}>No data yet</span>}</td>
                   <td className={os.mono}>{r.saved}</td>
                   <td className={os.mono}>{r.enquiries}</td>
                   <td className={os.muted}>

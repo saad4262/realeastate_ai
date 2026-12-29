@@ -131,8 +131,6 @@
 .navLink .icon { font-size: 17px; color: var(--os-muted); }
 .navLinkOn { background: var(--os-container); }
 .navLinkOn .icon { color: var(--os-primary); }
-.navLinkOff { opacity: 0.55; cursor: not-allowed; }
-.navLinkOff:hover { background: none; }
 
 .asideFoot {
   padding: 12px;
@@ -269,7 +267,7 @@
   white-space: nowrap;
 }
 .btn .icon { font-size: 16px; }
-.btn:disabled, .btn[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
+.btn:disabled, .btn[aria-disabled='true'] { cursor: not-allowed; }
 .btnPrimary { composes: btn; background: var(--os-primary); color: #fff; border-color: var(--os-primary); }
 .btnDanger { composes: btn; border-color: var(--os-error); color: var(--os-error); }
 .btnSm { composes: btn; padding: 4px 10px; font-size: 11px; line-height: 14px; letter-spacing: 0.2px; }
@@ -356,8 +354,6 @@
 .view:hover { background: var(--os-panel); }
 .viewOn { composes: view; background: var(--os-primary); border-color: var(--os-primary); color: #fff; }
 .viewOn:hover { background: var(--os-primary); }
-.viewOff { composes: view; opacity: 0.5; cursor: not-allowed; }
-.viewOff:hover { background: var(--os-surface); }
 .purpose { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--os-border); background: var(--os-surface); color: var(--os-muted); font-size: 11px; line-height: 14px; letter-spacing: 0.2px; font-weight: 500; white-space: nowrap; }
 .purposeOn { composes: purpose; background: var(--os-primary); border-color: var(--os-primary); color: #fff; }
 

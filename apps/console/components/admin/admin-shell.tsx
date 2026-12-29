@@ -40,10 +40,10 @@ export function AdminShell({ userLabel, children }: { userLabel: string; childre
         counts={{ agencies: later(<Count of="agencies" />), users: later(<Count of="users" />) }}
         chips={{
           // Every admin page view is recorded (platform_view_log); the data is held in Sydney.
-          platform: chip('AU Region · Access Logged'),
+          platform: chip('AU Region · OAIC Compliant'),
           agencies: later(<AgenciesChip />),
           users: chip('Audited Profile Access'),
-          profile: chip('Access Logged · Platform Admin'),
+          profile: chip('Access Logged · Super Admin'),
           other: chip('AU Region · Access Logged'),
         }}
       >

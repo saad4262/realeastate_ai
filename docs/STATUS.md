@@ -1,24 +1,27 @@
-# Status — 2026-12-30 (Claude Code, Mac: the admin console in the client's Stitch "Admin OS" design, ADR 0146, on `feat/admin-os` — local, not committed; earlier: CRM & Contacts back in the sidebar, Agency & Team live)
+# Status — 2026-12-30 (Claude Code, Mac: the Stitch "Admin OS" admin console, ADR 0146, LIVE on `main` — design kept exactly, "No data yet" where the platform holds nothing; earlier: CRM & Contacts back in the sidebar, Agency & Team live)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
-## ADMIN OS — the Stitch admin console (ADR 0146, the user, 2026-12-30, Claude Code Mac): BUILT on `feat/admin-os`, not committed
+## ADMIN OS — the Stitch admin console (ADR 0146, the user, 2026-12-30, Claude Code Mac): LIVE on `main`
 - The user: "admin side ka same 100 percent ui isi trha". Stitch project 5211043836574993553 (13 screens) saved in
-  docs/mocks/admin-os/. Worktree `/Users/saadiii/Job/realestate_ai-admin-os`, from origin/main ccb91d5.
-- Built: the shell (grouped sidebar, collapse, drawer under 900px, six top tabs with counts, per-area chip); Platform
-  Intelligence on /platform (the old operations panels kept below); Agencies Directory with participation columns
-  (owner · phone kept under the name, DH1); Property Search Users directory (6 figures, saved views, full filter bar,
-  PSU-id search); the seeker profile as 10 tabs under /users/[userId] (old `?c=` links redirect to the AI tab).
-- Real data only: core `platform/admin-os.ts` (11 reads, each admin-only with a fixed statement count). Not recorded,
-  so not drawn as numbers: search impressions, investor intent, SMS/push consent, phone verification, readiness score.
-  Sentences are SQL templates (no model). Buyer learnt profile (ADR 0080) not read. Export/Erasure/Refresh/Digest
-  buttons and Subscriptions & Revenue / Privacy & Consent / Integrations nav items are drawn disabled.
-- No migration. Checks: core 3215 unit (admin-os 30, break-tested red), core/console/e2e tsc, eslint, console
-  `next build` (budgets in ARCHITECTURE §11); every page 200 with 0 console errors on DEV as a platform admin at
-  1280/390/1920, no sideways overflow, screenshots compared with the mocks. Not run: the e2e suite (admin-visitors
-  spec updated for the new labels), smoke. DEV test admin + seeker removed.
-- Next: the user's look; then commit, merge, deploy on their go (admin Vercel project).
+  docs/mocks/admin-os/. First pass f67fb23 (pushed on the user's go). Second pass on `feat/admin-os-exact` (the user:
+  "jahan data ka issue bs likh no data yet … stich ka design change to nhi krna tha"), merged on their go.
+- Built: the shell (grouped sidebar, collapse, drawer under 900px, six top tabs with counts, per-area chip, bell);
+  Platform Intelligence on /platform (old operations panels kept below); Agencies Directory; Property Search Users;
+  the seeker profile as 10 tabs under /users/[userId]. Subscriptions & Revenue, Privacy & Consent, Integrations are
+  pages under /platform/… that say "No data yet" (not /integrations: that prefix is the agency-host OAuth stub).
+- Rule now (ADR 0146 amended): every design label, row, column and button is drawn; a value the platform does not hold
+  reads "No data yet"; a button with nothing behind it looks as designed and does nothing. Never a made-up number.
+  Kept beyond the design (real features): owner · phone under the agency name, filter bars and pagers, Send Email,
+  Customer At + Block, Saved Searches table, the other consumer switches and alerts on Consent, guide conversations.
+- Core: `platform/admin-os.ts` (11 reads, admin-only, fixed statement counts); `preferenceProfile` = the design's 12
+  rows; directory Consent = Personal Property AI switch × an active alert email, and search also matches a suburb.
+- Checks: core platform 166 unit, core/console tsc, eslint, console `next build`; e2e admin-visitors 1/1 and
+  agency-hosts 5/5 on worktree servers (web 3015, console 3016 with AGENCY_HOST_BASE); a throwaway spec opened all 17
+  admin-os pages, design labels present, 0 page errors. admin-visitors had three stale web steps from 2026-12-25 (popup
+  name, submit button, the "asked to sign up" badge): fixed in the spec. Not run: smoke, the rest of the e2e suite.
+- No migration.
 
 ## CRM & CONTACTS BACK IN THE SIDEBAR (2026-12-29, the user, Claude Code Mac): LIVE on `main` (pushed on the user's go)
 - The 2026-12-25 sidebar reorder (e9abc48) had put CRM & Contacts in a hidden group: the page worked, no link reached it.

@@ -114,7 +114,7 @@ async function IntelligenceSection({ admin }: { admin: Actor }) {
               <span className={os.tileLabel}>Agencies</span>
               <span className={os.tileValue}>{fmt(pi.agencies.total)}</span>
               <span className={`${os.tileFoot} ${os.good}`}>
-                {pi.agencies.growth30d === null ? `${pi.agencies.new30d} new this month` : `${signed(pi.agencies.growth30d)} this month`}
+                {pi.agencies.growth30d === null ? 'No data yet' : `${signed(pi.agencies.growth30d)} this month`}
               </span>
             </div>
             <div className={os.tile}>
@@ -146,7 +146,7 @@ async function IntelligenceSection({ admin }: { admin: Actor }) {
             <div className={os.tile}>
               <span className={os.tileLabel}>Registered Search Users</span>
               <span className={os.tileValue}>{fmt(ps.registeredUsers)}</span>
-              <span className={`${os.tileFoot} ${os.blue}`}>{signedInShare === null ? 'No visitors yet' : `${signedInShare}% signed in`}</span>
+              <span className={`${os.tileFoot} ${os.blue}`}>{signedInShare === null ? 'No data yet' : `${signedInShare}% registered`}</span>
             </div>
             <div className={os.tile}>
               <span className={os.tileLabel}>Active Visitors Today</span>
@@ -163,7 +163,8 @@ async function IntelligenceSection({ admin }: { admin: Actor }) {
             <div className={os.miniStat}><span>Property Views</span><span className={os.miniValue}>{short(ps.views30d)}</span></div>
             <div className={os.miniStat}><span>Property Saves</span><span className={os.miniValue}>{short(ps.saves30d)}</span></div>
             <div className={os.miniStat}><span>Search Alerts</span><span className={os.miniValue}>{short(ps.activeAlerts)}</span></div>
-            <div className={os.miniStat}><span>Website Enquiries</span><span className={os.miniValue}>{short(ps.enquiries30d)}</span></div>
+            {/* The platform does not grade enquiries, so none is "qualified". */}
+            <div className={os.miniStat}><span>Qualified Enquiries</span><span className={`${os.miniValue} ${os.muted}`}>No data yet</span></div>
           </div>
         </section>
       </div>
@@ -173,7 +174,7 @@ async function IntelligenceSection({ admin }: { admin: Actor }) {
           <div className={os.cardHead}>
             <div className={os.actions}>
               <span className={`${os.icon} ${os.blue}`} style={{ fontSize: 18 }} aria-hidden>auto_awesome</span>
-              <h2 className={os.title}>Platform Insights</h2>
+              <h2 className={os.title}>AI Platform Insights</h2>
             </div>
             <span className={os.pillBlue}>Aggregated &amp; Authorised Data Only</span>
           </div>
@@ -181,9 +182,9 @@ async function IntelligenceSection({ admin }: { admin: Actor }) {
           <div className={os.cols3}>
             <div className={os.panelLine}>
               <span className={os.tileLabel}>Top Demand Segment</span>
-              <span className={os.strong} style={{ display: 'block', marginTop: 2 }}>{i.topSuburb ? i.topSuburb.suburb : 'No searches yet'}</span>
+              <span className={os.strong} style={{ display: 'block', marginTop: 2 }}>{i.topSuburb ? i.topSuburb.suburb : 'No data yet'}</span>
               <span className={`${os.tileFoot} ${i.topSuburb?.change !== null && (i.topSuburb?.change ?? 0) < 0 ? os.warn : os.good}`}>
-                {i.topSuburb ? (i.topSuburb.change === null ? `${fmt(i.topSuburb.searches)} searches` : `${signed(i.topSuburb.change)} search volume`) : '—'}
+                {i.topSuburb ? (i.topSuburb.change === null ? `${fmt(i.topSuburb.searches)} searches` : `${signed(i.topSuburb.change)} search volume`) : 'No data yet'}
               </span>
             </div>
             <div className={os.panelLine}>
@@ -197,7 +198,7 @@ async function IntelligenceSection({ admin }: { admin: Actor }) {
               <span className={os.tileLabel}>Conversion Watch</span>
               <span className={os.strong} style={{ display: 'block', marginTop: 2 }}>Listing views → enquiries</span>
               <span className={`${os.tileFoot} ${i.conversion.now !== null && i.conversion.before !== null && i.conversion.now < i.conversion.before ? os.warn : os.good}`}>
-                {i.conversion.now === null ? 'No listing views yet' : `${i.conversion.now}% enquiry conversion${i.conversion.before === null ? '' : ` (was ${i.conversion.before}%)`}`}
+                {i.conversion.now === null ? 'No data yet' : `${i.conversion.now}% enquiry conversion${i.conversion.before === null ? '' : ` (was ${i.conversion.before}%)`}`}
               </span>
             </div>
           </div>
@@ -209,7 +210,7 @@ async function IntelligenceSection({ admin }: { admin: Actor }) {
             <span className={`${os.tileLabel}`}>Live feed</span>
           </div>
           {pi.recent.length === 0 ? (
-            <p className={os.empty}>Nothing has happened yet.</p>
+            <p className={os.empty}>No data yet.</p>
           ) : (
             <div className={os.feed}>
               {pi.recent.map((r, k) => (

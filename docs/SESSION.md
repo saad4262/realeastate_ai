@@ -5,6 +5,14 @@ passes ~10 entries, move the older ones to a new archive file.
 
 
 
+## 2026-12-30 (later) — Claude Code (Mac) — Admin OS: the design exactly, "No data yet" for what is not held (`feat/admin-os-exact`)
+- The user, after f67fb23 went live: the design was not to change for missing data; write "No data yet" instead. Every
+  screen re-read against its mock text: restored labels (Search Impressions, Qualified Enquiries, AI … headings,
+  Inspections Booked, Match Score, Deep Actions, Results, Phone Verification, Preferred Name/Language/Timezone, the 12
+  preference rows, the five consent channels, the AI tab's inferred rows and Next Actions), bell, live sidebar items.
+- Core: `preferenceProfile` replaces `statedPreferences`; directory consent levels and suburb search; tests updated.
+- e2e admin-visitors + agency-hosts green after fixing three stale web steps; all 17 pages screenshot-checked.
+
 ## 2026-12-30 — Claude Code (Mac) — the admin console in the Stitch "Admin OS" design (`feat/admin-os`, local)
 - The user asked for the whole admin side 100% as Stitch project 5211043836574993553. Downloaded the 13 screens to
   docs/mocks/admin-os (download_file prints inline: pulled from the session transcript to files; the two 2–4 MB screens

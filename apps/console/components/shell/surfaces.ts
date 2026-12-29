@@ -32,8 +32,6 @@ export type NavItem = {
   sub?: true;
   /** The AI Agents directory (ADR 0132): the person's hearted agents are listed under it as "My Agents". */
   myAgents?: true;
-  /** ADR 0146: a design item with no page yet — drawn, not a link. */
-  soon?: true;
 };
 
 /** One hearted AI agent in the sidebar (ADR 0132). */
@@ -298,7 +296,7 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
         items: [
           { href: '/agencies#participation', label: 'Enquiries & Conversions', icon: 'swap_horiz' },
           { href: '/site-activity#trend', label: 'Property Search Analytics', icon: 'analytics' },
-          { href: '#subscriptions', label: 'Subscriptions & Revenue', icon: 'payments', soon: true },
+          { href: '/platform/subscriptions', label: 'Subscriptions & Revenue', icon: 'payments' },
         ],
       },
       {
@@ -306,14 +304,14 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
         items: [
           // ADR 0086: what the platform's AI calls have cost.
           { href: '/ai-cost', label: 'AI & Recommendations', icon: 'auto_awesome' },
-          { href: '#privacy', label: 'Privacy & Consent', icon: 'verified_user', soon: true },
+          { href: '/platform/privacy', label: 'Privacy & Consent', icon: 'verified_user' },
           // Every admin page view (platform_view_log), across the platform.
           { href: '/access-log', label: 'Security & Audit Logs', icon: 'admin_panel_settings' },
           // PLATFORM-PLAN 3.1: dead jobs and workflow events, with replay.
           { href: '/failed-work', label: 'Failed Work', icon: 'error' },
           // ADR 0128: reported reviews, and hiding one with a reason.
           { href: '/review-moderation', label: 'Review Moderation', icon: 'reviews' },
-          { href: '#integrations', label: 'Integrations', icon: 'hub', soon: true },
+          { href: '/platform/integrations', label: 'Integrations', icon: 'hub' },
           { ...SECURITY, label: 'Settings', icon: 'tune' },
         ],
       },

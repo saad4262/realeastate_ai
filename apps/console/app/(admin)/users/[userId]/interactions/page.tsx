@@ -23,7 +23,7 @@ export default async function SeekerInteractionsPage({ params }: { params: Promi
   const data = await seekerInteractions(getConsoleDb(), admin, userId);
   const saved = data.lines.filter((l) => l.savedAt);
   const upcoming = data.lines.filter((l) => l.nextInspection && (l.savedAt || l.enquiredAt));
-  const enquiredSaved = saved.filter((l) => l.enquiredAt).length;
+  const shortlisted = saved.filter((l) => l.views >= 2).length;
 
   return (
     <SeekerFrame
@@ -31,7 +31,7 @@ export default async function SeekerInteractionsPage({ params }: { params: Promi
       tab="interactions"
       actions={
         <span className={os.period} style={{ fontSize: 11 }}>
-          {h.counts.saved} saved · {h.counts.views} views · {upcoming.length} upcoming open {upcoming.length === 1 ? 'home' : 'homes'}
+          {h.counts.saved} saved · {h.counts.views} views · inspections booked: No data yet
         </span>
       }
     >
@@ -39,7 +39,7 @@ export default async function SeekerInteractionsPage({ params }: { params: Promi
         <div className={os.kpiPanel}>
           <span className={os.eyebrow}>Saved Properties</span>
           <span className={os.kpiValue}>{h.counts.saved}</span>
-          <span className={os.kpiFoot} style={{ fontSize: 12, letterSpacing: 0 }}>{enquiredSaved} also enquired</span>
+          <span className={os.kpiFoot} style={{ fontSize: 12, letterSpacing: 0 }}>{shortlisted} shortlisted</span>
         </div>
         <div className={os.kpiPanel}>
           <span className={os.eyebrow}>Repeat Views (2+)</span>
@@ -50,14 +50,15 @@ export default async function SeekerInteractionsPage({ params }: { params: Promi
         </div>
         <div className={os.kpiPanel}>
           <span className={os.eyebrow}>Avg. Time on Listing</span>
-          <span className={os.kpiValue}>{data.avgDwellSeconds === null ? '—' : dwell(data.avgDwellSeconds)}</span>
-          <span className={os.kpiFoot} style={{ fontSize: 12, letterSpacing: 0 }}>Where the page recorded it</span>
+          <span className={os.kpiValue}>{data.avgDwellSeconds === null ? 'No data yet' : dwell(data.avgDwellSeconds)}</span>
+          <span className={os.kpiFoot} style={{ fontSize: 12, letterSpacing: 0 }}>No data yet</span>
         </div>
         <div className={os.kpiPanel}>
-          <span className={os.eyebrow}>Upcoming Open Homes</span>
-          <span className={os.kpiValue}>{upcoming.length}</span>
+          {/* The site does not take inspection bookings; the foot is the next open home on a listing they saved or enquired about. */}
+          <span className={os.eyebrow}>Inspections Booked</span>
+          <span className={`${os.kpiValue} ${os.muted}`} style={{ fontSize: 18 }}>No data yet</span>
           <span className={os.kpiFoot} style={{ fontSize: 12, letterSpacing: 0 }}>
-            {upcoming[0]?.nextInspection ? <>Next <Stamp at={upcoming[0].nextInspection} style="dayTime" /></> : 'On listings they saved'}
+            {upcoming[0]?.nextInspection ? <><Stamp at={upcoming[0].nextInspection} style="dayTime" /> · Open homes</> : 'No data yet'}
           </span>
         </div>
       </section>
@@ -71,7 +72,7 @@ export default async function SeekerInteractionsPage({ params }: { params: Promi
           <span className={os.tileLabel}>Showing top {Math.min(4, saved.length)} of {saved.length} saved</span>
         </div>
         {saved.length === 0 ? (
-          <p className={os.empty}>Nothing saved yet.</p>
+          <p className={os.empty}>No data yet.</p>
         ) : (
           <div className={os.propGrid}>
             {saved.slice(0, 4).map((l) => {
@@ -115,22 +116,22 @@ export default async function SeekerInteractionsPage({ params }: { params: Promi
           <h2 className={os.title}>Listing Interaction &amp; Inspection Log</h2>
         </div>
         {data.lines.length === 0 ? (
-          <p className={os.empty}>No listing opened yet.</p>
+          <p className={os.empty}>No data yet.</p>
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table className={`${os.table} ${os.tableWide}`} style={{ minWidth: 960 }}>
               <thead>
-                <tr><th>Listing</th><th>Agency</th><th>Views</th><th>Time Spent</th><th>Last Viewed</th><th>Open Home</th><th>Status</th></tr>
+                <tr><th>Listing</th><th>Agency</th><th>Views</th><th>Time Spent</th><th title="The site does not record floorplan, gallery or tour opens">Deep Actions</th><th>Inspection</th><th>Status</th></tr>
               </thead>
               <tbody>
                 {data.lines.map((l) => (
                   <tr key={l.listingId}>
                     <td className={os.strong}>{l.address ?? 'A listing'}</td>
-                    <td>{l.agencyName ?? '—'}</td>
+                    <td>{l.agencyName ?? 'No data yet'}</td>
                     <td className={os.mono}>{l.views}</td>
-                    <td className={os.mono}>{l.dwellSeconds ? dwell(l.dwellSeconds) : '—'}</td>
-                    <td className={os.mono}>{l.lastViewedAt ? <Stamp at={l.lastViewedAt} style="dayTime" /> : '—'}</td>
-                    <td className={l.nextInspection ? '' : os.muted}>{l.nextInspection ? <Stamp at={l.nextInspection} style="dayTime" /> : 'None scheduled'}</td>
+                    <td className={l.dwellSeconds ? os.mono : os.muted}>{l.dwellSeconds ? dwell(l.dwellSeconds) : 'No data yet'}</td>
+                    <td className={os.muted}>No data yet</td>
+                    <td className={l.nextInspection ? '' : os.muted}>{l.nextInspection ? <>Open home · <Stamp at={l.nextInspection} style="dayTime" /></> : 'No data yet'}</td>
                     <td><Status l={l} /></td>
                   </tr>
                 ))}

@@ -87,7 +87,7 @@ export function SeekerFrame({
                 (h.interests.length ? (
                   <span className={os.pillBlue}>{h.interests.map((i) => INTEREST_WORD[i]).join(' · ')} interest</span>
                 ) : (
-                  <span className={os.pillGrey}>No searches yet</span>
+                  <span className={os.pillGrey}>No data yet</span>
                 ))}
             </div>
             <p className={os.lede}>
@@ -112,7 +112,7 @@ export function SeekerFrame({
   );
 }
 
-/** A design button this console does not do yet: drawn, disabled, and says why. */
+/** A design button this console does not do yet: drawn as the design draws it, does nothing, and says so on hover. */
 export function SoonButton({ children, danger = false, primary = false }: { children: ReactNode; danger?: boolean; primary?: boolean }) {
   return (
     <button type="button" className={danger ? os.btnDanger : primary ? os.btnPrimary : os.btn} disabled title="Not available yet">

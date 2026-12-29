@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { budgetWords, channelWord, INTEREST_WORD, seekerConsent, seekerSummary, statedPreferences } from '@repo/core/platform';
+import { budgetWords, channelWord, INTEREST_WORD, preferenceProfile, seekerConsent, seekerSummary } from '@repo/core/platform';
 import os from '@/components/admin/os.module.css';
 import { Stamp } from '@/components/admin/os-time';
 import { SeekerFrame, SoonButton } from '@/components/admin/seeker-frame';
@@ -27,9 +27,20 @@ export default async function SeekerOverviewPage({
   const { admin, header: h } = await openSeeker(userId);
   const [u, consent] = await Promise.all([loadSiteUser(userId), seekerConsent(getConsoleDb(), admin, userId)]);
   const newest = u.savedSearchRows[0] ?? null;
-  const stated = statedPreferences(newest?.query);
+  const pref = Object.fromEntries(preferenceProfile(newest?.query).map((r) => [r.label, r.value]));
+  const both = (...v: (string | null | undefined)[]) => v.filter(Boolean).join(' · ') || null;
+  // The design's seven rows; a row their saved search does not set says so.
+  const stated: [string, string | null][] = [
+    ['Property Purpose', pref['Property purpose'] ?? null],
+    ['Property Type', pref['Property type'] ?? null],
+    ['Preferred Locations', pref['Preferred locations'] ?? null],
+    ['Bedrooms / Baths / Car', both(pref['Minimum / Maximum bedrooms'], pref['Bathrooms / Parking'])],
+    ['Stated Budget', pref['Budget minimum / maximum'] ?? null],
+    ['Land Size & Condition', both(pref['Land size'], pref['Property condition'])],
+    ['Purchase Timeframe', pref['Purchase timeframe'] ?? null],
+  ];
+  const NO = <span className={os.muted}>No data yet</span>;
   const profileOn = consent.switches.find((s) => s.key === 'personal_profile')?.on ?? false;
-  const unsubscribed = consent.alerts.some((a) => a.unsubscribedAt);
   const summary = seekerSummary(h, {
     suburbs: u.topSuburbs.map((s) => s.suburb),
     budget: budgetWords(newest?.query),
@@ -53,13 +64,13 @@ export default async function SeekerOverviewPage({
         <div className={os.cardHead} style={{ flexWrap: 'wrap' }}>
           <div className={os.actions}>
             <span className={os.icon} aria-hidden>auto_awesome</span>
-            <h2 className={os.title}>Property Seeker Summary</h2>
+            <h2 className={os.title}>AI Property Seeker Summary</h2>
           </div>
           <div className={os.actions} style={{ gap: 8 }}>
             <span className={os.pillLine} style={{ color: '#202124' }}>
-              User-Stated: {newest ? `${u.savedSearchRows.length} saved ${u.savedSearchRows.length === 1 ? 'search' : 'searches'}` : 'nothing saved'}
+              User-Stated: {newest ? `${u.savedSearchRows.length} saved ${u.savedSearchRows.length === 1 ? 'search' : 'searches'}` : 'No data yet'}
             </span>
-            <span className={os.pillLine}>From activity: {h.interests.length ? h.interests.map((i) => INTEREST_WORD[i]).join(', ') : 'no searches'}</span>
+            <span className={os.pillLine}>Inferred: {h.interests.length ? h.interests.map((i) => INTEREST_WORD[i]).join(', ') : 'No data yet'}</span>
           </div>
         </div>
         <p className={os.aiText}>{summary}</p>
@@ -88,8 +99,9 @@ export default async function SeekerOverviewPage({
         </div>
         <div className={os.kpiSm}>
           <span className={os.tileLabel}>Marketing Consent</span>
-          <span className={h.counts.activeAlerts ? os.pillBlue : unsubscribed ? os.pillWarn : os.pillGrey} style={{ marginTop: 4 }}>
-            {h.counts.activeAlerts ? 'Alert Emails On' : unsubscribed ? 'Unsubscribed' : 'No Alerts'}
+          {/* Email is their alert emails; the site keeps no SMS consent. */}
+          <span className={h.counts.activeAlerts ? os.pillBlue : os.pillGrey} style={{ marginTop: 4 }}>
+            Email {h.counts.activeAlerts ? 'On' : 'Off'} · SMS: No data yet
           </span>
         </div>
       </section>
@@ -104,16 +116,16 @@ export default async function SeekerOverviewPage({
               <dt>Email Verification</dt>
               <dd className={h.verifiedEmail ? `${os.good} ${os.strong}` : os.muted}>{h.verifiedEmail ? 'Verified' : 'Not verified'}</dd>
             </div>
-            <div className={os.dlRow}><dt>Phone</dt><dd className={h.phone ? os.mono : os.muted}>{h.phone ?? 'Not given'}</dd></div>
+            <div className={os.dlRow}><dt>Phone Verification</dt><dd>{NO}</dd></div>
             <div className={os.dlRow}>
               <dt>Classification</dt>
-              <dd className={os.strong}>{h.interests.length ? h.interests.map((i) => INTEREST_WORD[i]).join(' · ') : '—'}</dd>
+              <dd className={os.strong}>{h.interests.length ? h.interests.map((i) => INTEREST_WORD[i]).join(' · ') : NO}</dd>
             </div>
-            <div className={os.dlRow}><dt>Most-Searched Location</dt><dd>{h.location ?? '—'}</dd></div>
-            <div className={os.dlRow}><dt>Guide Conversations</dt><dd>{h.counts.chats}</dd></div>
+            <div className={os.dlRow}><dt>User-Provided Location</dt><dd>{NO}</dd></div>
+            <div className={os.dlRow}><dt>Preferred Contact</dt><dd>{NO}</dd></div>
             <div className={os.dlRow}>
               <dt>Last Activity</dt>
-              <dd className={os.mono}>{h.lastActiveAt ? <Stamp at={h.lastActiveAt} style="relativeDay" /> : 'None yet'}</dd>
+              <dd className={os.mono}>{h.lastActiveAt ? <Stamp at={h.lastActiveAt} style="relativeDay" /> : NO}</dd>
             </div>
           </dl>
         </section>
@@ -121,20 +133,16 @@ export default async function SeekerOverviewPage({
         <section className={os.card}>
           <div className={os.cardHead} style={{ marginBottom: 12 }}>
             <h2 className={os.title}>Current Search Preferences</h2>
-            <span className={stated.length ? os.pillGood : os.pillGrey}>{stated.length ? 'Explicitly Stated' : 'Nothing Stated'}</span>
+            <span className={os.pillGood}>Explicitly Stated</span>
           </div>
-          {stated.length === 0 ? (
-            <p className={os.note}>They have not saved a search, so they have stated no preferences. What they look at is on Search History.</p>
-          ) : (
-            <dl className={os.dl}>
-              {stated.slice(0, 7).map((r) => (
-                <div key={r.label} className={os.dlRow}>
-                  <dt>{r.label}</dt>
-                  <dd className={os.strong}>{r.value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
+          <dl className={os.dl}>
+            {stated.map(([label, value]) => (
+              <div key={label} className={os.dlRow}>
+                <dt>{label}</dt>
+                <dd className={value ? os.strong : undefined}>{value ?? NO}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
 
         <section className={os.cardCol} style={{ fontSize: 12, lineHeight: '17px' }}>
@@ -158,7 +166,7 @@ export default async function SeekerOverviewPage({
               </div>
             </div>
           ) : (
-            <p className={os.note}>No enquiries yet.</p>
+            <p className={os.note}>No data yet.</p>
           )}
           <div className={os.feed}>
             {u.savedSearchRows.slice(0, 3).map((s) => (

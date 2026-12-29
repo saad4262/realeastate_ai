@@ -15,12 +15,15 @@ the Property Search Users directory, and a 10-tab profile per site user.
 - **Real data only.** Every figure is SQL over tables the admin already reads (site_activity, site_visitor, lead,
   shortlist, search_schedule, schedule_run, chat_thread, membership, listing, platform_view_log, platform_action).
   What the platform does not record (search impressions, investor intent, SMS/push consent, phone verification, a
-  readiness score) is not drawn as a number: the cell says it is not recorded, or the control is shown disabled.
-- **Summaries are sentences built from SQL rows**, not a model call (rule 4; no spend), and are not labelled as AI —
-  as ADR 0144's insight cards.
+  readiness score) is never drawn as a number. **Amended 2026-12-30 (the user: "jahan data ka issue bs likh no data
+  yet … stich ka design change to nhi krna tha"):** the design's labels, rows, columns, tabs and buttons all stay as
+  drawn; a value the platform does not hold reads "No data yet". A design button or sidebar page with nothing behind it
+  is drawn as the design draws it and does nothing (the three sidebar pages say "No data yet").
+- **Summaries are sentences built from SQL rows**, not a model call (rule 4; no spend). They keep the design's "AI …"
+  headings (amended 2026-12-30); where the design names a model and a confidence, that pill reads "No data yet".
 - **No new exposure.** The buyer's learnt profile (ADR 0080) stays the buyer's own: Property Preferences shows the
-  filters of their own saved searches, which this page already listed. Erasure and consent-receipt buttons are shown
-  disabled (not built). The admin stays read-only on site users apart from the existing block/unblock (ADR 0052).
+  filters of their own saved searches, which this page already listed. Erasure and consent-receipt buttons do nothing
+  (not built). The admin stays read-only on site users apart from the existing block/unblock (ADR 0052).
 - **Brand:** the design's "ALIVE OS" placeholder is drawn as LocalAgentHub, the product's name everywhere else.
 
 ## Consequences

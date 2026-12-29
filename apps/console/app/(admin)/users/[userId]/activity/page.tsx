@@ -84,7 +84,7 @@ export default async function SeekerActivityPage({
     >
       <section className={os.timeline}>
         {events.length === 0 ? (
-          <p className={os.empty}>Nothing recorded{filter === 'all' ? ' yet' : ' of this kind'}.</p>
+          <p className={os.empty}>No data yet.</p>
         ) : (
           events.map((e, i) => {
             const t = line(e);

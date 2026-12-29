@@ -22,7 +22,7 @@ import {
   seekerRecommendations,
   seekerSummary,
   seekerTimeline,
-  statedPreferences,
+  preferenceProfile,
   type SeekerHeader,
 } from './admin-os';
 
@@ -56,7 +56,7 @@ const READS: [string, number, (db: Db, who: Actor) => Promise<unknown>][] = [
   ['platformIntelligence', 3, (db, who) => platformIntelligence(db, who)],
   ['agencyParticipation', 1, (db, who) => agencyParticipation(db, who, { q: 'harbour', status: 'trial' })],
   ['seekerKpis', 1, (db, who) => seekerKpis(db, who)],
-  ['seekerDirectory', 1, (db, who) => seekerDirectory(db, who, { q: 'PSU-1a2b3c', view: 'buyers', suburb: 'Richmond', propertyType: 'house', budget: '800-950', frequency: 'weekly', enquiry: 'yes', alerts: 'on' })],
+  ['seekerDirectory', 1, (db, who) => seekerDirectory(db, who, { q: 'PSU-1a2b3c', view: 'buyers', suburb: 'Richmond', propertyType: 'house', budget: '800-950', frequency: 'weekly', enquiry: 'yes', consent: 'full' })],
   ['seekerHeader', 1, (db, who) => seekerHeader(db, who, U)],
   ['seekerInteractions', 1, (db, who) => seekerInteractions(db, who, U)],
   ['seekerEnquiries', 1, (db, who) => seekerEnquiries(db, who, U)],
@@ -125,11 +125,17 @@ describe('labels and sentences come only from the figures', () => {
     expect(agencyHealth({ status: 'active', sendsPaused: false })).toEqual({ label: 'Healthy', tone: 'good' });
   });
 
-  it('stated preferences list only what the search set', () => {
-    const rows = statedPreferences({ suburb: 'Richmond', places: [{ suburb: 'Hawthorn' }], channel: 'sale', bedrooms: 3, priceTo: 950000, propertyType: 'house' });
-    expect(rows.map((r) => r.label)).toEqual(['Property purpose', 'Property type', 'Preferred locations', 'Minimum bedrooms', 'Budget minimum / maximum']);
-    expect(rows.find((r) => r.label === 'Preferred locations')?.value).toBe('Richmond, Hawthorn');
-    expect(statedPreferences(null)).toEqual([]);
+  it('the twelve preference rows: what the search set, null for the rest', () => {
+    const rows = preferenceProfile({ suburb: 'Richmond', places: [{ suburb: 'Hawthorn' }], channel: 'sale', bedrooms: 3, carSpaces: 2, priceTo: 950000, propertyType: 'house' });
+    expect(rows).toHaveLength(12);
+    const v = Object.fromEntries(rows.map((r) => [r.label, r.value]));
+    expect(v['Property purpose']).toBe('Buying');
+    expect(v['Preferred locations']).toBe('Richmond, Hawthorn');
+    expect(v['Minimum / Maximum bedrooms']).toBe('3 min');
+    expect(v['Bathrooms / Parking']).toBe('2 Parking');
+    expect(v['Budget minimum / maximum']).toBe('Up to $950k');
+    expect(v['Purchase timeframe']).toBeNull();
+    expect(preferenceProfile(null).every((r) => r.value === null)).toBe(true);
   });
 
   it('the insight sentence says nothing it was not given', () => {
