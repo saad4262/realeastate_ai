@@ -136,8 +136,9 @@ test.describe('Social posting (ADR 0117)', () => {
     await expect(sw).toHaveAttribute('aria-checked', 'true');
     await page.reload();
     await page.getByRole('link', { name: /Open Social Media Control chat/ }).click();
-    await expect(page.getByRole('heading', { name: 'What should we post?' })).toBeVisible();
-    await expect(page.getByText('Social Media Control').first()).toBeVisible();
+    // The skill chat's own welcome: its name as the heading, then "Pick one to start".
+    await expect(page.getByRole('heading', { level: 1, name: 'Social Media Control' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Pick one to start' })).toBeVisible();
     const jpeg = await page.evaluate(() => {
       const c = document.createElement('canvas');
       c.width = 400;

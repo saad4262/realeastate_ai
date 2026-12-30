@@ -4,7 +4,7 @@ import { expect, test, type Locator } from '@playwright/test';
 import { person, PASSWORD, sqlClient, world } from '../fixture';
 import { urls } from '../playwright.config';
 
-const BRAND = 'rgb(225, 29, 72)'; // --color-brand, the site's red
+const BRAND = 'rgb(217, 22, 67)'; // --color-brand in the portal skin (light), the site's red
 /** A one-word-per-line column is what a spacing token in max-w-* drew (max-w-sm = 0.5rem); a sentence is wider. */
 const wide = async (l: Locator) => expect((await l.boundingBox())!.width).toBeGreaterThan(240);
 
@@ -19,17 +19,19 @@ test('save a home signed out, sign in, find it on the Saved page; note, open, re
   const home = `${urls.web}/listing/${w.a.liveListingId}`;
   const shot = (name: string) => page.screenshot({ path: test.info().outputPath(`${name}.png`) });
 
-  // Signed out: the heart says so, and sends to sign-in with the way back.
+  // Signed out: the heart says so, and opens the sign-in popup over the home (ADR 0111 amended).
   await page.goto(home);
-  await page.getByRole('button', { name: 'Sign in to save' }).click();
-  await expect(page).toHaveURL(/\/login\?next=/);
-  await page.locator('#email').fill(`${w.tag}-saver@e2e.test`);
-  await page.locator('#password').fill(PASSWORD);
-  await page.locator('#password').press('Enter');
+  await page.getByRole('button', { name: /^Sign in to save .*E2E Street/ }).first().click();
+  const dialog = page.getByRole('dialog', { name: /^Sign in/ });
+  await expect(dialog).toBeVisible();
+  await dialog.locator('#email').fill(`${w.tag}-saver@e2e.test`);
+  await dialog.locator('#password').fill(PASSWORD);
+  await dialog.locator('#password').press('Enter');
 
-  // Back on the home, the press is kept: saved, in the site's red, and said once.
+  // Still on the home, the press is kept: saved, in the site's red, and said once. The header's heart (first); the
+  // agency card has its own.
   await expect(page).toHaveURL(home);
-  const heart = page.getByRole('button', { name: 'Saved', exact: true });
+  const heart = page.getByRole('button', { name: 'Saved', exact: true }).first();
   await expect(heart).toHaveAttribute('aria-pressed', 'true');
   await expect(heart).toHaveCSS('color', BRAND);
   const toast = page.getByRole('status').locator('div').filter({ hasText: 'Home saved' });

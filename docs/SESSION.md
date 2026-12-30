@@ -5,6 +5,26 @@ passes ~10 entries, move the older ones to a new archive file.
 
 
 
+## 2026-12-30 (evening) — Claude Code (Mac) — the whole e2e suite run; stale specs fixed; three app bugs (`fix/e2e-stale`)
+- The user: run e2e properly, then fix the old failing tests. First full run on main f635273: 51 passed, 23 failed, 8
+  skipped, 12 not run. None from the admin console (admin-visitors passed).
+- App bugs found and fixed: (1) the listing page hid "Enquiry sent" after sending (the form only shows while it is the
+  `:target`; the sent state was a new element) — the `#enquire` id is now on one wrapper both states share; (2) CRM
+  `.mono` contact IDs at 4.48:1 contrast (→ #707070); (3) the console ticker's `aria-label` on a bare div (→ role=group).
+- Stale specs (UI moved on, nobody updated them): Inbox/Team messages → Communication Centre, Homes → Browse, reserve
+  price wording, the enquiry form behind #enquire, the sign-in popup, two Save buttons, the portal brand red, search ad
+  slots instead of the panels, cards show the address not the headline, the skill chat welcome, sold = Make an offer.
+- Specs that broke each other in a full run: two `-buyer` emails, auction-estimate's leftover auction date and draft,
+  ai-agents' leftover waiting card, two agent appointments at day 3, an offer numbered #1. `networkidle` replaced by load
+  + h1 on console pages (the 5 s /api/live poll) and the listing page (its ping timer).
+- Last run (stopped at the user's word, the laptop was lagging, at test 91 of 94): 60 attempts passed; flaky on dev
+  memory restarts but green on retry: ai-agents, flows publish, live-hub, offline-viewer webkit. Fixed after that run,
+  not re-run: listing-looks (Make an offer), data-export DA4 (auction-estimate's draft). Not resolved: directory-pages
+  (a review POST waited 62 s on a dev compile; retry 404'd the agent page) and past-sale (timeouts while two builds ran).
+  Not reached: photo-resize … visitor-history (the last specs). web + console `next build` exit 0. Teardown run by hand.
+- e2e env that works locally (in memory: browser-testing-from-a-worktree): console with INTEGRATIONS_STUB=1,
+  NEXT_PUBLIC_AGENCY_URL/AGENT_URL + INTEGRATION_OAUTH_RETURN_BASE on lvh.me:3016, EMAIL_DEV_ALLOWLIST=@resend.dev.
+
 ## 2026-12-30 (later) — Claude Code (Mac) — Admin OS: the design exactly, "No data yet" for what is not held (`feat/admin-os-exact`)
 - The user, after f67fb23 went live: the design was not to change for missing data; write "No data yet" instead. Every
   screen re-read against its mock text: restored labels (Search Impressions, Qualified Enquiries, AI … headings,

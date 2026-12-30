@@ -32,7 +32,8 @@ test('a listing page draws its look: Buy with an auction, Rent, Land, Sold', asy
     await fresh(page, id);
     const main = page.locator('main[data-page="listing-detail"]');
     await expect(main).toHaveAttribute('data-look', 'buy');
-    await expect(page.getByText('Estimated auction price:')).toBeVisible();
+    // ADR 0124 amended: the agency's figure is the reserve price.
+    await expect(page.getByText('Property reserve price:')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Attend the auction' })).toBeVisible();
     await expect(page.getByRole('heading', { name: /E2E Street inspections/ })).toBeVisible();
     await expect(page.getByText('None of these times suit?')).toBeVisible();
@@ -58,14 +59,15 @@ test('a listing page draws its look: Buy with an auction, Rent, Land, Sold', asy
     await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Build' })).toBeVisible();
     await shot(page, 'look-build');
 
-    // Sold: what it sold for and when, no inspections or auction, "Ask about a similar home".
+    // Sold: what it sold for and when, no inspections or auction, "Make an offer".
     await sql`update listing set status = 'sold', sold_price = 840000, sold_date = '2026-12-15T00:00:00+11:00', property_type = null, land_area_sqm = null where id = ${id}`;
     await fresh(page, id);
     await expect(main).toHaveAttribute('data-look', 'sold');
     await expect(page.getByTestId('listing-price')).toHaveText('$840,000');
     await expect(page.getByText('Sold on 15 December 2026')).toBeVisible();
     await expect(page.getByRole('heading', { name: /inspections$/ })).toHaveCount(0);
-    await expect(page.getByTestId('agency-card').getByRole('link', { name: 'Ask about a similar home' })).toBeVisible();
+    // ADR 0137: a sold home offers a private offer to the agency that sold it.
+    await expect(page.getByTestId('agency-card').getByRole('link', { name: 'Make an offer' })).toBeVisible();
     await shot(page, 'look-sold');
   } finally {
     const b = before!;

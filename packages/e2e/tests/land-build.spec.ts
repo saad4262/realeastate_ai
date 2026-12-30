@@ -44,7 +44,8 @@ test('Land asks for its size first, hides the rooms, and saves a sale typed land
 test('a land plot for sale shows in Build; the same home typed a house does not', async ({ page }) => {
   const w = world();
   const sql = sqlClient();
-  const card = page.locator('article:visible', { hasText: `E2E live ${w.tag}` });
+  // By its link: the card shows the address, not the headline.
+  const card = page.locator('article:visible').filter({ has: page.locator(`a[href*="/listing/${w.a.liveListingId}"]`) });
   const build = `${urls.web}/search?channel=sale&new=1&loc=Richmond%7CVIC%7C3121`;
   /** Reloads until the 30-second search cache agrees. */
   const inBuild = (want: boolean) =>

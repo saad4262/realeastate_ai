@@ -14,8 +14,9 @@ test('sign in: an agent reaches their console', async ({ page }) => {
 test("a buyer's enquiry on the public site reaches the agent", async ({ page, browser }) => {
   const w = world();
   const email = `buyer.${w.tag}@e2e.test`;
-  await page.goto(`${urls.web}/listing/${w.a.liveListingId}`);
-  const form = page.locator('form#enquire');
+  // The form opens on #enquire ("Get in touch"), as the design.
+  await page.goto(`${urls.web}/listing/${w.a.liveListingId}#enquire`);
+  const form = page.locator('#enquire form');
   await form.locator('input[name="name"]').fill(`Bea ${w.tag}`);
   await form.locator('input[name="email"]').fill(email);
   await form.locator('textarea[name="message"]').fill('Is it still available? E2E test.');

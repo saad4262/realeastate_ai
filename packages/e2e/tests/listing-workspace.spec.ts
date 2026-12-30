@@ -21,8 +21,9 @@ test('an owner logs an offer, counters it, and the answer is recorded with its t
   await page.getByRole('button', { name: 'Log offer' }).click();
   await expect(page.getByText('Offer logged.')).toBeVisible({ timeout: 90_000 });
 
-  // The offer's own box: the smallest one holding both its line and its buttons.
-  const row = page.locator('div').filter({ hasText: `Offer #1 · $895,000 — Olivia ${w.tag}` }).filter({ has: page.getByRole('button') }).last();
+  // The offer's own box: the smallest one holding both its line and its buttons. Any number: data-export logs an offer
+  // on this listing first when the whole suite runs.
+  const row = page.locator('div').filter({ hasText: new RegExp(`Offer #\\d+ · \\$895,000 — Olivia ${w.tag}`) }).filter({ has: page.getByRole('button') }).last();
   await expect(row).toBeVisible();
   await expect(row.getByText(/Subject to finance \(14 days\) · 10% deposit/)).toBeVisible();
 

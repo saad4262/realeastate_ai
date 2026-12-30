@@ -3,6 +3,13 @@
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
 
+## E2E SUITE BROUGHT UP TO DATE (2026-12-30, the user, Claude Code Mac): on `main`
+- 19 specs updated to the UI as it is now, and made independent of run order; three app fixes: "Enquiry sent" was hidden
+  after sending on the listing page, CRM contact-ID contrast, the console ticker's ARIA. See SESSION 2026-12-30 (evening).
+- Still open: directory-pages and past-sale failed under dev load (not looked into further); the last ten specs were not
+  reached when the run was stopped; listing-looks and data-export DA4 fixes not re-run. Local runs need
+  `--retries=1`: the console dev server restarts at its memory threshold mid-run.
+
 ## ADMIN OS — the Stitch admin console (ADR 0146, the user, 2026-12-30, Claude Code Mac): LIVE on `main`
 - The user: "admin side ka same 100 percent ui isi trha". Stitch project 5211043836574993553 (13 screens) saved in
   docs/mocks/admin-os/. First pass f67fb23 (pushed on the user's go). Second pass on `feat/admin-os-exact` (the user:

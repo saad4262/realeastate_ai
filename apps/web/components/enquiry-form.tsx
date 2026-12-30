@@ -67,11 +67,13 @@ export function EnquiryForm({
 
   if (sent) {
     return (
-      <div id={id} className="rounded-lg border border-line-subtle bg-card p-lg shadow-card">
-        <h2 className="text-headline-md font-display text-ink">Enquiry sent</h2>
-        <p className="mt-1 text-body-md text-ink-soft">
-          {agencyName} has your message and will be in touch.
-        </p>
+      <div id={id} className="scroll-mt-xl">
+        <div className="rounded-lg border border-line-subtle bg-card p-lg shadow-card">
+          <h2 className="text-headline-md font-display text-ink">Enquiry sent</h2>
+          <p className="mt-1 text-body-md text-ink-soft">
+            {agencyName} has your message and will be in touch.
+          </p>
+        </div>
       </div>
     );
   }
@@ -100,83 +102,86 @@ export function EnquiryForm({
     'placeholder:text-ink-faint focus:border-brand focus:outline-none';
 
   return (
-    <form
-      /* The anchor /search links to. A result row's "Enquire now" opens this
-         page at the form rather than at the top of it, which on a phone is
-         several screens above. The id is on both branches, so following the
-         link after a message has been sent still lands on the confirmation. */
-      id={id}
-      method="post"
-      onSubmit={onSubmit}
-      className="grid gap-sm scroll-mt-xl rounded-lg border border-line-subtle bg-card p-lg shadow-card"
-    >
-      <div>
-        <h2 className="text-headline-md font-display text-ink">{title}</h2>
-        <p className="mt-0.5 text-body-sm text-ink-soft">
-          Your message goes to {agencyName}.
-        </p>
-      </div>
-
-      <label className="grid gap-1">
-        <span className="text-label-md uppercase text-ink-faint">Name</span>
-        <input name="name" required minLength={2} maxLength={120} autoComplete="name" className={field} />
-      </label>
-
-      <label className="grid gap-1">
-        <span className="text-label-md uppercase text-ink-faint">Email</span>
-        <input name="email" type="email" required maxLength={200} autoComplete="email" className={field} />
-      </label>
-
-      <label className="grid gap-1">
-        <span className="text-label-md uppercase text-ink-faint">Phone (optional)</span>
-        <input name="phone" type="tel" maxLength={40} autoComplete="tel" className={field} />
-      </label>
-
-      <label className="grid gap-1">
-        <span className="text-label-md uppercase text-ink-faint">Message</span>
-        <textarea
-          name="message"
-          rows={4}
-          required
-          minLength={10}
-          maxLength={2000}
-          defaultValue={initialMessage}
-          ref={box}
-          className={`${field} resize-y`}
-        />
-      </label>
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={draftWithAi} disabled={drafting || busy} className="rounded-full border border-line bg-card px-3 py-1 text-body-sm text-ink disabled:opacity-60">
-          {drafting ? 'Drafting…' : 'Draft with AI from my words'}
-        </button>
-        {guide ? <span className="text-body-sm text-ink-soft">{guide.note}</span> : <span className="text-label-sm text-ink-faint">Type what you want to ask, in a few words. Needs Agent AI on.</span>}
-      </div>
-
-      {error ? (
-        <p role="alert" className="text-body-sm text-alert">
-          {error}
-        </p>
-      ) : null}
-
-      <button
-        type="submit"
-        disabled={busy}
-        aria-busy={busy}
-        className="inline-flex items-center justify-center gap-2 rounded-md bg-brand px-md py-sm text-body-md text-brand-ink transition hover:opacity-90 disabled:opacity-60"
+    /* The anchor /search links to. A result row's "Enquire now" opens this
+       page at the form rather than at the top of it, which on a phone is
+       several screens above. The id is on one wrapper both branches share: the
+       listing page shows the form only while it is the :target, and a new
+       element after sending would stop being the target and hide the
+       confirmation. */
+    <div id={id} className="scroll-mt-xl">
+      <form
+        method="post"
+        onSubmit={onSubmit}
+        className="grid gap-sm rounded-lg border border-line-subtle bg-card p-lg shadow-card"
       >
-        {busy ? (
-          <>
-            <Spinner /> Sending…
-          </>
-        ) : (
-          'Send enquiry'
-        )}
-      </button>
+        <div>
+          <h2 className="text-headline-md font-display text-ink">{title}</h2>
+          <p className="mt-0.5 text-body-sm text-ink-soft">
+            Your message goes to {agencyName}.
+          </p>
+        </div>
 
-      <p className="text-body-sm text-ink-faint">
-        Your details go to the agency marketing this property, and nowhere else. With them, that agency can see which
-        of its own listings you looked at on this site — see our <a href="/privacy-policy#agencies" className="underline">privacy policy</a>.
-      </p>
-    </form>
+        <label className="grid gap-1">
+          <span className="text-label-md uppercase text-ink-faint">Name</span>
+          <input name="name" required minLength={2} maxLength={120} autoComplete="name" className={field} />
+        </label>
+
+        <label className="grid gap-1">
+          <span className="text-label-md uppercase text-ink-faint">Email</span>
+          <input name="email" type="email" required maxLength={200} autoComplete="email" className={field} />
+        </label>
+
+        <label className="grid gap-1">
+          <span className="text-label-md uppercase text-ink-faint">Phone (optional)</span>
+          <input name="phone" type="tel" maxLength={40} autoComplete="tel" className={field} />
+        </label>
+
+        <label className="grid gap-1">
+          <span className="text-label-md uppercase text-ink-faint">Message</span>
+          <textarea
+            name="message"
+            rows={4}
+            required
+            minLength={10}
+            maxLength={2000}
+            defaultValue={initialMessage}
+            ref={box}
+            className={`${field} resize-y`}
+          />
+        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={draftWithAi} disabled={drafting || busy} className="rounded-full border border-line bg-card px-3 py-1 text-body-sm text-ink disabled:opacity-60">
+            {drafting ? 'Drafting…' : 'Draft with AI from my words'}
+          </button>
+          {guide ? <span className="text-body-sm text-ink-soft">{guide.note}</span> : <span className="text-label-sm text-ink-faint">Type what you want to ask, in a few words. Needs Agent AI on.</span>}
+        </div>
+
+        {error ? (
+          <p role="alert" className="text-body-sm text-alert">
+            {error}
+          </p>
+        ) : null}
+
+        <button
+          type="submit"
+          disabled={busy}
+          aria-busy={busy}
+          className="inline-flex items-center justify-center gap-2 rounded-md bg-brand px-md py-sm text-body-md text-brand-ink transition hover:opacity-90 disabled:opacity-60"
+        >
+          {busy ? (
+            <>
+              <Spinner /> Sending…
+            </>
+          ) : (
+            'Send enquiry'
+          )}
+        </button>
+
+        <p className="text-body-sm text-ink-faint">
+          Your details go to the agency marketing this property, and nowhere else. With them, that agency can see which
+          of its own listings you looked at on this site — see our <a href="/privacy-policy#agencies" className="underline">privacy policy</a>.
+        </p>
+      </form>
+    </div>
   );
 }

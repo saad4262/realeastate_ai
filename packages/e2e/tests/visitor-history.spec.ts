@@ -28,7 +28,8 @@ test('a visitor\'s chat: kept on the browser, hidden from another, joined on sig
 
     await expect.poll(async () => (await web.cookies()).find((c) => c.name === 'lah_vid')?.value ?? '', { timeout: 60_000 }).toMatch(/^[0-9a-f-]{36}$/);
     // A dev server runs effects twice, so a first visit can send two cookie-less beacons: the cookie that lands last wins.
-    await page.waitForLoadState('networkidle');
+    // A fixed pause, not 'networkidle': the listing page pings on a timer, so the network never goes idle.
+    await page.waitForTimeout(3_000);
     visitor = (await web.cookies()).find((c) => c.name === 'lah_vid')!.value;
 
     // DI2: what /api/chat stores for a signed-out turn.
@@ -59,7 +60,8 @@ test('a visitor\'s chat: kept on the browser, hidden from another, joined on sig
     await page.goto(`${urls.web}/login?next=/chat`);
     await page.locator('#email').fill(buyer.email);
     await page.locator('#password').fill('E2e-passw0rd-not-secret!');
-    await page.locator('button[type="submit"]').click();
+    // Enter, not "the" submit button: /chat's own Send is a submit button too.
+    await page.locator('#password').press('Enter');
     // /login opens the popup over the home page (2026-12-25); signing in lands on `next`.
     await expect(page).toHaveURL(/\/chat(\?|$)/, { timeout: 90_000 });
     await expect.poll(async () => (await sql`select user_id from chat_thread where id = ${threadId}`)[0]!.user_id).toBe(buyer.id);

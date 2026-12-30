@@ -41,8 +41,9 @@ test('a buyer deletes their own account: signed out, gone from Auth and from our
     await expect(page).toHaveURL(/\/account-deleted$/);
     expect((await sql`select 1 from "user" where id = ${made.id}`).length).toBe(0);
     expect((await authAdmin(`users/${made.id}`)).status).toBe(404);
+    // Signed out: /account sends to /login, which opens the sign-in popup over the home (2026-12-25).
     await page.goto(`${urls.web}/account`);
-    await expect(page).toHaveURL(/\/login/);
+    await expect(page.getByRole('dialog', { name: /^Sign in/ })).toBeVisible();
   } finally {
     await authAdmin(`users/${made.id}`, { method: 'DELETE' });
     await sql`delete from "user" where id = ${made.id}`;

@@ -37,7 +37,9 @@ test('the public listing page', async ({ page }) => {
 test('the agent desk: contacts, leads, a contacts import', async ({ page }) => {
   await signIn(page, urls.agent, world().a.agent.email);
   for (const path of ['/my-contacts', '/my-leads', '/my-contacts/import']) {
-    await page.goto(`${urls.agent}${path}`, { waitUntil: 'networkidle' });
+    // 'load', not 'networkidle': the console polls /api/live every 5 s, so a dev server may never go idle.
+    await page.goto(`${urls.agent}${path}`);
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
     expect.soft(await serious(page), path).toEqual([]);
   }
 });
@@ -46,7 +48,8 @@ test('the agency console: listings — the overview, the book, a workspace and t
   const w = world();
   await signIn(page, urls.agency, w.a.owner.email);
   for (const path of ['/live-listings', '/live-listings/all', `/live-listings/${w.a.liveListingId}/edit?tab=overview`, '/live-listings/new']) {
-    await page.goto(`${urls.agency}${path}`, { waitUntil: 'networkidle' });
+    await page.goto(`${urls.agency}${path}`);
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
     expect.soft(await serious(page), path).toEqual([]);
   }
 });

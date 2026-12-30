@@ -63,7 +63,8 @@ test('LEADS: one board for every channel, the workspace as pages with Next and B
     await sql`insert into mail_message ${sql({ thread_id: t!.id, agency_id: A, direction: 'in', status: 'received', from_email: `elena.${w.tag}@e2e.test`, subject: `Selling ${w.tag}`, text: 'Can you appraise my home?' } as Record<string, unknown>)}`;
     await sql`insert into appointment ${sql({
       agency_id: A, contact_id: cora.id, created_by: w.a.owner.id, assigned_agent_id: w.a.agent.id, title: `Coffee ${w.tag}`, type: 'meeting',
-      starts_at: day(3), ends_at: new Date(day(3).getTime() + 3_600_000), timezone: 'Australia/Sydney', status: 'scheduled',
+      // Day 5: data-export books this agent an hour at day 3, and an agent's appointments may not overlap.
+      starts_at: day(5), ends_at: new Date(day(5).getTime() + 3_600_000), timezone: 'Australia/Sydney', status: 'scheduled',
     } as Record<string, unknown>)}`;
     await sql`insert into note (agency_id, contact_id, author_id, body) values (${A}, ${cora.id}, ${w.a.owner.id}, ${`Prefers texts ${w.tag}`})`;
 

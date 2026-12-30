@@ -37,7 +37,8 @@ test('visitors, the sixth question, sign-in joining, admin credits, failed work 
     expect(asked).toBe(false);
 
     // DH9: a password sign-in on this browser joins the visitor and its activity to the account.
-    const buyer = await person(sql, `${w.tag}-buyer@e2e.test`);
+    // Its own address: delete-account and signed-in-buyer each make `-buyer`, and Auth refuses a second one.
+    const buyer = await person(sql, `${w.tag}-visitor@e2e.test`);
     await page.goto(`${urls.web}/login?next=/home`);
     await page.locator('#email').fill(buyer.email);
     await page.locator('#password').fill('E2e-passw0rd-not-secret!');

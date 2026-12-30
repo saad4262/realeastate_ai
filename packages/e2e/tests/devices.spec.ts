@@ -35,7 +35,8 @@ for (const phone of PHONES) {
         { name: 'guide', url: `${urls.web}/`, main: 'main' },
         { name: 'home', url: `${urls.web}/home`, main: 'main' },
         { name: 'search', url: `${urls.web}/search?state=VIC&suburb=Richmond`, main: 'main' },
-        { name: 'listing', url: `${urls.web}/listing/${w.a.liveListingId}`, main: '#enquire' },
+        // The enquiry form stays closed until "Get in touch" opens it (#enquire), as the design: the headline is the content.
+        { name: 'listing', url: `${urls.web}/listing/${w.a.liveListingId}`, main: 'h1' },
         { name: 'sign-in', url: `${urls.agent}/login`, main: 'form' },
       ];
       await onPhone(phone, async (page) => {
@@ -53,18 +54,19 @@ for (const phone of PHONES) {
       await onPhone(phone, async (page) => {
         await signIn(page, urls.agent, world().a.agent.email);
         for (const path of ['/my-leads', '/my-contacts']) {
-          await page.goto(`${urls.agent}${path}`, { waitUntil: 'networkidle' });
+          // 'load', not 'networkidle': the console polls /api/live every 5 s.
+          await page.goto(`${urls.agent}${path}`);
           await expect(page.getByRole('heading', { level: 1 }).first(), path).toBeVisible();
           expect.soft(await sideways(page), `${path} scrolls sideways`).toBeLessThanOrEqual(1);
         }
         // The sidebar is a drawer on a phone: the menu opens it, a link goes there and closes it.
-        const inbox = page.locator('#console-sidebar').getByRole('link', { name: 'Team messages' });
+        const inbox = page.locator('#console-sidebar').getByRole('link', { name: 'Communication Centre' });
         await expect(inbox).not.toBeInViewport();
         await page.getByRole('button', { name: 'Open the menu' }).click();
         await expect(inbox).toBeInViewport();
         if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/phone-drawer-${phone.engine.name()}.png` });
         await inbox.click();
-        await expect(page).toHaveURL(/\/my-messages/);
+        await expect(page).toHaveURL(/\/my-communication/);
         await expect(inbox).not.toBeInViewport();
       });
     });
@@ -88,7 +90,7 @@ test('slow 3G (Chromium, Pixel 7): the listing page is readable within 15 second
 test('desktop (1280 px): the sidebar is always there, no menu button', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await signIn(page, urls.agent, world().a.agent.email);
-  await page.goto(`${urls.agent}/my-leads`, { waitUntil: 'networkidle' });
-  await expect(page.locator('#console-sidebar').getByRole('link', { name: 'Inbox' })).toBeInViewport();
+  await page.goto(`${urls.agent}/my-leads`);
+  await expect(page.locator('#console-sidebar').getByRole('link', { name: 'Communication Centre' })).toBeInViewport();
   await expect(page.getByRole('button', { name: 'Open the menu' })).toBeHidden();
 });

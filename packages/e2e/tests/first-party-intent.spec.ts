@@ -33,19 +33,21 @@ test('an ad link opens the search with its filters; the ad is the first touch; d
   expect(stored).not.toContain('SECRETCLICK');
 
   // On the listing for a while, then away: one dwell row with the visible seconds.
-  await page.goto(`${urls.web}/listing/${w.a.liveListingId}`, { waitUntil: 'networkidle' });
+  // 'load', not 'networkidle': the listing page pings on a timer.
+  await page.goto(`${urls.web}/listing/${w.a.liveListingId}`);
+  await expect(page.locator('h1').first()).toBeVisible();
   // Visible time counts from the page's own mount; under `next dev` that follows a compile.
   await page.waitForTimeout(8_000);
   // Away the way a person leaves: a link (client-side navigation unmounts the page, which reports). Headless Chromium
   // drops a beacon sent while page.goto unloads the document, so that path is not what is tested here.
-  await page.getByRole('link', { name: 'Homes', exact: true }).first().click();
+  await page.getByRole('link', { name: 'Browse', exact: true }).first().click();
   await expect(page).toHaveURL(/\/home/);
   await expect
     .poll(() => one(async (sql) => (await sql`select dwell_seconds from site_activity where visitor_id = ${visitor} and kind = 'listing_dwell'`)[0]?.dwell_seconds as number | undefined), { timeout: 60_000 })
     .toBeGreaterThanOrEqual(5);
 
-  // A signed-out enquiry from this browser carries it.
-  await page.goto(`${urls.web}/listing/${w.a.liveListingId}`);
+  // A signed-out enquiry from this browser carries it. The form opens on #enquire ("Get in touch"), as the design.
+  await page.goto(`${urls.web}/listing/${w.a.liveListingId}#enquire`);
   const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Send enquiry' }) });
   await form.getByLabel(/name/i).first().fill('E2E Intent');
   await form.getByLabel(/email/i).first().fill(`intent.${w.tag}@e2e.test`);

@@ -156,7 +156,7 @@ export function ConsoleShell({ surface, children, userLabel, userId, chrome }: C
             (loadHeaderCounts), which the gate and the page never wait for.
           */}
           {shell.ticker ? (
-            <div className={styles.ticker} aria-label="Agency summary">
+            <div className={styles.ticker} role="group" aria-label="Agency summary">
               <Suspense fallback={<span className={styles.shimmerLine} style={{ width: '13rem' }} />}>
                 <Ticker chrome={chrome} />
               </Suspense>
