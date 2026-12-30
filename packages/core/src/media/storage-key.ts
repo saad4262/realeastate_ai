@@ -55,7 +55,7 @@ export const MAX_LISTING_PHOTOS = 20;
  * two the shape needs. `..` cannot appear because a segment must be a uuid.
  */
 const KEY_PATTERN = new RegExp(
-  `^(listings|agents|agencies)/[0-9a-f-]{36}/[0-9a-f-]{36}\\.(${MEDIA_EXTENSIONS.join('|')})$`,
+  `^(listings|agents|agencies|ads)/[0-9a-f-]{36}/[0-9a-f-]{36}\\.(${MEDIA_EXTENSIONS.join('|')})$`,
 );
 
 export const storageKeySchema = z
@@ -78,9 +78,10 @@ export const storageKeySchema = z
  * `keyBelongsTo` is a WRITE check and a later upload from the team drawer
  * simply replaces it with an agent-scoped key.
  */
-export type MediaOwner = { kind: 'listing' | 'agent' | 'agency'; id: string };
+/** `ad`: a site ad's image (ADR 0147), keyed on the platform admin who uploaded it. */
+export type MediaOwner = { kind: 'listing' | 'agent' | 'agency' | 'ad'; id: string };
 
-const FOLDERS = { listing: 'listings', agent: 'agents', agency: 'agencies' } as const;
+const FOLDERS = { listing: 'listings', agent: 'agents', agency: 'agencies', ad: 'ads' } as const;
 
 /** The folder a given owner's files live under. */
 function prefix(owner: MediaOwner): string {

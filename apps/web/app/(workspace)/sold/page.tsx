@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { saleHistoryPath } from '@repo/core/listings/format';
 import { Suspense } from 'react';
+import { AdSlots } from '../../../components/ad-slots';
 import Link from 'next/link';
 import type { SoldCard } from '@repo/ai/chat-events';
 import { nearSchema } from '@repo/core/geo/schema';
@@ -468,18 +469,7 @@ export default async function SoldPage({
                   </Refreshing>
                 </section>
 
-                {/* shortcut: the same three empty ad slots as /search; wire an ad source when ads are sold. */}
-                <aside aria-label="Advertisements" className="grid gap-md pt-lg xl:sticky xl:top-lg xl:col-span-4">
-                  {[1, 2, 3].map((n) => (
-                    <div
-                      key={n}
-                      data-ad-slot={n}
-                      className="grid h-24 place-items-center rounded-md border border-line-subtle bg-card text-label-md font-semibold text-ink-soft"
-                    >
-                      AD {n}
-                    </div>
-                  ))}
-                </aside>
+                <AdSlots />
               </>
             )}
           </div>

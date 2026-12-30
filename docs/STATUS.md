@@ -1,7 +1,22 @@
-# Status — 2026-12-30 (Claude Code, Mac: an address we hold no record of opens the property page, its pin real and every other field "Not defined", LIVE on `main`; earlier: the Stitch "Admin OS" admin console, ADR 0146)
+# Status — 2026-12-30 (Claude Code, Mac: Site Ads, ADR 0147 — the admin sets the three ads on /search and /sold, LIVE on `main`, production at 0135; earlier: an unlisted address opens the property page)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
+
+## SITE ADS (ADR 0147, the user, 2026-12-30, Claude Code Mac): LIVE on `main` (pushed on the user's go)
+- The user: the 3 ads on the user side should be set by the admin; what the admin puts up is what shows.
+- Admin console: Platform Management → **Site Ads** (`/site-ads`): per slot an image (signed upload to the media bucket,
+  `ads/<adminId>/…`), a link (http(s) only), alt text, Live. Save = `saveSiteAd` (core, `platform:manage`, one
+  transaction with a `platform_action` `site_ad_saved` row); a replaced image's file is deleted after the commit.
+- Web: `/search` and `/sold` render `AdSlots` (streamed, cached under the listings tag, 5 min; cleared by the save's
+  `revalidateWeb`). A slot that is not live keeps its "AD n" placeholder.
+- **Migration 0135** (`site_ad`, RLS on, no grants): DEV and production. Prod backed up first
+  (prod-20261230T115316Z.dump.enc, 166 tables); after: RLS on, 0 browser grants, slot check present, 136 migrations.
+- Checks: core site-ads unit 4/4 (the permission guard break-tested red); isolation classification; core 3218/3219 —
+  the one red, claims.test (admin-shell's "OAIC Compliant" chip), is red on origin/main too; db 46; tsc web, console,
+  core, db, e2e; eslint; web + console `next build`; e2e `site-ads` + `search-sidebar` on DEV (web 3015, console 3016):
+  admin uploads, saves live, /search shows the linked image, unticking Live brings back the placeholder. DEV left clean.
+- Not built: scheduling, per-page targeting, click counts.
 
 ## UNLISTED ADDRESS PAGE (ADR 0099 amended 2026-12-30, the user, Claude Code Mac): LIVE on `main` (pushed on the user's go)
 - The user: an address not in our database should open the property detail page, same design, address + map pin real,

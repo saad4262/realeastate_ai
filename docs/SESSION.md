@@ -5,6 +5,13 @@ passes ~10 entries, move the older ones to a new archive file.
 
 
 
+## 2026-12-30 (late) — Claude Code (Mac) — Site Ads, ADR 0147 — LIVE on `main`
+- The user: the three ad slots on /search and /sold, set by the admin. Built table `site_ad` (migration 0135, DEV),
+  core `site-ads` (read live / admin read / save under `platform:manage` + platform_action), admin page `/site-ads`
+  with signed image upload, web `AdSlots` on both pages. e2e `site-ads.spec.ts` green on DEV; both builds clean.
+- The user's go: prod backup, 0135 applied and verified read-only, rebased onto d690373 (only these docs conflicted), pushed.
+- Found, not mine: core `claims.test` fails on origin/main (admin-shell chip "AU Region · OAIC Compliant").
+
 ## 2026-12-30 (night) — Claude Code (Mac) — unlisted address opens the property page, "Not defined" (`feat/unlisted-address`)
 - The user: "address hamari database mai nahi … property detail screen same design … data ki jagah not define".
 - New `(workspace)/property/unlisted/page.tsx`: the /property/[id] layout from the URL's address and pin; specs, history,

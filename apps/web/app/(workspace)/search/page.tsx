@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { AdSlots } from '../../../components/ad-slots';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import type { Metadata } from 'next';
@@ -605,19 +606,8 @@ export default async function SearchPage({
                 </Refreshing>
               </section>
 
-              {/* shortcut: three empty ad slots (the user, 2026-12-21: ads only, nothing else for now); wire an ad
-                  source when ads are sold. The suggestion panels in ./sidebar.tsx are kept, not rendered. */}
-              <aside aria-label="Advertisements" className="grid gap-md pt-lg xl:sticky xl:top-lg xl:col-span-4">
-                {[1, 2, 3].map((n) => (
-                  <div
-                    key={n}
-                    data-ad-slot={n}
-                    className="grid h-24 place-items-center rounded-md border border-line-subtle bg-card text-label-md font-semibold text-ink-soft"
-                  >
-                    AD {n}
-                  </div>
-                ))}
-              </aside>
+              {/* ADR 0147. The suggestion panels in ./sidebar.tsx are kept, not rendered. */}
+              <AdSlots />
             </>
             )}
             </div>

@@ -311,6 +311,8 @@ export const SHELLS: Record<ShellSurface, ShellConfig> = {
           { href: '/failed-work', label: 'Failed Work', icon: 'error' },
           // ADR 0128: reported reviews, and hiding one with a reason.
           { href: '/review-moderation', label: 'Review Moderation', icon: 'reviews' },
+          // ADR 0147: the three ads beside /search and /sold results.
+          { href: '/site-ads', label: 'Site Ads', icon: 'ad_units' },
           { href: '/platform/integrations', label: 'Integrations', icon: 'hub' },
           { ...SECURITY, label: 'Settings', icon: 'tune' },
         ],

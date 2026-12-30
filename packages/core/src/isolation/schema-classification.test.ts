@@ -172,7 +172,8 @@ const PUBLIC_SITE_USER = ['search_schedule', 'schedule_run', 'chat_thread', 'cha
 // platform_email + its recipients (ADR 0052): what platform admins emailed, and to whom.
 // site_visitor (ADR 0111): an anonymous visitor's cookie id, hashed IP and guide-question count; admin console only.
 // review_report (ADR 0128): who reported which review and why; the admin console only.
-const PLATFORM = ['review_report', 'job', 'stripe_event', 'platform_admin', 'platform_view_log', 'platform_action', 'site_activity', 'site_visitor', 'platform_email', 'platform_email_recipient'] as const;
+// site_ad (ADR 0147): the three ads, written by a platform admin; the public site reads the live ones, no agency's data.
+const PLATFORM = ['site_ad', 'review_report', 'job', 'stripe_event', 'platform_admin', 'platform_view_log', 'platform_action', 'site_activity', 'site_visitor', 'platform_email', 'platform_email_recipient'] as const;
 
 function tables() {
   return (Object.values(schema) as unknown[])

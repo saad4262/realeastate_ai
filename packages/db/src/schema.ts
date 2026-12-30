@@ -4644,6 +4644,18 @@ export const reviewReport = pgTable(
   (t) => [uniqueIndex('review_report_once_uq').on(t.reviewId, t.reporterId), index('review_report_reporter_idx').on(t.reporterId)],
 );
 
+/** ADR 0147: the three ad slots beside /search and /sold results, set by a platform admin. No live row = placeholder. */
+export const siteAd = pgTable('site_ad', {
+  slot: integer('slot').primaryKey(),
+  /** A media key (`ads/…`), never a URL. */
+  imageKey: text('image_key'),
+  linkUrl: text('link_url'),
+  alt: text('alt').notNull().default(''),
+  live: boolean('live').notNull().default(false),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type SiteAd = typeof siteAd.$inferSelect;
 export type Opportunity = typeof opportunity.$inferSelect;
 export type Review = typeof review.$inferSelect;
 export type SocialPage = typeof socialPage.$inferSelect;

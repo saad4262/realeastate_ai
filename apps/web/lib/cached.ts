@@ -1,4 +1,5 @@
 import { ratings, type Rating } from '@repo/core/site-reviews';
+import { liveSiteAds, type PublicSiteAd } from '@repo/core/site-ads';
 import { agencyPage, agentPage, directoryListings, type AgencyPage, type AgentPage, type DirectoryKind, type DirectoryListing } from '@repo/core/listings';
 import { unstable_cache } from 'next/cache';
 import {
@@ -143,6 +144,15 @@ async function uncached<T, F>(run: () => Promise<T>, fallback: F, what: string):
     console.error(`[cache] ${what} failed`, err instanceof Error ? err.message : err);
     return fallback;
   }
+}
+
+/**
+ * The admin's live ads beside /search and /sold (ADR 0147). Under the listings tag, so an admin's save clears it
+ * through `revalidateWeb`; the 5 minutes only bound a missed hint. `[]` on a failure: the slots show placeholders.
+ */
+export async function cachedSiteAds(): Promise<PublicSiteAd[]> {
+  const run = unstable_cache(() => liveSiteAds(getWebDb()), ['site-ads'], { tags: [LISTINGS_TAG], revalidate: 300 });
+  return uncached(run, [], 'site-ads');
 }
 
 export async function cachedSearch(query: PublicSearchQuery): Promise<{
