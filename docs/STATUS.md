@@ -1,7 +1,13 @@
-# Status — 2026-12-30 (Claude Code, Mac: site plan from the state's land records, ADR 0149, on branch `feat/site-plan` — DEV only, not pushed; earlier: agency approval ADR 0148 LIVE on `main` eeef7f0, production at 0136)
+# Status — 2026-12-30 (Claude Code, Mac: site plan from the state's land records, ADR 0149, LIVE on `main` c65c116, production at 0137; earlier: agency approval ADR 0148 LIVE on `main` eeef7f0)
 
-## SITE PLAN FROM THE STATE'S LAND RECORDS (ADR 0149, the user, 2026-12-30, Claude Code Mac): DEV only, NOT pushed
-- Worktree `/Users/saadiii/Job/realestate_ai-site-plan`, branch `feat/site-plan` from origin/main 005434c, uncommitted.
+## SITE PLAN FROM THE STATE'S LAND RECORDS (ADR 0149, the user, 2026-12-30, Claude Code Mac): LIVE on `main` c65c116
+- **Live 2026-12-30 on the user's go:** prod backup prod-20261230T173512Z.dump.enc (167 tables); prod journal ended at
+  0136, 0137 applied (RLS on both, 3 indexes, no anon/authenticated grants); pushed 005434c..c65c116, 4 deploys Ready;
+  `db:footprints` on prod: 40 published properties, 6 tiles, 1163 outlines (560 kB). Live check: Pakenham VIC 801 m² /
+  160 m² / 20% / Lot 13 LP91451; Officer VIC 277 / 87 / 31%; one Officer listing says "no lot at this map point"
+  (its point is off the parcels: likely a new estate or a street point). Re-run `db:footprints` with
+  CONFIRM_PRODUCTION after new listings; figures are cached a day, so a fresh outline shows within 24 h.
+- Worktree `/Users/saadiii/Job/realestate_ai-site-plan`, branch `feat/site-plan` from origin/main 005434c, committed c65c116.
   The user (after a demo on 5 Kawana Court, Bella Vista): every listing or plain address shows a 2D site plan beside
   its photos; chose the house outline now and NSW + VIC first.
 - Lot boundary asked live by map point (NSW Cadastre layer 9, CC BY; Vicmap `v_parcel_mp`, CC BY 4.0), checked

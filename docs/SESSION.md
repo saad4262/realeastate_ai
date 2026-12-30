@@ -5,7 +5,7 @@ passes ~10 entries, move the older ones to a new archive file.
 
 
 
-## 2026-12-30 (night) — Claude Code (Mac) — Site plan from the state's land records, ADR 0149 — DEV only
+## 2026-12-30 (night) — Claude Code (Mac) — Site plan from the state's land records, ADR 0149 — LIVE on main c65c116 (prod at 0137, 1163 outlines)
 - The user showed Archistar and a realestate.com.au floorplan; explained rooms need the agent's floorplan; a demo site
   plan (Bella Vista, NSW cadastre + Microsoft outline) → "aesa hi bana do", outline now, NSW + VIC first.
 - Built on `feat/site-plan` (worktree realestate_ai-site-plan, uncommitted): core `development/site-plan.ts`, migration
