@@ -1,7 +1,16 @@
-# Status — 2026-12-30 (Claude Code, Mac: the Stitch "Admin OS" admin console, ADR 0146, LIVE on `main` — design kept exactly, "No data yet" where the platform holds nothing; earlier: CRM & Contacts back in the sidebar, Agency & Team live)
+# Status — 2026-12-30 (Claude Code, Mac: an address we hold no record of opens the property page, its pin real and every other field "Not defined", LIVE on `main`; earlier: the Stitch "Admin OS" admin console, ADR 0146)
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.
+
+## UNLISTED ADDRESS PAGE (ADR 0099 amended 2026-12-30, the user, Claude Code Mac): LIVE on `main` (pushed on the user's go)
+- The user: an address not in our database should open the property detail page, same design, address + map pin real,
+  "Not defined" in every data field. Before, /address sent it to a 2 km radius search with no pin for the address.
+- /address → /property/unlisted when number, street, suburb, state and pin are given and no public property matches. The
+  page is built from the URL alone (no DB read), noindex. A suburb/station/region still becomes the radius search.
+- No migration, no core change. Checks: web tsc + lint, `next build`; curl both redirects; screenshot at 1440 (no page
+  errors); break-tested (origin/main's route sends the address to /search). Not run: the e2e spec (2 tests added to
+  address-look.spec.ts), a browser check on production. Maps key absent locally, so the map itself was not seen.
 
 ## E2E SUITE BROUGHT UP TO DATE (2026-12-30, the user, Claude Code Mac): on `main`
 - 19 specs updated to the UI as it is now, and made independent of run order; three app fixes: "Enquiry sent" was hidden

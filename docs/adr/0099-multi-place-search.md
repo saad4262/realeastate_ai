@@ -18,3 +18,5 @@
   - Each chip has its own distance select. The Distance control sets every suburb at once, and says "Different per
     suburb" when they differ.
   - /search, /sold, saved searches and alerts honour each place's km.
+
+**Amended 2026-12-30:** a street address (number, street, suburb, state, pin) we hold no public record of no longer becomes a 2 km radius search. /address sends it to /property/unlisted: the /property/[id] layout drawn from the URL alone, its address and pin real, every other field "Not defined", noindex, no database read. A suburb, station or region from the Address tab still becomes the radius search.
