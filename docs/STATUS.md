@@ -7,6 +7,8 @@
   160 m² / 20% / Lot 13 LP91451; Officer VIC 277 / 87 / 31%; one Officer listing says "no lot at this map point"
   (its point is off the parcels: likely a new estate or a street point). Re-run `db:footprints` with
   CONFIRM_PRODUCTION after new listings; figures are cached a day, so a fresh outline shows within 24 h.
+- 0a1dad0 (live, same day): the user said the map picture did not show beside the photos — the gallery tile now
+  draws the lot and house (icon only while the state answers or when it has no lot).
 - Worktree `/Users/saadiii/Job/realestate_ai-site-plan`, branch `feat/site-plan` from origin/main 005434c, committed c65c116.
   The user (after a demo on 5 Kawana Court, Bella Vista): every listing or plain address shows a 2D site plan beside
   its photos; chose the house outline now and NSW + VIC first.
