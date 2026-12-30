@@ -3,6 +3,8 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import {
+  approveAgencyAction,
+  rejectAgencyAction,
   blockMemberAction,
   grantCreditsAction,
   makeOwnerAction,
@@ -49,6 +51,67 @@ function Message({ message }: { message: { ok: boolean; text: string } | null })
     <p role={message.ok ? 'status' : 'alert'} className={message.ok ? styles.ok : styles.alertInline}>
       {message.text}
     </p>
+  );
+}
+
+/**
+ * ADR 0148: Approve or Decline an agency that waits for the platform. Approving queues its own address and the email
+ * to its owners; declining needs a reason, which they are emailed and shown. A declined agency can still be approved.
+ */
+export function ApprovalControls({ agencyId, agencyName, rejectedReason }: { agencyId: string; agencyName: string; rejectedReason: string | null }) {
+  const a = useAction();
+  const [reason, setReason] = useState('');
+  return (
+    <section className={styles.card} aria-label="Verification">
+      <div className={styles.cardBody}>
+        <h2 className={styles.h2}>Verification</h2>
+        <p className={styles.sub}>
+          {rejectedReason
+            ? `Declined — ${rejectedReason}. Its owner sees this reason. You can still approve it.`
+            : 'This agency is waiting for verification. Nobody in it can use the console until it is approved.'}
+        </p>
+        <div className={styles.controlRow}>
+          <button
+            type="button"
+            className={styles.btn}
+            disabled={a.pending}
+            onClick={() => {
+              if (confirm(`Approve ${agencyName}?\n\nIts members can use the console, its own address is set up, and its owners are emailed the link.`)) {
+                a.go('Approved. The owners will be emailed.', () => approveAgencyAction(agencyId));
+              }
+            }}
+          >
+            Approve agency
+          </button>
+        </div>
+        {rejectedReason ? null : (
+          <form
+            className={styles.controlRow}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (confirm(`Decline ${agencyName}? Its owners are emailed the reason.`)) a.go('Declined. The owners will be emailed.', () => rejectAgencyAction(agencyId, reason));
+            }}
+          >
+            <div className={styles.filters}>
+              <input
+                className={styles.input}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Why (sent to the owner)"
+                aria-label="Reason for declining"
+                required
+                minLength={3}
+                maxLength={500}
+              />
+              <button type="submit" className={styles.btnDanger} disabled={a.pending}>
+                Decline
+              </button>
+            </div>
+          </form>
+        )}
+        <Message message={a.message} />
+      </div>
+    </section>
   );
 }
 

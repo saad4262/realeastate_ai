@@ -3,6 +3,9 @@ import { agency, job, membership, platformAction, user, workflowEvent, type Db, 
 import { grantCredits } from '../billing/credits';
 import { can, type Actor, type MembershipRole } from '../permissions';
 import { PlatformError } from './admin';
+import { queueAgencyEmail } from './emails';
+import { enqueueAgencyHost } from '../agency/host';
+import { agencyHostBase, type AgencyHostBase } from '@repo/auth/agency-host';
 
 /**
  * The admin console's controls (ADR 0050): suspend or reactivate an agency,
@@ -21,6 +24,8 @@ const PLATFORM = { type: 'platform' } as const;
 export type PlatformActionKind =
   | 'agency_suspended'
   | 'agency_reactivated'
+  | 'agency_approved'
+  | 'agency_rejected'
   | 'plan_changed'
   | 'member_blocked'
   | 'member_unblocked'
@@ -57,7 +62,7 @@ async function record(
 async function lockAgency(tx: DbOrTx, agencyId: string) {
   if (!UUID.test(agencyId)) throw new PlatformError('not_found', 'That agency was not found');
   const [row] = await tx
-    .select({ id: agency.id, status: agency.status, plan: agency.plan, trialEndsAt: agency.trialEndsAt })
+    .select({ id: agency.id, name: agency.name, slug: agency.slug, status: agency.status, plan: agency.plan, trialEndsAt: agency.trialEndsAt, approvedAt: agency.approvedAt })
     .from(agency)
     .where(eq(agency.id, agencyId))
     .limit(1)
@@ -84,6 +89,53 @@ export async function suspendAgency(db: Db, admin: Actor, agencyId: string, rawR
       .set({ status: 'suspended', suspendedAt: sql`now()`, suspendedReason: reason, updatedAt: sql`now()` })
       .where(eq(agency.id, a.id));
     await record(tx, admin, a.id, 'agency_suspended', { from: a.status, reason });
+  });
+}
+
+/** The agency console's sign-in, for the approval email while agency hosts are off (ADR 0148). */
+function consoleLoginUrl(env: NodeJS.ProcessEnv = process.env): string {
+  return `${(env.NEXT_PUBLIC_AGENCY_URL?.trim() || 'http://agency.lvh.me:3001').replace(/\/+$/, '')}/login`;
+}
+
+/**
+ * ADR 0148: let a waiting agency in. Clears a rejection, queues its own host (ADR 0113's job — the job emails the
+ * owners when the address answers), and with agency hosts off emails them the console's sign-in at once. One
+ * transaction: the approval, the record, the job and the email together or not at all.
+ */
+export async function approveAgency(db: Db, admin: Actor, agencyId: string, base: AgencyHostBase | null = agencyHostBase()): Promise<void> {
+  requireManager(admin);
+  await db.transaction(async (tx) => {
+    const a = await lockAgency(tx, agencyId);
+    if (a.approvedAt) throw new PlatformError('invalid', 'This agency is already approved.');
+    await tx.update(agency).set({ approvedAt: sql`now()`, rejectedReason: null, updatedAt: sql`now()` }).where(eq(agency.id, a.id));
+    await record(tx, admin, a.id, 'agency_approved', {});
+    if (base) {
+      await enqueueAgencyHost(tx, { id: a.id, slug: a.slug }, base);
+    } else {
+      await queueAgencyEmail(tx, admin.userId, a.id, {
+        subject: `${a.name} is approved`,
+        body: `Good news: ${a.name} has been verified and approved by the platform team.\n\nSign in to your agency console here:\n${consoleLoginUrl()}\n\nUse the email and password you registered with.`,
+      });
+    }
+  });
+}
+
+/**
+ * ADR 0148: decline a waiting agency, with the reason the owner is emailed and shown. Nothing is deleted: it stays
+ * waiting and can still be approved.
+ */
+export async function rejectAgency(db: Db, admin: Actor, agencyId: string, rawReason: string): Promise<void> {
+  requireManager(admin);
+  const reason = reasonOf(rawReason);
+  await db.transaction(async (tx) => {
+    const a = await lockAgency(tx, agencyId);
+    if (a.approvedAt) throw new PlatformError('invalid', 'This agency is already approved. Suspend it instead.');
+    await tx.update(agency).set({ rejectedReason: reason, updatedAt: sql`now()` }).where(eq(agency.id, a.id));
+    await record(tx, admin, a.id, 'agency_rejected', { reason });
+    await queueAgencyEmail(tx, admin.userId, a.id, {
+      subject: `${a.name}: registration not approved`,
+      body: `The platform team could not approve ${a.name}.\n\nReason: ${reason}\n\nIf you think this is a mistake, contact the platform team.`,
+    });
   });
 }
 

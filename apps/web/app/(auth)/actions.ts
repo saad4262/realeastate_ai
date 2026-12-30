@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { safeLocalPath } from '@repo/auth/safe-path';
 import { createServerSupabaseClient } from '@repo/auth/server';
 import { ensureAppUser } from '@repo/core/identity';
+import { hasAgencyMembership } from '@repo/core/platform/member-actor';
 import { getWebDb } from '../../lib/db';
 import { MIN_PASSWORD } from './constants';
 import { claimBrowser, cookieVisitorId } from '../../lib/visitor';
@@ -247,6 +248,11 @@ export async function signInAction(_prev: AuthState, formData: FormData): Promis
     const meta = data.user.user_metadata as { full_name?: string } | undefined;
     await mirrorAppUser(data.user, meta?.full_name);
     await claimVisitor(data.user.id);
+    // ADR 0148: an agency member is sent on to the console — agency.* passes them to their own agency's host once it
+    // is up (ADR 0113 D3), or to the waiting page. The session cookie is COOKIE_DOMAIN's, so they arrive signed in.
+    if (await hasAgencyMembership(getWebDb(), data.user.id).catch(() => false)) {
+      redirect(`${(process.env.NEXT_PUBLIC_AGENCY_URL?.trim() || 'http://agency.lvh.me:3001').replace(/\/+$/, '')}/`);
+    }
   }
 
   redirect(next);

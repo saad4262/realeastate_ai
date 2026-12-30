@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { platformEmail, type Db } from '@repo/db';
+import { platformEmail, type Db, type DbOrTx } from '@repo/db';
 import { can, type Actor } from '../permissions';
 import { escapeHtml, requireSenderFooter } from '../email/schedule-digest';
 import type { SenderIdentity } from '../email/resend-transport';
@@ -142,6 +142,25 @@ export async function createPlatformEmail(
     await tx.execute(sql`update platform_email set recipients = ${count} where id = ${email!.id}`);
     return { emailId: email!.id, recipients: count };
   });
+}
+
+/**
+ * ADR 0148: a service email to one agency's owners and admins, written in the CALLER's transaction — approving,
+ * declining, or the host job that saw the agency's own address answer. No can() here: the caller decided, and the
+ * admin it is recorded under is the one who acted. Delivered by the tick, like any other.
+ */
+export async function queueAgencyEmail(tx: DbOrTx, adminUserId: string, agencyId: string, input: PlatformEmailInput): Promise<number> {
+  const [email] = await tx
+    .insert(platformEmail)
+    .values({ adminUserId, audience: 'agency', agencyId, subject: input.subject, body: input.body })
+    .returning({ id: platformEmail.id });
+  const inserted = await tx.execute<{ id: string }>(sql`
+    insert into platform_email_recipient (email_id, user_id, email, name)
+    select ${email!.id}, r.user_id, r.email, r.name from (${recipientsSql({ kind: 'agency', agencyId })}) r
+    returning id`);
+  const count = [...inserted].length;
+  await tx.execute(sql`update platform_email set recipients = ${count} where id = ${email!.id}`);
+  return count;
 }
 
 export type PlatformMailDeps = { sender: SenderIdentity; transport: EmailTransport };

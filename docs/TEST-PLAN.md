@@ -2854,3 +2854,16 @@ Every figure is live: on DEV most are small or zero. Nothing on these pages call
 | DU7 | Personal Details → Block with a reason; then Unblock | As ADR 0052: blocked pill in the header, Unblock restores; Customer At lists the agencies holding them |
 | DU8 | AI Intelligence → a guide conversation; also the old /users/{id}?c={chat} link | The conversation opens above the cards; the old link lands on the same view; the access log records `user_chat` |
 | DU9 | Marketing & Consent | The design's five channels (Email from their alerts, Personalised from their Personal Property AI switch; Push, SMS and Cookies "No data yet"), then their other switches and every alert with Opted In/Out, and the platform's views of this record newest first |
+
+## DV — A new agency waits for a platform admin (ADR 0148)
+
+Needs: a fresh confirmed account (DEV admin API), a platform admin login, and for DV5 agency hosts on.
+
+| # | Do | Expect |
+|---|----|--------|
+| DV1 | agency.* → sign in with a new account → Register your agency | Lands on /pending "Waiting for verification" naming the agency; /overview, /listings, /assistant all go back to /pending; Sign out works |
+| DV2 | admin.* → Agencies | "Waiting for verification (1)" above the directory: name, ABN, owner · email, registered date, Waiting pill; the 19 existing agencies are not in it |
+| DV3 | Open it → Verification → Decline with a reason | Owner's /pending now reads "Registration not approved" with the reason; one email to the owner with the reason; pill says Declined; "Changes by the platform" shows Declined |
+| DV4 | Approve agency (hosts OFF) | Owner reloads → the console opens; one email "… is approved" with agency.*/login; Verification card gone; Changes shows Approved |
+| DV5 | Same with AGENCY_HOST_BASE set | No email at Approve; Logs tab shows the agency.host job; once it answers, ONE email with https://{slug}.findoraaus.com.au/login; signing in at agency.* sends the owner to that host |
+| DV6 | findoraaus.com.au/login as an agency member | After the password, the browser goes to the agency console (then their own host once ready); a site user stays on the public site |

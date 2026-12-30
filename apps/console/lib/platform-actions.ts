@@ -14,6 +14,8 @@ import {
   makeOwner,
   PlatformError,
   reactivateAgency,
+  approveAgency,
+  rejectAgency,
   setAgencyPlan,
   suspendAgency,
   previewPlatformEmail,
@@ -65,6 +67,16 @@ async function run(agencyId: string | null, change: (admin: Actor) => Promise<vo
 
 export async function suspendAgencyAction(agencyId: string, reason: string): Promise<PlatformActionResult> {
   return run(agencyId, (admin) => suspendAgency(getConsoleDb(), admin, String(agencyId), String(reason ?? '')), { publicSite: true });
+}
+
+/** ADR 0148: let a waiting agency in (its own host and the email follow). */
+export async function approveAgencyAction(agencyId: string): Promise<PlatformActionResult> {
+  return run(agencyId, (admin) => approveAgency(getConsoleDb(), admin, String(agencyId)));
+}
+
+/** ADR 0148: decline a waiting agency, with the reason its owner is emailed. */
+export async function rejectAgencyAction(agencyId: string, reason: string): Promise<PlatformActionResult> {
+  return run(agencyId, (admin) => rejectAgency(getConsoleDb(), admin, String(agencyId), String(reason ?? '')));
 }
 
 export async function reactivateAgencyAction(agencyId: string, to: 'active' | 'trial'): Promise<PlatformActionResult> {

@@ -2,7 +2,6 @@ import { and, eq, isNull, like, or } from 'drizzle-orm';
 import { agency, membership, office, type Db } from '@repo/db';
 import { isAllowedAgencySlug } from '@repo/auth/agency-host';
 import { ensureAppUser } from '../identity/ensure-app-user';
-import { enqueueAgencyHost } from './host';
 import {
   registerAgencySchema,
   slugifyAgency,
@@ -50,7 +49,7 @@ async function allocateSlug(db: Db, name: string): Promise<string> {
 
 /**
  * Create an agency and make the signed-in account its owner, in one transaction:
- * agency + office + user mirror + membership(owner, active).
+ * agency + office + user mirror + membership(owner, active). The agency waits for a platform admin (ADR 0148).
  *
  * No can() check — the caller has no membership yet, which is the point.
  * Authorization for everything afterwards flows from the owner membership this writes.
@@ -99,6 +98,8 @@ export async function registerAgency(
         abn: input.abn,
         plan: 'trial',
         status: 'trial',
+        // ADR 0148: the one self-serve door, so the one insert that waits for a platform admin.
+        approvedAt: null,
       })
       .returning({ id: agency.id });
 
@@ -130,9 +131,7 @@ export async function registerAgency(
 
     if (!mem) throw new Error('Failed to create owner membership');
 
-    // ADR 0113: its own host is brought up by the job queue once this commits (a network call, never in here).
-    await enqueueAgencyHost(tx, { id: ag.id, slug });
-
+    // ADR 0148: no host yet — approveAgency queues it (ADR 0113's job) once a platform admin approves.
     return { agencyId: ag.id, officeId: off.id, membershipId: mem.id, slug };
   });
 }

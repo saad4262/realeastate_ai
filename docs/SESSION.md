@@ -57,6 +57,16 @@ passes ~10 entries, move the older ones to a new archive file.
 - My mistakes: a seed script that failed half-way left two DEV accounts (found by name and removed); a nowrap brand
   overflowed the collapse button (fixed: "LocalAgentHub" + "Admin" in the sub-line).
 
+## 2026-12-30 — Claude Code (Mac) — a new agency waits for a platform admin; its own host after approval (ADR 0148, `feat/agency-approval`, uncommitted)
+- The user asked how agency subdomains work and how to switch AGENCY_HOST_BASE on (steps given: Cloudflare `*` CNAME
+  DNS-only, Vercel env on web + 3 console projects, Supabase redirect, redeploy), then: approval first, the 19 existing
+  agencies left as approved, and signing in at the public site should land a member on their own domain.
+- Found: switching hosts on today would give every registration a host with no review; the admin plan form writes
+  agency.status, so "pending" went into its own column; the platform email outbox (ADR 0052) already queues mail in a
+  transaction, so no new mail path. The ADR 0113 smoke check assumed registration queues a host; updated.
+- Migration 0136 on DEV; unit, smoke (2 groups), builds and break-tests green. A request to read the untracked
+  test-accounts file was refused by the permission check, so no signed-in browser run: TEST-PLAN DV1–DV6 cover it.
+
 ## 2026-12-29 (late) — Claude Code (Mac) — CRM & Contacts back in the sidebar
 - The user could not see CRM & Contacts. Main folder was on `feat/hybrid-twilio` (546 behind); its uncommitted edits are in
   `git stash` ("feat/hybrid-twilio uncommitted WIP…"); folder and local `main` fast-forwarded to origin/main.

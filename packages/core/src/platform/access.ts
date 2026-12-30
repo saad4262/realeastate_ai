@@ -15,7 +15,10 @@ import type { DbOrTx } from '@repo/db';
  * `wrong_agency` (ADR 0113): signed in at another agency's own host, or with no agency at all on an agency's host.
  * Not the platform's decision like the other two — the door is simply not theirs — but it shuts the actor the same way.
  */
-export type AccessBlock = 'agency_suspended' | 'member_blocked' | 'wrong_agency';
+export type AccessBlock = 'agency_suspended' | 'member_blocked' | 'wrong_agency' | 'agency_pending' | 'agency_rejected';
+
+/** ADR 0148: the agency waits for a platform admin. The console sends these to /pending, never to the sign-in page. */
+export const AWAITING_APPROVAL: ReadonlySet<AccessBlock> = new Set(['agency_pending', 'agency_rejected']);
 
 /**
  * The agencies the platform has suspended, as a sub-select: `<agency id column> not in SUSPENDED_AGENCY_IDS`
@@ -41,9 +44,13 @@ export function accessBlock(row: {
   membershipStatus: string | null | undefined;
   removedAt: Date | string | null | undefined;
   agencyStatus: string | null | undefined;
+  /** ADR 0148: null while a platform admin has not approved the agency. Omitted (a row without it) counts as approved. */
+  agencyApprovedAt?: Date | string | null;
+  agencyRejectedReason?: string | null;
 }): AccessBlock | null {
   if (row.membershipStatus === 'suspended' && !row.removedAt) return 'member_blocked';
   if (row.membershipStatus === 'active' && row.agencyStatus === 'suspended') return 'agency_suspended';
+  if (row.membershipStatus === 'active' && row.agencyApprovedAt === null) return row.agencyRejectedReason ? 'agency_rejected' : 'agency_pending';
   return null;
 }
 
@@ -52,6 +59,8 @@ export const ACCESS_BLOCK_MESSAGES: Record<AccessBlock, string> = {
   agency_suspended: 'Your agency’s account is suspended. Contact the platform team to restore access.',
   member_blocked: 'Your access has been blocked by the platform team. Contact them to restore it.',
   wrong_agency: 'This sign-in page belongs to another agency. Sign in at your own agency’s link.',
+  agency_pending: 'Your agency is waiting for verification by the platform team. We will email you when it is approved.',
+  agency_rejected: 'Your agency’s registration was declined by the platform team. Contact them for details.',
 };
 
 /** Whether this agency's outbound sends are held right now (PLATFORM-PLAN 3.7), for a send that happens at once. */

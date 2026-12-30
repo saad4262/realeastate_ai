@@ -98,7 +98,8 @@ import { decryptToken as decryptStoredToken } from '@repo/core/integrations';
 import { gatherMorningBrief } from '@repo/core/skills';
 import { agencyHostBase, agencyHostHandler, agencyNotificationRecipients, enqueueMissingAgencyHosts, registerAgency, wildcardProvisioner } from '@repo/core/agency';
 import { agencyLogs } from '@repo/core/platform';
-import { memberContext } from '@repo/core/platform/member-actor';
+import { awaitingApproval, hasAgencyMembership, memberContext } from '@repo/core/platform/member-actor';
+import { approveAgency, rejectAgency } from '@repo/core/platform';
 import { DEV_ALLOWLIST_PROBLEM, fakeTransport } from '@repo/core/email';
 import {
   deliverTeamMessage,
@@ -11050,7 +11051,8 @@ async function main() {
 
       const queued = await enqueueMissingAgencyHosts(t, base);
       const jobsFor = (id: string) => count(t, sql`select count(*)::int as n from job where kind = 'agency.host' and agency_id = ${id}`);
-      assert(queued > 0 && (await jobsFor(agA!.id)) === 1 && (await jobsFor(reg.agencyId)) === 1, `backfill: queued ${queued}, A ${await jobsFor(agA!.id)}, registered ${await jobsFor(reg.agencyId)}`);
+      // ADR 0148: a registered agency waits for a platform admin, so the backfill leaves it alone.
+      assert(queued > 0 && (await jobsFor(agA!.id)) === 1 && (await jobsFor(reg.agencyId)) === 0, `backfill: queued ${queued}, A ${await jobsFor(agA!.id)}, registered (waiting) ${await jobsFor(reg.agencyId)}`);
       if (support) assert((await jobsFor(support)) === 0, 'a reserved slug was queued for a host');
       assert((await enqueueMissingAgencyHosts(t, base)) === 0, 'a second backfill queued again');
       assert((await enqueueMissingAgencyHosts(t, null)) === 0, 'the backfill ran with the feature off');
@@ -11077,7 +11079,65 @@ async function main() {
       assert(logs?.host.slug === `smoke-host-${tag}` && logs.host.readyAt !== null && logs.host.job?.kind === 'agency.host' && logs.recentJobs.length === 1, `logs: ${JSON.stringify(logs?.host)}`);
       const notAdmin = await agencyLogs(t, { userId: member, agencyId: agA!.id, membershipRole: 'owner' }, agA!.id).then(() => 'read', () => 'refused');
       assert(notAdmin === 'refused', 'an agency owner read the platform log');
-      return `CHECK refused 8 slugs; "Admin" → ${reg.slug}; backfill queued once (reserved skipped); not ready on 502, ready after /api/health 200; admin log shows it, owner refused`;
+      return `CHECK refused 8 slugs; "Admin" → ${reg.slug}; backfill queued once (reserved and waiting skipped); not ready on 502, ready after /api/health 200; admin log shows it, owner refused`;
+    }),
+  );
+
+  // ADR 0148. Its own group: SMOKE_ONLY="Agency approval (ADR 0148)" pnpm smoke. No network: a fake health probe, no mail sent.
+  group('Agency approval (ADR 0148)');
+  await check('ADR 0148: a registered agency waits (no console, no host job); declining shows the reason and emails it; approving opens the console and queues its host; the host job emails its own address once; with hosts off approval emails the console; every other insert is approved', async () =>
+    inRollback(async (t) => {
+      const base = agencyHostBase('https://findoraaus.com.au');
+      const tag = randomUUID().slice(0, 8);
+      const admin = { userId: randomUUID(), platformAdmin: true } as const;
+      const owner = randomUUID();
+      for (const [id, email] of [[admin.userId, `adm.${tag}@smoke.test`], [owner, `own.${tag}@smoke.test`]] as const) {
+        await t.execute(sql`insert into "user" (id, email) values (${id}, ${email})`);
+      }
+      // Every insert but registerAgency's is approved by the column's default (the 19 agencies, the archive, seeds).
+      const [plain] = await t.execute<{ a: Date | null }>(sql`insert into agency (name, slug) values ('Smoke plain', ${`smoke-plain-${tag}`}) returning approved_at as a`);
+      assert(plain?.a != null, 'an ordinary insert was left waiting');
+
+      const reg = await registerAgency(t, { userId: owner, email: `own.${tag}@smoke.test` }, { agencyName: `Smoke Wait ${tag}`, ownerName: 'Smoke Owner' });
+      const jobs = () => count(t, sql`select count(*)::int as n from job where kind = 'agency.host' and agency_id = ${reg.agencyId}`);
+      const emails = (like: string) => count(t, sql`select count(*)::int as n from platform_email e join platform_email_recipient r on r.email_id = e.id
+        where e.agency_id = ${reg.agencyId} and r.user_id = ${owner} and e.body like ${like}`);
+      let m = await memberContext(t, owner);
+      assert(m.blocked === 'agency_pending' && !m.actor.agencyId && (await jobs()) === 0, `waiting: ${JSON.stringify({ blocked: m.blocked, agency: m.actor.agencyId ?? null, jobs: await jobs() })}`);
+      await enqueueMissingAgencyHosts(t, base);
+      assert((await jobs()) === 0, 'the backfill queued a host for a waiting agency');
+      assert((await awaitingApproval(t, owner))?.agencyName === `Smoke Wait ${tag}` && (await hasAgencyMembership(t, owner)), 'the waiting page or the web sign-in does not see the agency');
+
+      await rejectAgency(t, admin, reg.agencyId, 'no licence on record');
+      m = await memberContext(t, owner);
+      assert(m.blocked === 'agency_rejected' && (await awaitingApproval(t, owner))?.rejectedReason === 'no licence on record', `declined: ${m.blocked}`);
+      assert((await emails('%Reason: no licence on record%')) === 1, 'the owner was not emailed the reason');
+
+      await approveAgency(t, admin, reg.agencyId, base);
+      m = await memberContext(t, owner);
+      assert(m.blocked === null && m.actor.agencyId === reg.agencyId && (await awaitingApproval(t, owner)) === null && (await jobs()) === 1, `approved: ${JSON.stringify({ blocked: m.blocked, jobs: await jobs() })}`);
+      const again = await approveAgency(t, admin, reg.agencyId, base).then(() => 'approved twice', (e: { code?: string }) => e.code);
+      assert(again === 'invalid', `a second approval: ${again}`);
+      const actions = await count(t, sql`select count(*)::int as n from platform_action where agency_id = ${reg.agencyId} and action in ('agency_rejected', 'agency_approved')`);
+      assert(actions === 2, `platform_action rows: ${actions}`);
+
+      const [j] = await t.execute<Record<string, unknown>>(sql`select * from job where kind = 'agency.host' and agency_id = ${reg.agencyId}`);
+      const run = agencyHostHandler({ base, provisioner: wildcardProvisioner, fetch: async () => new Response('{}', { status: 200 }) });
+      const jobRow = { ...j, agencyId: reg.agencyId } as unknown as Parameters<typeof run>[1];
+      await run(t, jobRow);
+      await run(t, jobRow);
+      const address = `%https://${reg.slug}.findoraaus.com.au/login%`;
+      assert((await emails(address)) === 1, `the address-ready email: ${await emails(address)} (want exactly 1)`);
+
+      // Hosts off: approval itself emails the console's sign-in.
+      const owner2 = randomUUID();
+      await t.execute(sql`insert into "user" (id, email) values (${owner2}, ${`own2.${tag}@smoke.test`})`);
+      const reg2 = await registerAgency(t, { userId: owner2, email: `own2.${tag}@smoke.test` }, { agencyName: `Smoke Off ${tag}`, ownerName: 'Smoke Owner' });
+      await approveAgency(t, admin, reg2.agencyId, null);
+      const off = await count(t, sql`select count(*)::int as n from platform_email e where e.agency_id = ${reg2.agencyId} and e.recipients = 1 and e.body like '%/login%'`);
+      const offJobs = await count(t, sql`select count(*)::int as n from job where kind = 'agency.host' and agency_id = ${reg2.agencyId}`);
+      assert(off === 1 && offJobs === 0, `hosts off: ${off} email(s), ${offJobs} job(s)`);
+      return 'waiting shut out, no host job; declined with the reason emailed; approved → console open + one host job; address email once over two runs; hosts off → console email';
     }),
   );
 

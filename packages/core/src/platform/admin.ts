@@ -213,6 +213,9 @@ export type PlatformAgencyProfile = PlatformAgencyRow & {
   suspendedAt: Date | null;
   suspendedReason: string | null;
   trialEndsAt: Date | null;
+  /** ADR 0148: null while it waits for a platform admin; the reason when declined. */
+  approvedAt: Date | null;
+  rejectedReason: string | null;
   logoUrl: string | null;
   owners: { userId: string; name: string; email: string; role: MembershipRole; status: string }[];
   /** What its AI cost in the last 30 days (US$, from ai_run), and ADR 0092 credits left in grants in force (null: none). */
@@ -231,6 +234,8 @@ export async function getAgencyProfile(db: Db, admin: Actor, agencyId: string): 
       suspendedAt: agency.suspendedAt,
       suspendedReason: agency.suspendedReason,
       trialEndsAt: agency.trialEndsAt,
+      approvedAt: agency.approvedAt,
+      rejectedReason: agency.rejectedReason,
       logoUrl: agency.logoUrl,
       aiCost30d: sql<string>`(select coalesce(sum(r.cost_usd), 0) from ai_run r where r.agency_id = agency.id and r.created_at > now() - interval '30 days')`,
       creditsLeft: sql<string | null>`(select sum(g.credits - g.used) from ai_credit_grant g where g.agency_id = agency.id and g.valid_from <= now() and g.expires_at > now())`,
@@ -256,7 +261,43 @@ export async function getAgencyProfile(db: Db, admin: Actor, agencyId: string): 
     suspendedAt: row.suspendedAt ? new Date(row.suspendedAt) : null,
     suspendedReason: row.suspendedReason ?? null,
     trialEndsAt: row.trialEndsAt ? new Date(row.trialEndsAt) : null,
+    approvedAt: row.approvedAt ? new Date(row.approvedAt) : null,
+    rejectedReason: row.rejectedReason ?? null,
   };
+}
+
+export type WaitingAgencyRow = {
+  id: string;
+  name: string;
+  abn: string | null;
+  registeredAt: Date;
+  ownerName: string | null;
+  ownerEmail: string | null;
+  rejectedReason: string | null;
+};
+
+/** ADR 0148: agencies waiting for a platform admin, oldest first (the declined ones last). One statement. */
+export async function listWaitingAgencies(db: Db, admin: Actor): Promise<WaitingAgencyRow[]> {
+  requireAdmin(admin);
+  const rows = await db.execute<Record<string, unknown>>(sql`
+    select a.id, a.name, a.abn, a.created_at, a.rejected_reason, o.name as owner_name, o.email as owner_email
+    from agency a
+    left join lateral (
+      select coalesce(nullif(u.name, ''), u.email) as name, u.email from membership m join "user" u on u.id = m.user_id
+      where m.agency_id = a.id and m.role = 'owner' order by m.created_at limit 1
+    ) o on true
+    where a.approved_at is null
+    order by (a.rejected_reason is not null), a.created_at
+    limit 200`);
+  return [...rows].map((r) => ({
+    id: String(r.id),
+    name: String(r.name),
+    abn: (r.abn as string | null) ?? null,
+    registeredAt: new Date(r.created_at as string),
+    ownerName: (r.owner_name as string | null) ?? null,
+    ownerEmail: (r.owner_email as string | null) ?? null,
+    rejectedReason: (r.rejected_reason as string | null) ?? null,
+  }));
 }
 
 // ── People ────────────────────────────────────────────────────────────────

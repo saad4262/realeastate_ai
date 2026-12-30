@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { agencyHealth, agencyParticipation, type AgencyParticipationRow } from '@repo/core/platform';
+import { LocalTime } from '@repo/ui';
+import { agencyHealth, agencyParticipation, listWaitingAgencies, type AgencyParticipationRow } from '@repo/core/platform';
 import os from '@/components/admin/os.module.css';
 import { getConsoleDb } from '@/lib/db';
 import { recordPlatformView, requirePlatformAdmin } from '@/lib/require-platform-admin';
@@ -32,12 +33,15 @@ export default async function AgenciesPage({ searchParams }: { searchParams: Pro
   const rawStatus = one(sp.status);
   const status = STATUSES.includes(rawStatus as Status) ? (rawStatus as Status) : undefined;
   const pageNo = Math.max(1, Number(one(sp.page)) || 1);
-  const { rows, total } = await agencyParticipation(getConsoleDb(), admin, {
-    ...(q ? { q } : {}),
-    ...(status ? { status } : {}),
-    limit: PAGE,
-    offset: (pageNo - 1) * PAGE,
-  });
+  const [{ rows, total }, waiting] = await Promise.all([
+    agencyParticipation(getConsoleDb(), admin, {
+      ...(q ? { q } : {}),
+      ...(status ? { status } : {}),
+      limit: PAGE,
+      offset: (pageNo - 1) * PAGE,
+    }),
+    listWaitingAgencies(getConsoleDb(), admin),
+  ]);
   const pages = Math.max(1, Math.ceil(total / PAGE));
   const href = (p: number) => `/agencies?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}), page: String(p) })}`;
 
@@ -82,6 +86,41 @@ export default async function AgenciesPage({ searchParams }: { searchParams: Pro
           {q || status ? ' match' : ''}
         </span>
       </form>
+
+      {/* ADR 0148: new agencies wait here until a platform admin approves them (open one to approve or decline). */}
+      {waiting.length > 0 ? (
+        <section id="waiting" className={os.tableWrap} aria-label="Waiting for verification">
+          <table className={os.table}>
+            <caption className={os.title} style={{ textAlign: 'left', padding: '12px 16px' }}>
+              Waiting for verification ({fmt(waiting.length)})
+            </caption>
+            <thead>
+              <tr>
+                <th>Agency</th>
+                <th>ABN</th>
+                <th>Owner</th>
+                <th>Registered</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {waiting.map((w) => (
+                <tr key={w.id}>
+                  <td>
+                    <Link href={`/agencies/${w.id}`} className={os.nameLink}>
+                      {w.name}
+                    </Link>
+                  </td>
+                  <td className={os.mono}>{w.abn ?? 'No data yet'}</td>
+                  <td>{w.ownerName ? <>{w.ownerName}{w.ownerEmail && w.ownerEmail !== w.ownerName ? <span className={os.muted}> · {w.ownerEmail}</span> : null}</> : 'No data yet'}</td>
+                  <td><LocalTime iso={w.registeredAt.toISOString()} style="date" /></td>
+                  <td>{w.rejectedReason ? <span className={os.pillBad} title={w.rejectedReason}>Declined</span> : <span className={os.pillWarn}>Waiting</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ) : null}
 
       <section id="participation" className={os.tableWrap}>
         {rows.length === 0 ? (

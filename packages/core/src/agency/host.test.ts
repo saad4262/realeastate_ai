@@ -71,18 +71,28 @@ describe('agencyHostHandler', () => {
   const base = agencyHostBase('https://findoraaus.com.au');
   const job = { id: 'j1', agencyId: 'ag-1' } as JobRow;
 
-  /** Just enough of Drizzle for one select and one update. */
-  function fakeDb(row: { slug: string; readyAt: Date | null } | undefined) {
-    const set = vi.fn(() => ({ where: async () => [] }));
+  /**
+   * Just enough of Drizzle: the agency select, then a transaction with the update and (ADR 0148) the approval lookup
+   * and the email's insert. `approvedBy`: the admin on an `agency_approved` record, or none (an agency from before).
+   */
+  function fakeDb(row: { slug: string; readyAt: Date | null } | undefined, approvedBy: string | null = null) {
+    const set = vi.fn(() => ({ where: () => ({ returning: async () => [{ name: 'Abdul Realty' }] }) }));
+    const emails: Record<string, unknown>[] = [];
+    const tx = {
+      update: () => ({ set }),
+      select: () => ({ from: () => ({ where: () => ({ orderBy: () => ({ limit: async () => (approvedBy ? [{ adminUserId: approvedBy }] : []) }) }) }) }),
+      insert: () => ({ values: (v: Record<string, unknown>) => (emails.push(v), { returning: async () => [{ id: 'e1' }] }) }),
+      execute: async () => [{ id: 'r1' }],
+    };
     const db = {
       select: () => ({ from: () => ({ where: () => ({ limit: async () => (row ? [row] : []) }) }) }),
-      update: () => ({ set }),
+      transaction: async (fn: (t: typeof tx) => Promise<void>) => fn(tx),
     };
-    return { db: db as unknown as Db, set };
+    return { db: db as unknown as Db, set, emails };
   }
 
   it('provisions the host, sees it answer on /api/health, then marks it ready', async () => {
-    const { db, set } = fakeDb({ slug: 'abdul', readyAt: null });
+    const { db, set, emails } = fakeDb({ slug: 'abdul', readyAt: null });
     const ensure = vi.fn(async () => {});
     const f = fakeFetch([new Response('{}', { status: 200 })]);
     const now = new Date('2026-12-10T00:00:00Z');
@@ -90,6 +100,16 @@ describe('agencyHostHandler', () => {
     expect(ensure).toHaveBeenCalledWith('abdul.findoraaus.com.au');
     expect(f.calls[0]?.url).toBe('https://abdul.findoraaus.com.au/api/health');
     expect(set).toHaveBeenCalledWith({ hostReadyAt: now });
+    // No approval on record (an agency from before ADR 0148): no email.
+    expect(emails).toEqual([]);
+  });
+
+  it('emails the owners of an agency an admin approved, with its own address, in the same transaction (ADR 0148)', async () => {
+    const { db, emails } = fakeDb({ slug: 'abdul', readyAt: null }, 'admin-1');
+    await agencyHostHandler({ base, provisioner: wildcardProvisioner, fetch: fakeFetch([new Response('{}', { status: 200 })]).fn })(db, job);
+    expect(emails).toHaveLength(1);
+    expect(emails[0]).toMatchObject({ adminUserId: 'admin-1', audience: 'agency', agencyId: 'ag-1' });
+    expect(String(emails[0]!.body)).toContain('https://abdul.findoraaus.com.au/login');
   });
 
   it('does not mark it ready while the host does not answer (no certificate yet): the job retries', async () => {

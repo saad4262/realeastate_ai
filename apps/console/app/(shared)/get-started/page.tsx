@@ -6,6 +6,7 @@ import { getAuthAccount } from '../../../lib/auth-account';
 import { loadActorContext } from '../../../lib/load-actor';
 import { RegisterAgencyForm } from './register-agency-form';
 import { removedFromAgency } from '@repo/core/team';
+import { AWAITING_APPROVAL } from '@repo/core/platform/access';
 import { getConsoleDb } from '../../../lib/db';
 import { currentSurface } from '../../../lib/surface';
 import { SignOutButton } from '@/components/sign-out-button';
@@ -32,6 +33,10 @@ export default async function GetStartedPage({
   const actor = context?.actor ?? null;
   if (actor === null) {
     redirect('/login?error=database');
+  }
+  // ADR 0148: registered already, waiting for a platform admin.
+  if (context?.blocked && AWAITING_APPROVAL.has(context.blocked)) {
+    redirect('/pending');
   }
   // Shut out by the platform (ADR 0050): no registration form — say why.
   if (context?.blocked) {

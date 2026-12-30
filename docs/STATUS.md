@@ -1,4 +1,24 @@
-# Status — 2026-12-30 (Claude Code, Mac: Site Ads, ADR 0147 — the admin sets the three ads on /search and /sold, LIVE on `main`, production at 0135; earlier: an unlisted address opens the property page)
+# Status — 2026-12-30 (Claude Code, Mac: agency approval before its own host, ADR 0148, merged into local `main`, NOT pushed — production needs migration 0136 first; earlier: Site Ads ADR 0147 LIVE, production at 0135)
+
+## AGENCY APPROVAL BEFORE ITS OWN HOST (ADR 0148, the user, 2026-12-30, Claude Code Mac): merged into local `main`, NOT pushed
+- Worktree `/Users/saadiii/Job/realestate_ai-approval` (rebased onto origin/main 704adcb). The user: "admin sb approve kre ga tb mille gi
+  agency ko wrna nhi"; the 19 production agencies count as approved; signing in at findoraaus.com.au/login must take a
+  member to their console/own host.
+- Migration **0136** (`agency.approved_at` default now(), `rejected_reason`): applied on DEV only (all 203 DEV agencies
+  approved). Follows main's 0135 (Site Ads, on production).
+- Built: registerAgency writes approved_at null and no longer queues a host; accessBlock `agency_pending`/`agency_rejected`
+  → console sends to `/pending`; admin Agencies "Waiting for verification" table + Verification card (Approve / Decline
+  with reason); approve queues the host job (hosts on) or emails the console sign-in (hosts off); the host job emails
+  "your address is ready" in the transaction that sets host_ready_at (only for admin-approved agencies); web signInAction
+  sends a member to NEXT_PUBLIC_AGENCY_URL (D3 then sends them to their own host).
+- Checks: core/console/web/db/smoke tsc; core 3222/3223 (the 1 is claims.test "OAIC Compliant" in admin-shell.tsx, already
+  on origin/main); db 46, web 22, auth 53; eslint on changed files; console + web `next build`; smoke "Agency hosts (ADR
+  0113)" + "Agency approval (ADR 0148)" 2/2 on DEV; break-tests red (gate, platform:manage, backfill filter in unit and
+  smoke). Signed-out routes on a local `next start`. NOT done: signed-in browser run (TEST-PLAN DV1–DV6).
+- Production order, on the user's go: backup → migration 0136 → deploy. Then, to turn hosts on: Cloudflare `*` CNAME
+  (DNS only) → Vercel env (web: AGENCY_HOST_BASE, AGENCY_HOST_PROVISIONER=vercel, VERCEL_TOKEN, VERCEL_CONSOLE_PROJECT_ID,
+  VERCEL_TEAM_ID; 3 console projects: AGENCY_HOST_BASE; check COOKIE_DOMAIN=.findoraaus.com.au and NEXT_PUBLIC_AGENCY_URL
+  on web) → Supabase redirect `https://*.findoraaus.com.au/**` → redeploy. The 19 then get hosts (no email).
 
 Short on purpose: where things stand now. History is in `docs/SESSION.md` and `docs/archive/`. The plan and the V1 to-do list
 are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at each handoff; do not append.

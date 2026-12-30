@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { readSignedIdentity, sessionHeaderSecret } from '@repo/auth/session-header';
 import { safeLocalPath } from '@repo/auth/safe-path';
 import { can, type Actor, type MembershipRole } from '@repo/core/permissions';
+import { AWAITING_APPROVAL } from '@repo/core/platform/access';
 import { agentDeskUrl } from './surface';
 import { loadActorContext, loadHeaderCounts, NO_COUNTS, type ActorContext, type HeaderCounts } from './load-actor';
 
@@ -131,6 +132,11 @@ export const requireConsoleAccess = cache(
     if (context?.ownAgencyOrigin) {
       const h = await headers();
       redirect(`${context.ownAgencyOrigin}${safeLocalPath(h.get('x-console-path'), surface === 'agency' ? '/overview' : '/assistant')}`);
+    }
+
+    // ADR 0148: the agency waits for a platform admin — the waiting page, not the sign-in page.
+    if (context?.blocked && AWAITING_APPROVAL.has(context.blocked)) {
+      redirect('/pending');
     }
 
     // Shut out by the platform (ADR 0050): say so, never offer to register another agency.

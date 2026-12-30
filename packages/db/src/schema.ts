@@ -183,6 +183,13 @@ export const agency = pgTable('agency', {
    * migration 0115), so it can be a host at all.
    */
   hostReadyAt: timestamp('host_ready_at', { withTimezone: true }),
+  /**
+   * ADR 0148: when a platform admin approved this agency. Null: waiting, and nobody in it can use the console. The
+   * default approves every other insert (rows from before, the archive agency, seeds); only registerAgency writes null.
+   */
+  approvedAt: timestamp('approved_at', { withTimezone: true }).defaultNow(),
+  /** ADR 0148: why a platform admin declined it (still waiting: it can be approved later). */
+  rejectedReason: text('rejected_reason'),
   ...timestamps,
 });
 

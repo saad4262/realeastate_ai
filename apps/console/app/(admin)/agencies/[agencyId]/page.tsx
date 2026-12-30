@@ -9,7 +9,7 @@ import {
   PlatformError,
   type PlatformActionKind,
 } from '@repo/core/platform';
-import { AgencyControls } from '@/components/admin/controls';
+import { AgencyControls, ApprovalControls } from '@/components/admin/controls';
 import { PeopleTable, Stat, StatusBadge } from '@/components/admin/tables';
 import styles from '@/components/admin/admin.module.css';
 import { getConsoleDb } from '@/lib/db';
@@ -18,6 +18,8 @@ import { recordPlatformView, requirePlatformView } from '@/lib/require-platform-
 const CHANGE_LABEL: Record<PlatformActionKind, string> = {
   agency_suspended: 'Suspended',
   agency_reactivated: 'Reactivated',
+  agency_approved: 'Approved',
+  agency_rejected: 'Declined',
   plan_changed: 'Plan changed',
   member_blocked: 'Blocked',
   member_unblocked: 'Unblocked',
@@ -120,6 +122,8 @@ export default async function AgencyProfilePage({ params }: { params: Promise<{ 
           </div>
         </section>
       </div>
+
+      {profile.approvedAt ? null : <ApprovalControls agencyId={agencyId} agencyName={profile.name} rejectedReason={profile.rejectedReason} />}
 
       <AgencyControls
         agencyId={agencyId}

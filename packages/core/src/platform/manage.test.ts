@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { Db } from '@repo/db';
 import type { Actor } from '../permissions';
 import { accessBlock } from './access';
-import { blockMember, grantAdminCredits, makeOwner, reactivateAgency, setAgencyPlan, suspendAgency, unblockMember } from './manage';
+import { agencyHostBase } from '@repo/auth/agency-host';
+import { approveAgency, blockMember, grantAdminCredits, makeOwner, reactivateAgency, rejectAgency, setAgencyPlan, suspendAgency, unblockMember } from './manage';
 
 /**
  * The admin console's controls (ADR 0050). What has to hold:
@@ -29,7 +30,7 @@ function scriptedDb(results: unknown[][]) {
   let statements = 0;
   const writes: { kind: 'set' | 'values'; value: Record<string, unknown> }[] = [];
   const chain: Record<string, unknown> = {};
-  for (const m of ['select', 'from', 'innerJoin', 'leftJoin', 'where', 'orderBy', 'limit', 'for', 'update', 'insert', 'returning', 'onConflictDoNothing']) {
+  for (const m of ['select', 'from', 'innerJoin', 'leftJoin', 'where', 'orderBy', 'limit', 'for', 'update', 'insert', 'returning', 'onConflictDoNothing', 'execute']) {
     chain[m] = () => chain;
   }
   chain.set = (v: Record<string, unknown>) => {
@@ -59,6 +60,8 @@ describe('who may change anything', () => {
     ['unblockMember', (db, who) => unblockMember(db, who, A, U)],
     ['makeOwner', (db, who) => makeOwner(db, who, A, U, { demoteOthers: true })],
     ['grantAdminCredits', (db, who) => grantAdminCredits(db, who, A, { credits: 500, days: 30, reason: 'goodwill' })],
+    ['approveAgency', (db, who) => approveAgency(db, who, A, null)],
+    ['rejectAgency', (db, who) => rejectAgency(db, who, A, 'no licence found')],
   ];
   for (const [name, call] of calls) {
     it(`${name} refuses an agency owner and a platform view, asking the database nothing`, async () => {
@@ -189,7 +192,55 @@ describe('members', () => {
   });
 });
 
+describe('approving a waiting agency (ADR 0148)', () => {
+  const waiting = { id: A, name: 'Abdul Realty', slug: 'abdul', status: 'trial', plan: 'trial', trialEndsAt: null, approvedAt: null };
+
+  it('with agency hosts on: approves, clears a rejection, records it and queues its own host — no email yet', async () => {
+    const { db, writes } = scriptedDb([[waiting], [], [], [{ id: 'job-1' }]]);
+    await approveAgency(db, admin, A, agencyHostBase('https://findoraaus.com.au'));
+    expect(writes[0]!.value).toMatchObject({ rejectedReason: null });
+    expect(writes[0]!.value).toHaveProperty('approvedAt');
+    expect(writes[1]!.value).toMatchObject({ adminUserId: admin.userId, agencyId: A, action: 'agency_approved' });
+    expect(writes[2]!.value).toMatchObject({ kind: 'agency.host', agencyId: A, dedupeKey: `${A}:abdul` });
+    expect(writes).toHaveLength(3);
+  });
+
+  it('with agency hosts off: emails its owners the console sign-in in the same transaction', async () => {
+    const { db, writes } = scriptedDb([[waiting], [], [], [{ id: 'e1' }], [{ id: 'r1' }], []]);
+    await approveAgency(db, admin, A, null);
+    expect(writes[2]!.value).toMatchObject({ adminUserId: admin.userId, audience: 'agency', agencyId: A, subject: 'Abdul Realty is approved' });
+    expect(String(writes[2]!.value.body)).toMatch(/\/login/);
+  });
+
+  it('an agency already approved is refused, and nothing is written', async () => {
+    const { db, writes } = scriptedDb([[{ ...waiting, approvedAt: new Date() }]]);
+    expect(await code(approveAgency(db, admin, A, null))).toBe('invalid');
+    expect(await code(rejectAgency(scriptedDb([[{ ...waiting, approvedAt: new Date() }]]).db, admin, A, 'too late'))).toBe('invalid');
+    expect(writes).toEqual([]);
+  });
+
+  it('declining needs a reason; it is kept, recorded and emailed', async () => {
+    expect(await code(rejectAgency(scriptedDb([]).db, admin, A, ' '))).toBe('invalid');
+    const { db, writes } = scriptedDb([[waiting], [], [], [{ id: 'e1' }], [{ id: 'r1' }], []]);
+    await rejectAgency(db, admin, A, '  no  licence found ');
+    expect(writes[0]!.value).toMatchObject({ rejectedReason: 'no licence found' });
+    expect(writes[1]!.value).toMatchObject({ action: 'agency_rejected', detail: { reason: 'no licence found' } });
+    expect(writes[2]!.value).toMatchObject({ audience: 'agency', agencyId: A });
+    expect(String(writes[2]!.value.body)).toContain('Reason: no licence found');
+  });
+});
+
 describe('accessBlock', () => {
+  it('ADR 0148: a waiting agency shuts its active members out; declined says so; approved or not given lets them in', () => {
+    const m = { membershipStatus: 'active', removedAt: null, agencyStatus: 'trial' };
+    expect(accessBlock({ ...m, agencyApprovedAt: null })).toBe('agency_pending');
+    expect(accessBlock({ ...m, agencyApprovedAt: null, agencyRejectedReason: 'no licence' })).toBe('agency_rejected');
+    expect(accessBlock({ ...m, agencyApprovedAt: new Date() })).toBeNull();
+    expect(accessBlock(m)).toBeNull();
+    // A platform block still wins over waiting.
+    expect(accessBlock({ ...m, membershipStatus: 'suspended', agencyApprovedAt: null })).toBe('member_blocked');
+  });
+
   it('a platform block, a suspended agency, a removal and an ordinary member', () => {
     expect(accessBlock({ membershipStatus: 'suspended', removedAt: null, agencyStatus: 'active' })).toBe('member_blocked');
     expect(accessBlock({ membershipStatus: 'active', removedAt: null, agencyStatus: 'suspended' })).toBe('agency_suspended');

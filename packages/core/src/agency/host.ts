@@ -1,7 +1,8 @@
-import { and, eq, isNull, sql } from 'drizzle-orm';
-import { agency, type Db, type DbOrTx } from '@repo/db';
+import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { agency, platformAction, type Db, type DbOrTx } from '@repo/db';
 import { agencyHostBase, agencyOrigin, isAllowedAgencySlug, RESERVED_AGENCY_SLUGS, type AgencyHostBase } from '@repo/auth/agency-host';
 import { enqueueJob, type JobHandler } from '../jobs';
+import { queueAgencyEmail } from '../platform/emails';
 
 /**
  * An agency's own host, brought up after it is registered (ADR 0113): `agency.host` jobs on the urgent lane.
@@ -75,15 +76,15 @@ export function hostProvisionerFromEnv(env: NodeJS.ProcessEnv = process.env, doF
   return vercelProvisioner({ token, projectId, teamId: env.VERCEL_TEAM_ID?.trim() || null, ...(doFetch ? { fetch: doFetch } : {}) });
 }
 
-/** Queue the host of one agency (inside the registration's transaction). A no-op while the feature is off. */
+/** Queue the host of one agency (inside approveAgency's transaction, ADR 0148). A no-op while the feature is off. */
 export async function enqueueAgencyHost(db: DbOrTx, a: { id: string; slug: string }, base: AgencyHostBase | null = agencyHostBase()): Promise<void> {
   if (!base || !isAllowedAgencySlug(a.slug)) return;
   await enqueueJob(db, { kind: AGENCY_HOST_JOB_KIND, lane: 'urgent', agencyId: a.id, dedupeKey: `${a.id}:${a.slug}`, maxAttempts: HOST_JOB_ATTEMPTS });
 }
 
 /**
- * The backfill and the safety net, one statement: every agency without a ready host and without a job for its
- * current slug gets one. Agencies from before the feature, and any registration whose enqueue was missed.
+ * The backfill and the safety net, one statement: every APPROVED agency (ADR 0148) without a ready host and without a
+ * job for its current slug gets one. Agencies from before the feature, and any approval whose enqueue was missed.
  * A dead job keeps its dedupe key, so a failure is not retried behind the admin's back: replay it from Failed work.
  */
 export async function enqueueMissingAgencyHosts(db: DbOrTx, base: AgencyHostBase | null = agencyHostBase()): Promise<number> {
@@ -92,12 +93,20 @@ export async function enqueueMissingAgencyHosts(db: DbOrTx, base: AgencyHostBase
     insert into job (kind, lane, agency_id, payload, dedupe_key, max_attempts)
     select ${AGENCY_HOST_JOB_KIND}, 'urgent', a.id, '{}'::jsonb, a.id::text || ':' || a.slug, ${HOST_JOB_ATTEMPTS}
     from agency a
-    where a.host_ready_at is null and a.status <> 'suspended'
+    where a.host_ready_at is null and a.status <> 'suspended' and a.approved_at is not null
       and a.slug ~ '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$' and a.slug not like '%--%'
       and a.slug not in (${sql.join([...RESERVED_AGENCY_SLUGS].map((r) => sql`${r}`), sql`, `)})
     on conflict (kind, dedupe_key) where dedupe_key is not null do nothing
     returning id`);
   return rows.length;
+}
+
+/** ADR 0148: the email an approved agency gets when its own address answers. */
+export function addressReadyEmail(name: string, origin: string): { subject: string; body: string } {
+  return {
+    subject: `${name} is approved — your agency's address is ready`,
+    body: `Good news: ${name} has been verified and approved by the platform team.\n\nYour agency's own address is ready:\n${origin}/login\n\nSign in there with the email and password you registered with. Your team signs in at the same address.`,
+  };
 }
 
 export type AgencyHostDeps = { provisioner?: HostProvisioner; fetch?: HostFetch; base?: AgencyHostBase | null; now?: () => Date };
@@ -121,7 +130,24 @@ export function agencyHostHandler(deps: AgencyHostDeps = {}): JobHandler {
     });
     if (res.status !== 200) throw new HostProvisionError(`${origin}/api/health answered ${res.status}`);
 
-    await db.update(agency).set({ hostReadyAt: (deps.now ?? (() => new Date()))() }).where(and(eq(agency.id, j.agencyId), isNull(agency.hostReadyAt), eq(agency.slug, row.slug)));
+    const agencyId = j.agencyId;
+    await db.transaction(async (tx) => {
+      const [set] = await tx
+        .update(agency)
+        .set({ hostReadyAt: (deps.now ?? (() => new Date()))() })
+        .where(and(eq(agency.id, agencyId), isNull(agency.hostReadyAt), eq(agency.slug, row.slug)))
+        .returning({ name: agency.name });
+      if (!set) return;
+      // ADR 0148: an agency a platform admin approved is told its own address now that it answers — once, with the
+      // address set. Agencies from before approvals (no such record) get no email.
+      const [approval] = await tx
+        .select({ adminUserId: platformAction.adminUserId })
+        .from(platformAction)
+        .where(and(eq(platformAction.agencyId, agencyId), eq(platformAction.action, 'agency_approved')))
+        .orderBy(desc(platformAction.createdAt))
+        .limit(1);
+      if (approval) await queueAgencyEmail(tx, approval.adminUserId, agencyId, addressReadyEmail(set.name, origin));
+    });
   };
 }
 

@@ -19,6 +19,8 @@ export {
 } from './ai-cost';
 export {
   getAgencyProfile,
+  listWaitingAgencies,
+  type WaitingAgencyRow,
   listAgencies,
   listAgencyPeople,
   listAgencyViewLog,
@@ -85,6 +87,8 @@ export {
   grantAdminCredits,
   ADMIN_GRANT_MAX_CREDITS,
   suspendAgency,
+  approveAgency,
+  rejectAgency,
   unblockMember,
   unblockSiteUser,
   type AuthBan,
