@@ -66,6 +66,9 @@ passes ~10 entries, move the older ones to a new archive file.
   transaction, so no new mail path. The ADR 0113 smoke check assumed registration queues a host; updated.
 - Migration 0136 on DEV; unit, smoke (2 groups), builds and break-tests green. A request to read the untracked
   test-accounts file was refused by the permission check, so no signed-in browser run: TEST-PLAN DV1–DV6 cover it.
+- The user's go: committed, rebased onto origin/main 704adcb (Site Ads 0135; journal/snapshot regenerated as 0136),
+  re-checked (tsc, unit, both builds), prod backup → 0136 applied and verified read-only (6 agencies, all approved) →
+  pushed eeef7f0 → 4 deploys Ready, HTTP checks green.
 
 ## 2026-12-29 (late) — Claude Code (Mac) — CRM & Contacts back in the sidebar
 - The user could not see CRM & Contacts. Main folder was on `feat/hybrid-twilio` (546 behind); its uncommitted edits are in

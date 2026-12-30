@@ -1,6 +1,6 @@
-# Status — 2026-12-30 (Claude Code, Mac: agency approval before its own host, ADR 0148, merged into local `main`, NOT pushed — production needs migration 0136 first; earlier: Site Ads ADR 0147 LIVE, production at 0135)
+# Status — 2026-12-30 (Claude Code, Mac: agency approval before its own host, ADR 0148, LIVE on `main` eeef7f0, production at 0136; earlier: Site Ads ADR 0147 LIVE)
 
-## AGENCY APPROVAL BEFORE ITS OWN HOST (ADR 0148, the user, 2026-12-30, Claude Code Mac): merged into local `main`, NOT pushed
+## AGENCY APPROVAL BEFORE ITS OWN HOST (ADR 0148, the user, 2026-12-30, Claude Code Mac): LIVE on `main` eeef7f0
 - Worktree `/Users/saadiii/Job/realestate_ai-approval` (rebased onto origin/main 704adcb). The user: "admin sb approve kre ga tb mille gi
   agency ko wrna nhi"; the 19 production agencies count as approved; signing in at findoraaus.com.au/login must take a
   member to their console/own host.
@@ -15,7 +15,11 @@
   on origin/main); db 46, web 22, auth 53; eslint on changed files; console + web `next build`; smoke "Agency hosts (ADR
   0113)" + "Agency approval (ADR 0148)" 2/2 on DEV; break-tests red (gate, platform:manage, backfill filter in unit and
   smoke). Signed-out routes on a local `next start`. NOT done: signed-in browser run (TEST-PLAN DV1–DV6).
-- Production order, on the user's go: backup → migration 0136 → deploy. Then, to turn hosts on: Cloudflare `*` CNAME
+- **Live 2026-12-30 (the user's go):** prod backup `prod-20261230T135941Z.dump.enc` (167 tables, 17M), journal matched
+  (0135 last), 0136 applied, checked read-only: both columns, 6 agencies all approved, 0 host jobs. Pushed
+  704adcb..eeef7f0; 4 Vercel deploys Ready; /api/health 200, /pending and /overview 307 → /login signed out; web project
+  has COOKIE_DOMAIN and NEXT_PUBLIC_AGENCY_URL. (Production has 6 agencies; "19" was the member count.)
+- Agency hosts are still OFF (AGENCY_HOST_BASE unset): approval emails the agency.* sign-in. To turn hosts on: Cloudflare `*` CNAME
   (DNS only) → Vercel env (web: AGENCY_HOST_BASE, AGENCY_HOST_PROVISIONER=vercel, VERCEL_TOKEN, VERCEL_CONSOLE_PROJECT_ID,
   VERCEL_TEAM_ID; 3 console projects: AGENCY_HOST_BASE; check COOKIE_DOMAIN=.findoraaus.com.au and NEXT_PUBLIC_AGENCY_URL
   on web) → Supabase redirect `https://*.findoraaus.com.au/**` → redeploy. The 19 then get hosts (no email).
