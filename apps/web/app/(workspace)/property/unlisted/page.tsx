@@ -1,22 +1,26 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { WebShell } from '../../../../components/web-shell';
 import { looksSignedIn } from '../../../../lib/session';
 import { ListingMap } from '../../../../components/listing-map';
-import { Card, Chip, DueDiligence, NotConnected, SpecBar, type SpecTile } from '../../../../components/listing-sections';
-import { BeforeYouBuy } from '../../../../components/before-you-buy';
-import { ListingMedia } from '../../../../components/listing-card';
-import { Icon } from '../../../../components/icons';
+import { ListingGallery } from '../../../../components/listing-gallery';
+import { DetailSection } from '../../../../components/listing-detail';
+import { BackToResults, ShareButton } from '../../../../components/listing-detail-client';
+import { ResultsSearch } from '../../../../components/results-search';
+import { SearchBarSkeleton } from '../../../../components/skeletons';
+import { Icon, type IconName } from '../../../../components/icons';
+import { suburbPath } from '../../../../lib/suburb-slug';
 import { portalFonts } from '../../../portal-fonts';
 import { parseAddress } from '../../../../lib/address-params';
 
 /**
  * An address we hold no record of (the home page's Address tab, via /address).
  *
- * The /property/[id] layout, so the visitor sees one detail page: the address and its pin are the only facts, both from
- * the place the visitor picked, and every field our records would fill says "Not defined". Nothing is read from the
- * database, so this page can reveal nothing — a draft or under-offer address lands here exactly like an unknown one.
+ * The /listing/[id] layout, so the visitor sees the one detail page the site has: the address and its pin are the only
+ * facts, both from the place the visitor picked, and every field a listing would fill says "Not defined". Nothing is
+ * read from the database, so this page can reveal nothing — a draft or under-offer address lands here like an unknown one.
  */
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +28,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Property — Property Platform', robots: { index: false, follow: false } };
 
 const NOT_DEFINED = 'Not defined';
+const BUY = '/search?channel=sale';
 
 export default async function UnlistedAddressPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const a = parseAddress(
@@ -32,154 +37,131 @@ export default async function UnlistedAddressPage({ searchParams }: { searchPara
   if (a.lat === undefined || a.lng === undefined || !a.number || !a.street || !a.suburb || !a.state) notFound();
 
   const street = `${a.unit ? `${a.unit}/` : ''}${a.number} ${a.street}`;
-  const locality = [`${a.suburb},`, a.state, a.postcode].filter(Boolean).join(' ');
-  const address = `${street}, ${locality}`;
+  const address = `${street}, ${a.suburb}, ${[a.state, a.postcode].filter(Boolean).join(' ')}`;
   const signedIn = await looksSignedIn();
-
-  const specs: SpecTile[] = [
-    { icon: 'bed', value: NOT_DEFINED, label: 'Bedrooms' },
-    { icon: 'bath', value: NOT_DEFINED, label: 'Bathrooms' },
-    { icon: 'car', value: NOT_DEFINED, label: 'Car spaces' },
-    { icon: 'ruler', value: NOT_DEFINED, label: 'Land size' },
-    { icon: 'home', value: NOT_DEFINED, label: 'Type' },
-  ];
-  const tabs = [
-    { href: '#overview', label: 'Overview' },
-    { href: '#history', label: 'Property history' },
-    { href: '#map', label: 'Location' },
+  const loc = `loc=${encodeURIComponent(`${a.suburb}|${a.state}|${a.postcode ?? ''}`)}`;
+  const crumbs = [
+    { label: 'Buy', href: BUY },
+    { label: a.state, href: `${BUY}&state=${encodeURIComponent(a.state)}` },
+    { label: a.suburb, href: `${BUY}&${loc}` },
   ];
   // No listing row: the gallery draws its placeholder house for this address.
   const media = { id: 'unlisted', mainPhotoKey: null, address, suburb: a.suburb };
+  const ask = (q: string) => `/chat?ask=${encodeURIComponent(q)}`;
+  const pill = 'inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-card px-3.5 py-1.5 text-body-sm font-medium text-ink hover:bg-sunken';
+  const fact = (icon: IconName, label: string) => (
+    <span className="inline-flex items-center gap-1" title={label}>
+      <Icon name={icon} className="size-[15px]" />
+      <span className="sr-only">{label}: </span>
+      {NOT_DEFINED}
+    </span>
+  );
+  // The agency strip in the design's yellow, as AgencyBar draws it for an agency with no colour of its own.
+  const strip = (size: 'hero' | 'card') => (
+    <div style={{ backgroundColor: '#FFE512', color: '#111827' }} className={`${size === 'hero' ? 'h-10' : 'h-8'} flex items-center justify-center gap-2 px-4`}>
+      <span aria-hidden className={`shrink-0 rounded-[2px] bg-white ${size === 'hero' ? 'size-4' : 'size-3.5'}`} />
+      <span className={`truncate font-extrabold italic tracking-tight ${size === 'hero' ? 'text-[16px]' : 'text-[14px]'}`}>{NOT_DEFINED}</span>
+    </div>
+  );
 
   return (
     <WebShell bare account={{ signedIn }}>
-      <main data-skin="portal" data-page="property-detail" data-look="unlisted" className={`${portalFonts} min-h-screen bg-canvas`}>
-        <div className="mx-auto w-full max-w-[1200px] px-gutter pb-xl">
-          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-2 gap-y-1 py-md text-body-sm text-ink-soft">
-            <Link href="/home" className="text-ink-soft hover:text-brand">
-              Home
-            </Link>
-            <span aria-hidden className="text-ink-faint">/</span>
-            <Link href={`/search?state=${encodeURIComponent(a.state)}`} className="text-ink-soft hover:text-brand">
-              {a.state}
-            </Link>
-            <span aria-hidden className="text-ink-faint">/</span>
-            <Link
-              href={`/search?suburb=${encodeURIComponent(a.suburb)}&state=${encodeURIComponent(a.state)}`}
-              className="text-ink-soft hover:text-brand"
-            >
-              {a.suburb} {a.postcode}
-            </Link>
-            <span aria-hidden className="text-ink-faint">/</span>
-            <span className="truncate text-ink">{street}</span>
+      <main data-skin="portal" data-page="listing-detail" data-look="unlisted" className={`${portalFonts} min-h-screen bg-canvas`}>
+        <div className="mx-auto w-full max-w-[920px] px-gutter pb-xl">
+          <div className="py-md">
+            <Suspense fallback={<SearchBarSkeleton />}>
+              <ResultsSearch />
+            </Suspense>
+          </div>
+
+          <nav aria-label="Breadcrumb" className="mt-1 flex flex-wrap items-center gap-2 text-label-sm text-ink-soft">
+            <BackToResults fallback={BUY} />
+            <span aria-hidden className="text-line-strong">|</span>
+            {crumbs.map((c) => (
+              <span key={c.href} className="inline-flex items-center gap-2">
+                <Link href={c.href} className="text-ink-soft hover:text-ink">{c.label}</Link>
+                <span aria-hidden>&gt;</span>
+              </span>
+            ))}
+            <span className="font-medium text-ink">{street}</span>
           </nav>
 
-          <div className="grid gap-2 overflow-hidden rounded-xl sm:grid-cols-3 sm:grid-rows-2">
-            <ListingMedia
-              listing={media}
-              photoKey={null}
-              alt={`${street}, ${a.suburb}`}
-              sizes="(max-width: 640px) 100vw, 66vw"
-              priority
-              className="aspect-[16/10] sm:col-span-2 sm:row-span-2 sm:aspect-auto sm:h-full sm:min-h-[22rem]"
-            >
-              <div className="absolute left-md top-md flex flex-wrap gap-1.5">
-                <span className="rounded-sm bg-black/70 px-2 py-1 text-label-sm uppercase text-white backdrop-blur-sm">
-                  Off market
-                </span>
-              </div>
-            </ListingMedia>
-            <ListingMedia listing={media} photoKey={null} alt={`${street} — photo 2`} sizes="(max-width: 640px) 100vw, 33vw" className="hidden aspect-[4/3] sm:block" />
-            <ListingMedia listing={media} photoKey={null} alt={`${street} — photo 3`} sizes="(max-width: 640px) 100vw, 33vw" className="hidden aspect-[4/3] sm:block">
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-sunken text-center text-ink-faint">
-                <Icon name="gallery" className="size-6" />
-                <span className="font-display text-headline-md leading-none">0</span>
-                <span className="text-label-sm uppercase tracking-wide">photos</span>
-              </div>
-            </ListingMedia>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-sm py-sm">
-            <div className="flex flex-wrap items-center gap-sm">
-              <Chip icon="verified" tone="neutral">
-                Not currently on the market
-              </Chip>
-              <a href="#map" className="text-body-sm text-ink-soft hover:text-brand">
-                <Chip icon="pin">On the map</Chip>
-              </a>
-            </div>
-          </div>
-
-          <div className="sticky top-(--frame-bar) z-30 -mx-gutter mb-lg border-y border-line-subtle bg-card px-gutter shadow-card">
-            <nav aria-label="On this page" className="flex h-12 items-center gap-lg overflow-x-auto whitespace-nowrap">
-              {tabs.map((t) => (
-                <a key={t.href} href={t.href} className="flex h-full items-center text-body-sm text-ink-soft transition-colors hover:text-ink">
-                  {t.label}
-                </a>
-              ))}
-            </nav>
-          </div>
-
-          <div className="grid items-start gap-lg xl:grid-cols-12">
-            <div className="grid gap-lg xl:col-span-8">
-              <section
-                id="overview"
-                className="scroll-mt-[calc(var(--frame-bar)+4rem)] rounded-xl border border-line-subtle bg-card p-lg shadow-card sm:p-margin"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-sm">
-                  <div>
-                    <p className="text-label-sm uppercase tracking-wide text-brand">Not on the market</p>
-                    <h1 className="font-display text-headline-xl text-ink">{street}</h1>
+          <section className="mt-3 overflow-hidden rounded-xl border border-line bg-card shadow-card">
+            {strip('hero')}
+            <div className="grid grid-cols-1 md:grid-cols-[300px_1fr]">
+              <div className="flex flex-col justify-between border-b border-line p-5 md:border-r md:border-b-0">
+                <div>
+                  <div className="flex items-center justify-end gap-4">
+                    <ShareButton title={address} />
                   </div>
-                  <Chip tone="neutral">Off market</Chip>
+                  <h1 className="mt-3 text-[20px] font-bold leading-snug tracking-tight text-ink">{address}</h1>
+                  <div className="mt-2.5 flex flex-wrap items-center gap-2.5 text-body-sm text-ink-soft">
+                    {fact('bed', 'Bedrooms')}
+                    {fact('bath', 'Bathrooms')}
+                    {fact('car', 'Car spaces')}
+                  </div>
+                  <div className="mt-4">
+                    <p data-testid="listing-price" className="m-0 text-title-sm font-bold text-ink">{NOT_DEFINED}</p>
+                  </div>
                 </div>
-                <div className="mt-sm">
-                  <h2 className="font-display text-headline-md text-ink">{street}</h2>
-                  <p className="text-body-md text-ink-soft">{locality}</p>
+              </div>
+              <ListingGallery listing={media} photos={[]} floorplanHref={null} alt={`${street}, ${a.suburb}`} />
+            </div>
+          </section>
+
+          <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_270px]">
+            <div className="flex min-w-0 flex-col gap-6">
+              <div>
+                <div id="map" className="overflow-hidden rounded-xl border border-line shadow-card">
+                  <ListingMap latitude={a.lat} longitude={a.lng} label={address} height={220} />
                 </div>
-                <div className="mt-md">
-                  <SpecBar specs={specs} />
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Link href={suburbPath(a.state, a.suburb)} className={pill}>
+                    <Icon name="sparkle" className="size-[15px] text-info" />
+                    Explore nearby
+                  </Link>
                 </div>
-                <p className="mt-md text-body-sm text-ink-soft">This address is not in our records yet. Only its location is shown.</p>
-              </section>
+              </div>
 
-              <Card id="history" eyebrow="Property telemetry" title="Property history">
-                <p className="text-body-md text-ink-soft">{NOT_DEFINED}</p>
-              </Card>
+              <DetailSection id="highlights" title="Property highlights">
+                <Link href={ask(`What is the lifestyle like around ${address}? Cafes, parks, transport and schools nearby.`)} className={`mt-3 ${pill}`}>
+                  <Icon name="sparkle" className="size-[15px] text-info" />
+                  Discover lifestyle
+                </Link>
+                <p className="mt-3 text-body-sm text-ink-faint">{NOT_DEFINED}</p>
+              </DetailSection>
 
-              <Card id="map" eyebrow="Local neighbourhood" title={locality}>
-                <ListingMap latitude={a.lat} longitude={a.lng} label={address} />
-              </Card>
+              <DetailSection id="about" title="About this property">
+                <p className="mt-1.5 text-label-sm font-semibold uppercase tracking-wide text-ink-faint">{street}, {a.suburb}</p>
+                <p className="mt-3 text-body-md leading-relaxed text-ink-soft">{NOT_DEFINED}</p>
+              </DetailSection>
 
-              <Card
-                eyebrow="Not connected"
-                title="What this page cannot show yet"
-                note="Listed so it is clear what is missing, rather than left out or filled in."
-              >
-                <div className="grid gap-sm">
-                  <NotConnected title="Market insights" what="no market data source is connected" />
-                  <NotConnected title="Estimated value" what="this platform does not estimate values" />
-                  <NotConnected title="Schools & catchment" what="no schools data source is connected" />
-                </div>
-              </Card>
-
-              <Card id="land" eyebrow="Property Development AI" title="Land and zoning">
-                <p className="text-body-md text-ink-soft">{NOT_DEFINED}</p>
-              </Card>
-
-              {/* facts [] shows "Nothing in our records" and never draws the AI button, so `subject` is never sent. */}
-              <BeforeYouBuy state={a.state} facts={[]} scope={`address:${a.lat},${a.lng}`} subject={{ propertyId: '' }} />
-
-              <DueDiligence state={a.state} />
+              <DetailSection id="features" title="Property features">
+                <ul className="m-0 mt-3 grid list-none gap-2 p-0">
+                  {(
+                    [
+                      ['ruler', 'Land size'],
+                      ['home', 'Building size'],
+                      ['car', 'Car spaces'],
+                    ] as const
+                  ).map(([icon, label]) => (
+                    <li key={label} className="flex items-center gap-2.5 text-body-md text-ink">
+                      <Icon name={icon} className="size-[18px] text-ink-soft" />
+                      {label}: {NOT_DEFINED}
+                    </li>
+                  ))}
+                </ul>
+              </DetailSection>
             </div>
 
-            <aside className="grid gap-lg xl:sticky xl:top-[calc(var(--frame-bar)+4rem)] xl:col-span-4">
-              <Card eyebrow="Agent" title="Agency">
-                <p className="text-body-md text-ink-soft">{NOT_DEFINED}</p>
-              </Card>
-              <Card eyebrow="Private offer" title="Make an offer">
-                <p className="text-body-md text-ink-soft">{NOT_DEFINED}</p>
-              </Card>
+            <aside className="grid gap-4 lg:sticky lg:top-[calc(var(--frame-bar)+1.5rem)]">
+              <div data-testid="agency-card" className="overflow-hidden rounded-xl border border-line bg-card shadow-card">
+                {strip('card')}
+                <div className="p-4">
+                  <p className="m-0 text-body-sm font-semibold text-info">Agency: {NOT_DEFINED}</p>
+                  <p className="mt-0.5 text-[10px] leading-snug text-ink-soft">Agent: {NOT_DEFINED}</p>
+                </div>
+              </div>
             </aside>
           </div>
         </div>

@@ -45,7 +45,9 @@ are `docs/PLATFORM-PLAN.md` (section 14, with progress). Overwrite this file at 
 ## UNLISTED ADDRESS PAGE (ADR 0099 amended 2026-12-30, the user, Claude Code Mac): LIVE on `main` (pushed on the user's go)
 - The user: an address not in our database should open the property detail page, same design, address + map pin real,
   "Not defined" in every data field. Before, /address sent it to a 2 km radius search with no pin for the address.
-- /address → /property/unlisted when number, street, suburb, state and pin are given and no public property matches. The
+- /address → /property/unlisted when number, street, suburb, state and pin are given and no public property matches.
+  Drawn in the /listing/[id] layout (the user, same day: not the old /property design): search bar, yellow strip,
+  gallery placeholders, map, Explore nearby, highlights/about/features, agency card, "Not defined" in each. The
   page is built from the URL alone (no DB read), noindex. A suburb/station/region still becomes the radius search.
 - No migration, no core change. Checks: web tsc + lint, `next build`; curl both redirects; screenshot at 1440 (no page
   errors); break-tested (origin/main's route sends the address to /search). Not run: the e2e spec (2 tests added to

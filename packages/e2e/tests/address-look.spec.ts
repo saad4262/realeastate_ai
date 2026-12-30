@@ -26,12 +26,11 @@ test('an address search lands on the live ad, and on its Sold look once it has s
   }
 });
 
-test('an address we have no record of opens the property page with its pin and "Not defined" everywhere else', async ({ page }) => {
+test('an address we have no record of opens the listing page's layout with its pin and "Not defined" everywhere else', async ({ page }) => {
   await page.goto(`${urls.web}/address?number=999&street=Nowhere%20E2E%20Road&suburb=Richmond&state=vic&postcode=3121&lat=-37.818&lng=144.998`);
   await expect(page).toHaveURL(/\/property\/unlisted\?/);
-  const look = page.locator('main[data-page="property-detail"][data-look="unlisted"]');
-  await expect(look.getByRole('heading', { level: 1 })).toHaveText('999 Nowhere E2E Road');
-  await expect(look.getByText('Richmond, VIC 3121').first()).toBeVisible();
+  const look = page.locator('main[data-page="listing-detail"][data-look="unlisted"]');
+  await expect(look.getByRole('heading', { level: 1 })).toHaveText('999 Nowhere E2E Road, Richmond, VIC 3121');
   await expect(look.getByText('Not defined').first()).toBeVisible();
   await expect(look.locator('#map')).toBeVisible();
 });

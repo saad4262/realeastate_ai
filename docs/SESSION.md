@@ -14,8 +14,9 @@ passes ~10 entries, move the older ones to a new archive file.
 
 ## 2026-12-30 (night) — Claude Code (Mac) — unlisted address opens the property page, "Not defined" (`feat/unlisted-address`)
 - The user: "address hamari database mai nahi … property detail screen same design … data ki jagah not define".
-- New `(workspace)/property/unlisted/page.tsx`: the /property/[id] layout from the URL's address and pin; specs, history,
-  land and zoning, agent and offer say "Not defined"; Before you buy shows the state checklist with no facts. Address
+- New `(workspace)/property/unlisted/page.tsx`. First pushed in the old /property/[id] layout; the user, on prod: use the
+  listing page's design. Now the /listing/[id] layout from the URL's address and pin, "Not defined" in facts, price,
+  agency strip and card, highlights, about and features. The agency card has no buttons (nobody to contact or save). Address
   params moved to `apps/web/lib/address-params.ts` (route + page). ADR 0099 amended. Wording is "Not defined" as the
   user wrote it (Stitch pages use "No data yet"; one constant to change).
 - Checks as in STATUS. e2e tests added, not run (the spec file seeds DEV).
