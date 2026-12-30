@@ -8,26 +8,30 @@ import { Icon } from './icons';
 type GalleryListing = Pick<PublicListingSummary, 'id' | 'mainPhotoKey' | 'address' | 'suburb'>;
 
 /**
- * The listing page's photos (2026-12-21, the Lovable design): the first large, three small tiles (the floorplan
- * first when there is one), and "+N" on the last. Any of them opens the full-screen viewer at that photo. With no
+ * The listing page's photos (2026-12-21, the Lovable design): the first large, three small tiles (the floorplan and
+ * the site plan first when there are, ADR 0149), and "+N" on the last. Any of them opens the full-screen viewer at that photo. With no
  * photos it shows the drawn placeholders, so the viewer still has something to move through.
  */
 export function ListingGallery({
   listing,
   photos,
   floorplanHref,
+  sitePlanHref = null,
   alt,
 }: {
   listing: GalleryListing;
   photos: { key: string; caption: string | null }[];
   /** Where the amber Floorplan tile goes, when the listing has one. */
   floorplanHref: string | null;
+  /** Where the green Site plan tile goes, when the address has one (ADR 0149). */
+  sitePlanHref?: string | null;
   /** The hero's alt when its photo has no caption. */
   alt: string;
 }) {
   const slides = slidesOf(photos);
   const [open, setOpen] = useState<number | null>(null);
-  const thumbs = slides.slice(1, floorplanHref ? 3 : 4);
+  const tiles = (floorplanHref ? 1 : 0) + (sitePlanHref ? 1 : 0);
+  const thumbs = slides.slice(1, 4 - tiles);
   const more = slides.length - 1 - thumbs.length;
 
   return (
@@ -45,12 +49,18 @@ export function ListingGallery({
       {/* As many columns as tiles, so fewer than three never leaves an empty cell. */}
       <div
         className="grid gap-0.5 border-t border-card bg-card"
-        style={{ gridTemplateColumns: `repeat(${thumbs.length + (floorplanHref ? 1 : 0)}, minmax(0, 1fr))` }}
+        style={{ gridTemplateColumns: `repeat(${thumbs.length + tiles}, minmax(0, 1fr))` }}
       >
         {floorplanHref ? (
           <a href={floorplanHref} className="flex h-[88px] flex-col items-center justify-center bg-notice-soft text-notice">
             <Icon name="floorplan" className="size-6" />
             <span className="mt-0.5 text-[10px] font-medium">Floorplan</span>
+          </a>
+        ) : null}
+        {sitePlanHref ? (
+          <a href={sitePlanHref} className="flex h-[88px] flex-col items-center justify-center bg-success-soft text-success">
+            <Icon name="land" className="size-6" />
+            <span className="mt-0.5 text-[10px] font-medium">Site plan</span>
           </a>
         ) : null}
         {thumbs.map((slide, i) => (

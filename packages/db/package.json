@@ -23,6 +23,7 @@
     "db:platform-admin": "tsx src/platform-admin.ts",
     "db:census": "tsx src/census-load.ts",
     "db:zones": "tsx src/zones-load.ts",
+    "db:footprints": "tsx src/footprints-load.ts",
     "db:concurrent-indexes": "tsx src/concurrent-indexes.ts",
     "db:slow-queries": "tsx src/slow-queries.ts",
     "db:backfill-listing-numbers": "tsx src/backfill-listing-numbers.ts"

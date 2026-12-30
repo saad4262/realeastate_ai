@@ -5,6 +5,18 @@ passes ~10 entries, move the older ones to a new archive file.
 
 
 
+## 2026-12-30 (night) — Claude Code (Mac) — Site plan from the state's land records, ADR 0149 — DEV only
+- The user showed Archistar and a realestate.com.au floorplan; explained rooms need the agent's floorplan; a demo site
+  plan (Bella Vista, NSW cadastre + Microsoft outline) → "aesa hi bana do", outline now, NSW + VIC first.
+- Built on `feat/site-plan` (worktree realestate_ai-site-plan, uncommitted): core `development/site-plan.ts`, migration
+  0137 + `db:footprints`, ui `SitePlanMap`, web section + gallery tile on 3 pages. Found and fixed on the way: a
+  terrace row's outline gave 162% coverage (now clipped to the lot); importing DetailSection cost /property/[id] 17 kB
+  (frame drawn locally); outlines only around published properties (a draft could be hinted on the unlisted page).
+- Google Static Maps is not enabled on the project (403), and Vicmap's aerial basemap is licensed, so Satellite is the
+  Maps JS map the page already uses. The browser key refuses localhost:3015; :3000 works.
+
+
+
 ## 2026-12-30 (late) — Claude Code (Mac) — Site Ads, ADR 0147 — LIVE on `main`
 - The user: the three ad slots on /search and /sold, set by the admin. Built table `site_ad` (migration 0135, DEV),
   core `site-ads` (read live / admin read / save under `platform:manage` + platform_action), admin page `/site-ads`

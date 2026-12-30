@@ -2867,3 +2867,16 @@ Needs: a fresh confirmed account (DEV admin API), a platform admin login, and fo
 | DV4 | Approve agency (hosts OFF) | Owner reloads → the console opens; one email "… is approved" with agency.*/login; Verification card gone; Changes shows Approved |
 | DV5 | Same with AGENCY_HOST_BASE set | No email at Approve; Logs tab shows the agency.host job; once it answers, ONE email with https://{slug}.findoraaus.com.au/login; signing in at agency.* sends the owner to that host |
 | DV6 | findoraaus.com.au/login as an agency member | After the password, the browser goes to the agency console (then their own host once ready); a site user stays on the public site |
+
+## DW — Site plan from the state's land records (ADR 0149)
+
+Needs: migration 0137 and `pnpm --filter @repo/db db:footprints` run on the database; the web on a host the Google browser key allows (localhost:3000 locally).
+
+| # | Do | Expect |
+|---|----|--------|
+| DW1 | A live NSW or VIC listing with a map pin | A green "Site plan" tile beside the photos (after Floorplan when there is one); clicking it scrolls to "Site plan" |
+| DW2 | The Site plan section, Plan view | Green lot, white house outline, a length on each side, N arrow; Land area, Building footprint, Site coverage (never over 100%), Lot / plan; credits for the state and Microsoft (ODbL) |
+| DW3 | Satellite | Google imagery with the lot in yellow and the house in white, side lengths in dark chips; no request to Google before this click (Network tab) |
+| DW4 | /property/unlisted for a NSW address we hold nothing for (home page → Address) | Tile and section with the lot and its area; "No house outline is loaded for this lot yet" |
+| DW5 | A QLD, SA, WA, TAS, ACT or NT address | No tile, no section |
+| DW6 | An off-market NSW/VIC address (/property/<id>) | The section in a card after the map |

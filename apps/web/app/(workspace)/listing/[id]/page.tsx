@@ -18,6 +18,7 @@ import { SimilarHomes } from '../../../../components/similar-homes';
 import { Immersive } from '../../../../components/immersive';
 import { suburbPath } from '../../../../lib/suburb-slug';
 import { LandAndZoningSection } from '../../../../components/land-and-zoning';
+import { SitePlanSection, sitePlanHref } from '../../../../components/site-plan';
 import { DwellBeacon } from '../../../../components/dwell-beacon';
 import { ResultsSearch } from '../../../../components/results-search';
 import { SearchBarSkeleton } from '../../../../components/skeletons';
@@ -213,6 +214,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
                 listing={listing}
                 photos={photos.map((p) => ({ key: p.storageKey, caption: p.caption }))}
                 floorplanHref={floorplan ? '#floorplan' : null}
+                sitePlanHref={sitePlanHref(listing.state, listing.latitude, listing.longitude)}
                 alt={`${street}, ${listing.suburb}`}
               />
             </div>
@@ -234,6 +236,11 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
                   </Link>
                 </div>
               </div>
+
+              {/* ADR 0149: the lot and house outline from the state's land records; its tile sits beside the photos. */}
+              <Suspense fallback={null}>
+                <SitePlanSection state={listing.state} lat={listing.latitude} lng={listing.longitude} />
+              </Suspense>
 
               {/* ADR 0129: the agency's own highlights, written by a person in the console (AGENTS.md #7). */}
               <DetailSection id="highlights" title="Property highlights">

@@ -2256,6 +2256,33 @@ export const planningZone = pgTable(
 );
 
 /**
+ * ADR 0149: house outlines for the site plan — Microsoft's Global ML Building Footprints (ODbL), only those within
+ * ~100 m of a property's map point, loaded by `db:footprints`. Public reference data. The polygon (`geom`, with its
+ * GiST index) is added by hand in the migration: Drizzle has no geometry type.
+ */
+export const buildingFootprint = pgTable(
+  'building_footprint',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    source: varchar('source', { length: 24 }).notNull(),
+    /** sha1 of the outline as published, so a re-run never stores one building twice. */
+    key: varchar('key', { length: 40 }).notNull(),
+    loadedAt: timestamp('loaded_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('building_footprint_key_idx').on(t.key)],
+);
+
+/** ADR 0149: the map point `db:footprints` last looked around, per property; a moved pin is looked at again. */
+export const footprintCheck = pgTable('footprint_check', {
+  propertyId: uuid('property_id')
+    .primaryKey()
+    .references(() => property.id, { onDelete: 'cascade' }),
+  latitude: numeric('latitude', { precision: 9, scale: 6 }).notNull(),
+  longitude: numeric('longitude', { precision: 9, scale: 6 }).notNull(),
+  checkedAt: timestamp('checked_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
  * Inspection Assistant (ADR 0080, C6 decisions 6–8): a buyer's own notebook for one home — the fixed checklist's
  * marks, their notes, their photos. The owner's only: no agency, agent or platform admin reads it, or learns it
  * exists, and nothing here feeds leads, the customer profile or the Personal Property AI. One per buyer per listing.

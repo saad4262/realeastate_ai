@@ -60,3 +60,10 @@
   font-size: 0.75rem;
   opacity: 0.85;
 }
+
+/* The site plan's side lengths on the satellite view (ADR 0149): a dark chip so white text reads on any roof. */
+.sideLabel {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(17, 20, 24, 0.82);
+}

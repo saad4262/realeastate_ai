@@ -6,6 +6,7 @@ import { WebShell } from '../../../../components/web-shell';
 import { looksSignedIn } from '../../../../lib/session';
 import { ListingMap } from '../../../../components/listing-map';
 import { ListingGallery } from '../../../../components/listing-gallery';
+import { SitePlanSection, sitePlanHref } from '../../../../components/site-plan';
 import { DetailSection } from '../../../../components/listing-detail';
 import { BackToResults, ShareButton } from '../../../../components/listing-detail-client';
 import { ResultsSearch } from '../../../../components/results-search';
@@ -19,8 +20,9 @@ import { parseAddress } from '../../../../lib/address-params';
  * An address we hold no record of (the home page's Address tab, via /address).
  *
  * The /listing/[id] layout, so the visitor sees the one detail page the site has: the address and its pin are the only
- * facts, both from the place the visitor picked, and every field a listing would fill says "Not defined". Nothing is
- * read from the database, so this page can reveal nothing — a draft or under-offer address lands here like an unknown one.
+ * facts, both from the place the visitor picked, and every field a listing would fill says "Not defined". Nothing we
+ * hold is read (the site plan reads only the state's lot and public building outlines, ADR 0149), so this page can
+ * reveal nothing — a draft or under-offer address lands here like an unknown one.
  */
 export const dynamic = 'force-dynamic';
 
@@ -105,7 +107,7 @@ export default async function UnlistedAddressPage({ searchParams }: { searchPara
                   </div>
                 </div>
               </div>
-              <ListingGallery listing={media} photos={[]} floorplanHref={null} alt={`${street}, ${a.suburb}`} />
+              <ListingGallery listing={media} photos={[]} floorplanHref={null} sitePlanHref={sitePlanHref(a.state, a.lat, a.lng)} alt={`${street}, ${a.suburb}`} />
             </div>
           </section>
 
@@ -122,6 +124,11 @@ export default async function UnlistedAddressPage({ searchParams }: { searchPara
                   </Link>
                 </div>
               </div>
+
+              {/* ADR 0149: public land records only, so this page still reveals nothing we hold. */}
+              <Suspense fallback={null}>
+                <SitePlanSection state={a.state} lat={a.lat} lng={a.lng} />
+              </Suspense>
 
               <DetailSection id="highlights" title="Property highlights">
                 <Link href={ask(`What is the lifestyle like around ${address}? Cafes, parks, transport and schools nearby.`)} className={`mt-3 ${pill}`}>

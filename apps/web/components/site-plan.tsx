@@ -1,0 +1,95 @@
+import type { ReactNode } from 'react';
+import { drawSitePlan, hasSitePlanSource } from '@repo/core/development';
+import { SitePlanViews } from './site-plan-views';
+import { cachedSitePlan } from '../lib/cached';
+
+/** Where the gallery's Site plan tile points, when this address can have one (its state has a cadastre source). */
+export function sitePlanHref(state: string, lat: number | null, lng: number | null): string | null {
+  return hasSitePlanSource(state) && lat !== null && lng !== null ? '#site-plan' : null;
+}
+
+const SIZE = 600;
+
+/** DetailSection's frame, drawn here: importing listing-detail put its client islands on /property/[id]. */
+function Frame({ first, children }: { first: boolean; children: ReactNode }) {
+  return (
+    <section id="site-plan" className={`scroll-mt-[calc(var(--frame-bar)+1.5rem)] ${first ? '' : 'border-t border-line pt-4'}`}>
+      <h2 className="m-0 text-[15px] font-bold text-ink">Site plan</h2>
+      <p className="mt-1 text-body-sm text-ink-soft">From the state&rsquo;s land records. Indicative, not a survey.</p>
+      {children}
+    </section>
+  );
+}
+
+/**
+ * The site plan (ADR 0149): the lot from the state's cadastre and the house outline, drawn north up with each side's
+ * length, beside the satellite photo. Every number is PostGIS's; nothing here is written by a model. Async behind the
+ * page's <Suspense>, so a slow state service never holds the page.
+ */
+export async function SitePlanSection({ state, lat, lng, first = false }: { state: string; lat: number | null; lng: number | null; first?: boolean }) {
+  if (!sitePlanHref(state, lat, lng)) return null;
+  const answer = await cachedSitePlan(state, { lat: lat!, lng: lng! });
+  if (!answer) return null;
+
+  if (answer.status !== 'found') {
+    return (
+      <Frame first={first}>
+        <p className="mt-3 text-body-sm text-ink-faint">
+          {answer.status === 'none_here'
+            ? 'The state’s land records show no lot at this map point.'
+            : 'The state’s land records did not answer just now. Try again later.'}
+        </p>
+      </Frame>
+    );
+  }
+
+  const p = answer.plan;
+  const d = drawSitePlan(p, SIZE);
+  const figure = (
+    <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={`Site plan${p.ref ? ` of ${p.ref}` : ''}: land ${p.landSqm} square metres`} className="mx-auto block w-full max-w-[420px] rounded-lg border border-line bg-card">
+      <path d={d.lot} fill="#cfe6bf" stroke="#2f3a2a" strokeWidth={2} fillRule="evenodd" />
+      {d.buildings.map((b, i) => (
+        <path key={i} d={b} fill="#ffffff" stroke="#111111" strokeWidth={4} strokeLinejoin="round" fillRule="evenodd" />
+      ))}
+      {d.labels.map((l, i) => (
+        <g key={i}>
+          <rect x={l.x - 30} y={l.y - 11} width={60} height={22} rx={4} fill="#ffffff" stroke="#c9ccd0" />
+          <text x={l.x} y={l.y + 4.5} textAnchor="middle" fontSize={13} fontWeight={600} fill="#1a1d21">{l.text}</text>
+        </g>
+      ))}
+      <g transform={`translate(${SIZE - 36},40)`} aria-hidden>
+        <path d="M0,-24 L10,8 L0,2 L-10,8 Z" fill="#1a1d21" />
+        <text y={26} textAnchor="middle" fontSize={14} fontWeight={700} fill="#1a1d21">N</text>
+      </g>
+    </svg>
+  );
+  const fact = (label: string, value: string) => (
+    <div className="flex flex-col">
+      <dt className="text-label-sm text-ink-soft">{label}</dt>
+      <dd className="m-0 text-body-md font-semibold tabular-nums text-ink">{value}</dd>
+    </div>
+  );
+
+  return (
+    <Frame first={first}>
+      <dl className="m-0 mt-3 flex flex-wrap gap-x-8 gap-y-2">
+        {fact('Land area', `≈ ${p.landSqm.toLocaleString('en-AU')} m²`)}
+        {p.buildingSqm !== null ? fact('Building footprint', `≈ ${p.buildingSqm.toLocaleString('en-AU')} m²`) : null}
+        {p.coveragePct !== null ? fact('Site coverage', `≈ ${p.coveragePct}%`) : null}
+        {p.ref ? fact('Lot / plan', p.ref) : null}
+      </dl>
+      <SitePlanViews plan={figure} satellite={{ lot: p.geometry, buildings: p.buildings, sides: p.sides }} />
+      <p className="mt-3 text-label-sm text-ink-faint">
+        Boundary: <a href={p.source.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{p.source.name}</a> ({p.source.licence}).{' '}
+        {p.buildings.length ? (
+          <>
+            House outline: <a href={p.footprintSource.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{p.footprintSource.name}</a> ({p.footprintSource.licence}), traced by machine from aerial imagery.
+          </>
+        ) : (
+          'No house outline is loaded for this lot yet.'
+        )}{' '}
+        Rooms and room sizes come from the agent&rsquo;s floorplan.
+      </p>
+    </Frame>
+  );
+}

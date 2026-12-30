@@ -48,7 +48,21 @@ import { dueDiligenceRecords, type RecordFact } from '@repo/core/due-diligence';
 import { comparables, homeRows, researchData, suburbProfile, type BuyerType, type Comparable, type HomeRow, type ResearchAsk, type SuburbProfile } from '@repo/core/research';
 import { similarHomes, type Suggestion } from '@repo/core/discovery';
 import { listingExtras, type ListingExtras } from '@repo/core/media';
-import { landAndZoning, zoningAt, zoningSubject, type LandAndZoning, type ZoningAnswer, type ZoningSubject } from '@repo/core/development';
+import {
+  FOOTPRINT_SOURCE,
+  hasSitePlanSource,
+  landAndZoning,
+  LOT_SOURCES,
+  lotAt,
+  siteFigures,
+  zoningAt,
+  zoningSubject,
+  type LandAndZoning,
+  type LotAnswer,
+  type SitePlan,
+  type ZoningAnswer,
+  type ZoningSubject,
+} from '@repo/core/development';
 import { homesThatLookLike, type LookAsk, type LookResult } from '@repo/core/visual-search';
 import { imageEmbedderFromEnv } from '@repo/ai/visual-embed';
 import { getWebDb } from './db';
@@ -411,6 +425,42 @@ export async function cachedLandAndZoning(propertyId: string, listingId: string 
     zoning = { status: 'unavailable' };
   }
   return landAndZoning(subject, zoning);
+}
+
+export type SitePlanAnswer = { status: 'found'; plan: SitePlan } | { status: 'none_here' } | { status: 'unavailable' };
+
+/**
+ * The site plan (ADR 0149) at a map point, for a state with a cadastre source (null otherwise). Two caches: the lot is
+ * the state's, kept 30 days per point like the zone; the figures and outlines are ours, a day, so a footprint load
+ * shows by the next day. "Unavailable" is thrown out of the cache rather than kept. Public data only: the caller needs
+ * no proof the property is public, which is why the unlisted-address page may show it.
+ */
+export async function cachedSitePlan(state: string, at: { lat: number; lng: number }): Promise<SitePlanAnswer | null> {
+  if (!hasSitePlanSource(state)) return null;
+  const key = `${at.lat.toFixed(6)},${at.lng.toFixed(6)}`;
+  let lot: LotAnswer;
+  try {
+    lot = await unstable_cache(
+      async () => {
+        const a = await lotAt(state, at);
+        if (a.status === 'unavailable') throw new Error('lot unavailable');
+        return a;
+      },
+      ['site-lot', state, key],
+      { tags: ['site-plan'], revalidate: 30 * 24 * 3600 },
+    )();
+  } catch {
+    return { status: 'unavailable' };
+  }
+  if (lot.status === 'none_here') return lot;
+  if (lot.status !== 'found') return null;
+  const found = lot.lot;
+  try {
+    const figures = await unstable_cache(() => siteFigures(getWebDb(), found), ['site-figures', state, key], { tags: ['site-plan'], revalidate: 24 * 3600 })();
+    return { status: 'found', plan: { ...found, ...figures, state, source: LOT_SOURCES[state], footprintSource: FOOTPRINT_SOURCE } };
+  } catch {
+    return { status: 'unavailable' };
+  }
 }
 
 /**

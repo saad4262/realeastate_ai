@@ -151,7 +151,9 @@ const THROUGH_PARENT: Record<string, [string, string]> = {
  */
 // suburb_census (ADR 0080 C5): ABS public reference data — no agency, no person.
 // planning_zone (ADR 0080 C9): a state's published planning zones — public reference data, no agency, no person.
-const SHARED = ['property', 'place_cache', 'user', 'agency', 'suburb_census', 'planning_zone'] as const;
+// building_footprint, footprint_check (ADR 0149): Microsoft's public building outlines, and which property's map point
+// the loader looked around — keyed by the shared `property`, no agency, no person.
+const SHARED = ['property', 'place_cache', 'user', 'agency', 'suburb_census', 'planning_zone', 'building_footprint', 'footprint_check'] as const;
 
 /** A public-site visitor's own data (ADR 0011): owned by a person, never an agency. */
 // consumer_skill_switch (ADR 0080): a buyer's own skill switches. consumer_skill_favourite: the agents they hearted. property_watch(_event) (C4): addresses they follow.

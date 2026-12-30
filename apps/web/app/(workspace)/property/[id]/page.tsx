@@ -23,6 +23,7 @@ import {
 import { Icon } from '../../../../components/icons';
 import { BeforeYouBuy } from '../../../../components/before-you-buy';
 import { LandAndZoningSection } from '../../../../components/land-and-zoning';
+import { SitePlanSection } from '../../../../components/site-plan';
 import { WatchButton } from '../../../../components/watch-button';
 import { ListingMedia } from '../../../../components/listing-card';
 import { portalFonts } from '../../../portal-fonts';
@@ -389,6 +390,13 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
                   />
                 </Card>
               ) : null}
+
+              {/* ADR 0149: the lot and house outline from the state's land records. */}
+              <Suspense fallback={null}>
+                <div className="rounded-xl border border-line bg-card p-5 shadow-card empty:hidden">
+                  <SitePlanSection state={property.state} lat={property.latitude} lng={property.longitude} first />
+                </div>
+              </Suspense>
 
               <Card
                 eyebrow="Not connected"

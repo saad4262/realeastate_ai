@@ -551,7 +551,7 @@ Current, from `next build`. Treat a regression as a bug with a cause.
 | web shared | — | 106 kB |
 | `/` | 2.58 kB | 117 kB |
 | `/search` | 3.18 kB | 136 kB |
-| `/listing/[id]` | 4.85 kB | 124 kB |
+| `/listing/[id]` (2026-12-30: main measured 2.32 / 173; the site plan's Plan/Satellite island +1 kB) | 2.32 kB | 174 kB |
 | `/chat` | 17.7 kB | 132 kB |
 | console shared | — | 107 kB |
 | `/team` (Agency Dashboard) | 196 B | 117 kB |

@@ -1,4 +1,27 @@
-# Status — 2026-12-30 (Claude Code, Mac: agency approval before its own host, ADR 0148, LIVE on `main` eeef7f0, production at 0136; earlier: Site Ads ADR 0147 LIVE)
+# Status — 2026-12-30 (Claude Code, Mac: site plan from the state's land records, ADR 0149, on branch `feat/site-plan` — DEV only, not pushed; earlier: agency approval ADR 0148 LIVE on `main` eeef7f0, production at 0136)
+
+## SITE PLAN FROM THE STATE'S LAND RECORDS (ADR 0149, the user, 2026-12-30, Claude Code Mac): DEV only, NOT pushed
+- Worktree `/Users/saadiii/Job/realestate_ai-site-plan`, branch `feat/site-plan` from origin/main 005434c, uncommitted.
+  The user (after a demo on 5 Kawana Court, Bella Vista): every listing or plain address shows a 2D site plan beside
+  its photos; chose the house outline now and NSW + VIC first.
+- Lot boundary asked live by map point (NSW Cadastre layer 9, CC BY; Vicmap `v_parcel_mp`, CC BY 4.0), checked
+  strictly, cached 30 days per point; figures from one PostGIS query (land, house, coverage, sides ≥ 3 m), cached a day.
+  House outlines: Microsoft Global ML Building Footprints (ODbL) in `building_footprint`, loaded by
+  `pnpm --filter @repo/db db:footprints` only around properties that have been published (never near a draft: the
+  unlisted page shows outlines); clipped to the lot, parts under 10 m² dropped.
+- Shown: green "Site plan" tile in the gallery + section (Plan SVG from the server, Satellite = Google map on click) on
+  /listing, /property/<id> (in a card) and /property/unlisted. Other states: nothing until their source is checked.
+- **Migration 0137** (`building_footprint`, `footprint_check`, GiST, RLS): applied on DEV; DEV loaded (401 outlines,
+  256 kB, 2 min 40 s for 3 tiles). **Production order, the user's go:** back up, 0137, deploy, then `db:footprints`
+  with CONFIRM_PRODUCTION (downloads ~70 MB per 9-level tile the properties touch, nothing stored but nearby outlines).
+- Checks: core site-plan 11 + db footprints 5 unit tests (ring guard break-tested red); core 3236/3238 (the 2 failures:
+  classification fixed here; claims.test "OAIC Compliant" chip is main's f635273, not this branch); db 53, ui 4, web 22;
+  tsc core/db/ui/web/smoke; web lint; `next build` exit 0 — /listing 174 kB (+1), /property/[id] 143 kB (=main),
+  /property/unlisted 172 kB (+1). Smoke group "Site plan (ADR 0149)" green on DEV and red with clipping/sliver removed.
+  Browser (Playwright on localhost:3000, DEV): Surry Hills NSW and Fitzroy VIC listings — tile, Plan, Satellite;
+  unlisted Bella Vista NSW 697 m² / Lot 15 DP1016300; QLD shows nothing.
+- Not done: outlines for new listings need a re-run of the loader (manual; a cron later); QLD/SA/TAS/ACT sources and
+  licences not checked; no e2e spec (TEST-PLAN DW1–DW6 written).
 
 ## AGENCY APPROVAL BEFORE ITS OWN HOST (ADR 0148, the user, 2026-12-30, Claude Code Mac): LIVE on `main` eeef7f0
 - Worktree `/Users/saadiii/Job/realestate_ai-approval` (rebased onto origin/main 704adcb). The user: "admin sb approve kre ga tb mille gi
