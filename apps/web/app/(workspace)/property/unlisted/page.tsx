@@ -6,7 +6,7 @@ import { WebShell } from '../../../../components/web-shell';
 import { looksSignedIn } from '../../../../lib/session';
 import { ListingMap } from '../../../../components/listing-map';
 import { ListingGallery } from '../../../../components/listing-gallery';
-import { SitePlanSection, sitePlanHref } from '../../../../components/site-plan';
+import { SitePlanSection, sitePlanTile } from '../../../../components/site-plan';
 import { DetailSection } from '../../../../components/listing-detail';
 import { BackToResults, ShareButton } from '../../../../components/listing-detail-client';
 import { ResultsSearch } from '../../../../components/results-search';
@@ -107,7 +107,7 @@ export default async function UnlistedAddressPage({ searchParams }: { searchPara
                   </div>
                 </div>
               </div>
-              <ListingGallery listing={media} photos={[]} floorplanHref={null} sitePlanHref={sitePlanHref(a.state, a.lat, a.lng)} alt={`${street}, ${a.suburb}`} />
+              <ListingGallery listing={media} photos={[]} floorplanHref={null} sitePlan={sitePlanTile(a.state, a.lat, a.lng)} alt={`${street}, ${a.suburb}`} />
             </div>
           </section>
 

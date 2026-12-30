@@ -1,14 +1,56 @@
-import type { ReactNode } from 'react';
+import { cache, Suspense, type ReactNode } from 'react';
 import { drawSitePlan, hasSitePlanSource } from '@repo/core/development';
+import { Icon } from './icons';
 import { SitePlanViews } from './site-plan-views';
 import { cachedSitePlan } from '../lib/cached';
 
 /** Where the gallery's Site plan tile points, when this address can have one (its state has a cadastre source). */
-export function sitePlanHref(state: string, lat: number | null, lng: number | null): string | null {
+function sitePlanHref(state: string, lat: number | null, lng: number | null): string | null {
   return hasSitePlanSource(state) && lat !== null && lng !== null ? '#site-plan' : null;
 }
 
+/** One ask per request: the gallery tile and the section read the same answer. */
+const planAt = cache((state: string, lat: number, lng: number) => cachedSitePlan(state, { lat, lng }));
+
 const SIZE = 600;
+const TILE = 'relative flex h-[88px] flex-col items-center justify-center overflow-hidden bg-success-soft text-success';
+
+function IconTile() {
+  return (
+    <a href="#site-plan" className={TILE}>
+      <Icon name="land" className="size-6" />
+      <span className="mt-0.5 text-[10px] font-medium">Site plan</span>
+    </a>
+  );
+}
+
+/** The gallery's Site plan tile: the drawn lot and house as a picture beside the photos (ADR 0149). */
+async function PlanTile({ state, lat, lng }: { state: string; lat: number; lng: number }) {
+  const answer = await planAt(state, lat, lng);
+  if (answer?.status !== 'found') return <IconTile />;
+  const d = drawSitePlan(answer.plan, 200, 14);
+  return (
+    <a href="#site-plan" aria-label={`Site plan${answer.plan.ref ? ` of ${answer.plan.ref}` : ''}`} className={TILE}>
+      <svg viewBox="0 0 200 200" aria-hidden className="h-full w-full">
+        <path d={d.lot} fill="#cfe6bf" stroke="#2f3a2a" strokeWidth={2} fillRule="evenodd" />
+        {d.buildings.map((b, i) => (
+          <path key={i} d={b} fill="#ffffff" stroke="#111111" strokeWidth={3} strokeLinejoin="round" fillRule="evenodd" />
+        ))}
+      </svg>
+      <span className="absolute bottom-1 left-1 rounded-sm bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white">Site plan</span>
+    </a>
+  );
+}
+
+/** The tile for ListingGallery, or null when the address can have no site plan (so the gallery keeps its columns). */
+export function sitePlanTile(state: string, lat: number | null, lng: number | null): ReactNode {
+  if (!sitePlanHref(state, lat, lng)) return null;
+  return (
+    <Suspense fallback={<IconTile />}>
+      <PlanTile state={state} lat={lat!} lng={lng!} />
+    </Suspense>
+  );
+}
 
 /** DetailSection's frame, drawn here: importing listing-detail put its client islands on /property/[id]. */
 function Frame({ first, children }: { first: boolean; children: ReactNode }) {
@@ -28,7 +70,7 @@ function Frame({ first, children }: { first: boolean; children: ReactNode }) {
  */
 export async function SitePlanSection({ state, lat, lng, first = false }: { state: string; lat: number | null; lng: number | null; first?: boolean }) {
   if (!sitePlanHref(state, lat, lng)) return null;
-  const answer = await cachedSitePlan(state, { lat: lat!, lng: lng! });
+  const answer = await planAt(state, lat!, lng!);
   if (!answer) return null;
 
   if (answer.status !== 'found') {

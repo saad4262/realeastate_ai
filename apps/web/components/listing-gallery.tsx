@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PublicListingSummary } from '@repo/core/listings';
 import { SlideMedia, slidesOf, type Slide } from './photo-slides';
 import { Icon } from './icons';
@@ -16,21 +16,21 @@ export function ListingGallery({
   listing,
   photos,
   floorplanHref,
-  sitePlanHref = null,
+  sitePlan = null,
   alt,
 }: {
   listing: GalleryListing;
   photos: { key: string; caption: string | null }[];
   /** Where the amber Floorplan tile goes, when the listing has one. */
   floorplanHref: string | null;
-  /** Where the green Site plan tile goes, when the address has one (ADR 0149). */
-  sitePlanHref?: string | null;
+  /** The Site plan tile (the drawn lot, ADR 0149), when the address can have one. */
+  sitePlan?: ReactNode;
   /** The hero's alt when its photo has no caption. */
   alt: string;
 }) {
   const slides = slidesOf(photos);
   const [open, setOpen] = useState<number | null>(null);
-  const tiles = (floorplanHref ? 1 : 0) + (sitePlanHref ? 1 : 0);
+  const tiles = (floorplanHref ? 1 : 0) + (sitePlan ? 1 : 0);
   const thumbs = slides.slice(1, 4 - tiles);
   const more = slides.length - 1 - thumbs.length;
 
@@ -57,12 +57,7 @@ export function ListingGallery({
             <span className="mt-0.5 text-[10px] font-medium">Floorplan</span>
           </a>
         ) : null}
-        {sitePlanHref ? (
-          <a href={sitePlanHref} className="flex h-[88px] flex-col items-center justify-center bg-success-soft text-success">
-            <Icon name="land" className="size-6" />
-            <span className="mt-0.5 text-[10px] font-medium">Site plan</span>
-          </a>
-        ) : null}
+        {sitePlan}
         {thumbs.map((slide, i) => (
           <button
             key={slide.key ?? `none-${i}`}

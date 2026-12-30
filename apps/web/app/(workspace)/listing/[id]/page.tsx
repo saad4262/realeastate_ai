@@ -18,7 +18,7 @@ import { SimilarHomes } from '../../../../components/similar-homes';
 import { Immersive } from '../../../../components/immersive';
 import { suburbPath } from '../../../../lib/suburb-slug';
 import { LandAndZoningSection } from '../../../../components/land-and-zoning';
-import { SitePlanSection, sitePlanHref } from '../../../../components/site-plan';
+import { SitePlanSection, sitePlanTile } from '../../../../components/site-plan';
 import { DwellBeacon } from '../../../../components/dwell-beacon';
 import { ResultsSearch } from '../../../../components/results-search';
 import { SearchBarSkeleton } from '../../../../components/skeletons';
@@ -214,7 +214,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
                 listing={listing}
                 photos={photos.map((p) => ({ key: p.storageKey, caption: p.caption }))}
                 floorplanHref={floorplan ? '#floorplan' : null}
-                sitePlanHref={sitePlanHref(listing.state, listing.latitude, listing.longitude)}
+                sitePlan={sitePlanTile(listing.state, listing.latitude, listing.longitude)}
                 alt={`${street}, ${listing.suburb}`}
               />
             </div>
