@@ -315,7 +315,7 @@ import { createAgentMessageWriter, createTaskSummaryWriter } from '@repo/ai/acti
 import { listScheduled, scheduledActivity, setScheduledStatus } from '@repo/core/scheduled';
 import { automationLog, createAutomation, runAutomationTick, sendableNow, undoAutomationEvent } from '@repo/core/automation';
 import { addListingLink, floorplanRoomsSchema, floorplanToolResult, listingExtras, listingPhotos, readFloorplanBatch, removeListingExtra, roomNames, unreadFloorplans } from '@repo/core/media';
-import { adviceWords, landAndZoning, landAndZoningToolResult, nswZoneUrl, parseNswZones, parseVicZones, siteFigures, vicZoneUrl, zoningAt, zoningSubject } from '@repo/core/development';
+import { adviceWords, landAndZoning, landAndZoningToolResult, nswZoneUrl, parseNswZones, parseVicZones, buildingAt, siteFigures, vicZoneUrl, zoningAt, zoningSubject } from '@repo/core/development';
 import { embedPhotoBatch, homesThatLookLike, lookAskSchema, lookToolResult, visualCounts, VISUAL_MODEL, type ImageEmbedder } from '@repo/core/visual-search';
 import { createImageEmbedder } from '@repo/ai/visual-embed';
 import { deleteObject, signUpload } from '@repo/core/media/storage';
@@ -9441,7 +9441,7 @@ async function main() {
 
   // Its own group, so it runs alone: SMOKE_ONLY="Site plan" pnpm smoke.
   group('Site plan (ADR 0149)');
-  await check('Site plan (ADR 0149): one GiST probe for the outlines; land, sides and coverage from PostGIS; an outline clipped to the lot (a terrace row never covers 160%); slivers under 10 m² dropped; both tables server-only', async () =>
+  await check('Site plan (ADR 0149): GiST probes for the outlines; the building alone within 25 m when there is no lot; land, sides and coverage from PostGIS; an outline clipped to the lot (a terrace row never covers 160%); slivers under 10 m² dropped; both tables server-only', async () =>
     inRollback(async (t) => {
       const [rls] = await t.execute<{ n: number }>(sql`select count(*)::int as n from pg_class where relname in ('building_footprint', 'footprint_check') and relrowsecurity`);
       assert(rls!.n === 2, `RLS is not on for both site plan tables (${rls!.n}/2)`);
@@ -9450,7 +9450,7 @@ async function main() {
       const lot = { ref: 'Lot 15 DP1016300', geometry: { type: 'Polygon' as const, coordinates: [ring] } };
       const box = (w: number, s: number, e: number, n: number) => JSON.stringify({ type: 'Polygon', coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] });
       const add = (key: string, geo: string) => t.execute(sql`insert into building_footprint (source, key, geom) values ('smoke', ${key}, ST_SetSRID(ST_GeomFromGeoJSON(${geo}), 4326))`);
-      await t.execute(sql`delete from building_footprint where geom && ST_MakeEnvelope(150.9555, -33.7525, 150.9567, -33.7515, 4326)`);
+      await t.execute(sql`delete from building_footprint where geom && ST_MakeEnvelope(150.9550, -33.7530, 150.9575, -33.7505, 4326)`);
       // ~10 × 10 m inside the lot, and a 2 × 2 m shed (a sliver by the rule).
       await add('smoke-house', box(150.95603, -33.75206, 150.95614, -33.75197));
       await add('smoke-shed', box(150.95600, -33.75210, 150.956022, -33.752082));
@@ -9466,7 +9466,18 @@ async function main() {
       await add('smoke-row', box(150.9557, -33.7524, 150.9566, -33.7516));
       const row = await siteFigures(t, lot);
       assert(Math.abs(row.buildingSqm! - row.landSqm) <= 2 && row.coveragePct === 100, `clipped: ${row.buildingSqm} of ${row.landSqm} m², ${row.coveragePct}%`);
-      return `land ${one.landSqm} m², sides ${one.sides.map((x) => x.metres).join('/')} m, house ${one.buildingSqm} m² (shed dropped), a row clipped to ${row.coveragePct}%; GiST probe; RLS on`;
+      // No lot (WA, or a pin on the road): the building alone — under the pin, or the nearest within 25 m, never farther.
+      await t.execute(sql`delete from building_footprint where source = 'smoke'`);
+      await add('smoke-house', box(150.95603, -33.75206, 150.95614, -33.75197));
+      const under = await buildingAt(t, { lat: -33.752015, lng: 150.956085 });
+      const beside = await buildingAt(t, { lat: -33.752015, lng: 150.956302 }); // ~15 m east of the wall
+      const far = await buildingAt(t, { lat: -33.75143, lng: 150.956085 }); // ~60 m north
+      assert(under && under.buildingSqm >= 90 && under.buildingSqm <= 110 && under.sides.length === 4 && under.sides.every((x) => x.metres > 8 && x.metres < 12), `building under the pin: ${JSON.stringify(under && { m2: under.buildingSqm, sides: under.sides.map((x) => x.metres) })}`);
+      assert(beside?.buildingSqm === under.buildingSqm, `the building 15 m from the pin: ${beside?.buildingSqm}`);
+      assert(far === null, `a building 60 m away was drawn as this one: ${far?.buildingSqm} m²`);
+      const near = (await t.execute<{ 'QUERY PLAN': string }>(sql`explain select 1 from building_footprint f where f.geom && ST_Expand(ST_SetSRID(ST_MakePoint(150.956, -33.752), 4326), 0.0004)`)).map((r) => r['QUERY PLAN']).join(' ');
+      assert(near.includes('building_footprint_geom_idx'), `the building-only lookup does not use the GiST index: ${near}`);
+      return `land ${one.landSqm} m², sides ${one.sides.map((x) => x.metres).join('/')} m, house ${one.buildingSqm} m² (shed dropped), a row clipped to ${row.coveragePct}%; building alone ${under.buildingSqm} m² (15 m: found, 60 m: none); GiST probes; RLS on`;
     }),
   );
   group('Nearby AI (ADR 0109)');

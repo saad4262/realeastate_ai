@@ -1,4 +1,4 @@
-# ADR 0149 — A site plan for every NSW and VIC address, from the state's cadastre
+# ADR 0149 — A site plan for every address, from the state's cadastre where it is open
 
 **Status:** ACCEPTED, 2026-12-30 (the user, after a demo on 5 Kawana Court, Bella Vista: "aesa hi bana do … jo images
 hon gi listing ya simple address ki unke saath ye show hona chahiye"; chose the house outline now and NSW + VIC first).
@@ -24,3 +24,14 @@ hon gi listing ya simple address ki unke saath ye show hona chahiye"; chose the 
 ## Consequences
 New properties get their outline only when the loader runs again (manual for now). The unlisted page reads the
 reference table only (public data), so it still reveals nothing we hold. No floor plans: rooms come from the agent.
+
+## Addendum, 2026-12-31 — every state (the user: "koi property bhi kholein sab ka aana chahiye")
+- **QLD** joins the live lot sources: Queensland's cadastral parcels (layer 4, *Cadastral data — Queensland series*,
+  CC BY 4.0), asked only for a base lot (`parcel_typ='Lot Type Parcel' AND cover_typ='Base'`), so a pin on a road or
+  an easement is "none here", never drawn as the lot.
+- **WA is not used**: Landgate's cadastre is a custom licence, "Other (Non-Commercial)" on SLIP — not for this site.
+  SA, TAS, ACT and NT: licences not confirmed (TAS and ACT listings disagree), so not used yet.
+- **Where there is no lot** (those states, or no lot under the pin in NSW/VIC/QLD), the building outline alone is
+  drawn: the outline under the pin, else the nearest within 25 m, from `building_footprint` (one indexed query; its
+  area and sides from PostGIS). No land area or coverage is shown, and the page says why.
+- The gallery tile draws the plan (not an icon) and opens the photo viewer at the plan, its last slide.

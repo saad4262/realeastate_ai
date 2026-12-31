@@ -7,6 +7,12 @@
   160 m² / 20% / Lot 13 LP91451; Officer VIC 277 / 87 / 31%; one Officer listing says "no lot at this map point"
   (its point is off the parcels: likely a new estate or a street point). Re-run `db:footprints` with
   CONFIRM_PRODUCTION after new listings; figures are cached a day, so a fresh outline shows within 24 h.
+- 2026-12-31, every state (the user: "koi property bhi kholein sab ka aana chahiye", on a Perth WA listing): QLD
+  lots live (CC BY 4.0, base lots only, a road pin is "none here"); WA's cadastre is non-commercial, SA/TAS/ACT/NT
+  licences unconfirmed, so there (and wherever no lot is under the pin) the building outline alone is drawn (nearest
+  within 25 m, `buildingAt`). Read-only prod check: all 6 live QLD/WA listings get a plan. The tile opens the photo
+  viewer at the plan (last slide); overlapping side labels are dropped, longest first. Smoke "Site plan" green and
+  red with 100 m; ADR 0149 addendum; TEST-PLAN DW1/DW5/DW7.
 - 0a1dad0 (live, same day): the user said the map picture did not show beside the photos — the gallery tile now
   draws the lot and house (icon only while the state answers or when it has no lot).
 - Worktree `/Users/saadiii/Job/realestate_ai-site-plan`, branch `feat/site-plan` from origin/main 005434c, committed c65c116.

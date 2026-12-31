@@ -18,6 +18,7 @@ export {
   type ZoningSubject,
 } from './zoning';
 export {
+  buildingAt,
   drawSitePlan,
   FOOTPRINT_SOURCE,
   hasSitePlanSource,
@@ -27,6 +28,7 @@ export {
   nswLotRef,
   nswLotUrl,
   parseLot,
+  qldLotUrl,
   siteFigures,
   vicLotUrl,
   type Lot,

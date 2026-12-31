@@ -9,7 +9,8 @@ type Ring = [number, number][];
 export type SitePlanShape = { type: 'Polygon'; coordinates: Ring[] } | { type: 'MultiPolygon'; coordinates: Ring[][] };
 
 export type SitePlanMapProps = {
-  lot: SitePlanShape;
+  /** Null when only the building is known. */
+  lot: SitePlanShape | null;
   buildings: SitePlanShape[];
   /** Each boundary side's length at its midpoint. */
   sides: { lat: number; lng: number; metres: number }[];
@@ -45,7 +46,7 @@ export function SitePlanMap({ lot, buildings, sides, height = 420 }: SitePlanMap
           cameraControl: false,
           fullscreenControl: true,
         });
-        drawn.push(new maps.Polygon({ map, paths: paths(lot), strokeColor: LOT_YELLOW, strokeWeight: 3, fillColor: LOT_YELLOW, fillOpacity: 0.06, clickable: false }));
+        if (lot) drawn.push(new maps.Polygon({ map, paths: paths(lot), strokeColor: LOT_YELLOW, strokeWeight: 3, fillColor: LOT_YELLOW, fillOpacity: 0.06, clickable: false }));
         for (const b of buildings) {
           drawn.push(new maps.Polygon({ map, paths: paths(b), strokeColor: '#ffffff', strokeWeight: 2, fillColor: '#ffffff', fillOpacity: 0.2, clickable: false }));
         }
@@ -61,7 +62,7 @@ export function SitePlanMap({ lot, buildings, sides, height = 420 }: SitePlanMap
           );
         }
         const bounds = new maps.LatLngBounds();
-        for (const p of paths(lot)) for (const pt of p) bounds.extend(pt);
+        for (const s of lot ? [lot] : buildings) for (const p of paths(s)) for (const pt of p) bounds.extend(pt);
         map.fitBounds(bounds, 56);
         setReady(true);
       })

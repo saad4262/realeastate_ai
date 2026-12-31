@@ -2874,9 +2874,10 @@ Needs: migration 0137 and `pnpm --filter @repo/db db:footprints` run on the data
 
 | # | Do | Expect |
 |---|----|--------|
-| DW1 | A live NSW or VIC listing with a map pin | A green "Site plan" tile beside the photos (after Floorplan when there is one); clicking it scrolls to "Site plan" |
+| DW1 | A live NSW, VIC or QLD listing with a map pin | A "Site plan" tile beside the photos showing the drawn lot and house (after Floorplan when there is one); clicking it opens the photo viewer at the plan, its last slide; the arrows move to the photos |
 | DW2 | The Site plan section, Plan view | Green lot, white house outline, a length on each side, N arrow; Land area, Building footprint, Site coverage (never over 100%), Lot / plan; credits for the state and Microsoft (ODbL) |
 | DW3 | Satellite | Google imagery with the lot in yellow and the house in white, side lengths in dark chips; no request to Google before this click (Network tab) |
 | DW4 | /property/unlisted for a NSW address we hold nothing for (home page → Address) | Tile and section with the lot and its area; "No house outline is loaded for this lot yet" |
-| DW5 | A QLD, SA, WA, TAS, ACT or NT address | No tile, no section |
+| DW5 | A WA (or SA, TAS, ACT, NT) listing | The tile and section draw the building alone, with its area and sides; no land area; "WA publishes no lot boundary we may reuse yet"; no tile when there is no map pin |
 | DW6 | An off-market NSW/VIC address (/property/<id>) | The section in a card after the map |
+| DW7 | A QLD listing whose pin is on the road (Paddington) | Building alone, "The state's records show no lot at this map point"; never a road drawn as the lot |

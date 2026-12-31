@@ -4,10 +4,13 @@ import { Icon } from './icons';
 import { SitePlanViews } from './site-plan-views';
 import { cachedSitePlan } from '../lib/cached';
 
-/** Where the gallery's Site plan tile points, when this address can have one (its state has a cadastre source). */
-function sitePlanHref(state: string, lat: number | null, lng: number | null): string | null {
-  return hasSitePlanSource(state) && lat !== null && lng !== null ? '#site-plan' : null;
+/** Every address with a map point can have one: the lot where the state publishes it, else the building alone. */
+function sitePlanHref(lat: number | null, lng: number | null): string | null {
+  return lat !== null && lng !== null ? '#site-plan' : null;
 }
+
+const NONE = 'No lot or building outline is on record at this map point.';
+const UNAVAILABLE = 'The land records did not answer just now. Try again later.';
 
 /** One ask per request: the gallery tile and the section read the same answer. */
 const planAt = cache((state: string, lat: number, lng: number) => cachedSitePlan(state, { lat, lng }));
@@ -32,9 +35,9 @@ async function PlanTile({ state, lat, lng }: { state: string; lat: number; lng: 
   return (
     <span className={TILE}>
       <svg viewBox="0 0 200 200" aria-hidden className="h-full w-full">
-        <path d={d.lot} fill="#cfe6bf" stroke="#2f3a2a" strokeWidth={2} fillRule="evenodd" />
+        {answer.plan.source ? <path d={d.lot} fill="#cfe6bf" stroke="#2f3a2a" strokeWidth={2} fillRule="evenodd" /> : null}
         {d.buildings.map((b, i) => (
-          <path key={i} d={b} fill="#ffffff" stroke="#111111" strokeWidth={3} strokeLinejoin="round" fillRule="evenodd" />
+          <path key={i} d={b} fill={answer.plan.source ? '#ffffff' : '#e3e7ec'} stroke="#111111" strokeWidth={3} strokeLinejoin="round" fillRule="evenodd" />
         ))}
       </svg>
       <span className="absolute bottom-1 left-1 rounded-sm bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white">Site plan</span>
@@ -48,14 +51,14 @@ async function PlanSlide({ state, lat, lng }: { state: string; lat: number; lng:
   if (answer?.status === 'found') return <PlanFigure plan={answer.plan} className="block h-full w-full rounded-lg bg-card" />;
   return (
     <p className="m-0 grid h-full place-items-center p-6 text-center text-body-md text-ink-soft">
-      {answer?.status === 'none_here' ? 'The state’s land records show no lot at this map point.' : 'The state’s land records did not answer just now. Try again later.'}
+      {answer?.status === 'none_here' ? NONE : UNAVAILABLE}
     </p>
   );
 }
 
 /** ListingGallery's tile and viewer slide, or null when the address can have no site plan (so the gallery keeps its columns). */
 export function sitePlanTile(state: string, lat: number | null, lng: number | null): { tile: ReactNode; slide: ReactNode } | null {
-  if (!sitePlanHref(state, lat, lng)) return null;
+  if (!sitePlanHref(lat, lng)) return null;
   return {
     tile: (
       <Suspense fallback={<IconTile />}>
@@ -75,7 +78,7 @@ function Frame({ first, children }: { first: boolean; children: ReactNode }) {
   return (
     <section id="site-plan" className={`scroll-mt-[calc(var(--frame-bar)+1.5rem)] ${first ? '' : 'border-t border-line pt-4'}`}>
       <h2 className="m-0 text-[15px] font-bold text-ink">Site plan</h2>
-      <p className="mt-1 text-body-sm text-ink-soft">From the state&rsquo;s land records. Indicative, not a survey.</p>
+      <p className="mt-1 text-body-sm text-ink-soft">From public land and building records. Indicative, not a survey.</p>
       {children}
     </section>
   );
@@ -85,10 +88,15 @@ function Frame({ first, children }: { first: boolean; children: ReactNode }) {
 function PlanFigure({ plan: p, className }: { plan: SitePlan; className: string }) {
   const d = drawSitePlan(p, SIZE);
   return (
-    <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={`Site plan${p.ref ? ` of ${p.ref}` : ''}: land ${p.landSqm} square metres`} className={className}>
-      <path d={d.lot} fill="#cfe6bf" stroke="#2f3a2a" strokeWidth={2} fillRule="evenodd" />
+    <svg
+      viewBox={`0 0 ${SIZE} ${SIZE}`}
+      role="img"
+      aria-label={`Site plan${p.ref ? ` of ${p.ref}` : ''}: ${p.landSqm !== null ? `land ${p.landSqm}` : `building ${p.buildingSqm}`} square metres`}
+      className={className}
+    >
+      {p.source ? <path d={d.lot} fill="#cfe6bf" stroke="#2f3a2a" strokeWidth={2} fillRule="evenodd" /> : null}
       {d.buildings.map((b, i) => (
-        <path key={i} d={b} fill="#ffffff" stroke="#111111" strokeWidth={4} strokeLinejoin="round" fillRule="evenodd" />
+        <path key={i} d={b} fill={p.source ? '#ffffff' : '#e3e7ec'} stroke="#111111" strokeWidth={4} strokeLinejoin="round" fillRule="evenodd" />
       ))}
       {d.labels.map((l, i) => (
         <g key={i}>
@@ -110,17 +118,14 @@ function PlanFigure({ plan: p, className }: { plan: SitePlan; className: string 
  * page's <Suspense>, so a slow state service never holds the page.
  */
 export async function SitePlanSection({ state, lat, lng, first = false }: { state: string; lat: number | null; lng: number | null; first?: boolean }) {
-  if (!sitePlanHref(state, lat, lng)) return null;
+  if (!sitePlanHref(lat, lng)) return null;
   const answer = await planAt(state, lat!, lng!);
-  if (!answer) return null;
 
   if (answer.status !== 'found') {
     return (
       <Frame first={first}>
         <p className="mt-3 text-body-sm text-ink-faint">
-          {answer.status === 'none_here'
-            ? 'The state’s land records show no lot at this map point.'
-            : 'The state’s land records did not answer just now. Try again later.'}
+          {answer.status === 'none_here' ? NONE : UNAVAILABLE}
         </p>
       </Frame>
     );
@@ -138,14 +143,22 @@ export async function SitePlanSection({ state, lat, lng, first = false }: { stat
   return (
     <Frame first={first}>
       <dl className="m-0 mt-3 flex flex-wrap gap-x-8 gap-y-2">
-        {fact('Land area', `≈ ${p.landSqm.toLocaleString('en-AU')} m²`)}
+        {p.landSqm !== null ? fact('Land area', `≈ ${p.landSqm.toLocaleString('en-AU')} m²`) : null}
         {p.buildingSqm !== null ? fact('Building footprint', `≈ ${p.buildingSqm.toLocaleString('en-AU')} m²`) : null}
         {p.coveragePct !== null ? fact('Site coverage', `≈ ${p.coveragePct}%`) : null}
         {p.ref ? fact('Lot / plan', p.ref) : null}
       </dl>
-      <SitePlanViews plan={figure} satellite={{ lot: p.geometry, buildings: p.buildings, sides: p.sides }} />
+      <SitePlanViews plan={figure} satellite={{ lot: p.source ? p.geometry : null, buildings: p.buildings, sides: p.sides }} />
       <p className="mt-3 text-label-sm text-ink-faint">
-        Boundary: <a href={p.source.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{p.source.name}</a> ({p.source.licence}).{' '}
+        {p.source ? (
+          <>
+            Boundary: <a href={p.source.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{p.source.name}</a> ({p.source.licence}).
+          </>
+        ) : hasSitePlanSource(state) ? (
+          'The state’s records show no lot at this map point, so only the building is drawn.'
+        ) : (
+          `${state} publishes no lot boundary we may reuse yet, so only the building is drawn.`
+        )}{' '}
         {p.buildings.length ? (
           <>
             House outline: <a href={p.footprintSource.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{p.footprintSource.name}</a> ({p.footprintSource.licence}), traced by machine from aerial imagery.
