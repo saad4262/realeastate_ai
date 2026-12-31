@@ -1,5 +1,5 @@
 import { cache, Suspense, type ReactNode } from 'react';
-import { drawSitePlan, hasSitePlanSource } from '@repo/core/development';
+import { drawSitePlan, hasSitePlanSource, type SitePlan } from '@repo/core/development';
 import { Icon } from './icons';
 import { SitePlanViews } from './site-plan-views';
 import { cachedSitePlan } from '../lib/cached';
@@ -17,10 +17,10 @@ const TILE = 'relative flex h-[88px] flex-col items-center justify-center overfl
 
 function IconTile() {
   return (
-    <a href="#site-plan" className={TILE}>
+    <span className={TILE}>
       <Icon name="land" className="size-6" />
       <span className="mt-0.5 text-[10px] font-medium">Site plan</span>
-    </a>
+    </span>
   );
 }
 
@@ -30,7 +30,7 @@ async function PlanTile({ state, lat, lng }: { state: string; lat: number; lng: 
   if (answer?.status !== 'found') return <IconTile />;
   const d = drawSitePlan(answer.plan, 200, 14);
   return (
-    <a href="#site-plan" aria-label={`Site plan${answer.plan.ref ? ` of ${answer.plan.ref}` : ''}`} className={TILE}>
+    <span className={TILE}>
       <svg viewBox="0 0 200 200" aria-hidden className="h-full w-full">
         <path d={d.lot} fill="#cfe6bf" stroke="#2f3a2a" strokeWidth={2} fillRule="evenodd" />
         {d.buildings.map((b, i) => (
@@ -38,18 +38,36 @@ async function PlanTile({ state, lat, lng }: { state: string; lat: number; lng: 
         ))}
       </svg>
       <span className="absolute bottom-1 left-1 rounded-sm bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white">Site plan</span>
-    </a>
+    </span>
   );
 }
 
-/** The tile for ListingGallery, or null when the address can have no site plan (so the gallery keeps its columns). */
-export function sitePlanTile(state: string, lat: number | null, lng: number | null): ReactNode {
-  if (!sitePlanHref(state, lat, lng)) return null;
+/** The site plan as the photo viewer's last slide: the full drawing, or why there is none. */
+async function PlanSlide({ state, lat, lng }: { state: string; lat: number; lng: number }) {
+  const answer = await planAt(state, lat, lng);
+  if (answer?.status === 'found') return <PlanFigure plan={answer.plan} className="block h-full w-full rounded-lg bg-card" />;
   return (
-    <Suspense fallback={<IconTile />}>
-      <PlanTile state={state} lat={lat!} lng={lng!} />
-    </Suspense>
+    <p className="m-0 grid h-full place-items-center p-6 text-center text-body-md text-ink-soft">
+      {answer?.status === 'none_here' ? 'The state’s land records show no lot at this map point.' : 'The state’s land records did not answer just now. Try again later.'}
+    </p>
   );
+}
+
+/** ListingGallery's tile and viewer slide, or null when the address can have no site plan (so the gallery keeps its columns). */
+export function sitePlanTile(state: string, lat: number | null, lng: number | null): { tile: ReactNode; slide: ReactNode } | null {
+  if (!sitePlanHref(state, lat, lng)) return null;
+  return {
+    tile: (
+      <Suspense fallback={<IconTile />}>
+        <PlanTile state={state} lat={lat!} lng={lng!} />
+      </Suspense>
+    ),
+    slide: (
+      <Suspense fallback={<p className="m-0 grid h-full place-items-center text-body-md text-ink-soft">Loading the site plan…</p>}>
+        <PlanSlide state={state} lat={lat!} lng={lng!} />
+      </Suspense>
+    ),
+  };
 }
 
 /** DetailSection's frame, drawn here: importing listing-detail put its client islands on /property/[id]. */
@@ -60,6 +78,29 @@ function Frame({ first, children }: { first: boolean; children: ReactNode }) {
       <p className="mt-1 text-body-sm text-ink-soft">From the state&rsquo;s land records. Indicative, not a survey.</p>
       {children}
     </section>
+  );
+}
+
+/** The drawn plan, north up, each side's length: the section's figure and the viewer's slide. */
+function PlanFigure({ plan: p, className }: { plan: SitePlan; className: string }) {
+  const d = drawSitePlan(p, SIZE);
+  return (
+    <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={`Site plan${p.ref ? ` of ${p.ref}` : ''}: land ${p.landSqm} square metres`} className={className}>
+      <path d={d.lot} fill="#cfe6bf" stroke="#2f3a2a" strokeWidth={2} fillRule="evenodd" />
+      {d.buildings.map((b, i) => (
+        <path key={i} d={b} fill="#ffffff" stroke="#111111" strokeWidth={4} strokeLinejoin="round" fillRule="evenodd" />
+      ))}
+      {d.labels.map((l, i) => (
+        <g key={i}>
+          <rect x={l.x - 30} y={l.y - 11} width={60} height={22} rx={4} fill="#ffffff" stroke="#c9ccd0" />
+          <text x={l.x} y={l.y + 4.5} textAnchor="middle" fontSize={13} fontWeight={600} fill="#1a1d21">{l.text}</text>
+        </g>
+      ))}
+      <g transform={`translate(${SIZE - 36},40)`} aria-hidden>
+        <path d="M0,-24 L10,8 L0,2 L-10,8 Z" fill="#1a1d21" />
+        <text y={26} textAnchor="middle" fontSize={14} fontWeight={700} fill="#1a1d21">N</text>
+      </g>
+    </svg>
   );
 }
 
@@ -86,25 +127,7 @@ export async function SitePlanSection({ state, lat, lng, first = false }: { stat
   }
 
   const p = answer.plan;
-  const d = drawSitePlan(p, SIZE);
-  const figure = (
-    <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={`Site plan${p.ref ? ` of ${p.ref}` : ''}: land ${p.landSqm} square metres`} className="mx-auto block w-full max-w-[420px] rounded-lg border border-line bg-card">
-      <path d={d.lot} fill="#cfe6bf" stroke="#2f3a2a" strokeWidth={2} fillRule="evenodd" />
-      {d.buildings.map((b, i) => (
-        <path key={i} d={b} fill="#ffffff" stroke="#111111" strokeWidth={4} strokeLinejoin="round" fillRule="evenodd" />
-      ))}
-      {d.labels.map((l, i) => (
-        <g key={i}>
-          <rect x={l.x - 30} y={l.y - 11} width={60} height={22} rx={4} fill="#ffffff" stroke="#c9ccd0" />
-          <text x={l.x} y={l.y + 4.5} textAnchor="middle" fontSize={13} fontWeight={600} fill="#1a1d21">{l.text}</text>
-        </g>
-      ))}
-      <g transform={`translate(${SIZE - 36},40)`} aria-hidden>
-        <path d="M0,-24 L10,8 L0,2 L-10,8 Z" fill="#1a1d21" />
-        <text y={26} textAnchor="middle" fontSize={14} fontWeight={700} fill="#1a1d21">N</text>
-      </g>
-    </svg>
-  );
+  const figure = <PlanFigure plan={p} className="mx-auto block w-full max-w-[420px] rounded-lg border border-line bg-card" />;
   const fact = (label: string, value: string) => (
     <div className="flex flex-col">
       <dt className="text-label-sm text-ink-soft">{label}</dt>

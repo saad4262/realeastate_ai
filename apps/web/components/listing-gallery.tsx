@@ -23,8 +23,8 @@ export function ListingGallery({
   photos: { key: string; caption: string | null }[];
   /** Where the amber Floorplan tile goes, when the listing has one. */
   floorplanHref: string | null;
-  /** The Site plan tile (the drawn lot, ADR 0149), when the address can have one. */
-  sitePlan?: ReactNode;
+  /** The Site plan tile and its viewer slide (the drawn lot, ADR 0149), when the address can have one. */
+  sitePlan?: { tile: ReactNode; slide: ReactNode } | null;
   /** The hero's alt when its photo has no caption. */
   alt: string;
 }) {
@@ -57,7 +57,11 @@ export function ListingGallery({
             <span className="mt-0.5 text-[10px] font-medium">Floorplan</span>
           </a>
         ) : null}
-        {sitePlan}
+        {sitePlan ? (
+          <button type="button" onClick={() => setOpen(slides.length)} aria-label="Open the site plan" className="block cursor-zoom-in border-0 p-0">
+            {sitePlan.tile}
+          </button>
+        ) : null}
         {thumbs.map((slide, i) => (
           <button
             key={slide.key ?? `none-${i}`}
@@ -76,18 +80,18 @@ export function ListingGallery({
           </button>
         ))}
       </div>
-      {open !== null ? <Viewer listing={listing} slides={slides} start={open} onClose={() => setOpen(null)} /> : null}
+      {open !== null ? <Viewer listing={listing} slides={slides} sitePlan={sitePlan?.slide} start={open} onClose={() => setOpen(null)} /> : null}
     </div>
   );
 }
 
-/** Full screen, one photo at a time: the arrows (on screen or the keyboard) move round, Esc or ✕ closes. */
-function Viewer({ listing, slides, start, onClose }: { listing: GalleryListing; slides: Slide[]; start: number; onClose: () => void }) {
+/** Full screen, one photo at a time (the site plan last): the arrows (on screen or the keyboard) move round, Esc or ✕ closes. */
+function Viewer({ listing, slides, sitePlan, start, onClose }: { listing: GalleryListing; slides: Slide[]; sitePlan?: ReactNode; start: number; onClose: () => void }) {
   const [at, setAt] = useState(start);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const n = slides.length;
+  const n = slides.length + (sitePlan ? 1 : 0);
   const step = (d: number) => setAt((i) => (i + d + n) % n);
-  const slide = slides[at]!;
+  const slide = slides[at];
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -123,19 +127,26 @@ function Viewer({ listing, slides, start, onClose }: { listing: GalleryListing; 
             <Icon name="chevronLeft" className="size-6" />
           </button>
         ) : null}
-        <SlideMedia
-          key={at}
-          listing={listing}
-          slide={slide}
-          fit="contain"
-          alt={slide.caption ?? `Photo ${at + 1} of ${n}, ${listing.address}`}
-          sizes="90vw"
-          className="aspect-[4/3] max-h-full w-[min(100%,calc((100vh-9rem)*4/3))]"
-        >
-          {slide.caption ? (
-            <span className="absolute bottom-3 left-3 rounded-sm bg-black/60 px-2 py-1 text-body-sm text-white">{slide.caption}</span>
-          ) : null}
-        </SlideMedia>
+        {slide ? (
+          <SlideMedia
+            key={at}
+            listing={listing}
+            slide={slide}
+            fit="contain"
+            alt={slide.caption ?? `Photo ${at + 1} of ${n}, ${listing.address}`}
+            sizes="90vw"
+            className="aspect-[4/3] max-h-full w-[min(100%,calc((100vh-9rem)*4/3))]"
+          >
+            {slide.caption ? (
+              <span className="absolute bottom-3 left-3 rounded-sm bg-black/60 px-2 py-1 text-body-sm text-white">{slide.caption}</span>
+            ) : null}
+          </SlideMedia>
+        ) : (
+          <div className="relative aspect-square w-[min(100%,calc(100vh-9rem))] rounded-lg bg-card p-3">
+            {sitePlan}
+            <span className="absolute bottom-3 left-3 rounded-sm bg-black/60 px-2 py-1 text-body-sm text-white">Site plan</span>
+          </div>
+        )}
         {n > 1 ? (
           <button type="button" aria-label="Next photo" onClick={() => step(1)} className={`${arrow} right-4`}>
             <Icon name="chevronRight" className="size-6" />
