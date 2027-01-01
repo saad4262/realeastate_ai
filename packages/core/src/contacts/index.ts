@@ -93,6 +93,7 @@ export {
 } from './communications';
 export { contactLeadSummary, durationWords, type ContactLeadSummary } from './lead-summary';
 export {
+  contactAccountIdsSql,
   listContactSiteHistory,
   SITE_HISTORY_PAGE_SIZE,
   type AccountTie,

@@ -102,11 +102,15 @@ export const leadStatusEnum = pgEnum('lead_status', [
 
 export const agencyStatusEnum = pgEnum('agency_status', ['active', 'suspended', 'trial']);
 
-/** App user — PK matches Supabase auth.users.id */
-/** Mirror of auth.users — id is always auth.users.id (ADR 0004). */
+/** ADR 0151: which sign-in a `user` row belongs to — the console's Supabase project or the website's own. */
+export const userRealmEnum = pgEnum('user_realm', ['console', 'web']);
+
+/** App user — PK matches the auth user's id in its realm's Supabase project (ADR 0004, 0150). */
 export const user = pgTable('user', {
   id: uuid('id').primaryKey(),
-  email: text('email').notNull().unique(),
+  /** Unique per realm (ADR 0151): one email may hold a console account and a website account. */
+  email: text('email').notNull(),
+  realm: userRealmEnum('realm').notNull().default('console'),
   name: text('name'),
   phone: text('phone'),
   avatarUrl: text('avatar_url'),
@@ -135,7 +139,7 @@ export const user = pgTable('user', {
   /** When they last pressed "Mark all read" on the public site's bell; what happened after it is new. Null: never. */
   notificationsSeenAt: timestamp('notifications_seen_at', { withTimezone: true }),
   ...timestamps,
-});
+}, (t) => [uniqueIndex('user_email_realm_key').on(t.email, t.realm)]);
 
 export const agency = pgTable('agency', {
   id: uuid('id').primaryKey().defaultRandom(),

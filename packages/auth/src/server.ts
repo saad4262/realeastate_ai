@@ -1,20 +1,12 @@
 import { createServerClient } from '@supabase/ssr';
+import { authProject } from './project';
 import { cookies, headers } from 'next/headers';
 import { sessionCookieOptions } from './cookie-domain';
-
-function publicEnv() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) {
-    throw new Error('Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY');
-  }
-  return { url, key };
-}
 
 /** Server Components / Route Handlers — Supabase session via cookies. */
 export async function createServerSupabaseClient() {
   const cookieStore = await cookies();
-  const { url, key } = publicEnv();
+  const { url, key } = authProject();
   /**
    * Host-aware. A `.lvh.me` domain on a `localhost` request is a cookie
    * the browser throws away without telling anyone — see ./cookie-domain.

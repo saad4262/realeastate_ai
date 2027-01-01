@@ -2,14 +2,11 @@ import { createServerClient } from '@supabase/ssr';
 import { isAuthRetryableFetchError, type JwtPayload } from '@supabase/supabase-js';
 import { type NextRequest, NextResponse } from 'next/server';
 import { cookieDomainFor } from './cookie-domain';
+import { authProject } from './project';
 import { SESSION_HEADER_SUFFIXES, sessionHeaderSecret, signIdentity } from './session-header';
 
 function publicEnv() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) {
-    throw new Error('Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY');
-  }
+  const { url, key } = authProject();
   // No key to sign the forwarded identity: refuse like a missing URL (the apps then treat everyone as signed out).
   const secret = sessionHeaderSecret();
   if (!secret) throw new Error('Missing SESSION_HEADER_SECRET or SUPABASE_SERVICE_ROLE_KEY');

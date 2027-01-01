@@ -32,6 +32,7 @@ export const ensureConsumerAccount = cache(async (): Promise<WebUser | null> => 
   if (!user) return null;
 
   await ensureAppUser(getWebDb(), {
+    realm: 'web',
     id: user.id,
     email: user.email ?? '',
     ...(user.label ? { name: user.label } : {}),

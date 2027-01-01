@@ -19,7 +19,7 @@ async function who() {
   const user = await verifiedWebUserForAction();
   if (!user) return null;
   // review.author_id references our own user row; someone who signed in and came straight here may not have one yet.
-  await ensureAppUser(getWebDb(), { id: user.id, email: user.email ?? '', ...(user.label ? { name: user.label } : {}) });
+  await ensureAppUser(getWebDb(), { realm: 'web', id: user.id, email: user.email ?? '', ...(user.label ? { name: user.label } : {}) });
   return { userId: user.id };
 }
 

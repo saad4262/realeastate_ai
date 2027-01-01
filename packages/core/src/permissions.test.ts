@@ -98,6 +98,15 @@ describe('can()', () => {
     expect(can(orphan, 'console:agent', { type: 'console' })).toBe(false);
   });
 
+  it('one email, one role (ADR 0150): owner and admin are refused the agent desk, every other role gets it', () => {
+    for (const role of ['owner', 'admin'] as const) {
+      expect(can({ userId: 'u', agencyId: agencyA, membershipRole: role }, 'console:agent', { type: 'console' })).toBe(false);
+    }
+    for (const role of ['agent', 'assistant', 'read_only', 'property_manager'] as const) {
+      expect(can({ userId: 'u', agencyId: agencyA, membershipRole: role }, 'console:agent', { type: 'console' })).toBe(true);
+    }
+  });
+
   it('denies Agency B admin from console:agency when acting without own membership context', () => {
     // console:agency is identity+membership based (not cross-resource); orphan still denied
     const noAgency: Actor = {

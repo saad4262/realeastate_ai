@@ -25,7 +25,7 @@ export async function deleteAccountAction(confirmEmail: string): Promise<{ ok: f
   if (!user.email || confirmEmail.trim().toLowerCase() !== user.email.toLowerCase()) {
     return { ok: false, error: 'Type the email address you sign in with, exactly as shown.' };
   }
-  const deleteAuthUser = authAdminFromEnv();
+  const deleteAuthUser = authAdminFromEnv(process.env, 'web');
   if (!deleteAuthUser) return { ok: false, error: 'Deleting an account is not available right now. Please try again later.' };
   try {
     await deleteOwnAccount(getWebDb(), { userId: user.id }, { deleteAuthUser, deletePhotos: deleteInspectionPhotos });

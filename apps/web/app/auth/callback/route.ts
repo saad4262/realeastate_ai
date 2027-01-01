@@ -21,7 +21,7 @@ export const GET = authCallback({
   onSignedIn: async (user) => {
     const visitorId = await cookieVisitorId();
     if (!visitorId) return;
-    await ensureAppUser(getWebDb(), { id: user.id, email: user.email ?? '' });
+    await ensureAppUser(getWebDb(), { realm: 'web', id: user.id, email: user.email ?? '' });
     await claimBrowser(visitorId, user.id);
   },
 });

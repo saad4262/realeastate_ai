@@ -84,6 +84,7 @@ export async function registerAgency(
 
   return db.transaction(async (tx) => {
     await ensureAppUser(tx as unknown as Db, {
+      realm: 'console',
       id: account.userId,
       email: account.email,
       name: input.ownerName,

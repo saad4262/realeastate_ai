@@ -2,7 +2,7 @@ import { assertNotProduction } from './production-guard';
 import { config } from 'dotenv';
 import { resolve } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { getDb } from './client';
 import { platformAdmin, user } from './schema';
 
@@ -34,7 +34,7 @@ async function main() {
   const db = getDb(databaseUrl);
 
   if (revoke) {
-    const [row] = await db.select({ id: user.id }).from(user).where(eq(user.email, email)).limit(1);
+    const [row] = await db.select({ id: user.id }).from(user).where(and(eq(user.email, email), eq(user.realm, 'console'))).limit(1);
     if (!row) throw new Error(`No account with the email ${email}.`);
     const gone = await db.delete(platformAdmin).where(eq(platformAdmin.userId, row.id)).returning({ id: platformAdmin.userId });
     console.log(gone.length ? `${email} is no longer a platform admin.` : `${email} was not a platform admin.`);
@@ -48,7 +48,7 @@ async function main() {
   const auth = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }).auth.admin;
 
   // The auth account: ours already knows its id if it has signed in before; otherwise create it.
-  let authId: string | null = (await db.select({ id: user.id }).from(user).where(eq(user.email, email)).limit(1))[0]?.id ?? null;
+  let authId: string | null = (await db.select({ id: user.id }).from(user).where(and(eq(user.email, email), eq(user.realm, 'console'))).limit(1))[0]?.id ?? null;
   if (!authId) {
     const created = await auth.createUser({ email, password, email_confirm: true, user_metadata: { name: 'Platform Admin' } });
     if (created.data.user) {

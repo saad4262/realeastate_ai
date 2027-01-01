@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { review, reviewReport, type Db, type DbOrTx } from '@repo/db';
 import { can, type Actor } from '../permissions';
 import { recordAudit } from '../audit';
+import { webEmailConfirmed } from '../identity/auth-admin';
 import { resolvePublicTarget, type AgentLeadTarget } from '../leads/create-agent-lead';
 import { buildReviewNoticeEmail, type TransactionalMessage } from '../email';
 
@@ -34,7 +35,8 @@ export class ReviewError extends Error {
 /**
  * Write or update the author's review of an agent or an agency. One per person per agent and per agency; writing again
  * edits it (the agency stays the one it was first written about). Refused unless can('review:create'): signed in,
- * email verified (read from auth.users, never the browser), not a member of that agency. A new review rings the bell of
+ * email verified (read from the account's auth project, never the browser), not a member of that agency (nor a member's
+ * own website account, ADR 0151). A new review rings the bell of
  * the agent and the agency's owners, in the same transaction.
  */
 export async function saveReview(
@@ -48,13 +50,19 @@ export async function saveReview(
   const resolved = await resolvePublicTarget(db, target);
   if (!resolved) throw new ReviewError('That agent or agency cannot be reviewed here');
 
+  // ADR 0151: a website account is in its own auth project once it has one; asked there, before any write.
+  const webVerified = await webEmailConfirmed(actor.userId);
   const [facts] = (await db.execute(sql`
     select
       exists (select 1 from auth.users a where a.id = ${actor.userId} and a.email_confirmed_at is not null) as verified,
-      exists (select 1 from membership m where m.user_id = ${actor.userId} and m.agency_id = ${resolved.agencyId}
-        and m.status = 'active' and m.removed_at is null) as member
+      exists (select 1 from membership m where m.agency_id = ${resolved.agencyId} and m.status = 'active' and m.removed_at is null
+        and (m.user_id = ${actor.userId}
+          -- ADR 0151: a member's own website account (same email, the other realm) is still them.
+          or m.user_id in (select c.id from "user" c join "user" me on me.id = ${actor.userId}
+                           where c.realm = 'console' and lower(c.email) = lower(me.email)))) as member
   `)) as unknown as { verified: boolean; member: boolean }[];
-  if (!can(actor, 'review:create', { type: 'review', agencyId: resolved.agencyId, ownerId: actor.userId, emailVerified: Boolean(facts?.verified), selfReview: Boolean(facts?.member) })) {
+  const verified = webVerified ?? Boolean(facts?.verified);
+  if (!can(actor, 'review:create', { type: 'review', agencyId: resolved.agencyId, ownerId: actor.userId, emailVerified: verified, selfReview: Boolean(facts?.member) })) {
     throw new ReviewError(facts?.member ? 'You cannot review your own agency or its agents' : 'Confirm your email address before writing a review');
   }
 

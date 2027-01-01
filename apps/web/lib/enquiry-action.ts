@@ -135,7 +135,7 @@ async function signedInSender(): Promise<string | null> {
   const user = await verifiedWebUserForAction();
   if (!user) return null;
   try {
-    await ensureAppUser(getWebDb(), { id: user.id, email: user.email ?? '', ...(user.label ? { name: user.label } : {}) });
+    await ensureAppUser(getWebDb(), { realm: 'web', id: user.id, email: user.email ?? '', ...(user.label ? { name: user.label } : {}) });
     return user.id;
   } catch {
     return null;

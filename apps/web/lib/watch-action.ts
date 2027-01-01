@@ -20,7 +20,7 @@ async function buyer() {
   if (!(await looksSignedIn())) return null;
   const user = await verifiedWebUserForAction();
   if (!user) return null;
-  await ensureAppUser(getWebDb(), { id: user.id, email: user.email ?? '', ...(user.label ? { name: user.label } : {}) });
+  await ensureAppUser(getWebDb(), { realm: 'web', id: user.id, email: user.email ?? '', ...(user.label ? { name: user.label } : {}) });
   return { userId: user.id };
 }
 

@@ -5,7 +5,7 @@ import { readSignedIdentity, sessionHeaderSecret } from '@repo/auth/session-head
 import { safeLocalPath } from '@repo/auth/safe-path';
 import { can, type Actor, type MembershipRole } from '@repo/core/permissions';
 import { AWAITING_APPROVAL } from '@repo/core/platform/access';
-import { agentDeskUrl } from './surface';
+import { agencyConsoleUrl, agentDeskUrl } from './surface';
 import { loadActorContext, loadHeaderCounts, NO_COUNTS, type ActorContext, type HeaderCounts } from './load-actor';
 
 const ROLE_LABELS: Record<MembershipRole, string> = {
@@ -153,6 +153,8 @@ export const requireConsoleAccess = cache(
     const action = surface === 'agency' ? 'console:agency' : 'console:agent';
     if (!can(actor, action, { type: 'console', agencyId: actor.agencyId })) {
       if (surface === 'agency') redirect(await agentDeskUrl('/listings'));
+      // ADR 0150: an owner or admin has no agent desk; their console is the agency's.
+      if (can(actor, 'console:agency', { type: 'console', agencyId: actor.agencyId })) redirect(await agencyConsoleUrl('/overview'));
       redirect('/login?error=forbidden');
     }
 

@@ -10,12 +10,12 @@ import type { ReadableContact } from './get-contact';
  * proves nothing (ADR 0016). The tie adds to a profile's view of an account; it never merges anything.
  */
 
-/** `select id` of the accounts tied to this contact. */
+/** `select id` of the accounts tied to this contact. By email: website accounts only (ADR 0151), never an agent's console login. */
 export function contactAccountIdsSql(contactId: string): SQL {
   return sql`
     select c.user_id as id from contact c where c.id = ${contactId} and c.user_id is not null
     union select l.user_id from lead l where l.contact_id = ${contactId} and l.user_id is not null
-    union select u.id from "user" u join contact c on c.id = ${contactId} where c.email is not null and lower(u.email) = lower(c.email)`;
+    union select u.id from "user" u join contact c on c.id = ${contactId} where c.email is not null and u.realm = 'web' and lower(u.email) = lower(c.email)`;
 }
 
 /**
@@ -52,8 +52,8 @@ function tieSql(contactId: string): SQL {
     when exists (select 1 from contact c where c.id = ${contactId} and c.user_id is not null)
       or exists (select 1 from lead l where l.contact_id = ${contactId} and l.user_id is not null)
       or exists (select 1 from "user" u join contact c on c.id = ${contactId}
-                 where u.verified_email is not null and lower(u.verified_email) = lower(c.email) and lower(u.email) = lower(c.email)) then 'confirmed'
-    when exists (select 1 from "user" u join contact c on c.id = ${contactId} where lower(u.email) = lower(c.email)) then 'email'
+                 where u.realm = 'web' and u.verified_email is not null and lower(u.verified_email) = lower(c.email) and lower(u.email) = lower(c.email)) then 'confirmed'
+    when exists (select 1 from "user" u join contact c on c.id = ${contactId} where u.realm = 'web' and lower(u.email) = lower(c.email)) then 'email'
     ${browser}
     else 'none' end`;
 }

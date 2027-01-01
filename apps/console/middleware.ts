@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { cookieDomainFor } from '@repo/auth/cookie-domain';
+import { authCookiePrefix } from '@repo/auth/project';
 import { authUnavailableResponse, sessionTooOld, stripSessionHeaders, updateSession } from '@repo/auth/middleware';
 import { safeLocalPath } from '@repo/auth/safe-path';
 import { agencySlugFromHost, surfaceForRequest } from '@repo/auth/agency-host';
@@ -156,7 +157,7 @@ export async function middleware(request: NextRequest) {
     login.search = '?error=session_expired';
     const expired = NextResponse.redirect(login);
     for (const c of request.cookies.getAll()) {
-      if (c.name.startsWith('sb-')) expired.cookies.set(c.name, '', { maxAge: 0, path: '/', ...(cookieDomain ? { domain: cookieDomain } : {}) });
+      if (c.name.startsWith(authCookiePrefix())) expired.cookies.set(c.name, '', { maxAge: 0, path: '/', ...(cookieDomain ? { domain: cookieDomain } : {}) });
     }
     return withSurface(expired, surface);
   }

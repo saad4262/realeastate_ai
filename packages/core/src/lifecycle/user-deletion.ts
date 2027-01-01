@@ -1,5 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import { inspectionPhoto, type Db } from '@repo/db';
+import { authAdminProject, type Realm } from '../identity/auth-admin';
 
 /**
  * PLATFORM-PLAN 5.12: a public user deletes their own account. Their own data goes with the row (shortlist, watches,
@@ -40,11 +41,11 @@ export async function deleteOwnAccount(db: Db, who: { userId: string }, deps: Ac
   return { photos: keys.length, photosDeleted };
 }
 
-/** Supabase Auth's admin API (service-role key), for scripts and routes that hold it. */
-export function authAdminFromEnv(env: NodeJS.ProcessEnv = process.env): AccountDeletionDeps['deleteAuthUser'] | null {
-  const url = env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  const key = env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  if (!url || !key) return null;
+/** Supabase Auth's admin API (service-role key) of the realm's project (ADR 0151), for scripts and routes that hold it. */
+export function authAdminFromEnv(env: NodeJS.ProcessEnv = process.env, realm: Realm = 'console'): AccountDeletionDeps['deleteAuthUser'] | null {
+  const project = authAdminProject(realm, env);
+  if (!project) return null;
+  const { url, key } = project;
   return async (userId) => {
     const res = await fetch(`${url}/auth/v1/admin/users/${encodeURIComponent(userId)}`, {
       method: 'DELETE',

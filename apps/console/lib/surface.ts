@@ -29,6 +29,12 @@ export async function agentDeskUrl(path: string): Promise<string> {
   return `${(process.env.NEXT_PUBLIC_AGENT_URL ?? 'http://agents.lvh.me:3001').replace(/\/$/, '')}${path}`;
 }
 
+/** Where the agency console is (ADR 0150: an owner or admin sent off the agent desk); the mirror of agentDeskUrl. */
+export async function agencyConsoleUrl(path: string): Promise<string> {
+  if (await hostAgencySlug()) return path;
+  return `${(process.env.NEXT_PUBLIC_AGENCY_URL ?? 'http://agency.lvh.me:3001').replace(/\/$/, '')}${path}`;
+}
+
 /**
  * The surface an API or action may act as: 'agency' only for someone can() lets into the agency console.
  * On an agency's own host the surface comes from the page's path (ADR 0113), which the caller chose, so the

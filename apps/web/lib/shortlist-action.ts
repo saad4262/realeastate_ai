@@ -23,7 +23,7 @@ async function buyer() {
   const user = await verifiedWebUserForAction();
   if (!user) return null;
   // The `public.user` row the shortlist's foreign key needs (a magic-link account may not have one yet).
-  await ensureAppUser(getWebDb(), { id: user.id, email: user.email ?? '', ...(user.label ? { name: user.label } : {}) });
+  await ensureAppUser(getWebDb(), { realm: 'web', id: user.id, email: user.email ?? '', ...(user.label ? { name: user.label } : {}) });
   return { userId: user.id };
 }
 

@@ -511,7 +511,7 @@ export type Action =
   | 'billing:manage'
   /** Agency OS host — owner|admin only */
   | 'console:agency'
-  /** Agent desk host — any active membership */
+  /** Agent desk host — any active membership except owner/admin (ADR 0150) */
   | 'console:agent'
   /** Save a scheduled search. Any signed-in account; no agency required. */
   | 'schedule:create'
@@ -1170,7 +1170,8 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
       return Boolean(actor.agencyId) && isAgencyAdmin(actor);
 
     case 'console:agent':
-      return Boolean(actor.agencyId && actor.membershipRole);
+      // ADR 0150: one email, one role — an owner or admin (manager) works only in the agency console.
+      return Boolean(actor.agencyId && actor.membershipRole) && !isAgencyAdmin(actor);
 
     case 'review:create':
       return Boolean(actor.userId) && actor.via === undefined && resource.ownerId === actor.userId

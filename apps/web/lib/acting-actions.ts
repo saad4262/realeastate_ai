@@ -33,7 +33,7 @@ async function actingUser() {
   if (known) return known;
   const verified = await verifiedWebUserForAction();
   if (!verified) return null;
-  await ensureAppUser(getWebDb(), { id: verified.id, email: verified.email ?? '', ...(verified.label ? { name: verified.label } : {}) });
+  await ensureAppUser(getWebDb(), { realm: 'web', id: verified.id, email: verified.email ?? '', ...(verified.label ? { name: verified.label } : {}) });
   return verified;
 }
 

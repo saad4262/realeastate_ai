@@ -59,7 +59,7 @@ export async function gatherIntentFacts(db: DbOrTx, actor: Actor, opts: { site?:
       union select l.contact_id, l.user_id, null from lead l where l.contact_id in (select id from c) and l.user_id is not null
       union select l.contact_id, null, l.visitor_id from lead l where l.contact_id in (select id from c) and l.visitor_id is not null
       union select c.id, u.id, null from c join "user" u on lower(u.email) = lower(c.email)
-        where c.email is not null and u.verified_email is not null and lower(u.verified_email) = lower(c.email)
+        where c.email is not null and u.realm = 'web' and u.verified_email is not null and lower(u.verified_email) = lower(c.email)
     ), acts as (
       select i.contact_id, a.kind, a.listing_id, a.property_id, a.suburb, a.state, a.channel, a.dwell_seconds
       from ident i join site_activity a on a.user_id = i.user_id

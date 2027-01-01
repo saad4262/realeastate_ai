@@ -37,6 +37,7 @@ export async function syncAccountAction(opts?: {
     const db = getConsoleDb();
 
     await ensureAppUser(db, {
+      realm: 'console',
       id: account.userId,
       email: account.email,
       name: account.name,

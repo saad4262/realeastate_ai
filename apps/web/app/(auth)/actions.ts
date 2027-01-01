@@ -82,6 +82,7 @@ function field(data: FormData, name: string): string {
 async function mirrorAppUser(user: { id: string; email?: string | null }, name?: string) {
   try {
     await ensureAppUser(getWebDb(), {
+      realm: 'web',
       id: user.id,
       email: user.email ?? '',
       ...(name ? { name } : {}),

@@ -149,7 +149,7 @@ import {
   verifyScheduleDraft,
 } from '@repo/core/schedules';
 import { mediaUrl } from '@repo/core/media/url';
-import { ensureAppUser } from '@repo/core/identity';
+import { ensureAppUser, webEmailConfirmed } from '@repo/core/identity';
 import type { ChatTurnResult } from '@repo/ai/chat-events';
 import {
   assignContact,
@@ -182,6 +182,7 @@ import {
   createContact,
   addCustomer,
   contactLeadSummary,
+  contactAccountIdsSql,
   listContactCalls,
   listContactSiteHistory,
   listContactTexts,
@@ -3467,9 +3468,9 @@ async function main() {
         assert(unproved === 'not_found', `an account that never proved the address got "${unproved || 'the thread'}"`);
 
         const [buyer] = await t.execute<{ id: string }>(sql`
-          insert into "user" (id, email, verified_email)
-          values (${randomUUID()}, ${target.contact_email}, ${target.contact_email})
-          on conflict (email) do update set verified_email = excluded.verified_email
+          insert into "user" (id, email, verified_email, realm)
+          values (${randomUUID()}, ${target.contact_email}, ${target.contact_email}, 'web')
+          on conflict (email, realm) do update set verified_email = excluded.verified_email
           returning id
         `);
         const view = await getCustomerThread(t, { userId: buyer!.id, email: target.contact_email }, target.thread_id);
@@ -3566,8 +3567,8 @@ async function main() {
 
         // The buyer: an account on the contact address, never proved.
         const [buyer] = await t.execute<{ id: string }>(sql`
-          insert into "user" (id, email) values (${randomUUID()}, ${target.contact_email})
-          on conflict (email) do update set verified_email = null
+          insert into "user" (id, email, realm) values (${randomUUID()}, ${target.contact_email}, 'web')
+          on conflict (email, realm) do update set verified_email = null
           returning id
         `);
         const who = { userId: buyer!.id, email: target.contact_email };
@@ -11379,11 +11380,17 @@ async function main() {
       join agency a on a.id = l.agency_id and a.status <> 'suspended'
       where l.status = 'live' limit 1`)) as unknown as { agency_id: string; agent_id: string }[];
     if (!pick) skip('no live listing with an active agent');
-    const buyers = (await db.execute(sql`
-      select u.id from auth.users u join "user" p on p.id = u.id
-      where u.email_confirmed_at is not null
-        and not exists (select 1 from membership m where m.user_id = u.id and m.agency_id = ${pick.agency_id})
-      limit 2`)) as unknown as { id: string }[];
+    // Website accounts (ADR 0151); a confirmed one is asked of the website's own project when it has one.
+    const candidates = (await db.execute(sql`
+      select p.id, exists (select 1 from auth.users u where u.id = p.id and u.email_confirmed_at is not null) as confirmed
+      from "user" p
+      where p.realm = 'web'
+        and not exists (select 1 from membership m where m.user_id = p.id and m.agency_id = ${pick.agency_id})
+      limit 20`)) as unknown as { id: string; confirmed: boolean }[];
+    const buyers: { id: string }[] = [];
+    for (const c of candidates) {
+      if (buyers.length < 2 && ((await webEmailConfirmed(c.id)) ?? c.confirmed)) buyers.push({ id: c.id });
+    }
     if (buyers.length < 2) skip('fewer than two confirmed users outside the agency');
     const [admin] = (await db.execute(sql`select user_id from platform_admin limit 1`)) as unknown as { user_id: string }[];
     if (!admin) skip('no platform admin');
@@ -11420,7 +11427,19 @@ async function main() {
           refused = err instanceof ReviewError;
         }
         assert(refused, 'an agent could review their own agency');
-        out = `agency ${counted[0]!.s} from ${counted[0]!.n}, hidden one dropped, self-review refused`;
+
+        // ADR 0151: the agent's own website account (same email, the other realm) is still the agent.
+        const [me] = (await t.execute(sql`select email from "user" where id = ${pick.agent_id}`)) as unknown as { email: string }[];
+        const twin = randomUUID();
+        await t.execute(sql`insert into "user" (id, email, realm) values (${twin}, ${me!.email}, 'web')`);
+        let twinSaid = 'saved';
+        try {
+          await saveReview(t, { userId: twin }, { agencyId: pick.agency_id }, { stars: 5 });
+        } catch (err) {
+          twinSaid = err instanceof ReviewError ? err.message : String(err);
+        }
+        assert(/own agency/.test(twinSaid), `the agent's website account was not refused as the agent (${twinSaid})`);
+        out = `agency ${counted[0]!.s} from ${counted[0]!.n}, hidden one dropped, self-review refused (also from the agent's website account)`;
         throw ROLLBACK;
       });
     } catch (err) {
@@ -13048,8 +13067,8 @@ async function main() {
       // The buyer's own view on the website carries the same words (ADR 0026, decided Q5).
       const buyerEmail = `p2.${x.f.tag}@smoke.test`;
       const [buyer] = await t.execute<{ id: string }>(sql`
-        insert into "user" (id, email, verified_email) values (${randomUUID()}, ${buyerEmail}, ${buyerEmail})
-        on conflict (email) do update set verified_email = excluded.verified_email returning id`);
+        insert into "user" (id, email, verified_email, realm) values (${randomUUID()}, ${buyerEmail}, ${buyerEmail}, 'web')
+        on conflict (email, realm) do update set verified_email = excluded.verified_email returning id`);
       const theirs = await getCustomerThread(t, { userId: buyer!.id, email: buyerEmail }, x.thread);
       const label = (theirs.messages.find((m) => m.id === out.messageId) as { sentVia?: string | null } | undefined)?.sentVia;
       assert(label === 'Sent from their Gmail', `the buyer's view says: ${label}`);
@@ -14439,8 +14458,8 @@ async function main() {
     const orphan = randomUUID();
     const fresh = randomUUID();
     try {
-      await db.execute(sql`insert into "user" (id, email) values (${orphan}, ${email})`);
-      await ensureAppUser(db, { id: fresh, email });
+      await db.execute(sql`insert into "user" (id, email, realm) values (${orphan}, ${email}, 'console')`);
+      await ensureAppUser(db, { realm: 'console', id: fresh, email });
       const rows = await db.execute<{ id: string; email: string }>(sql`
         select id, email from "user" where id in (${orphan}, ${fresh})
       `);
@@ -14463,12 +14482,12 @@ async function main() {
     const email = `smoke-nowrite-${id.slice(0, 8)}@example.com`;
     const version = async () => (await db.execute<{ v: string }>(sql`select xmin::text as v from "user" where id = ${id}`))[0]?.v;
     try {
-      await ensureAppUser(db, { id, email, name: 'Smoke' });
+      await ensureAppUser(db, { realm: 'web', id, email, name: 'Smoke' });
       const first = await version();
-      await ensureAppUser(db, { id, email, name: 'Smoke' });
-      await ensureAppUser(db, { id, email: email.toUpperCase() }); // a missing name never wipes; the address is stored lower-case
+      await ensureAppUser(db, { realm: 'web', id, email, name: 'Smoke' });
+      await ensureAppUser(db, { realm: 'web', id, email: email.toUpperCase() }); // a missing name never wipes; the address is stored lower-case
       assert((await version()) === first, 'an unchanged account was written again');
-      await ensureAppUser(db, { id, email, name: 'Smoke 2' });
+      await ensureAppUser(db, { realm: 'web', id, email, name: 'Smoke 2' });
       assert((await version()) !== first, 'a changed name was not written');
       return 'repeat calls write nothing; a change still writes';
     } finally {
@@ -14476,6 +14495,45 @@ async function main() {
     }
   });
 
+  // Its own group, so it runs alone (SMOKE_ONLY="One email, two realms").
+  group('One email, two realms (ADR 0151)');
+  await check('ADR 0151: one email holds a console account and a website account; a contact ties to the website one only; a second account in one realm is refused', async () => {
+    const ROLLBACK = new Error('smoke rollback');
+    let out = '';
+    try {
+      await db.transaction(async (tx) => {
+        const t = tx as unknown as Db;
+        const [ag] = (await t.execute(sql`select id from agency limit 1`)) as unknown as { id: string }[];
+        if (!ag) skip('no agency');
+        const email = `smoke-realm-${randomUUID().slice(0, 8)}@example.com`;
+        const consoleId = randomUUID();
+        const webId = randomUUID();
+        await t.execute(sql`insert into "user" (id, email, realm) values (${consoleId}, ${email}, 'console')`);
+        await ensureAppUser(t, { realm: 'web', id: webId, email });
+        const rows = (await t.execute(sql`select id, realm from "user" where email = ${email} order by realm`)) as unknown as { id: string; realm: string }[];
+        assert(rows.length === 2 && rows[0]!.id === consoleId && rows[1]!.id === webId, `one email, two realms: got ${JSON.stringify(rows)}`);
+        let dup = false;
+        try {
+          await t.transaction(async (sp) => {
+            await sp.execute(sql`insert into "user" (id, email, realm) values (${randomUUID()}, ${email}, 'web')`);
+          });
+        } catch (err) {
+          dup = (err as { code?: string; cause?: { code?: string } }).code === '23505' || (err as { cause?: { code?: string } }).cause?.code === '23505';
+        }
+        assert(dup, 'a second website account with the same email was allowed');
+        const [c] = (await t.execute(sql`insert into contact (agency_id, name, email) values (${ag.id}, 'Smoke realm', ${email}) returning id`)) as unknown as { id: string }[];
+        const tied = ((await t.execute(contactAccountIdsSql(c!.id))) as unknown as { id: string }[]).map((r) => r.id);
+        assert(tied.includes(webId) && !tied.includes(consoleId), `the contact tied to ${JSON.stringify(tied)}, not only the website account`);
+        out = 'both realms hold the email; the website account is the tie; a duplicate in one realm is refused';
+        throw ROLLBACK;
+      });
+    } catch (err) {
+      if (err !== ROLLBACK) throw err;
+    }
+    return out;
+  });
+
+  group('Chat history');
   await check('every account is mirrored into public.user', async () => {
     const rows = (await db.execute(sql`
       select count(*)::int as orphans

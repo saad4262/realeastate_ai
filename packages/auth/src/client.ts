@@ -1,13 +1,6 @@
 import { createBrowserClient } from '@supabase/ssr';
+import { authProject } from './project';
 
-function publicEnv() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) {
-    throw new Error('Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY');
-  }
-  return { url, key };
-}
 
 /**
  * The cookie domain the server chose for this host (cookieDomainFor, from COOKIE_DOMAIN), which the console's root
@@ -26,7 +19,7 @@ function pageCookieDomain(): string | undefined {
  * the shared cookie only appeared after the first token refresh, up to an hour later.
  */
 export function createBrowserSupabaseClient() {
-  const { url, key } = publicEnv();
+  const { url, key } = authProject();
   const domain = pageCookieDomain();
   return domain ? createBrowserClient(url, key, { cookieOptions: { domain, path: '/', sameSite: 'lax' } }) : createBrowserClient(url, key);
 }

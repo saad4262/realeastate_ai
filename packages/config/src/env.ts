@@ -12,6 +12,10 @@ export const envSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().optional(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
+  /** ADR 0151: the website's own sign-in project. All three or none; without them the website shares the console's. */
+  NEXT_PUBLIC_WEB_SUPABASE_URL: z.string().url().optional(),
+  NEXT_PUBLIC_WEB_SUPABASE_PUBLISHABLE_KEY: z.string().optional(),
+  WEB_SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
   NEXT_PUBLIC_WEB_URL: z.string().url().default('http://web.lvh.me:3000'),
   NEXT_PUBLIC_AGENT_URL: z.string().url().default('http://agents.lvh.me:3001'),
   NEXT_PUBLIC_AGENCY_URL: z.string().url().default('http://agency.lvh.me:3001'),

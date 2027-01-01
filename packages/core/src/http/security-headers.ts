@@ -25,8 +25,8 @@ export type SecurityApp = 'web' | 'console';
 export type SecurityHeader = { key: string; value: string };
 
 /** https://x.supabase.co from NEXT_PUBLIC_SUPABASE_URL, or null. Media and auth both live there. */
-function supabaseOrigin(env: NodeJS.ProcessEnv): string | null {
-  const raw = env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+function supabaseOrigin(env: NodeJS.ProcessEnv, name = 'NEXT_PUBLIC_SUPABASE_URL'): string | null {
+  const raw = env[name]?.trim();
   if (!raw) return null;
   try {
     const u = new URL(raw);
@@ -54,6 +54,8 @@ const ENFORCED = policy({
 export function securityHeaders(app: SecurityApp, env: NodeJS.ProcessEnv = process.env): SecurityHeader[] {
   const supabase = supabaseOrigin(env);
   const supabaseWs = supabase ? supabase.replace(/^http/, 'ws') : null;
+  // ADR 0151: the website's browser client signs in against its own project.
+  const webAuth = app === 'web' ? supabaseOrigin(env, 'NEXT_PUBLIC_WEB_SUPABASE_URL') : null;
   const dev = env.NODE_ENV !== 'production';
 
   const reportOnly = policy({
@@ -70,7 +72,7 @@ export function securityHeaders(app: SecurityApp, env: NodeJS.ProcessEnv = proce
     'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
     // Google's reviewer avatars (packages/ui google-reviews) come from googleusercontent.
     'img-src': ["'self'", 'data:', 'blob:', supabase, ...GOOGLE_MAPS, 'https://*.googleusercontent.com'],
-    'connect-src': ["'self'", supabase, supabaseWs, ...GOOGLE_MAPS, ...SENTRY],
+    'connect-src': ["'self'", supabase, supabaseWs, webAuth, ...GOOGLE_MAPS, ...SENTRY],
     'frame-src':
       app === 'web'
         ? ['https://www.youtube-nocookie.com', 'https://player.vimeo.com', 'https://my.matterport.com']
